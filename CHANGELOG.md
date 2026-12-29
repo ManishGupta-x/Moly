@@ -15,3 +15,4 @@ First working prototype.
 - Pause sharing, hide the partner on this phone, disconnect, log out
 - Works offline with the last known state and says when it was updated
 - iOS widget written, not yet compiled
+- Private test server on AWS

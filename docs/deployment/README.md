@@ -1,11 +1,11 @@
 # Deployment
 
-**Nothing is deployed.** Creating the server costs money and needs the owner's yes (decision D17 in [DECISIONS.md](../../DECISIONS.md)). The files are in [infrastructure/production](../../infrastructure/production).
+**A private test server has been running since 2026-12-29,** without a domain (decision D17 in [DECISIONS.md](../../DECISIONS.md)). Its address isn't written here. The files are in [infrastructure/production](../../infrastructure/production).
 
 ```text
 phone ──HTTPS──► Caddy ──► Moly API ──► PostgreSQL 18        one Lightsail server, Mumbai, 2 GB
                               │              └── encrypted backup every hour ──► S3
-                              └── sign-in codes ──► Amazon SES
+                              └── sign-in codes ──► Gmail (test), later an own domain
 ```
 
 ## Cost
@@ -13,9 +13,9 @@ phone ──HTTPS──► Caddy ──► Moly API ──► PostgreSQL 18     
 | | US$ a month |
 |---|---|
 | Lightsail server: 2 GB, 2 vCPU, 60 GB disk, 1.5 TB traffic, fixed address | 12.00 |
-| Backups in S3, sign-in emails through SES (about 0.10 to 0.16 per 1,000) | well under 1 |
+| Backups in S3 | well under 1 |
 | Cost alerts | 0 |
-| Domain, paid yearly to a registrar | not covered by AWS credits |
+| Domain, only for a public launch, paid yearly to a registrar | not covered by AWS credits |
 
 The AWS account is on the free plan with US$100 in credits, and Lightsail, SES and S3 are on the credits' list of covered services (read in the console on 2026-12-29). From January that is about US$75 until the plan ends on **29 June 2027**. After that date:
 
@@ -26,18 +26,17 @@ The AWS account is on the free plan with US$100 in credits, and Lightsail, SES a
 
 ## What the owner needs first
 
-- [ ] A domain, bought **outside** AWS, so it survives if the AWS account closes. Release builds contain the address `api.<domain>`, so it has to stay the same
-- [ ] An email address for alerts
+- [ ] A Gmail account made **only for Moly**, with 2-step verification and an app password. That password opens the whole mailbox, so never use a personal account
 - [ ] An SSH key on the development computer: `ssh-keygen -t rsa -b 4096`. Lightsail accepts no other kind
 - [ ] A backup key, made on the development computer: `age-keygen -o moly-backup.key`. It prints the public half (`age1…`). **Keep the file in two safe places away from the server.** Without it no backup can be read
 
 ## First deployment
 
-1. **Create the resources.** Open CloudShell in the AWS console, Mumbai region, upload `provision.sh` and run it with the four values named at its top. It asks once more before anything costs money, and stops if the server isn't exactly US$12. It creates the cost alerts first, then server, address, firewall, backup storage, SES sender and server alarm. If it stops after "2/6 server", the server already costs money: finish the remaining commands from the script by hand, or delete the server in the Lightsail console.
-2. **Confirm the emails** AWS sends to the alert address. Alarms are silent until then.
-3. **Set the DNS records** it prints. Don't add an AAAA record: the server has IPv4 only.
-4. **Create two keys in the console:** an access key for the IAM user `moly-backup`, and SMTP credentials on the SES page. Keep them out of files and chats. The next step asks for them.
-5. **Prepare the server.** Fill in `.env` afterwards, using `.env.example` as the guide.
+1. **Create the resources.** Open CloudShell in the AWS console, Mumbai region, upload `provision.sh` and run it as shown at its top. It asks once more before anything costs money, and stops if the server isn't exactly US$12. After an error, run it again: it skips what is there.
+2. **Confirm the email** AWS sends to the alert address. The server alarm is silent until then.
+3. **Compare the server's fingerprint** before the first login: `ssh-keyscan SERVER | ssh-keygen -lf -` must show the same as `aws lightsail get-instance-access-details --instance-name moly-api --protocol ssh --query 'accessDetails.hostKeys[].fingerprintSHA256'` in CloudShell.
+4. **Create an access key** for the IAM user `moly-server` in the console. It can only upload backups. Keep it out of files and chats.
+5. **Prepare the server.** It asks for the Gmail address, its app password and the access key. Then fill in the name, the bucket and the public backup key in `.env`.
    ```bash
    scp -r infrastructure/production ubuntu@SERVER:
    ssh -t ubuntu@SERVER 'sudo production/setup.sh && sudo nano /opt/moly/.env'
@@ -46,13 +45,22 @@ The AWS account is on the free plan with US$100 in credits, and Lightsail, SES a
    ```bash
    infrastructure/production/deploy.sh ubuntu@SERVER
    ```
-7. **Check it.** `https://api.<domain>/health` answers `UP`. `sudo systemctl start moly-backup` finishes without an error, and the file is in S3.
-8. **Ask AWS for SES production access.** Until AWS agrees, codes only reach addresses verified in SES. The form wants a website address, and AWS usually answers within a few days.
-9. **Watch it from outside.** A free uptime service on `/health`, and optionally `BACKUP_PING_URL`, which raises an alarm when backups stop.
-10. **Build the app** against the final address:
+7. **Check it.** `https://<name>/health` answers `UP`. A code arrives in a real mailbox. `sudo systemctl start moly-backup` finishes without an error, and the file is in S3.
+8. **Build the app** against that address:
     ```bash
-    flutter build appbundle --release --dart-define=MOLY_API=https://api.<domain>
+    flutter build apk --release --dart-define=MOLY_API=https://<name>
     ```
+
+To change the mail password later, run `sudo production/setup.sh` again and then `sudo docker compose -f /opt/moly/compose.yaml up -d --force-recreate api`.
+
+## Moving to a domain, before a public launch
+
+Builds contain the address, so do this before anyone outside the test gets the app.
+
+1. Buy the domain **outside** AWS, so it survives if the AWS account closes. Add an A record for `api.<domain>`. No AAAA record: the server has IPv4 only.
+2. Set `MOLY_DOMAIN` in `.env` and run `deploy.sh`.
+3. Send codes from the domain, for example through Amazon SES: verify the domain there, ask for production access (until then it only reaches verified addresses), create SMTP credentials, and change the mail settings in `.env`.
+4. Watch it from outside: a free uptime service on `/health`, and optionally `BACKUP_PING_URL`, which raises an alarm when backups stop.
 
 ## Running it
 
@@ -80,7 +88,9 @@ age -d -i moly-backup.key moly-….dump.age | ssh ubuntu@SERVER sudo /opt/moly/r
 
 ## What has been tried
 
-The whole stack ran on the development computer with stand-ins for S3 and mail: HTTPS, limits, pairing, backup, restore and a damaged backup. `setup.sh` ran in a clean Ubuntu 24.04 container. **Not tried:** the AWS commands against a real account, a public certificate, SES, and `deploy.sh` over a real connection.
+On the development computer, with stand-ins for S3 and mail: HTTPS, limits, pairing, backup, restore and a damaged backup.
+
+On the real server, 2026-12-29: creating everything with `provision.sh`, `setup.sh`, the first `deploy.sh`, a trusted Let's Encrypt certificate, closed ports and pages, and a restart (Moly answered again after 33 seconds). **Not yet:** a code from Gmail, a backup in S3, a restore, and the way back to an older version.
 
 ## AWS Amplify
 

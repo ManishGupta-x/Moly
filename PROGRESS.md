@@ -1,6 +1,6 @@
 # Progress
 
-**2026-12-29.** Phases 0 and 1 are done. Phase 2 (technical proof) is met for Android and open for iOS. Nothing is deployed.
+**2026-12-29.** Phases 0 and 1 are done. Phase 2 (technical proof) is met for Android and open for iOS. A private test server runs on AWS.
 
 ## The twelve prototype criteria (spec §18)
 
@@ -29,7 +29,8 @@ The second person was a script using the real API, not a second phone.
 | App tests, including every screen but three at 200% text | 63 passed |
 | `flutter analyze`, format, theme check | clean |
 | Android debug and release build | build and start |
-| Production setup, run locally with stand-ins for S3 and mail | HTTPS, limits, backup and restore work. Not tried: `deploy.sh` and its way back to the old version |
+| Production setup, run locally with stand-ins for S3 and mail | HTTPS, limits, backup and restore work |
+| Production server | HTTPS, closed ports, restart. See [docs/deployment](docs/deployment/README.md#what-has-been-tried) |
 | Device runs | [docs/testing/device-runs.md](docs/testing/device-runs.md) |
 
 Screens without an automated check: entering the sign-in code, waiting for the partner, confirming the pairing. They were used by hand.
@@ -46,13 +47,13 @@ Screens without an automated check: entering the sign-in code, waiting for the p
 
 ## Not done or not known
 
-- **iOS:** written, never compiled. The widget target isn't in the Xcode project yet
+- **iOS:** written and complete in the Xcode project, never compiled. GitHub had no free Mac so far
 - **Push:** no Firebase or Apple account, so widgets rely on refreshes every 30 to 60 minutes
 - **Real phones:** the app ran on a Motorola Edge 60 Pro (Android 17) for the first time: sign-in, character, Explore. Pairing and the widget haven't been tried on it. Battery savers of some makers are the biggest unknown
 - **A disconnection made offline** reaches the server only when Moly is next open with a connection. This phone is cleared at once
 - **Data export:** not built. Required before any store release
-- **Server:** ready to deploy on AWS Lightsail and tried locally as a whole. Nothing exists on AWS yet (D17)
+- **Server:** runs on AWS Lightsail as a private test (D17). Codes by email and backups wait for two passwords that only the owner types in
 
 ## Next step
 
-The owner picks a domain and says yes to the server (US$12 a month from the credits). Then follow [docs/deployment](docs/deployment/README.md). Without waiting for that: data export, see Phase 3 in [TASKS.md](TASKS.md).
+Codes by email and backups on the server, then sign-in, pairing and the widget on the real phone. iOS: [docs/widgets/ios-setup.md](docs/widgets/ios-setup.md) on a Mac. Without waiting for that: data export, see Phase 3 in [TASKS.md](TASKS.md).

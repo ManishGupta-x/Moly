@@ -6,14 +6,15 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 
 **D18 · People can explore the whole app before they have a partner (2026-12-29).** Asked for by the owner. The real screens open with a sample partner, Juno, who lives only in the app's memory. Every real action goes through one check in `MolyController`, which refuses it, and the app then says that a partner is needed and offers to invite one. The home page always says that Juno is a sample, so nobody mistakes Juno for a real person.
 
-**D17 · One AWS Lightsail server in Mumbai runs everything (2026-12-29).** Chosen by the owner, on the condition that the AWS credits cover Lightsail. They do. Nothing is created yet.
+**D17 · One AWS Lightsail server in Mumbai runs everything (2026-12-29).** Chosen by the owner, on the condition that the AWS credits cover Lightsail. They do. Created on 2026-12-29 as a **private test**.
 
 - *Shape.* One 2 GB server with Caddy for HTTPS, the unchanged Spring Boot server and PostgreSQL 18, in Docker Compose. Locally the three used about 310 MB together.
 - *Cost.* US$12 a month plus cents, from US$100 of credits. The free plan ends on 29 June 2027 and AWS then closes access unless the account is upgraded. Details in [docs/deployment](docs/deployment/README.md).
 - *Price of being cheap.* One machine: an outage takes everything down. *Revisit before a public launch.*
 - *Backups* are encrypted on the server with a key it can't use for reading, every hour, kept 7 days in S3 with an upload-only account. Moments, sessions and codes are left out. A restore pauses sharing for every couple, so nobody who has separated since is shown to the other again.
 - *IPv4 only,* so that one firewall and one kind of client address have to be right for the rate limits.
-- *Sign-in* stays as in D5, sent through Amazon SES. Any mail provider with SMTP works.
+- *Sign-in* stays as in D5. During the private test a Gmail account made only for Moly sends the codes: no domain is needed, and it reaches anyone, unlike a new SES account. Google allows roughly 100 to 500 mails a day. *Before a public launch:* an own domain, through SES or another provider.
+- *Address.* During the test the free `<address-with-dashes>.sslip.io`. A third party runs that name, so it is not for a public launch: builds contain the address.
 - *Rejected:* Amplify's backend and Cognito (a rewrite of working sign-in and pairing), Oracle's free servers (the owner decided against them), and a load balancer with managed containers and database (very roughly US$45 to 55 a month). Amplify stays an option for web pages.
 
 **D16 · Ended moments leave the widget through a non-waking alarm, not WorkManager.** Measured on the Android 16 emulator: a WorkManager job that was due stayed waiting for more than two minutes, because Android holds a lone background job for up to 31 minutes. An alarm window is limited to about ten minutes, needs no permission and doesn't wake the phone.

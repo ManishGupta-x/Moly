@@ -12,3 +12,4 @@ GoogleService-Info.plist
 *.key
 *.pem
 secrets/
+/ios-result/

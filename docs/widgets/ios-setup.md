@@ -1,17 +1,24 @@
-# Finishing the iOS widget on a Mac
+# The iPhone app on a Mac
 
-The Swift files are complete but have **never been compiled**, because Xcode only runs on macOS. Expect small fixes. The widget target is not in the Xcode project yet: adding one by hand-editing `project.pbxproj` on Windows couldn't be tested.
+The Swift files and the widget target are in the Xcode project but have **never been compiled**, because Xcode only runs on macOS. Expect small fixes.
 
-You need a Mac with a current Xcode, an Apple Developer account for App Groups, and an iPhone.
+## 1. Build and test, without an Apple account
 
-1. Run `flutter pub get` in `mobile/`, then open `mobile/ios/Runner.xcworkspace`.
-2. **File ▸ New ▸ Target ▸ Widget Extension**. Name it `MolyWidget`, without Live Activity, control or configuration intent. Delete the files Xcode generates and add the existing ones from `mobile/ios/MolyWidget/`. Set its deployment target to iOS 16.0.
-3. Set the extension's Info.plist to `MolyWidget/Info.plist`, and *Code Signing Entitlements* to `MolyWidget/MolyWidget.entitlements`. For Runner use `Runner/Runner.entitlements`.
-4. Add `Shared/WidgetStore.swift` to **both** targets and `Runner/WidgetChannel.swift` to Runner.
-5. Add `mobile/assets/fonts/Baloo2.ttf` to the MolyWidget target's resources.
-6. In *Signing & Capabilities* add the App Group `group.app.moly.moly` to both targets.
-7. Move the *Embed Foundation Extensions* build phase above *Thin Binary*. Otherwise Xcode can report a dependency cycle.
-8. Run with `flutter run --dart-define=MOLY_API=https://<your backend>`. iOS refuses plain HTTP, and `10.0.2.2` exists only on Android emulators.
+Install Xcode from the App Store, open it once and let it install the iOS simulator. Then, in Terminal:
+
+```bash
+git clone --depth 1 -b 3.50.4 https://github.com/flutter/flutter ~/flutter
+export PATH="$HOME/flutter/bin:$PATH"
+MOLY_API=https://<your backend> bash mobile/ios/check.sh
+```
+
+It builds the app, runs the native tests and takes a screenshot in the simulator. Everything ends up in `ios-result/`; send back that folder. `open -a Simulator` shows Moly afterwards, to try by hand. GitHub runs the same script for the branch `ios-build`.
+
+## 2. On a real iPhone
+
+Open `mobile/ios/Runner.xcworkspace`, choose a team under *Signing & Capabilities* for Runner **and** MolyWidget, and run `flutter run --release --dart-define=MOLY_API=https://<your backend>`. iOS refuses plain HTTP.
+
+An Apple ID without the paid programme signs for 7 days. Then use other ids than `app.moly.moly` for the app, the widget and the App Group (also in `Shared/WidgetStore.swift`), so that the real ones stay free for the paid account. Don't commit that change.
 
 Then check on a real iPhone:
 

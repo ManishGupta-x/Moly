@@ -7,8 +7,9 @@ Tick when it works **and** is tested. Results go into [PROGRESS.md](PROGRESS.md)
 - [ ] Look at the app and confirm decision D15 (what was taken from the reference picture and what was left out)
 - [ ] Create a Firebase project, for faster widget updates
 - [x] AWS account, and whether its credits cover Lightsail: they do
-- [ ] A domain, bought outside AWS. Going live waits for it
-- [ ] Say yes to the server: US$12 a month from the credits (D17)
+- [ ] A domain, bought outside AWS. Only a public launch waits for it
+- [x] Say yes to the server: US$12 a month from the credits (D17)
+- [ ] Gmail app password and the access key for backups, typed in on the server
 - [ ] By the end of May 2027: upgrade the AWS account or move. Access ends on 29 June 2027
 - [ ] Mac with Xcode, Apple Developer account and an iPhone, for everything iOS
 - [ ] Check the name "Moly" in both stores and trademark registers
@@ -18,8 +19,10 @@ Tick when it works **and** is tested. Results go into [PROGRESS.md](PROGRESS.md)
 
 - [x] Production setup with HTTPS, firewall, health checks, secrets, encrypted backups and restore. Tried locally, see [docs/deployment](docs/deployment/README.md)
 - [x] Script that creates the AWS resources, cost alerts first. Checked offline, never run
-- [ ] Create the server and deploy, after the owner's yes and with a domain
-- [ ] SES: verify the domain, ask for production access, try with a real mailbox
+- [x] Create the server and deploy the private test
+- [ ] Real mailbox gets a code, first backup in S3
+- [ ] Before a public launch: move to a domain
+- [ ] With the domain: send codes from it (SES needs production access)
 - [ ] Restore one backup on the real server
 - [ ] Uptime check from outside
 - [ ] Small website for privacy policy, support and invites, optionally on Amplify
@@ -37,11 +40,13 @@ Tick when it works **and** is tested. Results go into [PROGRESS.md](PROGRESS.md)
 - [ ] FCM sender behind `PushSender`, token registration in the app, stale-token cleanup
 - [ ] More hairstyles and outfits (each hairstyle is a new set of six poses)
 - [ ] Android widget: instrumented tests for `WidgetStore` and drawing. So far only checked by hand
-- [ ] Release signing for Android
+- [x] Release signing for Android reads `android/key.properties`
+- [ ] Create the upload key, after the owner's yes
 - [ ] CI that runs all checks from [docs/testing](docs/testing/README.md)
 
 ## Phase 2: iOS part
 
+- [x] Widget target in the Xcode project
 - [ ] Follow [docs/widgets/ios-setup.md](docs/widgets/ios-setup.md) on a Mac
 - [ ] Android ↔ iPhone in both directions (spec §18, criterion 8)
 

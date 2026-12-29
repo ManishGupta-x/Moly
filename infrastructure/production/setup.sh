@@ -5,6 +5,18 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 home=/opt/moly
 
+# All questions come first. Empty answers keep what is there.
+ask() { # question; the answer isn't shown
+	local answer
+	read -rsp "$1 (not shown): " answer
+	echo >&2
+	printf '%s' "$answer"
+}
+read -rp "Gmail address that sends the sign-in codes: " from
+[[ -z $from ]] || password=$(ask "Its app password, 16 letters")
+id=$(ask "Access key ID of the AWS user moly-server, for backups")
+[[ -z $id ]] || key=$(ask "Its secret access key")
+
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get install -qy docker.io docker-compose-v2 age curl unattended-upgrades
@@ -37,21 +49,16 @@ secret() { # name, value
 	printf '%s' "$2" > "$home/secrets/$1"
 	chmod 444 "$home/secrets/$1"
 }
-ask() { # question; the answer isn't shown
-	local answer
-	read -rsp "$1 (empty: keep or skip): " answer
-	echo >&2
-	printf '%s' "$answer"
-}
 for name in MOLY_DB_PASSWORD MOLY_SECRET; do
 	[[ -s $home/secrets/$name ]] || secret $name "$(openssl rand -hex 32)"
 done
-mail=$(ask "SMTP password")
-[[ -z $mail ]] || secret MOLY_MAIL_PASSWORD "$mail"
-key=$(ask "Backup access key ID")
-if [[ -n $key ]]; then
-	printf 'user = "%s:%s"\n' "$key" "$(ask 'Backup secret access key')" > $home/secrets/backup.curl
+if [[ -n $id ]]; then
+	printf 'user = "%s:%s"\n' "$id" "$key" > $home/secrets/backup.curl
 	chmod 600 $home/secrets/backup.curl
+fi
+if [[ -n $from ]]; then
+	[[ -z $password ]] || secret MOLY_MAIL_PASSWORD "${password// /}" # Google shows it in groups of four
+	sed -i "s|^MOLY_MAIL_USER=.*|MOLY_MAIL_USER=$from|; s|^MOLY_MAIL_FROM=.*|MOLY_MAIL_FROM=$from|" $home/.env
 fi
 
 cat > /etc/systemd/system/moly-backup.service <<UNIT
