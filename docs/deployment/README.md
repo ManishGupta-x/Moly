@@ -72,6 +72,21 @@ Builds contain the address, so do this before anyone outside the test gets the a
 | SSH stops working | Your home address has changed. Use the browser terminal in the Lightsail console, or update the rule for port 22 there |
 | System updates | Install themselves. A needed restart happens at 03:30 Indian time |
 
+## Going back
+
+The expansion adds two database changes, V7 and V8. Both only allow more or add a table, so the version before them runs on the same database. **Never go back by deleting people's data.**
+
+1. Set `MOLY_NEW_MOMENTS=false` in `.env` and run `deploy.sh` again. Nobody can share a new kind any more.
+2. Wait until the last shared one has ended, at most 24 hours. The version before doesn't know the new kinds and would fail on them.
+3. `deploy.sh ubuntu@SERVER VERSION`.
+
+Looks and purchases stay in the database and are there again after the next update.
+
+| Switch in `.env` | Default | Turn it on when |
+|---|---|---|
+| `MOLY_NEW_MOMENTS` | off | Both people of every couple have an app that knows the new moments |
+| `MOLY_BILLING` | off, and not passed on by `compose.yaml` | A real shop is built and prices are approved. `sandbox` is refused in production |
+
 ## Backups
 
 Every hour the database is encrypted on the server and uploaded. S3 lists each copy for 7 days and keeps it hidden for another 7, in case someone overwrites it. The server can't read or delete them. So an erased account is really gone from the last backup after about 15 days. The privacy policy has to say so.

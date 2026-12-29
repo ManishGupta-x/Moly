@@ -109,7 +109,7 @@ struct CardView: View {
                 .padding()
                 .frame(width: box.size.width, height: box.size.height)
                 .foregroundStyle(MolyTokens.palettes["blush"]!.onWidget)
-                .background(bare ? .clear : MolyTokens.palettes["blush"]!.widget)
+                .background(bare ? Color.clear : MolyTokens.palettes["blush"]!.widget)
             }
         }
     }
@@ -129,7 +129,7 @@ struct CardView: View {
         let left = small ? 8 : max(place.x(design.text.minX), 20)
         let right = small ? size.width - 8 : min(place.x(design.text.maxX), size.width - 16)
         return ZStack(alignment: .topLeading) {
-            Image(uiImage: place.paint(design, figure: figure(partner, design), tint: tint, plain: plain ? (bare ? .clear : palette.widget) : nil))
+            Image(uiImage: place.paint(design, figure: figure(partner, design), tint: tint, plain: plain ? (bare ? Color.clear : palette.widget) : nil))
                 .keepingColors
             if captioned {
                 caption(words, k).padding(.horizontal, 10).padding(.vertical, 5).frame(maxWidth: .infinity)

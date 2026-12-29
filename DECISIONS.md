@@ -2,6 +2,20 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D24 · The iPhone widget needs iOS 17, the app still runs on iOS 15 (2026-12-29).** From iOS 17 on, every widget can have its own look under *Edit Widget*. Supporting older versions would mean a second widget with other rules. *Revisit if people with iOS 15 or 16 ask for it.*
+
+**D23 · New kinds of moments stay switched off on a server until every phone knows them (2026-12-29).** `MOLY_NEW_MOMENTS` is off by default. The app offers only what the server's answer lists, and an older app or widget shows an unknown kind as "Sharing a moment". The database accepts the new kinds before the switch is on, so going back stays possible. See "Going back" in [docs/deployment](docs/deployment/README.md#going-back).
+
+**D22 · No real shop yet (2026-12-29).** The server grants plans, the app never does. What exists is a sandbox shop for development that refuses to start on the production server. Google Play and the App Store plug in behind the same interface, once the owner has approved prices and created the products. Plan names and prices in the brief are proposals. A plan bought by one person covers both while they are paired, and never pairing, moments, replies, privacy, or a widget as such.
+
+**D21 · A widget's age is counted by the phone, not by Moly (2026-12-29).** The brief asks for "2 mins ago" that stays right while the app is closed, without exact alarms or a job every minute.
+
+- *Android:* the system's own `DateTimeView` inside the widget. It says "now", then "2m", and Moly adds "ago". It isn't part of the public SDK, so each phone proves once that it can show one. Otherwise the widget says "Shared 4:00 PM", which is just as true. The view follows the clock's minutes and can lag by up to one.
+- *iPhone:* SwiftUI's relative date.
+- *Rejected:* a text that Moly writes itself (wrong as soon as it freezes), and `Chronometer` ("02:34 ago", restless).
+
+**D20 · One catalog decides what exists and which plan includes it (2026-12-29).** `contracts/catalog.json` feeds the app, the server and both widgets through the same generator as the theme. So a lock in the app, a refusal by the server and the counts on the plans page can't contradict each other. When a plan ends, nothing is deleted: a paid look falls back to its closest free one and comes back with the plan.
+
 **D19 · Deleting an account needs a fresh emailed code and has a week to change one's mind (2026-12-29).** It ends the pairing and every session at once. After 7 days everything personal is erased, unless the person signs in again. The spec gives no number, so 7 days is our choice. A restore from backup repeats deletions that are newer than the backup.
 
 **D18 · People can explore the whole app before they have a partner (2026-12-29).** Asked for by the owner. The real screens open with a sample partner, Juno, who lives only in the app's memory. Every real action goes through one check in `MolyController`, which refuses it, and the app then says that a partner is needed and offers to invite one. The home page always says that Juno is a sample, so nobody mistakes Juno for a real person.

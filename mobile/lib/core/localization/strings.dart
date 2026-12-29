@@ -118,12 +118,6 @@ abstract class Strings {
   /// **'Back'**
   String get back;
 
-  /// No description provided for @skip.
-  ///
-  /// In en, this message translates to:
-  /// **'Skip'**
-  String get skip;
-
   /// No description provided for @done.
   ///
   /// In en, this message translates to:
@@ -634,12 +628,6 @@ abstract class Strings {
   /// **'Sent. It appears when their phone refreshes.'**
   String get sent;
 
-  /// No description provided for @replaceHint.
-  ///
-  /// In en, this message translates to:
-  /// **'A new moment replaces the last one. A hug or kiss doesn’t.'**
-  String get replaceHint;
-
   /// No description provided for @editCharacter.
   ///
   /// In en, this message translates to:
@@ -1090,12 +1078,6 @@ abstract class Strings {
   /// **'{time} left'**
   String timeLeft(String time);
 
-  /// No description provided for @sharedAt.
-  ///
-  /// In en, this message translates to:
-  /// **'Shared {time}'**
-  String sharedAt(String time);
-
   /// No description provided for @tomorrowAt.
   ///
   /// In en, this message translates to:
@@ -1174,12 +1156,6 @@ abstract class Strings {
   /// **'Choose between 5 minutes and 24 hours.'**
   String get customInvalid;
 
-  /// No description provided for @minutesLong.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, one{1 minute} other{{count} minutes}}'**
-  String minutesLong(int count);
-
   /// No description provided for @visibleTo.
   ///
   /// In en, this message translates to:
@@ -1239,18 +1215,6 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Now until {time}.'**
   String endMovedNote(String time);
-
-  /// No description provided for @endLimit.
-  ///
-  /// In en, this message translates to:
-  /// **'A moment can last 24 hours at most.'**
-  String get endLimit;
-
-  /// No description provided for @endPassed.
-  ///
-  /// In en, this message translates to:
-  /// **'That time has already passed.'**
-  String get endPassed;
 
   /// No description provided for @widgetsTitle.
   ///
@@ -1353,12 +1317,6 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'It’s on your home screen.'**
   String get widgetPlaced;
-
-  /// No description provided for @widgetNotPlaced.
-  ///
-  /// In en, this message translates to:
-  /// **'Not added. You can try again any time.'**
-  String get widgetNotPlaced;
 
   /// No description provided for @widgetManual.
   ///
@@ -1756,12 +1714,6 @@ abstract class Strings {
   /// **'Name'**
   String get presetName;
 
-  /// No description provided for @presetUse.
-  ///
-  /// In en, this message translates to:
-  /// **'Use'**
-  String get presetUse;
-
   /// No description provided for @presetRename.
   ///
   /// In en, this message translates to:
@@ -2067,12 +2019,6 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Restore purchases'**
   String get planRestore;
-
-  /// No description provided for @planManage.
-  ///
-  /// In en, this message translates to:
-  /// **'Manage subscription'**
-  String get planManage;
 
   /// No description provided for @planRestored.
   ///

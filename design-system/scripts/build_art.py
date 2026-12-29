@@ -13,7 +13,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -175,8 +175,20 @@ def shared_art():
         # Adaptive icons show the middle 72 of 108 units, so the full picture is the foreground.
         icon.resize((px * 9 // 4, px * 9 // 4), Image.LANCZOS).save(folder / "ic_launcher_foreground.png")
     (res / "drawable-nodpi").mkdir(exist_ok=True)
-    # What a widget shows before the app has drawn the partner: neutral, and nobody in particular.
-    Image.open(SRC / "icon-misstoo.png").convert("RGBA").resize((200, 200), Image.LANCZOS).save(res / "drawable-nodpi/widget_neutral.png")
+    # The two pictures in Android's own list of widgets: nobody in particular, and no words that would need translating.
+    designs = {w["id"]: w for w in json.loads((ROOT / "contracts/catalog.json").read_text(encoding="utf8"))["widgets"]}
+    for name, design, figure, box in [("wide", "pink_heart", "bun-hearthug", (0, 1600)), ("small", "moonlight", "kit-phone", None)]:
+        place = designs[design]
+        left, right = box or (place["smallX"], place["smallX"] + 800)
+        centre, feet, size = place["figure"]
+        picture = Image.open(ROOT / f"mobile/assets/widgets/{design}_back.webp").convert("RGBA").resize((1600, 800), Image.LANCZOS)
+        picture.alpha_composite(Image.open(SRC / f"{figure}.png").convert("RGBA").resize((size, size), Image.LANCZOS),
+                                (centre - size // 2, feet - size * 960 // 1024))
+        picture = picture.crop((left, 0, right, 800))
+        mask = Image.new("L", picture.size)
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, picture.width - 1, 799), 110, fill=255)
+        picture.putalpha(mask)
+        picture.resize((picture.width * 9 // 20, 360), Image.LANCZOS).save(res / f"drawable-nodpi/widget_{name}.webp", quality=88)
 
     icons = ROOT / "mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset"
     for entry in json.loads((icons / "Contents.json").read_text())["images"]:

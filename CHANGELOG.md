@@ -1,6 +1,19 @@
 # Changelog
 
-## 0.1.0, unreleased
+## 0.2.0, unreleased
+
+- Six more moments: in a meeting, studying, deep focus, on my way, taking a break, need a hug
+- Timers: see what is left, add 15 minutes, change the end, end now
+- Every moment says how long ago it was shared, and that stays right while Moly is closed
+- Three tabs: Home, Widgets, Personalize
+- Ten widget designs, chosen per widget, with their own colors, with or without the nickname
+- Twelve themes with matching rooms, postcards and patterned outfits, light and dark
+- Saved looks and a timetable for them
+- Plans: Fond (free), Smitten, Devoted and Evermore. Nothing is on sale yet
+- Try the whole app without an account, also offline
+- Artwork for every new moment and design
+
+## 0.1.0
 
 First working prototype.
 

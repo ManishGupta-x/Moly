@@ -15,6 +15,25 @@ Tick when it works **and** is tested. Results go into [PROGRESS.md](PROGRESS.md)
 - [ ] Check the name "Moly" in both stores and trademark registers
 - [ ] Two real Android phones for a week of ordinary use. One has run Moly for the first time
 
+- [ ] Expansion: approve plan names and prices, or change them
+- [ ] Expansion: say yes to putting it on the test server
+
+## Expansion: moments, looks, widgets, plans
+
+Built and tested on the development computer. Not on the test server, not in a store.
+
+- [x] Six more moments with timers, on server and app, behind `MOLY_NEW_MOMENTS`
+- [x] Themes, rooms, postcards, outfits, saved looks, timetable
+- [x] Ten widget designs on Android, each placed widget with its own look
+- [x] Plans on the server and in the app, with the sandbox shop
+- [x] iPhone widget written with the same designs
+- [ ] iPhone widget: build and native tests on a Mac, look at the drawn pictures
+- [ ] Android: moment ends while the app is killed, with the new widget
+- [ ] Android: update from the old version, the placed widget keeps the postcard look
+- [ ] Android: resized widgets, 200% text, hidden, timetable at its time
+- [ ] Two phones: timers, replies and plans from both sides
+- [ ] Google Play and App Store: products, receipt check on the server, "Manage subscription"
+
 ## Server on AWS Lightsail (decision D17)
 
 - [x] Production setup with HTTPS, firewall, health checks, secrets, encrypted backups and restore. Tried locally, see [docs/deployment](docs/deployment/README.md)
@@ -34,12 +53,12 @@ Tick when it works **and** is tested. Results go into [PROGRESS.md](PROGRESS.md)
 - [x] Account deletion in the app and on the server, with a week to change one's mind (D19)
 - [ ] Confirmation email after an account deletion
 - [ ] Data export
-- [ ] Onboarding pages between welcome and sign-up, and a widget hint on home after pairing
+- [x] A way in without an account, and a widget hint on home after pairing
 - [ ] App settings: language, about, licences, privacy text
 - [ ] Finish an offline disconnection in the background, without waiting for the app to be opened
 - [ ] List of signed-in devices, with "log out everywhere"
 - [ ] FCM sender behind `PushSender`, token registration in the app, stale-token cleanup
-- [ ] More hairstyles and outfits (each hairstyle is a new set of six poses)
+- [ ] More hairstyles (each one is a new set of fourteen poses)
 - [ ] Android widget: instrumented tests for `WidgetStore` and drawing. So far only checked by hand
 - [x] Release signing for Android reads `android/key.properties`
 - [ ] Create the upload key, after the owner's yes
@@ -55,6 +74,6 @@ Tick when it works **and** is tested. Results go into [PROGRESS.md](PROGRESS.md)
 
 - [ ] Real devices: Pixel, Samsung and one maker with strict battery saving, following Plan.md §7
 - [ ] TalkBack and VoiceOver with someone who uses them
-- [ ] Dark mode (colours need an approved design first)
+- [x] Dark mode: Midnight and other dark themes
 - [ ] Second language, including one written right to left
 - [ ] Load test

@@ -25,9 +25,6 @@ class StringsEn extends Strings {
   String get back => 'Back';
 
   @override
-  String get skip => 'Skip';
-
-  @override
   String get done => 'Done';
 
   @override
@@ -319,9 +316,6 @@ class StringsEn extends Strings {
   String get sent => 'Sent. It appears when their phone refreshes.';
 
   @override
-  String get replaceHint => 'A new moment replaces the last one. A hug or kiss doesn’t.';
-
-  @override
   String get editCharacter => 'Edit my character';
 
   @override
@@ -583,11 +577,6 @@ class StringsEn extends Strings {
   }
 
   @override
-  String sharedAt(String time) {
-    return 'Shared $time';
-  }
-
-  @override
   String tomorrowAt(String time) {
     return 'tomorrow $time';
   }
@@ -627,12 +616,6 @@ class StringsEn extends Strings {
 
   @override
   String get customInvalid => 'Choose between 5 minutes and 24 hours.';
-
-  @override
-  String minutesLong(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count minutes', one: '1 minute');
-    return '$_temp0';
-  }
 
   @override
   String visibleTo(String time, String name) {
@@ -675,12 +658,6 @@ class StringsEn extends Strings {
   String endMovedNote(String time) {
     return 'Now until $time.';
   }
-
-  @override
-  String get endLimit => 'A moment can last 24 hours at most.';
-
-  @override
-  String get endPassed => 'That time has already passed.';
 
   @override
   String get widgetsTitle => 'Widgets';
@@ -736,9 +713,6 @@ class StringsEn extends Strings {
 
   @override
   String get widgetPlaced => 'It’s on your home screen.';
-
-  @override
-  String get widgetNotPlaced => 'Not added. You can try again any time.';
 
   @override
   String get widgetManual =>
@@ -949,9 +923,6 @@ class StringsEn extends Strings {
   String get presetName => 'Name';
 
   @override
-  String get presetUse => 'Use';
-
-  @override
   String get presetRename => 'Rename';
 
   @override
@@ -1138,9 +1109,6 @@ class StringsEn extends Strings {
 
   @override
   String get planRestore => 'Restore purchases';
-
-  @override
-  String get planManage => 'Manage subscription';
 
   @override
   String get planRestored => 'Your purchases are up to date.';

@@ -1,6 +1,6 @@
 # The iPhone app on a Mac
 
-The app with its widget compiled for the simulator on 2026-12-29, with Xcode 27.0 and 26.6. The native tests passed with 26.6. With 27.0 the simulator didn't launch the app for the tests, cause not confirmed. **Nobody has seen the app or the widget on an iPhone yet.**
+Version 0.1 with its first, simpler widget passed everything below on 2026-12-29, with Xcode 27.0 on a Mac and with 26.6 at GitHub: build, start, welcome screen on a simulated iPhone 17, native tests, release build without signing. **Nobody has seen the app beyond the welcome screen, or the widget, on an iPhone yet.** The widget has been rewritten since.
 
 ## 1. Build and test, without an Apple account
 
@@ -12,7 +12,7 @@ export PATH="$HOME/flutter/bin:$PATH"
 MOLY_API=https://<your backend> bash mobile/ios/check.sh
 ```
 
-It builds the app, runs the native tests and takes a screenshot in the simulator. Everything ends up in `ios-result/`; send back that folder. `open -a Simulator` shows Moly afterwards, to try by hand. GitHub runs the same script for the branch `ios-build`.
+It builds the app, takes a screenshot in the simulator and runs the native tests, which also draw every widget design into `widgets.png`. Everything ends up in `ios-result/`; send back that folder. `open -a Simulator` shows Moly afterwards, to try by hand. GitHub runs the same script for the branch `ios-build`.
 
 ## 2. On a real iPhone
 
@@ -23,7 +23,9 @@ An Apple ID without the paid programme signs for 7 days. Then use other ids than
 Then check on a real iPhone:
 
 - [ ] The app builds, signs in and pairs with an Android phone
-- [ ] Small, medium and lock-screen widgets show the partner's pose, name and time
+- [ ] Small, medium and lock-screen widgets show the partner's pose, name and age, and the age keeps counting
+- [ ] A new widget has the look chosen in the app. *Edit Widget* gives one its own
+- [ ] Tinted and clear Home Screens (long press, Edit, Customize) keep it readable
 - [ ] A moment ends by itself in flight mode
 - [ ] Disconnecting clears the widget
 - [ ] The lock-screen widget hides its content when the phone is locked and set to hide sensitive data

@@ -7,6 +7,8 @@
 | App: state rules, every screen at 200% text, tap targets, labels | `cd mobile && flutter test` | Flutter |
 | Static analysis and format | `flutter analyze`, `dart format --set-exit-if-changed lib test` | Flutter |
 | Theme and manifest copies are current, text contrast | `node design-system/scripts/generate.mjs --check` | Node |
+| Android widget: whose colors hold when, and when a plan ends | `cd mobile/android && ./gradlew app:testDebugUnitTest` | Android Studio's Java |
+| iPhone: build, start, native tests, a picture of every widget design | `bash mobile/ios/check.sh` | a Mac, or GitHub for the branch `ios-build` |
 | Two people end to end | below | emulator, Docker |
 
 ## Two people on one computer
@@ -20,6 +22,8 @@ node infrastructure/dev/partner.mjs join K7M4RX2P          # the code the app sh
 node infrastructure/dev/partner.mjs status SLEEPING 5      # five minutes
 node infrastructure/dev/partner.mjs send HUG
 ```
+
+The local server has the new moments and the sandbox shop switched on. The debug app is called "Moly dev" and sits beside a real one.
 
 Android normally refreshes a widget about every 30 to 60 minutes. To test the background path without waiting, kill the app, move the emulator's clock forward by 35 minutes and force the job (find its id with `adb shell dumpsys jobscheduler | grep app.moly`). Without moving the clock WorkManager silently skips a job that isn't due:
 

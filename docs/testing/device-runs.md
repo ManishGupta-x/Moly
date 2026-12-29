@@ -17,6 +17,13 @@ One row per run, misses included. A requested redraw is not a visible one: write
 
 | 2026-12-29 | after final | **Motorola Edge 60 Pro, Android 17**, text 115%, server on the PC through wireless debugging | Sign-in by the owner, character, Explore with all its messages, back button, settings, delete page: nothing cut off. Pairing and widget not tried yet |
 
-All other runs: emulator, Android 16 (API 36), Pixel launcher.
+| 2026-12-29 | expansion, debug | Guest without an account, flight mode, Midnight theme, 200% text, landscape | Everything opens and nothing is cut off |
+| 2026-12-29 | expansion, debug | New account, invite, pairing, preview look kept | Works. Saving the character without a nickname seemed to do nothing, fixed |
+| 2026-12-29 | expansion, debug | Two wide widgets with different designs and a small one, added from the app | The phone's dialog shows the chosen design. All three appeared, and only then the app said so |
+| 2026-12-29 | expansion, debug | Partner starts a meeting, app open | Headset pose, end time and "now" on all three |
+| 2026-12-29 | expansion, debug | Age about 1, 2 and 3 min later, process killed for the last | "now", "2m ago", "3m". **Miss:** the small one said "now ago", because the launcher reuses the old view. Fixed, not run again yet |
+| 2026-12-29 | expansion, debug | Moment ends, process killed, new widget | **Not seen:** the emulator was closed before. The alarm was set. While checking, a second alarm turned out to hold back this one, fixed |
+
+All other runs: emulator, Android 16 (API 36), Pixel launcher. The app's colors, text and layout on an iPhone: only the welcome screen, on a simulated iPhone 17.
 
 Not measured yet: how long an ordinary, unforced background refresh takes on a real phone.

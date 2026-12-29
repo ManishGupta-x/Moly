@@ -3,7 +3,7 @@
 ```
  mobile/ (Flutter)                         backend/ (Spring Boot)          PostgreSQL
  ┌────────────────────────┐   HTTPS/JSON   ┌───────────────────────┐      ┌──────────┐
- │ screens ► MolyController├──────────────►│ auth  profile  pairing│─────►│ V1…V5    │
+ │ screens ► MolyController├──────────────►│ auth  profile  pairing│─────►│ V1…V8    │
  │              │          │  access token │ pair  delivery        │      │ outbox   │
  │              ▼          │               └──────────▲────────────┘      └──────────┘
  │ WidgetBridge ► native   │   widget token (read-only)│
@@ -24,10 +24,15 @@
 | API | [contracts/openapi/moly.json](../../contracts/openapi/moly.json), generated from the code. The build fails if it is out of date |
 | Database | `backend/src/main/resources/db/migration/`, commented in place |
 | Colours, spacing, type | [theme.json](../../theme.json) ► `design-system/scripts/generate.mjs` ► Dart, Kotlin, Swift, Android XML |
+| Moments, looks, widget designs, and which plan includes them | [contracts/catalog.json](../../contracts/catalog.json) ► the same generator |
 | Character options | [contracts/character-manifest.json](../../contracts/character-manifest.json), used by app and server |
 | Character pictures | `assets/source/` ► `design-system/scripts/build_art.py` ► `mobile/assets/` |
 | Words | `mobile/lib/core/localization/app_en.arb`. Widgets: `strings.xml`, `Localizable.strings` |
 | Widgets | [../widgets/README.md](../widgets/README.md) |
+
+**Timers use the server's clock.** The end of a moment is an absolute time. The app shows what is left by comparing with the server's time from its last answer, so a phone with a wrong clock still counts right. Changing an end sends the version it was based on, and a second phone that was faster wins with `STATUS_CHANGED` instead of being overwritten.
+
+**Plans belong to a person and cover the pair.** `billing/Plans` looks at both people's purchases on every question, so separating ends the shared part at once and nothing has to be cleaned up. A purchase is unique per shop and reference: sending one twice does nothing, and a second account can't claim it.
 
 ## Security
 

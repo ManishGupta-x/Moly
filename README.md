@@ -2,7 +2,7 @@
 
 *Little moments of love.*
 
-Moly shows your partner's little character on your home screen, next to the moment they chose to share: awake, sleeping, busy, missing you or free for a call. You can answer with a hug, a kiss or a few words. There is no chat, no location, no "last seen", no streaks and no alerts.
+Moly shows your partner's little character on your home screen, next to the moment they chose to share: awake, in a meeting until four, missing you or on my way. You can answer with a hug, a kiss or a few words. There is no chat, no location, no "last seen", no streaks and no alerts.
 
 **Status:** working prototype. Android and the backend run end to end on a development computer. iOS compiles, but hasn't run on an iPhone yet. See [PROGRESS.md](PROGRESS.md).
 

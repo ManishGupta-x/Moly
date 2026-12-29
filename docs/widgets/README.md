@@ -1,26 +1,45 @@
 # Widgets: what is guaranteed and what is not
 
-Neither Android nor iOS lets an app redraw a home-screen widget whenever it wants. Moly is built around that. Every widget shows a time, and no text in the app promises when an update arrives.
+Neither Android nor iOS lets an app redraw a home-screen widget whenever it wants. Moly is built around that. Every widget says how old a moment is, and no text in the app promises when an update arrives.
 
 | | Guaranteed | Best effort |
 |---|---|---|
 | Both | A widget never shows a moment that had already ended **when it was drawn** | How soon a new moment appears |
 | Both | After this phone disconnects or logs out, the partner's name and picture are deleted from it at once | How soon the *other* phone notices (its next refresh) |
 | Both | An older answer never replaces a newer one | Taking an ended moment off the screen at the exact minute |
+| Both | The age next to a moment keeps counting while Moly isn't running, or the widget says at what time it was shared | The age can be up to a minute behind |
 | Android | A redraw is requested right after the open app receives a change | Background refresh about every 30 to 60 minutes: it is requested every 30, and Android may hold a lone job for up to 31 more. Doze, battery saver and some manufacturers delay it, and a force-stopped app gets none |
 | iOS | The timeline contains the end of the moment, so no refresh is needed to remove it | Reloads come from a daily budget, typically 40 to 70 for a widget people look at often |
 
-"Free for a call" always prints its end time, so a late redraw still can't suggest that the window is open.
+Moments that people plan around (a meeting, free for a call, …) always print their end, so a late redraw still can't suggest that they go on.
+
+## Looks
+
+Ten designs, defined once in [contracts/catalog.json](../../contracts/catalog.json): the painting, where the character and the words go, and the plan it belongs to. A widget is one picture without words (scene, character, whatever stands in front of the character) with real text on top, so text can be translated, enlarged and read aloud.
+
+- Every placed widget has its own design, color, nickname on or off, and "less decoration".
+- Colors: as painted, like the app (also its timetable and dark mode), by moment, or one theme. The painting is recolored by code, the character never.
+- When a plan ends, the widget stays, in the closest free design.
+- With large text the ornament goes first, then the name, and only then the text gets smaller. The moment and its end always stay.
+
+| | Android | iPhone |
+|---|---|---|
+| Choose the look | In Moly. The phone's own dialog shows the chosen widget, then asks | In Moly for all, or *Edit Widget* for one |
+| Add it | Moly asks the phone. Only a widget that is really there counts as added. Where a launcher can't be asked, Moly explains the steps | iOS allows no app to do this. Moly explains the steps |
+| Age | `DateTimeView`, "2m ago" (D21) | SwiftUI relative date |
+| Widgets from before 0.2 | Keep a cream postcard look | none were released |
+
+Known limits on Android: when the phone turns dark by itself, a widget that follows the app changes with its next refresh. Force-stopping an app in the settings turns its widgets grey, for every app.
 
 ## How it works
 
 ```
-Flutter app ──show(snapshot) + 6 pose pictures──► app-private store ──► widget
+Flutter app ──show(snapshot) + 14 pose pictures──► app-private store ──► widget
                                                        ▲
 RefreshWorker / TimelineProvider ──GET /v1/widget/snapshot with a read-only token
 ```
 
-- The widget never starts Flutter. The app draws the partner's six poses once per look and stores them as PNG files.
+- The widget never starts Flutter. The app draws the partner's fourteen poses once per look and stores them as PNG files.
 - The widget has its own token. It can read the snapshot and nothing else, lasts 30 days, and dies with the session. It is encrypted with an Android Keystore key, or kept in the iOS Keychain.
 - Disconnecting also deletes the token on this phone. The server may not know yet, so the widget must not be able to ask.
 - `epoch` rises whenever the pair or account is forgotten. A download that started earlier may no longer write, so a disconnect can't be undone by a slow answer.
@@ -32,7 +51,8 @@ RefreshWorker / TimelineProvider ──GET /v1/widget/snapshot with a read-only 
 | Code | `mobile/android/app/src/main/kotlin/app/moly/moly/widget/` | `mobile/ios/MolyWidget/`, `mobile/ios/Shared/` |
 | Sizes | 2×2 and 4×2, both resizable | small, medium, lock-screen rectangle |
 | Font | System font. Glance can't use custom fonts | Baloo 2 |
-| Status | **Verified on an Android 16 emulator** | **Written, never compiled.** See [ios-setup.md](ios-setup.md) |
+| Needs | Android 7 | iOS 17 (D24) |
+| Status | Seen on an Android 16 emulator, see [device-runs](../testing/device-runs.md) | Not seen on an iPhone yet, see [ios-setup.md](ios-setup.md) |
 
 ## Push
 

@@ -1,6 +1,8 @@
 # Progress
 
-**2026-12-29.** Phases 0 and 1 are done. Phase 2 (technical proof) is met for Android and open for iOS. A private test server runs on AWS.
+**2026-12-29.** Phases 0 and 1 are done. Phase 2 (technical proof) is met for Android and open for iOS. A private test server runs on AWS, with version 0.1.
+
+**Version 0.2, the expansion** (moments with timers, looks, widget designs, plans) is built and runs on the development computer. It is on no server and in no store. What is still open is listed in [TASKS.md](TASKS.md), what was seen on a phone in [device-runs.md](docs/testing/device-runs.md).
 
 ## The twelve prototype criteria (spec §18)
 
@@ -25,8 +27,10 @@ The second person was a script using the real API, not a second phone.
 
 | Check | Result |
 |---|---|
-| Backend tests on PostgreSQL 18 | 40 passed |
-| App tests, including every screen but three at 200% text | 63 passed |
+| Backend tests on PostgreSQL 18 | 56 passed |
+| App tests, including every screen but three at 200% text | 144 passed |
+| Android widget tests | 3 passed |
+| iPhone, version 0.1: build, start, native tests | passed on two Macs |
 | `flutter analyze`, format, theme check | clean |
 | Android debug and release build | build and start |
 | Production setup, run locally with stand-ins for S3 and mail | HTTPS, limits, backup and restore work |
@@ -47,10 +51,11 @@ Screens without an automated check: entering the sign-in code, waiting for the p
 
 ## Not done or not known
 
-- **iOS:** app and widget compile for the simulator, and the native tests passed on a Mac with Xcode 26.6. Not seen on an iPhone yet, see [docs/widgets/ios-setup.md](docs/widgets/ios-setup.md)
+- **iOS:** version 0.1 passed on a simulated iPhone. The new widget is written. Nothing was seen on a real iPhone yet, see [docs/widgets/ios-setup.md](docs/widgets/ios-setup.md)
 - **Push:** no Firebase or Apple account, so widgets rely on refreshes every 30 to 60 minutes
 - **Real phones:** the app ran on a Motorola Edge 60 Pro (Android 17) for the first time: sign-in, character, Explore. Pairing and the widget haven't been tried on it. Battery savers of some makers are the biggest unknown
 - **A disconnection made offline** reaches the server only when Moly is next open with a connection. This phone is cleared at once
+- **Buying:** only a sandbox shop exists (D22). Prices, store products and the receipt check with Google and Apple are missing
 - **Data export:** not built. Required before any store release
 - **Server:** runs on AWS Lightsail as a private test (D17). The Gmail login works, a backup reached S3 and opens with the key. No code has reached a real mailbox yet
 

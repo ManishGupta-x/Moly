@@ -13,3 +13,4 @@ GoogleService-Info.plist
 *.pem
 secrets/
 /ios-result/
+__pycache__/
