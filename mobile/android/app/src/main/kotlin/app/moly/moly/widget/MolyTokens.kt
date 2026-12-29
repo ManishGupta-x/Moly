@@ -35,7 +35,7 @@ object MolyTokens {
         Design("moonlight", 0, "moonlight", 470f, 745f, 760f, 800f, 900f, 80f, 600f, 640f, 70f, Color(0xFFFFFFFF), "phone", centered = false, divider = true, flat = false, front = false),
         Design("bloom", 0, "bloom", 800f, 625f, 500f, 560f, 250f, 620f, 1100f, 170f, 400f, Color(0xFF4A2036), "neutral", centered = true, divider = false, flat = false, front = true),
         Design("postcard", 0, "postcard", 420f, 650f, 580f, 800f, 800f, 100f, 690f, 600f, 60f, Color(0xFF292519), "neutral", centered = false, divider = false, flat = false, front = false),
-        Design("simple", 0, "simple", 1210f, 770f, 760f, 800f, 90f, 70f, 780f, 660f, 800f, null, "neutral", centered = false, divider = false, flat = true, front = false),
+        Design("simple", 0, "simple", 1210f, 742f, 730f, 800f, 90f, 70f, 780f, 660f, 800f, null, "neutral", centered = false, divider = false, flat = true, front = false),
         Design("window_seat", 1, "pink_heart", 1180f, 740f, 740f, 800f, 150f, 170f, 610f, 470f, 780f, Color(0xFF292519), "neutral", centered = false, divider = false, flat = false, front = true),
         Design("love_letter", 1, "postcard", 1180f, 740f, 680f, 800f, 150f, 150f, 610f, 500f, 780f, Color(0xFF292519), "neutral", centered = false, divider = false, flat = false, front = true),
         Design("storybook", 2, "postcard", 450f, 690f, 600f, 800f, 870f, 140f, 570f, 500f, 60f, Color(0xFF292519), "neutral", centered = false, divider = false, flat = false, front = false),

@@ -40,7 +40,7 @@
     { "id": "moonlight", "level": "fond", "figure": [470, 745, 760], "text": [900, 80, 600, 640], "smallX": 70, "ink": "#FFFFFF", "resting": "phone", "divider": true },
     { "id": "bloom", "level": "fond", "figure": [800, 625, 500], "clip": 560, "text": [250, 620, 1100, 170], "smallX": 400, "ink": "#4A2036", "centered": true },
     { "id": "postcard", "level": "fond", "figure": [420, 650, 580], "text": [800, 100, 690, 600], "smallX": 60, "ink": "#292519" },
-    { "id": "simple", "level": "fond", "figure": [1210, 770, 760], "text": [90, 70, 780, 660], "smallX": 800, "flat": true },
+    { "id": "simple", "level": "fond", "figure": [1210, 742, 730], "text": [90, 70, 780, 660], "smallX": 800, "flat": true },
     { "id": "window_seat", "level": "smitten", "fallback": "pink_heart", "figure": [1180, 740, 740], "text": [150, 170, 610, 470], "smallX": 780, "ink": "#292519" },
     { "id": "love_letter", "level": "smitten", "fallback": "postcard", "figure": [1180, 740, 680], "text": [150, 150, 610, 500], "smallX": 780, "ink": "#292519" },
     { "id": "storybook", "level": "devoted", "fallback": "postcard", "figure": [450, 690, 600], "text": [870, 140, 570, 500], "smallX": 60, "ink": "#292519" },

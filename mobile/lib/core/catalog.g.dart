@@ -65,7 +65,7 @@ abstract final class Catalog {
     WidgetDesign('moonlight', PlanLevel.fond, figure: (470, 745, 760), text: Rect.fromLTWH(900, 80, 600, 640), smallX: 70, ink: Color(0xFFFFFFFF), resting: 'phone', divider: true),
     WidgetDesign('bloom', PlanLevel.fond, figure: (800, 625, 500), text: Rect.fromLTWH(250, 620, 1100, 170), smallX: 400, ink: Color(0xFF4A2036), clip: 560, centered: true, front: true),
     WidgetDesign('postcard', PlanLevel.fond, figure: (420, 650, 580), text: Rect.fromLTWH(800, 100, 690, 600), smallX: 60, ink: Color(0xFF292519)),
-    WidgetDesign('simple', PlanLevel.fond, figure: (1210, 770, 760), text: Rect.fromLTWH(90, 70, 780, 660), smallX: 800, flat: true),
+    WidgetDesign('simple', PlanLevel.fond, figure: (1210, 742, 730), text: Rect.fromLTWH(90, 70, 780, 660), smallX: 800, flat: true),
     WidgetDesign('window_seat', PlanLevel.smitten, figure: (1180, 740, 740), text: Rect.fromLTWH(150, 170, 610, 470), smallX: 780, ink: Color(0xFF292519), front: true, fallback: 'pink_heart'),
     WidgetDesign('love_letter', PlanLevel.smitten, figure: (1180, 740, 680), text: Rect.fromLTWH(150, 150, 610, 500), smallX: 780, ink: Color(0xFF292519), front: true, fallback: 'postcard'),
     WidgetDesign('storybook', PlanLevel.devoted, figure: (450, 690, 600), text: Rect.fromLTWH(870, 140, 570, 500), smallX: 60, ink: Color(0xFF292519), fallback: 'postcard'),

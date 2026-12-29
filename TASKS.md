@@ -28,7 +28,8 @@ Built and tested on the development computer. Not on the test server, not in a s
 - [x] Plans on the server and in the app, with the sandbox shop
 - [x] iPhone widget written with the same designs
 - [x] iPhone widget: build and native tests on a Mac
-- [ ] iPhone widget: look at the pictures its test draws
+- [x] iPhone widget: look at the pictures of the free designs
+- [ ] iPhone widget: look at the pictures of the paid designs, which the first run replaced with free ones
 - [ ] Android: moment ends while the app is killed, with the new widget
 - [ ] Android: update from the old version, the placed widget keeps the postcard look
 - [ ] Android: resized widgets, 200% text, hidden, timetable at its time

@@ -79,7 +79,7 @@ import Testing
         let cards: [Card] = MolyTokens.designs.enumerated().map { i, design in
             store.save(snapshot(revision: i, kind: kinds[i % kinds.count]), startedIn: store.epoch)
             var card = store.card(at: .now, look: WidgetLook(design: design.id, color: i % 3 == 2 ? "sage" : "signature"))
-            card.display.level = 2
+            card.display = Display(level: 2) // whatever another test left behind
             return card
         }
         let sheet = VStack(spacing: 10) {
