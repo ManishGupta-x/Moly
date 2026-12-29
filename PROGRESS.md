@@ -13,7 +13,7 @@
 | 5 | B reads A's status from the backend | ✅ | App, 40 backend tests |
 | 6 | B's widget shows the pose after a refresh | ✅ Android | Emulator, app process killed, background job forced |
 | 7 | The same in reverse | ✅ | App shares, second person reads it through the API |
-| 8 | Android ↔ iOS | ❌ | iOS has never been compiled. Needs a Mac |
+| 8 | Android ↔ iOS | ❌ | iOS compiles, but hasn't run on an iPhone |
 | 9 | No visible alert | ✅ | The system listed no notification from Moly |
 | 10 | Never claims an old update is current | ✅ | Every widget and the offline app show a time |
 | 11 | Either person can disconnect | ✅ | Both directions, also offline |
@@ -47,13 +47,13 @@ Screens without an automated check: entering the sign-in code, waiting for the p
 
 ## Not done or not known
 
-- **iOS:** written and complete in the Xcode project, never compiled. GitHub had no free Mac so far
+- **iOS:** app and widget compile for the simulator, and the native tests passed on a Mac with Xcode 26.6. Not seen on an iPhone yet, see [docs/widgets/ios-setup.md](docs/widgets/ios-setup.md)
 - **Push:** no Firebase or Apple account, so widgets rely on refreshes every 30 to 60 minutes
 - **Real phones:** the app ran on a Motorola Edge 60 Pro (Android 17) for the first time: sign-in, character, Explore. Pairing and the widget haven't been tried on it. Battery savers of some makers are the biggest unknown
 - **A disconnection made offline** reaches the server only when Moly is next open with a connection. This phone is cleared at once
 - **Data export:** not built. Required before any store release
-- **Server:** runs on AWS Lightsail as a private test (D17). Codes by email and backups wait for two passwords that only the owner types in
+- **Server:** runs on AWS Lightsail as a private test (D17). The Gmail login works, a backup reached S3 and opens with the key. No code has reached a real mailbox yet
 
 ## Next step
 
-Codes by email and backups on the server, then sign-in, pairing and the widget on the real phone. iOS: [docs/widgets/ios-setup.md](docs/widgets/ios-setup.md) on a Mac. Without waiting for that: data export, see Phase 3 in [TASKS.md](TASKS.md).
+Sign-in, pairing and the widget on the real phone. iOS: [docs/widgets/ios-setup.md](docs/widgets/ios-setup.md) on a Mac. Without waiting for that: data export, see Phase 3 in [TASKS.md](TASKS.md).

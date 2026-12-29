@@ -14,5 +14,5 @@ First working prototype.
 - Delete the account, with a week to change one's mind
 - Pause sharing, hide the partner on this phone, disconnect, log out
 - Works offline with the last known state and says when it was updated
-- iOS widget written, not yet compiled
+- iOS app and widget compile, not yet tried on an iPhone
 - Private test server on AWS

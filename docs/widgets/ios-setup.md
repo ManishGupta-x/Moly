@@ -1,6 +1,6 @@
 # The iPhone app on a Mac
 
-The Swift files and the widget target are in the Xcode project but have **never been compiled**, because Xcode only runs on macOS. Expect small fixes.
+The app with its widget compiled for the simulator on 2026-12-29, with Xcode 27.0 and 26.6. The native tests passed with 26.6. With 27.0 the simulator didn't launch the app for the tests, cause not confirmed. **Nobody has seen the app or the widget on an iPhone yet.**
 
 ## 1. Build and test, without an Apple account
 

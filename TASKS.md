@@ -9,7 +9,7 @@ Tick when it works **and** is tested. Results go into [PROGRESS.md](PROGRESS.md)
 - [x] AWS account, and whether its credits cover Lightsail: they do
 - [ ] A domain, bought outside AWS. Only a public launch waits for it
 - [x] Say yes to the server: US$12 a month from the credits (D17)
-- [ ] Gmail app password and the access key for backups, typed in on the server
+- [x] Gmail app password and the access key for backups, typed in on the server
 - [ ] By the end of May 2027: upgrade the AWS account or move. Access ends on 29 June 2027
 - [ ] Mac with Xcode, Apple Developer account and an iPhone, for everything iOS
 - [ ] Check the name "Moly" in both stores and trademark registers
@@ -20,7 +20,8 @@ Tick when it works **and** is tested. Results go into [PROGRESS.md](PROGRESS.md)
 - [x] Production setup with HTTPS, firewall, health checks, secrets, encrypted backups and restore. Tried locally, see [docs/deployment](docs/deployment/README.md)
 - [x] Script that creates the AWS resources, cost alerts first. Checked offline, never run
 - [x] Create the server and deploy the private test
-- [ ] Real mailbox gets a code, first backup in S3
+- [x] First backup in S3
+- [ ] Real mailbox gets a code
 - [ ] Before a public launch: move to a domain
 - [ ] With the domain: send codes from it (SES needs production access)
 - [ ] Restore one backup on the real server

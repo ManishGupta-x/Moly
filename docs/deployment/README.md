@@ -90,7 +90,7 @@ age -d -i moly-backup.key moly-….dump.age | ssh ubuntu@SERVER sudo /opt/moly/r
 
 On the development computer, with stand-ins for S3 and mail: HTTPS, limits, pairing, backup, restore and a damaged backup.
 
-On the real server, 2026-12-29: creating everything with `provision.sh`, `setup.sh`, the first `deploy.sh`, a trusted Let's Encrypt certificate, closed ports and pages, and a restart (Moly answered again after 33 seconds). **Not yet:** a code from Gmail, a backup in S3, a restore, and the way back to an older version.
+On the real server, 2026-12-29: creating everything with `provision.sh`, `setup.sh`, the first `deploy.sh`, a trusted Let's Encrypt certificate, closed ports and pages, and a restart (Moly answered again after 33 seconds). The server can log in to Gmail, and a backup reached S3 and could be opened with the key. **Not yet:** a code in a real mailbox, a restore on this server, and the way back to an older version.
 
 ## AWS Amplify
 
