@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moly • A little closer</title>
+<style>
+*{box-sizing:border-box}body{background:#fff6e9;color:#412018;font:17px/1.5 system-ui;margin:0}main{max-width:1060px;margin:auto;padding:24px 4% 80px}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid #e1c2ab;padding-bottom:14px}strong{font:bold italic 36px Georgia}a{color:#982235;font-weight:650}h1,h2{font: bold clamp(36px,5vw,62px)/1.08 Georgia;letter-spacing:-.04em;margin:36px 0 12px}h2{font-size:36px}h3{font-size:22px;margin:0}p{margin:8px 0 20px}small{display:block;font-size:14px}button{cursor:pointer;background:#ffe0c9;border:0;border-radius:16px;color:inherit;font:inherit;font-weight:650;min-height:48px;padding:10px 15px}button:hover{outline:2px solid #ad4938}button[aria-pressed=true],.primary{background:#ab1d35;color:white}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px;margin:18px 0}
+article{background:#fffdfa;padding:22px;border:1px solid #ead2bf;border-radius:30px;text-align:center}
+article+article{background:#f1e7ce}.art{background-image:url(widgets.png);background-repeat:no-repeat;background-size:318.3% auto;background-position:var(--x) var(--y);width:100%;aspect-ratio:394/316;border-radius:17% 17% 0 0}
+#self{width:205px;margin:18px auto;border-radius:24px}
+.tile{width:160px;height:160px;margin:0 auto;border-radius:26px;overflow:hidden;background:#fff0da;box-shadow:0 6px 16px #50220021;font-size:14px;line-height:1.2}
+.tile .art{height:111px;background-size:318.3% auto;margin-bottom:4px}.tile small{font-size:12px;margin-top:3px}.shelf{padding:22px 0;background:linear-gradient(145deg,#ffbd99,#ffcfa8 65%,#f99783);border-radius:22px;margin:14px 0}
+output{display:block;margin:12px 0;min-height:26px;font-size:15px}.actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}label{cursor:pointer}input{width:19px;height:19px;vertical-align:middle}img{width:100%;display:block;border-radius:18px;margin:18px 0}summary{cursor:pointer;font-weight:bold;margin-top:20px}nav a{margin-left:14px}#reset{background:transparent;text-decoration:underline}
+</style>
+<main>
+<header><strong>Moly</strong><nav><a href="#setup">Pairing</a><a href="#daily">Daily use</a><a href="Plan.md">Build plan</a></nav></header>
+<h1>A little closer.</h1>
+<p>Pick a moment for Mira. See what Kai gets on his home screen, then send a hug back.</p>
+<div class="row"><div class="actions"><button id="paint" aria-pressed="true">Gouache</button><button id="pixel" aria-pressed="false">Pixel art</button></div><label><input type="checkbox" id="delay"> Simulate a delayed refresh</label></div>
+<div class="grid">
+<article><h3>Mira’s app</h3><small>What would you like to share?</small>
+<div id="self" class="art"></div>
+<div class="actions" id="choices"><button>Awake</button><button>Missing you</button><button>Sleeping</button></div>
+<output id="sent"></output><b id="reply" aria-live="polite"></b></article>
+<article><h3>Kai’s home screen</h3><small>Small widget preview · 160 × 160</small>
+<div class="shelf"><div class="tile"><div id="partner" class="art"></div><b id="caption"></b><small id="time"></small></div></div>
+<output id="sync"></output><div class="actions"><button id="refresh">Open app</button><button class="primary" id="hug">Send a hug</button></div>
+</article></div>
+<div class="row"><small>Local simulation with a sample clock. No accounts, alerts or network requests.</small><button id="reset">Reset</button></div>
+<p>Early concept boards below use the previous working name.</p><h2 id="setup">Make it yours, together</h2><p>Each person chooses their own look. Both confirm before sharing starts.</p>
+<a href="pairing.png"><img src="pairing.png" alt="Welcome, character editor and pairing consent screens"></a>
+<h2 id="daily">A moment between two people</h2><p>Both characters share the window seat. Only your partner appears on your widget.</p>
+<a href="home.png"><img src="home.png" alt="Shared home, quick replies and widget guide"></a>
+<details><summary>Compare all six widget illustrations</summary><a href="widgets.png"><img src="widgets.png" alt="Painted and pixel versions of all three poses"></a></details>
+</main>
+<script>
+const el=id=>document.getElementById(id), buttons=[...el('choices').children];
+let mine,shown,clock,pixel=false;
+function pose(id,i){
+ const target=el(id),height=id==='self'?316:111*394/160;
+ target.style.setProperty('--x',([30,432,835][i]/(1254-394)*100)+'%');
+ target.style.setProperty('--y',((pixel?738:151)/(1254-height)*100)+'%');
+}
+function draw(){
+ pose('self',mine.i);pose('partner',shown.i);
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===mine.i));
+ el('caption').textContent='Mira · '+buttons[shown.i].textContent;
+ el('time').textContent=shown.time;
+ el('sent').textContent='Shared at '+mine.time+' · '+buttons[mine.i].textContent;
+ el('sync').textContent=shown===mine?'Latest moment shown':'Earlier snapshot · Open app to refresh';
+ el('paint').setAttribute('aria-pressed',!pixel);el('pixel').setAttribute('aria-pressed',pixel);
+}
+function reset(){clock=15;mine=shown={i:0,time:'8:15 AM'};el('reply').textContent='';el('delay').checked=false;draw()}
+function refresh(){shown=mine;draw()}
+buttons.forEach((b,i)=>b.onclick=()=>{clock++;mine={i,time:(8+Math.floor(clock/60))+':'+String(clock%60).padStart(2,'0')+' AM'};el('reply').textContent='';if(!el('delay').checked)refresh();else draw()});
+el('delay').onchange=()=>{if(!el('delay').checked)refresh()};
+el('paint').onclick=()=>{pixel=false;draw()};el('pixel').onclick=()=>{pixel=true;draw()};
+el('refresh').onclick=refresh;
+el('hug').onclick=()=>{refresh();el('reply').textContent='♥ Kai sent you a hug';el('sync').textContent='Hug shared from the app'};
+el('reset').onclick=reset;reset();
+</script></html>

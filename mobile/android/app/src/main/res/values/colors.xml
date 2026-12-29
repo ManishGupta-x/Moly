@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GENERATED from theme.json by design-system/scripts/generate.mjs. Do not edit. -->
+<resources>
+    <color name="moly_surface">#FFF1F1</color>
+</resources>

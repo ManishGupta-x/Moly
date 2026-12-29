@@ -1,0 +1,154 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/character_art.dart';
+import '../../core/localization/strings.dart';
+import '../../core/model/models.dart';
+import '../../core/network/api_client.dart';
+import '../../core/state/moly_controller.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/theme/tokens.g.dart';
+import '../../shared/components/moments.dart';
+import '../../shared/components/moly_character.dart';
+import '../../shared/components/moly_page.dart';
+import '../../shared/components/moly_postcard.dart';
+
+/// Creates the character the first time and edits it later.
+class CharacterScreen extends ConsumerStatefulWidget {
+  const CharacterScreen({super.key});
+
+  @override
+  ConsumerState<CharacterScreen> createState() => _CharacterScreenState();
+}
+
+class _CharacterScreenState extends ConsumerState<CharacterScreen> {
+  late final _profile = ref.read(molyProvider).profile;
+  late final _nickname = TextEditingController(text: _profile?.nickname);
+  late Look? _look = _profile?.look;
+  String? _error;
+
+  @override
+  void dispose() {
+    _nickname.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save(Look look) async {
+    final s = Strings.of(context);
+    final name = _nickname.text.trim();
+    setState(() => _error = name.isEmpty ? s.nicknameMissing : null);
+    if (_error != null) return;
+    try {
+      await ref.read(molyProvider.notifier).saveCharacter(name, look);
+      // The first time there is nothing to go back to. The router picks the right place.
+      if (mounted) context.canPop() ? context.pop() : context.go('/pair');
+    } on ApiFailure catch (failure) {
+      if (mounted) showNote(context, failureText(s, failure));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final manifest = ref.watch(manifestProvider).value;
+    if (manifest == null) return const Scaffold();
+    final look = _look ?? manifest.defaults;
+    final names = {
+      'base': s.optionBase,
+      'skin': s.optionSkin,
+      'hairColor': s.optionHairColor,
+      'outfitColor': s.optionOutfitColor,
+    };
+    return MolyPage(
+      title: s.characterTitle,
+      actions: [MolyButton(s.characterSave, onPressed: () => _save(look))],
+      children: [
+        Text(s.characterHint),
+        const SizedBox(height: MolyTokens.spaceMd),
+        Center(
+          child: SizedBox(
+            width: heroWidth(context) * 0.75,
+            child: ListenableBuilder(
+              listenable: _nickname,
+              builder: (context, _) => MolyPostcard(
+                signature: _nickname.text.trim().isEmpty ? null : s.fromPartner(_nickname.text.trim()),
+                child: MolyCharacter(look: look, pose: Pose.awake),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: MolyTokens.spaceLg),
+        TextField(
+          key: const ValueKey('nickname'),
+          controller: _nickname,
+          textCapitalization: TextCapitalization.words,
+          inputFormatters: [LengthLimitingTextInputFormatter(24)],
+          decoration: InputDecoration(labelText: s.nicknameLabel, errorText: _error),
+        ),
+        // The manifest decides which options exist, so a new one only needs a name here.
+        for (final MapEntry(key: option, value: choices) in manifest.options.entries) ...[
+          const SizedBox(height: MolyTokens.spaceMd),
+          Text(names[option] ?? option, style: context.text.labelLarge),
+          const SizedBox(height: MolyTokens.spaceXs),
+          Wrap(
+            spacing: MolyTokens.spaceSm,
+            runSpacing: MolyTokens.spaceSm,
+            children: [
+              for (final (i, choice) in choices.indexed)
+                _Choice(
+                  label: s.choiceLabel(names[option] ?? option, i + 1, choices.length),
+                  selected: look.choices[option] == choice,
+                  color: manifest.tint(option, choice),
+                  preview: manifest.tint(option, choice) == null ? look.with_(option, choice) : null,
+                  onTap: () => setState(() => _look = look.with_(option, choice)),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _Choice extends StatelessWidget {
+  const _Choice({required this.label, required this.selected, required this.onTap, this.color, this.preview});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Color? color;
+  final Look? preview;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: label,
+    button: true,
+    selected: selected,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: context.feedback,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: selected ? context.colors.primary : Colors.transparent, width: 3),
+        ),
+        child: preview != null
+            ? MolyAvatar(look: preview!, size: 72)
+            : Container(
+                width: MolyTokens.minTapSize - 12,
+                height: MolyTokens.minTapSize - 12,
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: context.colors.onSurface.withValues(alpha: 0.2)),
+                ),
+              ),
+      ),
+    ),
+  );
+}

@@ -1,0 +1,42 @@
+spring:
+  application.name: moly-backend
+  datasource:
+    url: ${MOLY_DB_URL:jdbc:postgresql://localhost:5433/moly}
+    username: ${MOLY_DB_USER:moly}
+    password: ${MOLY_DB_PASSWORD}
+  mail:
+    host: ${MOLY_MAIL_HOST:localhost}
+    port: ${MOLY_MAIL_PORT:1025}
+    username: ${MOLY_MAIL_USER:}
+    password: ${MOLY_MAIL_PASSWORD:}
+    properties.mail.smtp:
+      auth: ${MOLY_MAIL_AUTH:false}
+      starttls.enable: ${MOLY_MAIL_STARTTLS:false}
+      starttls.required: ${MOLY_MAIL_STARTTLS:false}
+      connectiontimeout: 5000
+      timeout: 5000
+      writetimeout: 5000
+  jackson:
+    default-property-inclusion: always
+
+moly:
+  secret: ${MOLY_SECRET}
+  mail-from: ${MOLY_MAIL_FROM:hello@moly.localhost}
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  # Set to "native" only behind a trusted proxy, because rate limits use the client address.
+  forward-headers-strategy: ${MOLY_FORWARD_HEADERS:none}
+
+management:
+  endpoints.web.exposure.include: health
+  endpoint.health.probes.enabled: true
+  health.mail.enabled: false
+
+springdoc:
+  api-docs.enabled: ${MOLY_API_DOCS:false}
+
+---
+spring.config.activate.on-profile: prod
+logging.structured.format.console: ecs

@@ -1,0 +1,93 @@
+# Moly in production on one server. Steps and costs: docs/deployment/README.md
+# Settings are in /opt/moly/.env, passwords in /opt/moly/secrets (root only).
+name: moly-prod
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "5" }
+
+services:
+  # The only service that is reachable from outside. IPv4 only: Docker would hide IPv6 visitors behind
+  # one address, and they would share one rate limit. So publish an A record and no AAAA record.
+  caddy:
+    <<: *service
+    image: caddy:2.11.9-alpine
+    ports: ["0.0.0.0:80:80", "0.0.0.0:443:443"]
+    environment:
+      MOLY_DOMAIN: ${MOLY_DOMAIN:?set it in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data # certificates
+    networks: [web]
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+
+  api:
+    <<: *service
+    image: moly-api:${MOLY_VERSION:?deploy.sh sets it}
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_CONFIG_IMPORT: "configtree:/run/secrets/" # each file becomes the setting it is named after
+      MOLY_DB_URL: jdbc:postgresql://db:5432/moly
+      MOLY_FORWARD_HEADERS: native # rate limits need the visitor's address, not Caddy's
+      MOLY_MAIL_HOST: ${MOLY_MAIL_HOST:?set it in .env}
+      MOLY_MAIL_PORT: ${MOLY_MAIL_PORT:-587}
+      MOLY_MAIL_USER: ${MOLY_MAIL_USER:?set it in .env}
+      MOLY_MAIL_FROM: ${MOLY_MAIL_FROM:?set it in .env}
+      MOLY_MAIL_AUTH: "true"
+      MOLY_MAIL_STARTTLS: "true"
+      JAVA_TOOL_OPTIONS: -XX:+ExitOnOutOfMemoryError # so that Docker restarts it
+    secrets: [MOLY_DB_PASSWORD, MOLY_SECRET, MOLY_MAIL_PASSWORD]
+    networks: [web, data]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    mem_limit: 900m # the Java heap takes 70% of this
+    stop_grace_period: 40s
+    healthcheck: # includes the database
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 90s
+
+  db:
+    <<: *service
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: moly
+      POSTGRES_USER: moly
+      POSTGRES_PASSWORD_FILE: /run/secrets/MOLY_DB_PASSWORD
+    secrets: [MOLY_DB_PASSWORD]
+    volumes: ["db:/var/lib/postgresql"]
+    networks: [data]
+    mem_limit: 512m
+    shm_size: 128m
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U moly -d moly"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+
+networks:
+  web:
+  data:
+    internal: true # the database can't be reached from outside and can't reach out
+
+volumes:
+  db:
+  caddy:
+
+secrets:
+  MOLY_DB_PASSWORD: { file: ./secrets/MOLY_DB_PASSWORD }
+  MOLY_SECRET: { file: ./secrets/MOLY_SECRET }
+  MOLY_MAIL_PASSWORD: { file: ./secrets/MOLY_MAIL_PASSWORD }

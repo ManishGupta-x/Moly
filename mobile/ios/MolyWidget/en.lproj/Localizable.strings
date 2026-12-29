@@ -1,0 +1,12 @@
+"widget_description" = "Your partner’s character and the moment they shared. Updates when your phone refreshes.";
+"widget_open" = "Open Moly";
+"status_awake" = "Awake";
+"status_sleeping" = "Sleeping";
+"status_busy" = "Busy";
+"status_missing_you" = "Missing you";
+"status_free_for_call" = "Free for a call";
+"status_unknown" = "Sharing a moment";
+"status_none" = "No moment shared";
+"shared_at %@" = "Shared at %@";
+"free_until %@" = "Free until %@";
+"updated_at %@" = "Updated %@";

@@ -1,0 +1,14 @@
+.env
+*.jks
+*.keystore
+key.properties
+google-services.json
+GoogleService-Info.plist
+*.p8
+.idea/
+.DS_Store
+/graphify-out/
+# backup and signing keys, made on this computer
+*.key
+*.pem
+secrets/

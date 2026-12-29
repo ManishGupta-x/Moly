@@ -1,0 +1,121 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moly — 50 designs for two</title>
+<style>
+:root{--sheet:url(data:image/png;base64,SCENES_DATA);--poses:url(data:image/png;base64,POSES_DATA)}
+*{box-sizing:border-box}body{margin:0;background:#f5f3ed;color:#22221f;font:16px system-ui}main{max-width:1520px;margin:auto;padding:0 4% 60px}
+header,nav,.line,footer,.between{display:flex;justify-content:space-between;align-items:center;gap:10px}
+header{padding:22px 0;border-bottom:1px solid #d5d1c7;font-weight:700}header b{font:italic bold 30px Georgia;color:#a63435}
+h1{font:normal clamp(44px,6vw,94px)/1 Georgia;letter-spacing:-.055em;margin:42px 0 12px}h1 em{color:#a63435}
+p{line-height:1.6;margin:8px 0 24px;color:#625e55}button{cursor:pointer;font:inherit;color:inherit;padding:10px 16px;border:1px solid #ccc8bf;border-radius:40px;background:transparent}button:hover{border-color:#25251f}button.on{background:#272821;color:white}nav{flex-wrap:wrap;justify-content:flex-start;padding:12px 0}nav button{font-size:14px}#count{margin-left:auto;font-size:13px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,276px),1fr));gap:30px 18px;margin-top:15px}
+article{min-width:0}.back{background:var(--mat);padding:26px 10px;border-radius:24px;display:grid;place-items:center;cursor:zoom-in}
+footer{margin:12px 4px}footer small{display:block;margin-top:4px;color:#676257}footer button{font-size:23px;padding:5px 11px;background:#fff}button.saved{color:#ae203d;background:#ffe6e9}
+.phone{width:260px;height:526px;border:4px solid #222;border-radius:34px;background:var(--bg);color:var(--ink);box-shadow:0 12px 25px #23160726;overflow:hidden;position:relative;font:600 13px/1.3 system-ui;text-align:left;letter-spacing:0}
+.phone main{padding:0 15px;display:flex;flex-direction:column;justify-content:space-evenly;height:443px;gap:5px}
+.phone small{font:500 11px/1.4 system-ui;opacity:.85;display:block}.phone b{font-weight:750}.bar{padding:10px 18px 0;height:30px;font:bold 11px system-ui}.top{padding:4px 16px;height:36px;font:700 17px var(--font)}.top span{font:18px system-ui}
+.phone:after{content:"";position:absolute;bottom:6px;height:4px;width:80px;border-radius:5px;background:currentColor;left:86px}
+.pic{background-image:var(--sheet);background-size:304.4% auto;background-position:var(--x) var(--y);border-radius:var(--r);flex-shrink:0;width:100%;aspect-ratio:1}
+.pose{background-image:var(--poses);background-size:323% auto}
+.title{font:700 26px/1.04 var(--font);letter-spacing:-.04em;text-wrap:balance}
+.btn,.soft,.pair,.mini,.panel{border-radius:var(--r);padding:12px;background:var(--soft)}
+.btn{background:var(--accent);color:var(--fg);text-align:center;font-weight:750}
+.pair,.mini,.strip{display:flex;align-items:center;gap:8px}.pair>*{flex:1}.pair{padding:10px}.pair>div+div{border-left:1px solid currentColor;padding-left:10px}
+.strip>*{flex:1;text-align:center;padding:9px 3px;background:var(--soft);border-radius:var(--r);font-size:11px}
+.center{text-align:center}.mini .pic{width:48px;border-radius:50%}.mini{padding:8px}.eyebrow{text-transform:uppercase;letter-spacing:.13em;font:700 10px system-ui}
+.hero{position:absolute;inset:0 0 auto;height:290px;z-index:0}.hero .pic{border-radius:0;height:100%;background-size:355% auto}
+.under .top,.under .bar{position:relative;z-index:2;color:white;background:#0005;text-shadow:0 1px 4px #111}
+.drawer{position:absolute;top:255px;left:0;right:0;background:var(--bg);padding:21px 16px 12px;border-radius:28px 28px 0 0;display:grid;gap:12px}
+.post{background:#fffaf0;color:#292519;padding:9px;box-shadow:0 4px 12px #0002;transform:rotate(-3deg);margin:0 8px;text-align:center;font:italic 17px Georgia}.post .pic{border-radius:0;margin-bottom:7px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:8px}.split .soft{padding:8px}.split .pic{margin-bottom:8px}
+.rows>div{padding:11px 0;border-bottom:1px solid color-mix(in srgb,currentColor 22%,transparent)}
+.round{width:178px;margin:0 auto}.round .pic{border-radius:50%;outline:1px solid currentColor;outline-offset:5px}
+.widget{width:157px;margin:0 auto;border-radius:24px;background:#ffefda;color:#412018;padding:0 0 9px;overflow:hidden;text-align:center;box-shadow:0 5px 16px #0002}.widget .pic{border-radius:0;margin-bottom:4px}
+dialog{border:0;border-radius:24px;background:#f5f3ed;max-width:96vw;max-height:96vh;padding:18px}dialog::backdrop{background:#181310bd}
+#detail{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:24px}#detail aside{max-width:260px}dialog .back{cursor:default;padding:15px}dialog h2{font:36px Georgia;margin:6px 0}dialog .line{margin-bottom:12px}
+@media(min-width:900px) and (min-height:820px){dialog .phone{zoom:1.23}}
+@media(max-width:650px){#detail{display:block}#detail aside{margin:15px auto}header{font-size:13px}nav{gap:5px}nav button{padding:8px 11px}}
+</style>
+<main><header><b>♥ Moly</b><span>Design collection &nbsp; / &nbsp; 01—50</span></header>
+<h1>One app, <em>50 ways</em> to feel close.</h1>
+<p>Explore home screens for two. Open a design for its rationale, or tap ♡ to compare favorites.<br>These are visual concepts. The controls inside each phone are illustrative.</p>
+<nav id="filters"></nav><div id="grid"></div></main>
+<dialog id="modal"><div class="line"><button id="prev" aria-label="Previous">←</button><span id="position"></span><button id="next" aria-label="Next">→</button><button id="close">Close</button></div><div id="detail"></div></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const themes=[
+['Moonlight','111d38 ffeac0 25375a ffdf9d 16203a c5cee0','Georgia',18,'Noah'],
+['Clay hearts','f8efff 412943 ead9f5 763c88 ffffff e3d3e8','system-ui',23,'Ari'],
+['Summit','fff3dd 392018 f3dec2 b33221 ffffff e7c9ae','Georgia',5,'Ren'],
+['Player two','20231c f4f2c9 383d30 d5fc76 1d2810 c5cbb2','monospace',4,'Sam'],
+['Soft paws','fff1f1 542339 f8d9df a32e50 ffffff eacacf','system-ui',21,'Bun'],
+['Duet','fff7ef 101939 e1e7ff 153bd4 ffffff bdc8ed','Arial',8,'Jules'],
+['Rain check','e5f5f0 14393b c8e7e3 126263 ffffff b7d8d1','Georgia',15,'Liv'],
+['Sunday','fcf6eb 432f24 ede4d2 654331 ffffff dfcebb','Georgia',10,'Jo'],
+['Meadow','f6f4dd 293a22 e1e6c9 40592d ffffff d3d8b9','Georgia',19,'Leo'],
+['Strawberry','fff4e7 4d221b ffddc6 b12039 ffffff f6cdb8','system-ui',17,'Mira']
+];
+const layouts=[
+['Window seat','Shared home','The illustration anchors the room. Two equally sized captions distinguish your own status from your partner’s.'],
+['Full bleed','Shared home','Let the artwork fill the top of the phone. The lower sheet keeps responses within thumb reach.'],
+['Postcard','Gestures','A tilted print makes the current moment feel like a keepsake. One reply takes priority.'],
+['Orbit','Gestures','A framed portrait and three compact replies keep the screen calm. The hero can represent a shared theme.'],
+['Side by side','Availability','Two equal tiles put each partner’s chosen status in context. Their times refer to sharing, never last activity.'],
+['Call window','Availability','An explicit end time makes short breaks easier to coordinate. Refresh before accepting and never dial automatically.'],
+['Glance','Widgets','Show a small preview of the partner widget and offer a direct path to setup.'],
+['Two sizes','Widgets','Compare compact and wide widget formats on a themed background. The person decides how much to expose.'],
+['One tap','Quick actions','Lead with a large action and keep alternatives in a compact list. Useful for a repeated daily ritual.'],
+['Palette','Quick actions','A grid gives common actions distinct targets. The current status stays visible above the controls.']
+];
+const names=[
+'Strawberry sill|Under one moon|Little figurines|Sofa co-op|Golden field',
+'Blue hour|Mountain air|Rain shelter|Electric duet|Sunday table',
+'Pocket print|Soft delivery|Trail mail|Pressed flowers|Half a berry',
+'Lavender orbit|Two profiles|Morning cup|Night signal|Cotton ring',
+'Pause menu|Two hikers|Shared umbrella|Twin leaves|Twin hearts',
+'Coffee break|Moon call|Clay connection|Catch up|Next level',
+'Berry glance|Daylight|Rainy window|Pocket bear|Midnight glance',
+'Home arcade|Warm light|Blue note|Two mugs|Summit view',
+'Morning wave|Night ritual|Meet halfway|Soft landing|Game break',
+'Berry buttons|Wildflower grid|Rain taps|Clay tiles|Coffee menu'
+].map(s=>s.split('|'));
+const order=['90138','02657','34289','15704','32689','70153','98640','31572','20643','98617'];
+const designs=Array.from({length:50},(_,i)=>({i,l:Math.floor(i/5),t:+order[Math.floor(i/5)][i%5],name:names[Math.floor(i/5)][i%5]}));
+const num=i=>String(i+1).padStart(2,'0');
+function phone({i,l,t}){
+ const [theme,colors,font,r,n]=themes[t],vars=colors.split(' ').map((v,k)=>'--'+['bg','ink','soft','accent','fg','mat'][k]+':#'+v).join(';');
+ const m=i%5, s=['Missing you','Sleeping','Awake','Busy','Missing you'][m],time=['4:20 PM','11:08 PM','8:15 AM','2:05 PM','6:35 PM'][m],reply=['Miss you too','Send a kiss','Say hello','Send a hug','Send a heart'][m],me=['Busy','Awake','Awake','Busy','Busy'][m];
+ const pose=(a=1,p=false)=>'<div class="pic pose" style="aspect-ratio:1.26;--x:'+([3.8,50,96.4][a])+'%;--y:'+(p?78.3:16.2)+'%"></div>';
+ const pic=t===9?pose([1,2,0,0,1][m]):'<div class="pic" style="--x:'+[.35,50,99.65][t%3]+'%;--y:'+([.35,50,99.65][Math.floor(t/3)])+'%"></div>';
+ const b=x=>'<div class="btn">'+x+'</div>',title=x=>'<div class="title">'+x+'</div>',cap=x=>'<div class="eyebrow">'+x+'</div>',small=x=>'<small>'+x+'</small>',strip=a=>'<div class="strip">'+a.split('|').map(z=>'<div>'+z+'</div>').join('')+'</div>';
+ const pair='<div class="pair"><div>'+n+small(s+' · '+time)+'</div><div>You'+small(me+' · '+['3:00 PM','8:00 AM','8:05 AM','1:30 PM','6:00 PM'][m])+'</div></div>';
+ const mini=(a,z)=>'<div class="mini">'+pic+'<div>'+a+small(z)+'</div></div>';
+ const widget='<div class="widget">'+pose(1,t===3)+'Mira · Missing you'+small('4:20 PM')+'</div>';
+ const items=a=>'<div class="rows">'+a.split('|').map(z=>'<div class="between">'+z+'<span>↗</span></div>').join('')+'</div>';
+ const screen=[
+ pic+pair+b('Reply to '+n)+strip('☀ Awake|☾ Sleep|♥ Miss you'),
+ '<div class="hero">'+pic+'</div><div class="drawer">'+cap(n+' · '+time)+title(s)+b(reply)+strip('Hug|Kiss|Free now')+small('You · '+me+'　 Change ›')+'</div>',
+ '<div class="post">'+pic+'From '+n+' ♡</div>'+title(s)+small('Shared at '+time)+b(reply)+strip('Hug|Kiss|Busy now'),
+ '<div class="center">'+cap('A moment from '+n)+'</div><div class="round">'+pic+'</div><div class="center">'+title(s)+small(time)+'</div>'+strip('♡ Hug|✧ Kiss|☎ Free')+b(reply),
+ title('Us today')+'<div class="split"><div class="soft">'+pic+n+small(s)+small(time)+'</div><div class="soft">'+pose(0,t===3)+'You'+small('Awake')+small('8:05 AM')+'</div></div>'+b('Reply to '+n)+cap('Your availability')+strip('Busy|Free for a call')+small('Only the two of you can share here.'),
+ mini(n+' · Free for a call','Shared at 3:00 PM')+title('Free until<br>3:30 PM')+'<div class="panel">'+cap('Your time · Today')+'<br>3:00 PM ━━━━━ 3:30 PM</div>'+small('Send a reply to '+n+'. You choose when to call.')+b('I’m free too')+strip('Busy now|Send a hug'),
+ title('On your phone')+mini('Your theme',theme)+widget+small('Mira’s latest moment appears when your phone refreshes.')+b('Add widget guide')+strip('Preview|Privacy'),
+ title('Pick a size')+'<div class="between">'+cap('Small')+cap('01 / 02')+'</div>'+widget+cap('Medium')+'<div class="mini">'+pose(1,t===3)+'<div>Mira · Missing you'+small('4:20 PM')+'</div></div>'+b('Use this layout'),
+ mini(n+' · '+s,time)+title('Share a moment')+b(['☀　I’m awake','☾　Going to sleep','☎　Free for a call','♥　Missing you','✦　Busy'][m])+items(['Missing you|Busy|Free for a call','Awake|Missing you|Busy','Awake|Busy|Sleeping','Sleeping|Busy|Awake','Missing you|Awake|Sleeping'][m])+small('Only '+n+' sees what you share.'),
+ mini(n+' · '+s,time)+title('How are you?')+'<div class="split">'+['☀<br>Awake','☾<br>Sleeping','☎<br>Free for a call','✦<br>Busy'].map(z=>'<div class="soft" style="padding:16px 10px">'+z+'</div>').join('')+'</div>'+b('♥　Missing you')+small('You · '+me+'　　 Clear status')
+ ][l];
+ return '<div class="back" style="'+vars+';--font:'+font+';--r:'+r+'px"><div class="phone '+(l===1?'under':'')+'"><div class="between bar"><span>9:41</span><span>▴  ◉  ▰</span></div><div class="between top">'+(l===6||l===7?'‹　Widgets':'Moly　♡')+'<span>⚙</span></div><main>'+screen+'</main></div></div>'
+}
+let saved=new Set(),filter='All',current=0,visible=designs;
+try{saved=new Set(JSON.parse(localStorage.getItem('tuck50')||'[]'))}catch{}
+const heart=i=>'<button aria-label="Favorite '+num(i)+'" aria-pressed="'+saved.has(i)+'" class="'+(saved.has(i)?'saved':'')+'" onclick="favorite('+i+')">'+(saved.has(i)?'♥':'♡')+'</button>';
+function render(){
+ visible=designs.filter(d=>filter==='All'||(filter==='Favorites'?saved.has(d.i):layouts[d.l][1]===filter));
+ $('filters').innerHTML=['All',...new Set(layouts.map(x=>x[1])),'Favorites'].map(z=>'<button class="'+(filter===z?'on':'')+'" onclick="choose(this.dataset.f)" data-f="'+z+'">'+z+(z==='Favorites'?' · '+saved.size:'')+'</button>').join('')+'<span id="count">'+visible.length+' designs</span>';
+ $('grid').innerHTML=visible.map(d=>'<article><div role="button" tabindex="0" aria-label="Open '+d.name+'" onclick="show('+d.i+')" onkeydown="if(event.key===\'Enter\')this.click()">'+phone(d)+'</div><footer><div><b>'+num(d.i)+'　'+d.name+'</b><small>'+themes[d.t][0]+' / '+layouts[d.l][0]+'</small></div>'+heart(d.i)+'</footer></article>').join('')||'<p>Tap ♡ under any design to add it here.</p>';
+}
+function choose(f){filter=f;render()}
+function favorite(i){if(saved.has(i))saved.delete(i);else saved.add(i);try{localStorage.setItem('tuck50',JSON.stringify([...saved]))}catch{}render();if($('modal').open){if(!visible.some(d=>d.i===i))$('modal').close();else show(i)}}
+function show(i){current=i;const d=designs[i];$('position').textContent='Design '+num(i);$('detail').innerHTML=phone(d)+'<aside><small>'+themes[d.t][0]+' / '+layouts[d.l][0]+'</small><h2>'+d.name+'</h2><p>'+layouts[d.l][2]+'</p>'+heart(i)+'　Save for comparison</aside>';if(!$('modal').open)$('modal').showModal()}
+function move(delta){show(visible[(visible.findIndex(d=>d.i===current)+delta+visible.length)%visible.length].i)}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('close').onclick=()=>$('modal').close();document.onkeydown=e=>{if($('modal').open&&['ArrowLeft','ArrowRight'].includes(e.key))move(e.key==='ArrowRight'?1:-1)};render()
+</script></html>

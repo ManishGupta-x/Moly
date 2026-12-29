@@ -1,0 +1,30 @@
+{
+  "name": "Soft Paws",
+  "colors": {
+    "surface": "#FFF1F1",
+    "onSurface": "#542339",
+    "primary": "#A32E50",
+    "onPrimary": "#FFFFFF",
+    "secondary": "#F8D9DF",
+    "onSecondary": "#542339",
+    "postcard": "#FFFAF0",
+    "onPostcard": "#292519"
+  },
+  "typography": {
+    "family": "Baloo 2",
+    "fallback": "system-ui",
+    "styles": {
+      "heading": { "size": 30, "lineHeight": 36, "weight": 600 },
+      "body": { "size": 17, "lineHeight": 24, "weight": 400 },
+      "button": { "size": 17, "lineHeight": 24, "weight": 600 },
+      "metadata": { "size": 14, "lineHeight": 20, "weight": 500 },
+      "signature": { "size": 20, "lineHeight": 26, "weight": 600 }
+    }
+  },
+  "spacing": { "xs": 4, "sm": 8, "md": 16, "gutter": 20, "lg": 24, "xl": 32 },
+  "radius": { "button": 21, "panel": 24 },
+  "minimumTapSize": 48,
+  "postcard": { "rotationDegrees": -3, "shadow": { "x": 0, "y": 4, "blur": 12, "color": "#00000022" } },
+  "motion": { "feedbackMs": 180, "reducedMs": 0 },
+  "preview": { "canvas": "#EACACF" }
+}

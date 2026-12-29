@@ -1,0 +1,15 @@
+{
+  "assetVersion": 1,
+  "options": {
+    "base": ["bun", "kit"],
+    "skin": ["porcelain", "peach", "honey", "caramel", "chestnut", "cocoa"],
+    "hairColor": ["espresso", "ink", "chestnut", "honey", "rose"],
+    "outfitColor": ["pink", "charcoal", "sage", "cream", "berry"]
+  },
+  "defaults": { "base": "bun", "skin": "peach", "hairColor": "espresso", "outfitColor": "pink" },
+  "tints": {
+    "skin": { "porcelain": "#FFE9DC", "peach": "#FFDCCB", "honey": "#F2C09A", "caramel": "#D69A6C", "chestnut": "#A86B45", "cocoa": "#7A4A32" },
+    "hairColor": { "espresso": "#5C3734", "ink": "#33303D", "chestnut": "#8C4B32", "honey": "#D9A05B", "rose": "#D9849B" },
+    "outfitColor": { "pink": "#F799B5", "charcoal": "#4A4450", "sage": "#9DB490", "cream": "#F3E3CB", "berry": "#B8405F" }
+  }
+}

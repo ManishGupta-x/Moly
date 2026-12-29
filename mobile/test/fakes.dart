@@ -1,0 +1,132 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:moly/core/model/models.dart';
+import 'package:moly/core/network/api_client.dart';
+import 'package:moly/core/platform/widget_bridge.dart';
+import 'package:moly/core/state/moly_controller.dart';
+import 'package:moly/core/storage/vault.dart';
+
+/// Answers like the backend. `null` stands for "no connection".
+class FakeServer implements HttpClientAdapter {
+  final Map<String, (int, Json?)? Function(RequestOptions request)> routes = {};
+  final List<RequestOptions> requests = [];
+
+  Iterable<RequestOptions> to(String route) => requests.where((r) => '${r.method} ${r.path}' == route);
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions request, Stream<Uint8List>? body, Future<void>? cancel) async {
+    requests.add(request);
+    final answer = routes['${request.method} ${request.path}']?.call(request);
+    if (answer == null) throw DioException.connectionError(requestOptions: request, reason: 'offline');
+    final (status, json) = answer;
+    return ResponseBody.fromString(
+      json == null ? '' : jsonEncode(json),
+      status,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+/// Remembers what the home screen would show.
+class FakeWidget extends WidgetBridge {
+  Pair? shown;
+  bool cleared = false;
+  String? token;
+
+  @override
+  Future<void> show(Pair pair) async {
+    shown = pair;
+    cleared = false;
+  }
+
+  @override
+  Future<void> saveToken(String token) async => this.token = token;
+
+  @override
+  Future<void> clear() async {
+    shown = null;
+    token = null;
+    cleared = true;
+  }
+
+  @override
+  Future<bool> get hidden async => false;
+}
+
+const look = {'base': 'bun', 'skin': 'peach', 'hairColor': 'espresso', 'outfitColor': 'pink'};
+
+Json statusJson(String kind, {Duration left = const Duration(hours: 1), int version = 1}) => {
+  'kind': kind,
+  'createdAt': DateTime.now().toUtc().subtract(const Duration(minutes: 1)).toIso8601String(),
+  'expiresAt': DateTime.now().toUtc().add(left).toIso8601String(),
+  'version': version,
+};
+
+Json pairJson({
+  int revision = 1,
+  Json? theirs,
+  Json? mine,
+  Json? reaction,
+  bool paused = false,
+  String name = 'Juno',
+}) => {
+  'pairId': 'pair-1',
+  'revision': revision,
+  'serverTime': DateTime.now().toUtc().toIso8601String(),
+  'pairedAt': '2026-12-01T10:00:00Z',
+  'me': {'nickname': 'Robin', 'look': look, 'lookRevision': 1, 'status': mine, 'statusVersion': 1, 'paused': paused},
+  'partner': {'nickname': name, 'look': look, 'lookRevision': 1, 'status': theirs},
+  'reaction': reaction,
+};
+
+const profileJson = {'nickname': 'Robin', 'look': look, 'lookRevision': 1};
+
+/// A signed-in phone in front of [server].
+Future<(ProviderContainer, FakeWidget)> phone(
+  FakeServer server, {
+  Map<String, String> stored = const {},
+  Future<void> Function()? wait,
+}) async {
+  FlutterSecureStorage.setMockInitialValues({'access': 'a', 'refresh': 'r', ...stored});
+  server.routes.putIfAbsent(
+    'GET /me',
+    () =>
+        (_) => (200, profileJson),
+  );
+  server.routes.putIfAbsent(
+    'POST /me/widget-token',
+    () =>
+        (_) => (200, {'token': 'w'}),
+  );
+  final widget = FakeWidget();
+  final container = ProviderContainer(
+    overrides: [
+      apiProvider.overrideWith((ref) => ApiClient(ref.watch(vaultProvider), dio: Dio()..httpClientAdapter = server)),
+      widgetBridgeProvider.overrideWithValue(widget),
+    ],
+  );
+  addTearDown(container.dispose);
+  container.listen(molyProvider, (_, _) {});
+  if (wait != null) {
+    await wait();
+  } else {
+    // Until the phone has stopped asking. A fixed pause is too short on a busy computer.
+    for (var seen = 0; seen == 0 || seen != server.requests.length;) {
+      seen = server.requests.length;
+      await settle();
+    }
+  }
+  return (container, widget);
+}
+
+Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 60));

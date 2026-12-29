@@ -1,0 +1,23 @@
+# HTTPS certificates are fetched and renewed automatically.
+# There is no access log on purpose: it would record when each couple uses Moly.
+{$MOLY_DOMAIN} {
+	encode
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+	handle /v1/* {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy api:8080
+	}
+	handle /health {
+		rewrite * /actuator/health
+		reverse_proxy api:8080
+	}
+	handle {
+		respond 404
+	}
+}

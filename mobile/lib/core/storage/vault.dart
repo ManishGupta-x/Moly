@@ -1,0 +1,53 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import '../model/models.dart';
+
+/// The only place that keeps anything on the phone for the Flutter side. Keystore / Keychain backed.
+class Vault {
+  const Vault([
+    this._storage = const FlutterSecureStorage(
+      iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
+    ),
+  ]);
+
+  final FlutterSecureStorage _storage;
+
+  Future<String?> get accessToken => _storage.read(key: 'access');
+  Future<String?> get refreshToken => _storage.read(key: 'refresh');
+
+  Future<void> saveTokens(Json tokens) async {
+    await _storage.write(key: 'access', value: tokens['accessToken'] as String);
+    await _storage.write(key: 'refresh', value: tokens['refreshToken'] as String);
+  }
+
+  /// Last pair seen, so the app can open without a connection.
+  Future<Json?> get cachedPair => _json('pair');
+  Future<void> cachePair(Json? pair) => _write('pair', pair);
+
+  Future<Json?> get cachedProfile => _json('profile');
+  Future<void> cacheProfile(Json? profile) => _write('profile', profile);
+
+  /// A disconnection asked for while offline. It is repeated until the server has it.
+  Future<String?> get pendingDisconnect => _storage.read(key: 'disconnect');
+  Future<void> savePendingDisconnect(String? pairId) => _storage.write(key: 'disconnect', value: pairId);
+
+  /// Forgets the account. A pending disconnection survives, so that it is finished after the next sign-in.
+  Future<void> clear() async {
+    for (final key in ['access', 'refresh', 'pair', 'profile']) {
+      await _storage.delete(key: key);
+    }
+  }
+
+  Future<Json?> _json(String key) async {
+    final text = await _storage.read(key: key);
+    return text == null ? null : jsonDecode(text) as Json;
+  }
+
+  Future<void> _write(String key, Json? value) =>
+      _storage.write(key: key, value: value == null ? null : jsonEncode(value));
+}
+
+final vaultProvider = Provider((ref) => const Vault());

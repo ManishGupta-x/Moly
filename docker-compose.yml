@@ -1,0 +1,38 @@
+# Local development only. Copy .env.example to .env first.
+#   docker compose up -d db mail      database and mail catcher
+#   docker compose up -d --build      the whole backend
+name: moly
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: moly
+      POSTGRES_USER: moly
+      POSTGRES_PASSWORD: ${MOLY_DB_PASSWORD:?copy .env.example to .env}
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["db:/var/lib/postgresql"] # PostgreSQL 18 images keep data one level higher than before
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U moly"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Catches sign-in codes. Read them at http://localhost:8025
+  mail:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
+
+  api:
+    build: ./backend
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      MOLY_DB_URL: jdbc:postgresql://db:5432/moly
+      MOLY_DB_PASSWORD: ${MOLY_DB_PASSWORD}
+      MOLY_SECRET: ${MOLY_SECRET:?copy .env.example to .env}
+      MOLY_MAIL_HOST: mail
+      MOLY_API_DOCS: "true"
+    ports: ["127.0.0.1:8080:8080"]
+
+volumes:
+  db:

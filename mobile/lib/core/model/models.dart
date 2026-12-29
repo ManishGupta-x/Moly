@@ -1,0 +1,208 @@
+import 'package:flutter/foundation.dart';
+
+typedef Json = Map<String, dynamic>;
+
+/// What a partner may share. The server speaks these names, each client owns the words and pictures.
+enum StatusKind {
+  awake('AWAKE', Duration(hours: 2)),
+  sleeping('SLEEPING', Duration(hours: 8)),
+  busy('BUSY', Duration(hours: 2)),
+  missingYou('MISSING_YOU', Duration(hours: 4)),
+  freeForCall('FREE_FOR_CALL', Duration(minutes: 30));
+
+  const StatusKind(this.wire, this.usual);
+
+  final String wire;
+  final Duration usual;
+}
+
+enum GestureKind {
+  missYouToo('MISS_YOU_TOO'),
+  hug('HUG'),
+  kiss('KISS'),
+  freeNow('FREE_NOW'),
+  busyNow('BUSY_NOW');
+
+  const GestureKind(this.wire);
+
+  final String wire;
+}
+
+enum Pose {
+  neutral,
+  awake,
+  sleeping,
+  missingYou,
+  freeForCall,
+  busy;
+
+  /// File name of the artwork, for example `missing_you`.
+  String get asset => name.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]!.toLowerCase()}');
+
+  static Pose of(Status? status) => switch (status?.kind) {
+    StatusKind.awake => awake,
+    StatusKind.sleeping => sleeping,
+    StatusKind.busy => busy,
+    StatusKind.missingYou => missingYou,
+    StatusKind.freeForCall => freeForCall,
+    null => neutral,
+  };
+}
+
+/// Character choices such as `skin: honey`. The allowed ones come from the shared manifest.
+@immutable
+class Look {
+  Look(Map<String, String> choices) : choices = Map.unmodifiable(choices);
+
+  Look.fromJson(Json json) : this(json.cast<String, String>());
+
+  final Map<String, String> choices;
+
+  /// Same value for the same look on every platform. Also names the drawn widget artwork.
+  late final String key = (choices.keys.toList()..sort()).map((k) => choices[k]).join('-');
+
+  Look with_(String option, String value) => Look({...choices, option: value});
+
+  @override
+  bool operator ==(Object other) => other is Look && other.key == key;
+
+  @override
+  int get hashCode => key.hashCode;
+}
+
+@immutable
+class Profile {
+  const Profile({required this.nickname, required this.look});
+
+  /// Null until the character has been saved once.
+  static Profile? fromJson(Json json) => json['look'] == null
+      ? null
+      : Profile(nickname: json['nickname'] as String, look: Look.fromJson(json['look'] as Json));
+
+  final String nickname;
+  final Look look;
+}
+
+@immutable
+class Status {
+  const Status({required this.kind, required this.createdAt, required this.expiresAt, required this.version});
+
+  Status.fromJson(Json json)
+    : kind = StatusKind.values.where((k) => k.wire == json['kind']).firstOrNull,
+      createdAt = DateTime.parse(json['createdAt'] as String),
+      expiresAt = DateTime.parse(json['expiresAt'] as String),
+      version = json['version'] as int;
+
+  /// Null when a newer app shared something this version doesn't know. It is shown neutrally.
+  final StatusKind? kind;
+  final DateTime createdAt;
+  final DateTime expiresAt;
+  final int version;
+}
+
+@immutable
+class Gesture {
+  const Gesture({required this.id, required this.kind, required this.createdAt, required this.expiresAt});
+
+  Gesture.fromJson(Json json)
+    : id = json['id'] as String,
+      kind = GestureKind.values.where((k) => k.wire == json['kind']).firstOrNull,
+      createdAt = DateTime.parse(json['createdAt'] as String),
+      expiresAt = DateTime.parse(json['expiresAt'] as String);
+
+  final String id;
+  final GestureKind? kind;
+  final DateTime createdAt;
+  final DateTime expiresAt;
+}
+
+@immutable
+class Person {
+  const Person({required this.nickname, required this.look, this.status});
+
+  Person.fromJson(Json json)
+    : nickname = json['nickname'] as String,
+      look = Look.fromJson(json['look'] as Json),
+      status = json['status'] == null ? null : Status.fromJson(json['status'] as Json);
+
+  final String nickname;
+  final Look look;
+  final Status? status;
+
+  Person at(DateTime now) =>
+      status != null && !status!.expiresAt.isAfter(now) ? Person(nickname: nickname, look: look) : this;
+}
+
+/// The couple as the server last described it.
+@immutable
+class Pair {
+  const Pair({
+    required this.id,
+    required this.revision,
+    required this.serverTime,
+    required this.me,
+    required this.partner,
+    required this.myStatusVersion,
+    required this.paused,
+    required this.gesture,
+    required this.raw,
+  });
+
+  Pair.fromJson(Json json)
+    : id = json['pairId'] as String,
+      revision = json['revision'] as int,
+      serverTime = DateTime.parse(json['serverTime'] as String),
+      me = Person.fromJson(json['me'] as Json),
+      partner = Person.fromJson(json['partner'] as Json),
+      myStatusVersion = (json['me'] as Json)['statusVersion'] as int,
+      paused = (json['me'] as Json)['paused'] as bool,
+      gesture = json['reaction'] == null ? null : Gesture.fromJson(json['reaction'] as Json),
+      raw = json;
+
+  final String id;
+  final int revision;
+  final DateTime serverTime;
+  final Person me;
+  final Person partner;
+  final int myStatusVersion;
+  final bool paused;
+  final Gesture? gesture;
+  final Json raw;
+
+  /// The same pair with everything that has expired by [now] (server time) taken out.
+  Pair at(DateTime now) => Pair(
+    id: id,
+    revision: revision,
+    serverTime: serverTime,
+    me: me.at(now),
+    partner: partner.at(now),
+    myStatusVersion: myStatusVersion,
+    paused: paused,
+    gesture: gesture != null && gesture!.expiresAt.isAfter(now) ? gesture : null,
+    raw: raw,
+  );
+
+  DateTime? get nextExpiry => [
+    me.status?.expiresAt,
+    partner.status?.expiresAt,
+    gesture?.expiresAt,
+  ].nonNulls.fold<DateTime?>(null, (a, b) => a == null || b.isBefore(a) ? b : a);
+}
+
+enum InviteState { waiting, confirming, paired, closed }
+
+@immutable
+class Invite {
+  Invite.fromJson(Json json)
+    : id = json['inviteId'] as String,
+      state = InviteState.values.byName((json['state'] as String).toLowerCase()),
+      expiresAt = DateTime.parse(json['expiresAt'] as String),
+      partner = json['partner'] == null ? null : Person.fromJson(json['partner'] as Json),
+      youConfirmed = json['youConfirmed'] as bool;
+
+  final String id;
+  final InviteState state;
+  final DateTime expiresAt;
+  final Person? partner;
+  final bool youConfirmed;
+}

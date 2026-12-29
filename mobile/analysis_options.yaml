@@ -1,0 +1,20 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-raw-types: true
+  exclude:
+    - lib/core/localization/strings*.dart
+    - build/**
+    - android/**
+    - ios/**
+
+linter:
+  rules:
+    - prefer_single_quotes
+    - unawaited_futures
+    - require_trailing_commas
+
+formatter:
+  page_width: 120
