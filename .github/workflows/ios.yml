@@ -1,0 +1,54 @@
+# Builds and tests the iPhone app on GitHub's Macs. Mac minutes count tenfold against the free allowance,
+# so this runs only for the branch "ios-build", never for main.
+name: iOS
+on:
+  push:
+    branches: [ios-build]
+concurrency:
+  group: ios
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      - name: Flutter
+        working-directory: .
+        run: |
+          git clone -q --depth 1 -b 3.50.4 https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Simulator build
+        run: |
+          xcodebuild -version
+          flutter build ios --simulator --debug --dart-define=MOLY_API=https://api.example.com 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Native tests and a look at the app
+        run: |
+          phone=$(xcrun simctl list devices available | grep -E 'iPhone 1[5-9]' | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$phone"
+          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination "id=$phone" 2>&1 | tee "$RUNNER_TEMP/test.log" | grep -E "error|warning: .*Moly|Test |✔|✘|\*\* " || true
+          grep -q "TEST SUCCEEDED" "$RUNNER_TEMP/test.log"
+          xcrun simctl install "$phone" build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch "$phone" app.moly.moly
+          sleep 12
+          xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/welcome.png"
+          ls build/ios/iphonesimulator/Runner.app/PlugIns/MolyWidget.appex
+      - name: Release build for real iPhones, not signed
+        run: flutter build ios --release --no-codesign --dart-define=MOLY_API=https://api.example.com 2>&1 | tee "$RUNNER_TEMP/release.log"
+      - name: Errors in short
+        if: failure()
+        run: grep -hE "error|Error" "$RUNNER_TEMP"/*.log | sort -u | head -60 | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios
+          path: |
+            ${{ runner.temp }}/*.png
+            ${{ runner.temp }}/*.log
+          retention-days: 5
