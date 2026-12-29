@@ -1,6 +1,6 @@
 # The iPhone app on a Mac
 
-Version 0.1 with its first, simpler widget passed everything below on 2026-12-29, with Xcode 27.0 on a Mac and with 26.6 at GitHub: build, start, welcome screen on a simulated iPhone 17, native tests, release build without signing. **Nobody has seen the app beyond the welcome screen, or the widget, on an iPhone yet.** The widget has been rewritten since.
+Version 0.1 with its first, simpler widget passed everything below on 2026-12-29, with Xcode 27.0 on a Mac and with 26.6 at GitHub: build, start, welcome screen on a simulated iPhone 17, native tests, release build without signing. **Nobody has seen the app beyond the welcome screen, or the widget, on an iPhone yet.** The rewritten widget of version 0.2 passed the same steps at GitHub on 2026-12-30. Its test draws all ten designs, but nobody has looked at those pictures yet.
 
 ## 1. Build and test, without an Apple account
 

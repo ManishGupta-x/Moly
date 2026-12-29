@@ -31,6 +31,7 @@ The second person was a script using the real API, not a second phone.
 | App tests, including every screen but three at 200% text | 144 passed |
 | Android widget tests | 3 passed |
 | iPhone, version 0.1: build, start, native tests | passed on two Macs |
+| iPhone, version 0.2 with the new widget: the same steps | passed at GitHub, 2026-12-30 |
 | `flutter analyze`, format, theme check | clean |
 | Android debug and release build | build and start |
 | Production setup, run locally with stand-ins for S3 and mail | HTTPS, limits, backup and restore work |
@@ -51,7 +52,7 @@ Screens without an automated check: entering the sign-in code, waiting for the p
 
 ## Not done or not known
 
-- **iOS:** version 0.1 passed on a simulated iPhone. The new widget is written. Nothing was seen on a real iPhone yet, see [docs/widgets/ios-setup.md](docs/widgets/ios-setup.md)
+- **iOS:** version 0.1 passed on a simulated iPhone. The new widget compiles and passes its tests there. Nothing was seen on a real iPhone yet, see [docs/widgets/ios-setup.md](docs/widgets/ios-setup.md)
 - **Push:** no Firebase or Apple account, so widgets rely on refreshes every 30 to 60 minutes
 - **Real phones:** the app ran on a Motorola Edge 60 Pro (Android 17) for the first time: sign-in, character, Explore. Pairing and the widget haven't been tried on it. Battery savers of some makers are the biggest unknown
 - **A disconnection made offline** reaches the server only when Moly is next open with a connection. This phone is cleared at once

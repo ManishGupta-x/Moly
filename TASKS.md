@@ -27,7 +27,8 @@ Built and tested on the development computer. Not on the test server, not in a s
 - [x] Ten widget designs on Android, each placed widget with its own look
 - [x] Plans on the server and in the app, with the sandbox shop
 - [x] iPhone widget written with the same designs
-- [ ] iPhone widget: build and native tests on a Mac, look at the drawn pictures
+- [x] iPhone widget: build and native tests on a Mac
+- [ ] iPhone widget: look at the pictures its test draws
 - [ ] Android: moment ends while the app is killed, with the new widget
 - [ ] Android: update from the old version, the placed widget keeps the postcard look
 - [ ] Android: resized widgets, 200% text, hidden, timetable at its time
