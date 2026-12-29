@@ -29,14 +29,14 @@ struct LookIntent: WidgetConfigurationIntent {
     @Parameter(title: "Less decoration", default: false) var calm: Bool
 
     static var parameterSummary: some ParameterSummary {
-        When(\.$design, .equalTo, .chosen) {
-            Summary { \.$design }
+        When(\LookIntent.$design, .equalTo, DesignChoice.chosen) {
+            Summary { \LookIntent.$design }
         } otherwise: {
             Summary {
-                \.$design
-                \.$color
-                \.$showName
-                \.$calm
+                \LookIntent.$design
+                \LookIntent.$color
+                \LookIntent.$showName
+                \LookIntent.$calm
             }
         }
     }
