@@ -53,7 +53,7 @@ import Testing
         "schedule":[{"minute":1320,"light":"sage","dark":"winter","mode":"dark"},{"minute":480,"light":"ocean","dark":"midnight","mode":"light"}]}
         """.utf8))
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
+        calendar.timeZone = TimeZone(identifier: "UTC")!
         let display = store.display
         func colors(_ hour: Double) -> String {
             display.colors(at: Date(timeIntervalSince1970: hour * 3600), calendar: calendar).palette(dark: false)

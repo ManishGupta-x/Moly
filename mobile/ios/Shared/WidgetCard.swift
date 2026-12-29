@@ -129,7 +129,9 @@ struct CardView: View {
         let left = small ? 8 : max(place.x(design.text.minX), 20)
         let right = small ? size.width - 8 : min(place.x(design.text.maxX), size.width - 16)
         return ZStack(alignment: .topLeading) {
-            Image(uiImage: place.paint(design, figure: figure(partner, design), tint: tint, plain: plain ? (bare ? Color.clear : palette.widget) : nil))
+            Image(uiImage: autoreleasepool { // one timeline draws several cards, and iOS gives a widget little memory
+                place.paint(design, figure: figure(partner, design), tint: tint, plain: plain ? (bare ? Color.clear : palette.widget) : nil)
+            })
                 .keepingColors
             if captioned {
                 caption(words, k).padding(.horizontal, 10).padding(.vertical, 5).frame(maxWidth: .infinity)
