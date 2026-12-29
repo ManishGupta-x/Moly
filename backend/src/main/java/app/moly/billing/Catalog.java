@@ -1,0 +1,40 @@
+package app.moly.billing;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import java.io.IOException;
+import java.util.Map;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.ClassPathResource;
+import tools.jackson.databind.json.JsonMapper;
+
+/** The same contracts/catalog.json the apps draw their locks from. */
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record Catalog(Map<String, Offer> offers, Map<String, Level> outfits) {
+
+	/** What a plan unlocks. Each level includes the ones before it. */
+	public enum Level {
+		@JsonProperty("fond")
+		FOND,
+		@JsonProperty("smitten")
+		SMITTEN,
+		@JsonProperty("devoted")
+		DEVOTED
+	}
+
+	/** @param period {@code month}, {@code year} or {@code lifetime} */
+	public record Offer(String plan, Level level, String period) {
+	}
+
+	@Configuration
+	static class Loader {
+
+		@Bean
+		Catalog catalog(JsonMapper json) throws IOException {
+			try (var in = new ClassPathResource("catalog.json").getInputStream()) {
+				return json.readValue(in, Catalog.class);
+			}
+		}
+	}
+}

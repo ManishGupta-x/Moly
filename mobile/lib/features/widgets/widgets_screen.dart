@@ -1,0 +1,239 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/catalog.g.dart';
+import '../../core/localization/strings.dart';
+import '../../core/platform/widget_bridge.dart';
+import '../../core/state/access.dart';
+import '../../core/state/appearance.dart';
+import '../../core/state/moly_controller.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/theme/tokens.g.dart';
+import '../../shared/components/moly_page.dart';
+import '../../shared/components/moments.dart';
+import '../../shared/components/names.dart';
+import '../../shared/components/needs_partner.dart';
+import '../../shared/components/widget_picture.dart';
+
+/// Choose a design, see it with your own partner, then add it or change one that is already placed.
+class WidgetsScreen extends ConsumerStatefulWidget {
+  const WidgetsScreen({super.key});
+
+  @override
+  ConsumerState<WidgetsScreen> createState() => _WidgetsScreenState();
+}
+
+class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
+  WidgetLook _look = const WidgetLook();
+  WidgetSize _size = WidgetSize.medium;
+
+  /// The placed widget being changed, or null for a new one.
+  int? _editing;
+  bool _manual = false;
+  bool _hidden = false;
+  bool _asked = false;
+
+  bool get _iPhone => Theme.of(context).platform == TargetPlatform.iOS;
+  WidgetBridge get _bridge => ref.read(widgetBridgeProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    _bridge.hidden.then((hidden) {
+      if (mounted) setState(() => _hidden = hidden);
+    });
+  }
+
+  void _change(WidgetLook look) => setState(() => _look = look);
+
+  void _edit(PlacedWidget? widget) => setState(() {
+    _editing = widget?.id;
+    _look = widget?.look ?? const WidgetLook();
+    _size = widget?.size ?? WidgetSize.medium;
+  });
+
+  Future<void> _save() async {
+    final s = Strings.of(context);
+    if (ref.read(molyProvider).previewing) return showNeedsPartner(context);
+    if (_editing case final id?) {
+      await _bridge.setLook(id, _look);
+      ref.invalidate(placedWidgetsProvider);
+      if (mounted) showNote(context, s.widgetApplied);
+      return;
+    }
+    final asked = await _bridge.offerToPlace(_size, _look);
+    if (!mounted) return;
+    setState(() {
+      _asked = asked;
+      _manual = !asked;
+    });
+    // An iPhone can't ask. It keeps the look for the widgets that are added by hand.
+    if (asked || _iPhone) showNote(context, asked ? s.widgetAsked : s.widgetApplied);
+  }
+
+  Future<void> _hide(bool hidden) async {
+    if (ref.read(molyProvider).previewing) return showNeedsPartner(context);
+    await _bridge.setHidden(hidden);
+    if (mounted) setState(() => _hidden = hidden);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final partner = ref.watch(molyProvider).pair?.partner;
+    if (partner == null) return const Scaffold();
+    final level = ref.watch(accessProvider).level;
+    final placed = ref.watch(placedWidgetsProvider).value ?? const <PlacedWidget>[];
+    // The phone's own dialog only says that it asked. A new widget in the list is the proof.
+    ref.listen(placedWidgetsProvider, (before, after) {
+      if (_asked && (after.value?.length ?? 0) > (before?.value?.length ?? 0)) {
+        _asked = false;
+        showNote(context, s.widgetPlaced);
+      }
+    });
+    final design = Catalog.widgets.firstWhere((d) => d.id == _look.design, orElse: () => Catalog.widgets.first);
+    final color = Catalog.themes[_look.color] ?? PlanLevel.fond;
+    final needed = design.level.index > color.index ? design.level : color;
+    final locked = needed.index > level.index;
+    return MolyPage(
+      title: s.widgetsTitle,
+      showSettings: true,
+      actions: [
+        if (locked) ...[
+          Text(s.includedIn(planName(s, needed.name)), textAlign: TextAlign.center),
+          MolyButton(s.seePlans, onPressed: () => context.push('/plans')),
+        ] else
+          MolyButton(_editing == null ? s.widgetAdd : s.apply, key: const ValueKey('add-widget'), onPressed: _save),
+        if (_editing != null) MolyButton.soft(s.cancel, onPressed: () async => _edit(null)),
+        if (_manual || _iPhone)
+          MolyPanel(child: Text(_iPhone ? s.widgetManualIos : s.widgetManual))
+        else
+          TextButton(onPressed: () => setState(() => _manual = true), child: Text(s.widgetManualTitle)),
+      ],
+      children: [
+        Text(s.widgetsBody(partner.nickname)),
+        const SizedBox(height: MolyTokens.spaceMd),
+        // Keeps its height, so nothing below jumps when the size changes.
+        AspectRatio(
+          aspectRatio: 1.75,
+          child: Center(
+            child: WidgetPicture(
+              key: const ValueKey('widget-preview'),
+              partner: partner,
+              look: _look,
+              size: _size,
+              hidden: _hidden,
+            ),
+          ),
+        ),
+        if (placed.isNotEmpty) ...[
+          MolyHeading(s.widgetOnHome),
+          Wrap(
+            spacing: MolyTokens.spaceSm,
+            runSpacing: MolyTokens.spaceSm,
+            children: [
+              for (final widget in placed)
+                ChoiceChip(
+                  label: Text(s.widgetNumber(designName(s, widget.look.design), _sizeName(s, widget.size))),
+                  selected: widget.id == _editing,
+                  onSelected: (on) => _edit(on ? widget : null),
+                ),
+            ],
+          ),
+        ],
+        // The size of a placed widget is changed on the home screen itself.
+        if (_editing == null) ...[
+          MolyHeading(s.widgetSize),
+          Wrap(
+            spacing: MolyTokens.spaceSm,
+            children: [
+              for (final size in WidgetSize.values)
+                ChoiceChip(
+                  key: ValueKey('size-${size.name}'),
+                  label: Text(_sizeName(s, size)),
+                  selected: size == _size,
+                  onSelected: (_) => setState(() => _size = size),
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: MolyTokens.spaceMd),
+        TileGrid(
+          perRow: 2,
+          children: [
+            for (final option in Catalog.widgets)
+              PictureChoice(
+                key: ValueKey('design-${option.id}'),
+                label: designName(s, option.id),
+                aspectRatio: 1.9,
+                selected: option.id == _look.design,
+                locked: option.level.index > level.index ? option.level : null,
+                onTap: () => _change(_look.copyWith(design: option.id)),
+                picture: WidgetPicture(
+                  partner: partner,
+                  look: _look.copyWith(design: option.id),
+                  hidden: _hidden,
+                ),
+              ),
+          ],
+        ),
+        MolyHeading(s.widgetColor),
+        Wrap(
+          spacing: MolyTokens.spaceSm,
+          runSpacing: MolyTokens.spaceSm,
+          children: [
+            for (final (id, label) in [
+              (WidgetLook.signature, s.widgetSignature),
+              (WidgetLook.matchApp, s.widgetMatchApp),
+              (WidgetLook.matchMoment, s.widgetMatchMoment),
+            ])
+              ChoiceChip(
+                label: Text(label),
+                selected: _look.color == id,
+                onSelected: (_) => _change(_look.copyWith(color: id)),
+              ),
+          ],
+        ),
+        const SizedBox(height: MolyTokens.spaceSm),
+        TileGrid(
+          children: [
+            for (final MapEntry(key: id, value: needs) in Catalog.themes.entries)
+              PictureChoice(
+                key: ValueKey('color-$id'),
+                label: themeName(s, id),
+                aspectRatio: 1.6,
+                selected: id == _look.color,
+                locked: needs.index > level.index ? needs : null,
+                onTap: () => _change(_look.copyWith(color: id)),
+                picture: ColoredBox(color: molyPalettes[id]!.widget),
+              ),
+          ],
+        ),
+        const SizedBox(height: MolyTokens.spaceMd),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(s.widgetName, style: context.text.labelLarge),
+          value: _look.showName,
+          onChanged: (on) => _change(_look.copyWith(showName: on)),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(s.widgetCalm, style: context.text.labelLarge),
+          value: _look.calm,
+          onChanged: (on) => _change(_look.copyWith(calm: on)),
+        ),
+        SwitchListTile(
+          key: const ValueKey('hide'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(s.widgetHide, style: context.text.labelLarge),
+          subtitle: Text(s.widgetHideBody, style: context.text.bodySmall),
+          value: _hidden,
+          onChanged: _hide,
+        ),
+      ],
+    );
+  }
+
+  String _sizeName(Strings s, WidgetSize size) => size == WidgetSize.small ? s.widgetSmall : s.widgetWide;
+}

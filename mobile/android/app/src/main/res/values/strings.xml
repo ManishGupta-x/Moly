@@ -4,17 +4,22 @@
     <string name="widget_small">Moly, small</string>
     <string name="widget_medium">Moly, wide</string>
     <string name="widget_description">Your partner’s character and the moment they shared. Updates when your phone refreshes.</string>
-    <string name="widget_hidden">Moly</string>
     <string name="widget_open">Open Moly</string>
     <string name="status_awake">Awake</string>
     <string name="status_sleeping">Sleeping</string>
     <string name="status_busy">Busy</string>
     <string name="status_missing_you">Missing you</string>
     <string name="status_free_for_call">Free for a call</string>
+    <string name="status_in_meeting">In a meeting</string>
+    <string name="status_studying">Studying</string>
+    <string name="status_focusing">Deep focus</string>
+    <string name="status_on_my_way">On my way</string>
+    <string name="status_taking_break">Taking a break</string>
+    <string name="status_need_hug">Need a hug</string>
     <string name="status_unknown">Sharing a moment</string>
     <string name="status_none">No moment shared</string>
-    <string name="shared_at">Shared at %1$s</string>
-    <string name="free_until">Free until %1$s</string>
-    <string name="updated_at">Updated %1$s</string>
-    <string name="spoken">%1$s. %2$s. %3$s</string>
+    <!-- After an age such as "12m". The space belongs to it. -->
+    <string name="ago">" ago"</string>
+    <string name="shared_at">Shared %1$s</string>
+    <string name="until">Until %1$s</string>
 </resources>

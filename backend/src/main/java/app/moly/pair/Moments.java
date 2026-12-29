@@ -1,6 +1,8 @@
 package app.moly.pair;
 
 import java.time.Duration;
+import java.util.Arrays;
+import java.util.List;
 
 /** The shared vocabulary. Clients map these names to artwork and words, and treat unknown ones as neutral. */
 public final class Moments {
@@ -14,12 +16,26 @@ public final class Moments {
 		SLEEPING(Duration.ofHours(8)),
 		MISSING_YOU(Duration.ofHours(4)),
 		FREE_FOR_CALL(Duration.ofMinutes(30)),
-		BUSY(Duration.ofHours(2));
+		BUSY(Duration.ofHours(2)),
+		IN_MEETING(Duration.ofMinutes(30)),
+		STUDYING(Duration.ofMinutes(60)),
+		FOCUSING(Duration.ofMinutes(45)),
+		ON_MY_WAY(Duration.ofMinutes(30)),
+		TAKING_BREAK(Duration.ofMinutes(15)),
+		NEED_HUG(Duration.ofMinutes(60));
+
+		/** What every released server understands. The rest is only accepted once it is switched on. */
+		static final List<StatusKind> FIRST = List.of(AWAKE, SLEEPING, MISSING_YOU, FREE_FOR_CALL, BUSY);
 
 		final Duration life;
 
 		StatusKind(Duration life) {
 			this.life = life;
+		}
+
+		/** Null for a moment that a newer server stored. It is shown as nothing instead of failing. */
+		static StatusKind find(String name) {
+			return Arrays.stream(values()).filter(k -> k.name().equals(name)).findFirst().orElse(null);
 		}
 	}
 

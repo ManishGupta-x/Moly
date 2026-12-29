@@ -1,16 +1,18 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/strings.dart';
+import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../shared/components/moly_page.dart';
 
-class WelcomeScreen extends StatelessWidget {
+class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
     return Scaffold(
       body: CustomScrollView(
@@ -56,8 +58,9 @@ class WelcomeScreen extends StatelessWidget {
                         Text(s.welcomeBody, textAlign: TextAlign.center),
                         Text(s.welcomePromise, style: context.text.bodySmall, textAlign: TextAlign.center),
                         const SizedBox(height: MolyTokens.spaceSm),
-                        MolyButton(s.welcomeStart, onPressed: () async => context.push('/sign-in?new=1')),
-                        MolyButton.soft(s.welcomeSignIn, onPressed: () async => context.push('/sign-in')),
+                        MolyButton(s.welcomeGuest, onPressed: ref.read(molyProvider.notifier).enterPreview),
+                        MolyButton.soft(s.welcomeStart, onPressed: () async => context.push('/sign-in?new=1')),
+                        TextButton(onPressed: () => context.push('/sign-in'), child: Text(s.welcomeSignIn)),
                       ],
                     ),
                   ),

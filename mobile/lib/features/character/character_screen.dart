@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/catalog.g.dart';
 import '../../core/character_art.dart';
 import '../../core/localization/strings.dart';
 import '../../core/model/models.dart';
 import '../../core/network/api_client.dart';
+import '../../core/state/access.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
@@ -14,6 +16,7 @@ import '../../shared/components/moments.dart';
 import '../../shared/components/moly_character.dart';
 import '../../shared/components/moly_page.dart';
 import '../../shared/components/moly_postcard.dart';
+import '../../shared/components/names.dart';
 
 /// Creates the character the first time and edits it later.
 class CharacterScreen extends ConsumerStatefulWidget {
@@ -26,12 +29,30 @@ class CharacterScreen extends ConsumerStatefulWidget {
 class _CharacterScreenState extends ConsumerState<CharacterScreen> {
   late final _profile = ref.read(molyProvider).profile;
   late final _nickname = TextEditingController(text: _profile?.nickname);
+  final _nameField = FocusNode();
   late Look? _look = _profile?.look;
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    if (_profile == null) _suggest();
+  }
+
+  /// A new account starts with the character from the preview. Nothing is saved before the button is tapped.
+  Future<void> _suggest() async {
+    final guest = await ref.read(molyProvider.notifier).guestCharacter;
+    if (guest == null || !mounted || _look != null || _nickname.text.isNotEmpty) return;
+    setState(() {
+      _look = guest.look;
+      _nickname.text = guest.nickname;
+    });
+  }
+
+  @override
   void dispose() {
     _nickname.dispose();
+    _nameField.dispose();
     super.dispose();
   }
 
@@ -39,11 +60,15 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
     final s = Strings.of(context);
     final name = _nickname.text.trim();
     setState(() => _error = name.isEmpty ? s.nicknameMissing : null);
-    if (_error != null) return;
+    if (_error != null) {
+      // The field may have scrolled away, and the button would seem to do nothing.
+      if (_nameField.context case final field?) await Scrollable.ensureVisible(field, alignment: 0.3);
+      return _nameField.requestFocus();
+    }
     try {
       await ref.read(molyProvider.notifier).saveCharacter(name, look);
       // The first time there is nothing to go back to. The router picks the right place.
-      if (mounted) context.canPop() ? context.pop() : context.go('/pair');
+      if (mounted) context.canPop() ? context.pop() : context.go('/');
     } on ApiFailure catch (failure) {
       if (mounted) showNote(context, failureText(s, failure));
     }
@@ -61,9 +86,24 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
       'hairColor': s.optionHairColor,
       'outfitColor': s.optionOutfitColor,
     };
+    final level = ref.watch(accessProvider).level;
+    PlanLevel? lock(String? outfit) {
+      final needed = Catalog.outfits[outfit] ?? PlanLevel.fond;
+      return needed.index > level.index ? needed : null;
+    }
+
+    final outfit = look.choices['outfitColor'];
+    // An outfit from an earlier plan may stay. Only a new one needs the plan.
+    final blocked = outfit == _profile?.look.choices['outfitColor'] ? null : lock(outfit);
     return MolyPage(
       title: s.characterTitle,
-      actions: [MolyButton(s.characterSave, onPressed: () => _save(look))],
+      actions: [
+        if (blocked != null) ...[
+          Text(s.lockedApply(planName(s, blocked.name)), textAlign: TextAlign.center, style: context.text.bodySmall),
+          MolyButton(s.seePlans, onPressed: () => context.push('/plans')),
+        ] else
+          MolyButton(s.characterSave, onPressed: () => _save(look)),
+      ],
       children: [
         Text(s.characterHint),
         const SizedBox(height: MolyTokens.spaceMd),
@@ -83,6 +123,7 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
         TextField(
           key: const ValueKey('nickname'),
           controller: _nickname,
+          focusNode: _nameField,
           textCapitalization: TextCapitalization.words,
           inputFormatters: [LengthLimitingTextInputFormatter(24)],
           decoration: InputDecoration(labelText: s.nicknameLabel, errorText: _error),
@@ -97,16 +138,39 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
             runSpacing: MolyTokens.spaceSm,
             children: [
               for (final (i, choice) in choices.indexed)
-                _Choice(
-                  label: s.choiceLabel(names[option] ?? option, i + 1, choices.length),
-                  selected: look.choices[option] == choice,
-                  color: manifest.tint(option, choice),
-                  preview: manifest.tint(option, choice) == null ? look.with_(option, choice) : null,
-                  onTap: () => setState(() => _look = look.with_(option, choice)),
-                ),
+                if (!Catalog.outfits.containsKey(choice))
+                  _Choice(
+                    label: s.choiceLabel(
+                      names[option] ?? option,
+                      i + 1,
+                      choices.where((c) => !Catalog.outfits.containsKey(c)).length,
+                    ),
+                    selected: look.choices[option] == choice,
+                    color: manifest.tint(option, choice),
+                    preview: manifest.tint(option, choice) == null ? look.with_(option, choice) : null,
+                    onTap: () => setState(() => _look = look.with_(option, choice)),
+                  ),
             ],
           ),
         ],
+        MolyHeading(s.outfitSets, body: s.outfitSetsBody),
+        TileGrid(
+          children: [
+            for (final id in manifest.options['outfitColor']!.where(Catalog.outfits.containsKey))
+              PictureChoice(
+                key: ValueKey('outfit-$id'),
+                label: themeName(s, id),
+                selected: outfit == id,
+                locked: lock(id),
+                onTap: () => setState(() => _look = look.with_('outfitColor', id)),
+                picture: ColoredBox(
+                  color: context.colors.secondary,
+                  child: MolyCharacter(look: look.with_('outfitColor', id), pose: Pose.awake),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: MolyTokens.spaceMd),
       ],
     );
   }

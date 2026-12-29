@@ -2,8 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:moly/core/catalog.g.dart';
 import 'package:moly/core/model/models.dart';
 import 'package:moly/core/network/api_client.dart';
+import 'package:moly/core/state/access.dart';
+import 'package:moly/core/state/appearance.dart';
 import 'package:moly/core/state/moly_controller.dart';
 import 'package:moly/core/storage/vault.dart';
 
@@ -196,9 +199,14 @@ void main() {
     expect(phone1.read(molyProvider).phase, Phase.exploring);
 
     server.requests.clear();
-    await expectLater(moly.share(StatusKind.busy), failsWith('NEEDS_PARTNER'));
-    expect(phone1.read(molyProvider).pair!.me.status!.kind, StatusKind.busy, reason: 'previewed on this phone');
-    await expectLater(moly.send(GestureKind.hug), failsWith('NEEDS_PARTNER'));
+    await moly.share(StatusKind.busy);
+    final busy = phone1.read(molyProvider).pair!.me.status!;
+    expect(busy.kind, StatusKind.busy, reason: 'previewed on this phone');
+    await moly.extend(busy, const Duration(minutes: 15));
+    final longer = phone1.read(molyProvider).pair!.me.status!;
+    expect(longer.expiresAt.difference(busy.expiresAt), const Duration(minutes: 15));
+    expect(longer.createdAt, busy.createdAt);
+    await moly.send(GestureKind.hug);
     await expectLater(moly.setPaused(true), failsWith('NEEDS_PARTNER'));
     await moly.clearStatus();
     moly.nextSample();
@@ -215,10 +223,127 @@ void main() {
     expect(phone1.read(molyProvider).pair!.me.nickname, 'Kim', reason: 'editing the character works without a partner');
     expect(phone1.read(molyProvider).phase, Phase.exploring);
 
-    moly.stopExploring();
+    moly.leavePreview();
     await settle();
     expect(phone1.read(molyProvider).phase, Phase.unpaired);
     expect(phone1.read(molyProvider).pair, isNull);
+  });
+
+  test('a new end is sent with the version on screen, and an old end no longer counts', () async {
+    server.routes['GET /pair'] = (_) => (
+      200,
+      pairJson(
+        mine: statusJson('IN_MEETING', left: const Duration(milliseconds: 400), version: 7),
+        kinds: ['IN_MEETING'],
+      ),
+    );
+    final (phone1, _) = await phone(server);
+    final before = phone1.read(molyProvider).pair!;
+    expect(before.canChangeEnd, isTrue);
+    server.routes['PATCH /pair/status'] = (_) =>
+        (200, pairJson(revision: 2, mine: statusJson('IN_MEETING', version: 8), kinds: ['IN_MEETING']));
+    await phone1.read(molyProvider.notifier).extend(before.me.status!, const Duration(minutes: 15));
+    expect(server.to('PATCH /pair/status').single.data, {
+      'pairId': 'pair-1',
+      'extendMinutes': 15,
+      'expectedVersion': 7,
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 600)); // past the first end
+    expect(phone1.read(molyProvider).pair!.me.status!.version, 8);
+
+    server.routes['DELETE /pair/status'] = (_) => (200, pairJson(revision: 3, kinds: ['IN_MEETING']));
+    await phone1.read(molyProvider.notifier).clearStatus();
+    expect(server.to('DELETE /pair/status').single.queryParameters, {'pairId': 'pair-1', 'expectedVersion': '8'});
+  });
+
+  test('an end in the past or more than a day after sharing never leaves this phone', () async {
+    server.routes['GET /pair'] = (_) => (200, pairJson(mine: statusJson('IN_MEETING'), kinds: ['IN_MEETING']));
+    final (phone1, _) = await phone(server);
+    final status = phone1.read(molyProvider).pair!.me.status!;
+    final moly = phone1.read(molyProvider.notifier);
+    await expectLater(
+      moly.changeEnd(status, DateTime.now().subtract(const Duration(minutes: 1))),
+      failsWith('END_PASSED'),
+    );
+    await expectLater(
+      moly.changeEnd(status, status.createdAt.add(const Duration(hours: 24, minutes: 1))),
+      failsWith('LIMIT_REACHED'),
+    );
+    expect(server.to('PATCH /pair/status'), isEmpty);
+  });
+
+  test('a server from before the new moments offers only the first five and no new end', () async {
+    server.routes['GET /pair'] = (_) => (200, pairJson());
+    final (phone1, _) = await phone(server);
+    expect(phone1.read(molyProvider).pair!.kinds, StatusKind.first);
+    expect(phone1.read(molyProvider).pair!.canChangeEnd, isFalse);
+  });
+
+  group('without an account', () {
+    test('looking around works offline and never leaves this phone', () async {
+      final (guest, widget) = await phone(server, signedIn: false);
+      final moly = guest.read(molyProvider.notifier);
+      expect(guest.read(molyProvider).phase, Phase.signedOut);
+      await moly.enterPreview();
+      expect(guest.read(molyProvider).phase, Phase.guest);
+      expect(guest.read(molyProvider).pair!.partner.status, isNotNull);
+
+      await moly.share(StatusKind.inMeeting, duration: const Duration(minutes: 30));
+      await moly.send(GestureKind.hug);
+      await moly.saveCharacter('Kim', Look(look));
+      moly.nextSample();
+      await moly.refresh();
+      await moly.clearStatus();
+      expect(guest.read(molyProvider).pair!.me.nickname, 'Kim');
+      expect(guest.read(accessProvider).level, PlanLevel.fond);
+      guest.read(widgetDisplayProvider);
+      await guest.read(appearanceProvider.notifier).save(const Appearance(style: Style(light: 'sage')));
+      await settle();
+      expect(server.requests, isEmpty);
+      expect(widget.shown, isNull);
+      expect(widget.changes, isEmpty);
+      expect(await guest.read(vaultProvider).cachedPair, isNull);
+      expect(await guest.read(vaultProvider).cachedProfile, isNull);
+
+      await moly.resetPreview();
+      expect(guest.read(molyProvider).pair!.me.nickname, '');
+      moly.leavePreview();
+      expect(guest.read(molyProvider).phase, Phase.signedOut);
+    });
+
+    test('signing in keeps the real character, and a lost answer leaves the preview as it was', () async {
+      final (guest, _) = await phone(server, signedIn: false);
+      final moly = guest.read(molyProvider.notifier);
+      await moly.enterPreview();
+      await moly.saveCharacter('Preview me', Look({...look, 'base': 'kit'}));
+
+      server.routes['POST /auth/verify'] = (_) => (422, {'code': 'CODE_INVALID'});
+      await expectLater(moly.verify('robin@example.com', '000000'), failsWith('CODE_INVALID'));
+      expect(guest.read(molyProvider).phase, Phase.guest);
+
+      server.routes['POST /auth/verify'] = (_) => (200, {'accessToken': 'a', 'refreshToken': 'r'});
+      final me = server.routes.remove('GET /me')!;
+      await expectLater(moly.verify('robin@example.com', '123456'), failsWith(ApiFailure.offline));
+      expect(guest.read(molyProvider).phase, Phase.guest);
+      expect(guest.read(molyProvider).pair!.me.nickname, 'Preview me');
+
+      server.routes['GET /me'] = me;
+      server.routes['GET /pair'] = (_) => (404, {'code': 'NOT_PAIRED'});
+      await moly.verify('robin@example.com', '123456');
+      expect(server.to('POST /auth/verify'), hasLength(2), reason: 'the code was used up by the second try');
+      expect(guest.read(molyProvider).phase, Phase.unpaired);
+      expect(guest.read(molyProvider).profile!.nickname, 'Robin');
+      expect(server.to('PUT /me/character'), isEmpty);
+      expect(server.to('PUT /pair/status'), isEmpty);
+      expect((await moly.guestCharacter)!.nickname, 'Preview me');
+    });
+
+    test('continues where someone stopped looking around', () async {
+      final guest = jsonEncode({'nickname': 'Kim', 'look': look, 'inside': true});
+      final (phone1, _) = await phone(server, signedIn: false, stored: {'guest': guest});
+      expect(phone1.read(molyProvider).phase, Phase.guest);
+      expect(phone1.read(molyProvider).profile!.nickname, 'Kim');
+    });
   });
 
   test('deleting the account clears this phone, a wrong code changes nothing', () async {

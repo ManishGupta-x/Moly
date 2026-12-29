@@ -27,6 +27,10 @@
 		A1B2C3D4E5F6000000000016 /* Baloo2.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600000000000C /* Baloo2.ttf */; };
 		A1B2C3D4E5F6000000000017 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000004 /* PrivacyInfo.xcprivacy */; };
 		A1B2C3D4E5F6000000000018 /* MolyWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600000000000D /* MolyWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A1B2C3D4E5F6000000000032 /* WidgetCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000030 /* WidgetCard.swift */; };
+		A1B2C3D4E5F6000000000033 /* WidgetCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000030 /* WidgetCard.swift */; };
+		A1B2C3D4E5F6000000000034 /* MolyTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000006 /* MolyTokens.swift */; };
+		A1B2C3D4E5F6000000000035 /* MolyChoices.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000031 /* MolyChoices.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -100,6 +104,8 @@
 		A1B2C3D4E5F600000000000A /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		A1B2C3D4E5F600000000000C /* Baloo2.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Baloo2.ttf; path = ../assets/fonts/Baloo2.ttf; sourceTree = SOURCE_ROOT; };
 		A1B2C3D4E5F600000000000D /* MolyWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MolyWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1B2C3D4E5F6000000000030 /* WidgetCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetCard.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F6000000000031 /* MolyChoices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MolyChoices.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -185,6 +191,7 @@
 			isa = PBXGroup;
 			children = (
 				A1B2C3D4E5F6000000000001 /* WidgetStore.swift */,
+				A1B2C3D4E5F6000000000030 /* WidgetCard.swift */,
 				A1B2C3D4E5F6000000000004 /* PrivacyInfo.xcprivacy */,
 			);
 			path = Shared;
@@ -195,6 +202,7 @@
 			children = (
 				A1B2C3D4E5F6000000000005 /* MolyWidget.swift */,
 				A1B2C3D4E5F6000000000006 /* MolyTokens.swift */,
+				A1B2C3D4E5F6000000000031 /* MolyChoices.swift */,
 				A1B2C3D4E5F6000000000009 /* Assets.xcassets */,
 				A1B2C3D4E5F600000000000B /* Localizable.strings */,
 				A1B2C3D4E5F600000000000C /* Baloo2.ttf */,
@@ -397,6 +405,8 @@
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				A1B2C3D4E5F600000000000F /* WidgetChannel.swift in Sources */,
 				A1B2C3D4E5F600000000000E /* WidgetStore.swift in Sources */,
+				A1B2C3D4E5F6000000000032 /* WidgetCard.swift in Sources */,
+				A1B2C3D4E5F6000000000034 /* MolyTokens.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -407,6 +417,8 @@
 				A1B2C3D4E5F6000000000012 /* MolyWidget.swift in Sources */,
 				A1B2C3D4E5F6000000000013 /* MolyTokens.swift in Sources */,
 				A1B2C3D4E5F6000000000011 /* WidgetStore.swift in Sources */,
+				A1B2C3D4E5F6000000000033 /* WidgetCard.swift in Sources */,
+				A1B2C3D4E5F6000000000035 /* MolyChoices.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -744,7 +756,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = MolyWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Moly;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -771,7 +783,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = MolyWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Moly;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -796,7 +808,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = MolyWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Moly;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

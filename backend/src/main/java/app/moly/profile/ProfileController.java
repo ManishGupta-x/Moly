@@ -2,6 +2,7 @@ package app.moly.profile;
 
 import app.moly.auth.Caller;
 import app.moly.auth.TokenStore;
+import app.moly.billing.Plans;
 import app.moly.common.ApiException;
 import app.moly.common.Sql;
 import app.moly.pair.PairStore;
@@ -16,6 +17,7 @@ import java.time.Clock;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -38,14 +40,17 @@ class ProfileController {
 	private final TokenStore tokens;
 	private final PairStore pairs;
 	private final Clock clock;
+	private final Plans plans;
 	private final Manifest manifest;
 
-	ProfileController(JdbcClient db, JsonMapper json, TokenStore tokens, PairStore pairs, Clock clock) throws IOException {
+	ProfileController(JdbcClient db, JsonMapper json, TokenStore tokens, PairStore pairs, Clock clock, Plans plans)
+			throws IOException {
 		this.db = db;
 		this.json = json;
 		this.tokens = tokens;
 		this.pairs = pairs;
 		this.clock = clock;
+		this.plans = plans;
 		try (var in = new ClassPathResource("character-manifest.json").getInputStream()) {
 			this.manifest = json.readValue(in, Manifest.class);
 		}
@@ -55,9 +60,9 @@ class ProfileController {
 	@GetMapping
 	Profile me(@AuthenticationPrincipal Caller caller) {
 		return db.sql("""
-				select u.nickname, c.look, c.revision from users u left join characters c on c.user_id = u.id
+				select u.id, u.nickname, c.look, c.revision from users u left join characters c on c.user_id = u.id
 				where u.id = ?""").param(caller.userId())
-				.query((rs, i) -> new Profile(rs.getString("nickname"),
+				.query((rs, i) -> new Profile(rs.getObject("id", UUID.class), rs.getString("nickname"),
 						rs.getString("look") == null ? null : json.readValue(rs.getString("look"), Look.class),
 						rs.getInt("revision")))
 				.single();
@@ -67,6 +72,11 @@ class ProfileController {
 	@Transactional
 	public Profile save(@AuthenticationPrincipal Caller caller, @Valid @RequestBody SaveCharacter body) {
 		var look = complete(body.look());
+		var needed = plans.neededFor(look.choices());
+		// Whoever still has an outfit from an earlier plan may change everything else around it.
+		if (needed != null && needed.compareTo(plans.level(caller.userId())) > 0 && !wears(caller.userId(), look)) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "PLAN_REQUIRED", "This outfit belongs to a bigger plan");
+		}
 		db.sql("update users set nickname = ? where id = ?").params(body.nickname().strip(), caller.userId()).update();
 		db.sql("""
 				insert into characters as c (user_id, look, asset_version, updated_at) values (?, ?::jsonb, ?, ?)
@@ -76,6 +86,11 @@ class ProfileController {
 						Sql.ts(clock.instant())).update();
 		pairs.characterChanged(caller.userId());
 		return me(caller);
+	}
+
+	private boolean wears(UUID userId, Look look) {
+		return db.sql("select look ->> 'outfitColor' from characters where user_id = ?").param(userId).query(String.class)
+				.optional().filter(look.choices().get("outfitColor")::equals).isPresent();
 	}
 
 	/** Replaces this installation's read-only widget token. */
@@ -100,7 +115,8 @@ class ProfileController {
 	record Manifest(int assetVersion, Map<String, List<String>> options, Map<String, String> defaults) {
 	}
 
-	record Profile(String nickname, Look look, int lookRevision) {
+	/** {@code id} only lets one phone keep the settings of several accounts apart. */
+	record Profile(UUID id, String nickname, Look look, int lookRevision) {
 	}
 
 	record SaveCharacter(

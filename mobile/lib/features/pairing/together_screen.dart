@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/strings.dart';
@@ -35,14 +36,22 @@ class TogetherScreen extends ConsumerWidget {
             }
           },
         ),
-        MolyButton.soft(s.skip, onPressed: () async => moly.celebrated()),
+        MolyButton.soft(
+          s.widgetAdd,
+          onPressed: () async {
+            final router = GoRouter.of(context);
+            moly.celebrated();
+            router.go('/widgets');
+          },
+        ),
+        TextButton(onPressed: moly.celebrated, child: Text(s.widgetLater)),
       ],
       children: [
         Text(s.togetherBody),
         const SizedBox(height: 16),
         ClipRRect(
           borderRadius: BorderRadius.circular(24),
-          child: CoupleScene(pair: pair, bubbles: false),
+          child: AspectRatio(aspectRatio: 1.15, child: CoupleScene(pair: pair, bubbles: false)),
         ),
       ],
     );

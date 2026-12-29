@@ -8,6 +8,7 @@ import '../../core/network/api_client.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../shared/components/keep_look.dart';
 import '../../shared/components/moments.dart';
 import '../../shared/components/moly_character.dart';
 import '../../shared/components/moly_page.dart';
@@ -86,6 +87,7 @@ class _PairScreenState extends ConsumerState<PairScreen> {
                   children: [
                     Semantics(header: true, child: Text(s.pairTitle, style: context.text.headlineMedium)),
                     Text(s.pairBody),
+                    const KeepLook(),
                     if (state.disconnectPending) MolyPanel(child: Text(s.disconnectPending)),
                     if (state.profile != null)
                       Center(

@@ -30,13 +30,25 @@ class Vault {
   Future<Json?> get cachedProfile => _json('profile');
   Future<void> cacheProfile(Json? profile) => _write('profile', profile);
 
+  /// The character someone tried out before signing in. `inside` while they are still looking around.
+  Future<Json?> get guest => _json('guest');
+  Future<void> saveGuest(Json? guest) => _write('guest', guest);
+
+  /// How Moly looks on this phone, for each account that used it. Never sent anywhere.
+  Future<Json?> get appearances => _json('appearance');
+  Future<void> saveAppearances(Json all) => _write('appearance', all);
+
+  /// The last answer about the plan, so a paid look survives a start without a connection.
+  Future<Json?> get cachedAccess => _json('access-level');
+  Future<void> cacheAccess(Json? access) => _write('access-level', access);
+
   /// A disconnection asked for while offline. It is repeated until the server has it.
   Future<String?> get pendingDisconnect => _storage.read(key: 'disconnect');
   Future<void> savePendingDisconnect(String? pairId) => _storage.write(key: 'disconnect', value: pairId);
 
   /// Forgets the account. A pending disconnection survives, so that it is finished after the next sign-in.
   Future<void> clear() async {
-    for (final key in ['access', 'refresh', 'pair', 'profile']) {
+    for (final key in ['access', 'refresh', 'pair', 'profile', 'access-level']) {
       await _storage.delete(key: key);
     }
   }

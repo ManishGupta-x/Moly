@@ -2,19 +2,40 @@ import 'package:flutter/foundation.dart';
 
 typedef Json = Map<String, dynamic>;
 
+enum MomentGroup { together, focus, daily }
+
 /// What a partner may share. The server speaks these names, each client owns the words and pictures.
 enum StatusKind {
-  awake('AWAKE', Duration(hours: 2)),
-  sleeping('SLEEPING', Duration(hours: 8)),
-  busy('BUSY', Duration(hours: 2)),
-  missingYou('MISSING_YOU', Duration(hours: 4)),
-  freeForCall('FREE_FOR_CALL', Duration(minutes: 30));
+  awake('AWAKE', Duration(hours: 2), MomentGroup.daily),
+  sleeping('SLEEPING', Duration(hours: 8), MomentGroup.daily),
+  busy('BUSY', Duration(hours: 2), MomentGroup.focus),
+  missingYou('MISSING_YOU', Duration(hours: 4), MomentGroup.together),
+  freeForCall('FREE_FOR_CALL', Duration(minutes: 30), MomentGroup.together),
+  inMeeting('IN_MEETING', Duration(minutes: 30), MomentGroup.focus),
+  studying('STUDYING', Duration(minutes: 60), MomentGroup.focus),
+  focusing('FOCUSING', Duration(minutes: 45), MomentGroup.focus),
+  onMyWay('ON_MY_WAY', Duration(minutes: 30), MomentGroup.daily),
+  takingBreak('TAKING_BREAK', Duration(minutes: 15), MomentGroup.daily),
+  needHug('NEED_HUG', Duration(minutes: 60), MomentGroup.together);
 
-  const StatusKind(this.wire, this.usual);
+  const StatusKind(this.wire, this.usual, this.group);
 
   final String wire;
   final Duration usual;
+  final MomentGroup group;
+
+  static StatusKind? byWire(Object? wire) => values.where((k) => k.wire == wire).firstOrNull;
+
+  /// What every server accepts. A newer one lists the rest as well.
+  static const first = [awake, sleeping, busy, missingYou, freeForCall];
+
+  /// The partner plans around when these end, so the end is shown next to how long ago it was shared.
+  bool get hasEnd => group == MomentGroup.focus || const [freeForCall, onMyWay, takingBreak].contains(this);
 }
+
+/// The server refuses anything outside, and anything that would end later than a day after it was shared.
+const shortestMoment = Duration(minutes: 5);
+const longestMoment = Duration(hours: 24);
 
 enum GestureKind {
   missYouToo('MISS_YOU_TOO'),
@@ -34,7 +55,17 @@ enum Pose {
   sleeping,
   missingYou,
   freeForCall,
-  busy;
+  busy,
+  inMeeting,
+  studying,
+  focusing,
+  onMyWay,
+  takingBreak,
+  needHug,
+
+  /// Only on widgets, while nothing particular is shared.
+  heartHug,
+  phone;
 
   /// File name of the artwork, for example `missing_you`.
   String get asset => name.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]!.toLowerCase()}');
@@ -45,6 +76,12 @@ enum Pose {
     StatusKind.busy => busy,
     StatusKind.missingYou => missingYou,
     StatusKind.freeForCall => freeForCall,
+    StatusKind.inMeeting => inMeeting,
+    StatusKind.studying => studying,
+    StatusKind.focusing => focusing,
+    StatusKind.onMyWay => onMyWay,
+    StatusKind.takingBreak => takingBreak,
+    StatusKind.needHug => needHug,
     null => neutral,
   };
 }
@@ -72,13 +109,19 @@ class Look {
 
 @immutable
 class Profile {
-  const Profile({required this.nickname, required this.look});
+  const Profile({required this.nickname, required this.look, this.id});
 
   /// Null until the character has been saved once.
   static Profile? fromJson(Json json) => json['look'] == null
       ? null
-      : Profile(nickname: json['nickname'] as String, look: Look.fromJson(json['look'] as Json));
+      : Profile(
+          nickname: json['nickname'] as String,
+          look: Look.fromJson(json['look'] as Json),
+          id: json['id'] as String?,
+        );
 
+  /// Tells accounts on one phone apart. Null from a server that doesn't send it yet.
+  final String? id;
   final String nickname;
   final Look look;
 }
@@ -88,7 +131,7 @@ class Status {
   const Status({required this.kind, required this.createdAt, required this.expiresAt, required this.version});
 
   Status.fromJson(Json json)
-    : kind = StatusKind.values.where((k) => k.wire == json['kind']).firstOrNull,
+    : kind = StatusKind.byWire(json['kind']),
       createdAt = DateTime.parse(json['createdAt'] as String),
       expiresAt = DateTime.parse(json['expiresAt'] as String),
       version = json['version'] as int;
@@ -146,6 +189,8 @@ class Pair {
     required this.paused,
     required this.gesture,
     required this.raw,
+    this.kinds = StatusKind.first,
+    this.canChangeEnd = false,
   });
 
   Pair.fromJson(Json json)
@@ -157,6 +202,10 @@ class Pair {
       myStatusVersion = (json['me'] as Json)['statusVersion'] as int,
       paused = (json['me'] as Json)['paused'] as bool,
       gesture = json['reaction'] == null ? null : Gesture.fromJson(json['reaction'] as Json),
+      kinds = json['statusKinds'] == null
+          ? StatusKind.first
+          : StatusKind.values.where((k) => (json['statusKinds'] as List<dynamic>).contains(k.wire)).toList(),
+      canChangeEnd = json['statusKinds'] != null,
       raw = json;
 
   final String id;
@@ -167,6 +216,10 @@ class Pair {
   final int myStatusVersion;
   final bool paused;
   final Gesture? gesture;
+
+  /// What this server lets people share. An older one, or one that was switched back, offers less.
+  final List<StatusKind> kinds;
+  final bool canChangeEnd;
   final Json raw;
 
   /// The same pair with everything that has expired by [now] (server time) taken out.
@@ -180,6 +233,8 @@ class Pair {
     paused: paused,
     gesture: gesture != null && gesture!.expiresAt.isAfter(now) ? gesture : null,
     raw: raw,
+    kinds: kinds,
+    canChangeEnd: canChangeEnd,
   );
 
   DateTime? get nextExpiry => [

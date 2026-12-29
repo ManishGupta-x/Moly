@@ -65,7 +65,49 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "name" : "expectedVersion",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
         } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PairView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "pair-controller" ],
+        "operationId" : "changeEnd",
+        "parameters" : [ {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeEnd"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -167,6 +209,34 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Profile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/purchases" : {
+      "post" : {
+        "tags" : [ "plan-controller" ],
+        "operationId" : "purchase",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Receipt"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanView"
                 }
               }
             }
@@ -428,6 +498,24 @@
         }
       }
     },
+    "/v1/plan" : {
+      "get" : {
+        "tags" : [ "plan-controller" ],
+        "operationId" : "plan",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/pair" : {
       "get" : {
         "tags" : [ "pair-controller" ],
@@ -583,7 +671,7 @@
           },
           "kind" : {
             "type" : "string",
-            "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY" ]
+            "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "ON_MY_WAY", "TAKING_BREAK", "NEED_HUG" ]
           },
           "durationMinutes" : {
             "type" : "integer",
@@ -653,6 +741,13 @@
           },
           "reaction" : {
             "$ref" : "#/components/schemas/Reaction"
+          },
+          "statusKinds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "ON_MY_WAY", "TAKING_BREAK", "NEED_HUG" ]
+            }
           }
         }
       },
@@ -703,7 +798,7 @@
         "properties" : {
           "kind" : {
             "type" : "string",
-            "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY" ]
+            "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "ON_MY_WAY", "TAKING_BREAK", "NEED_HUG" ]
           },
           "createdAt" : {
             "type" : "string",
@@ -768,6 +863,10 @@
       "Profile" : {
         "type" : "object",
         "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
           "nickname" : {
             "type" : "string"
           },
@@ -780,6 +879,56 @@
           "lookRevision" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "Receipt" : {
+        "type" : "object",
+        "properties" : {
+          "store" : {
+            "type" : "string",
+            "maxLength" : 16,
+            "minLength" : 0
+          },
+          "receipt" : {
+            "type" : "string",
+            "maxLength" : 8192,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "receipt", "store" ]
+      },
+      "PlanView" : {
+        "type" : "object",
+        "properties" : {
+          "level" : {
+            "type" : "string",
+            "enum" : [ "fond", "smitten", "devoted" ]
+          },
+          "plan" : {
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string"
+          },
+          "offer" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "billing" : {
+            "type" : "string"
+          },
+          "prices" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
           }
         }
       },
@@ -956,6 +1105,30 @@
           }
         },
         "required" : [ "email" ]
+      },
+      "ChangeEnd" : {
+        "type" : "object",
+        "properties" : {
+          "pairId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "expectedVersion" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "extendMinutes" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 1440,
+            "minimum" : 1
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "expectedVersion", "pairId" ]
       },
       "WidgetSnapshot" : {
         "type" : "object",

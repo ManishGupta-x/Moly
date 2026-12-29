@@ -57,9 +57,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   }
 
   Future<void> _verify() => _attempt(() async {
-    final messenger = ScaffoldMessenger.of(context); // outlives this page
+    final overlay = Overlay.of(context, rootOverlay: true); // outlives this page
     final kept = Strings.of(context).deleteCancelled;
-    if (await _moly.verify(_email.text.trim(), _code.text)) messenger.showSnackBar(SnackBar(content: Text(kept)));
+    if (await _moly.verify(_email.text.trim(), _code.text)) showNoteIn(overlay, kept);
   });
 
   @override

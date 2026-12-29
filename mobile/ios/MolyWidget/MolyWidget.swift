@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -6,135 +7,96 @@ struct MolyWidgets: WidgetBundle {
     var body: some Widget { MolyWidget() }
 }
 
-/// The partner's postcard. It never claims to be live: there is always a time next to it.
+/// The partner on the Home Screen. It never claims to be live: there is always an age next to a moment.
 struct MolyWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "MolyWidget", provider: Provider()) { CardView(card: $0) }
+        AppIntentConfiguration(kind: "MolyWidget", intent: LookIntent.self, provider: Provider()) { WidgetView(card: $0) }
             .configurationDisplayName("Moly")
             .description("widget_description")
             .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
+            .contentMarginsDisabled()
     }
 }
 
-struct Card: TimelineEntry {
-    let date: Date
-    var name = ""
-    var what: LocalizedStringKey = "widget_open"
-    var time: Text?
-    var art: UIImage?
+/// What "Edit Widget" offers. Every widget keeps its own answers.
+struct LookIntent: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource { "Look" }
+    static var description: IntentDescription { "Choose a design and colors for this widget." }
+
+    @Parameter(title: "Design", default: .chosen) var design: DesignChoice
+    @Parameter(title: "Color", default: .signature) var color: ColorChoice
+    @Parameter(title: "Show nickname", default: true) var showName: Bool
+    @Parameter(title: "Less decoration", default: false) var calm: Bool
+
+    static var parameterSummary: some ParameterSummary {
+        When(\.$design, .equalTo, .chosen) {
+            Summary { \.$design }
+        } otherwise: {
+            Summary {
+                \.$design
+                \.$color
+                \.$showName
+                \.$calm
+            }
+        }
+    }
+
+    func look(_ store: WidgetStore) -> WidgetLook {
+        design == .chosen ? store.look : WidgetLook(design: design.rawValue, color: color.rawValue, showName: showName, calm: calm)
+    }
 }
 
-struct Provider: TimelineProvider {
+struct Provider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> Card { Card(date: .now) }
 
-    func getSnapshot(in context: Context, completion: @escaping (Card) -> Void) { completion(card(at: .now)) }
+    func snapshot(for configuration: LookIntent, in context: Context) async -> Card {
+        let store = WidgetStore()
+        return store.card(at: .now, look: configuration.look(store))
+    }
 
     /// iOS decides when this runs and how often (a daily budget), so no delivery time is promised anywhere.
-    func getTimeline(in context: Context, completion: @escaping (Timeline<Card>) -> Void) {
-        Task {
-            let store = WidgetStore()
-            await store.refresh()
-            var entries = [card(at: .now)]
-            // The ended moment leaves by itself, without another refresh or a connection.
-            if let end = expiry(store), end > .now { entries.append(card(at: end)) }
-            completion(Timeline(entries: entries, policy: .after(.now.addingTimeInterval(30 * 60))))
-        }
-    }
-
-    /// The end of the current moment by this phone's clock.
-    private func expiry(_ store: WidgetStore) -> Date? {
-        guard let snapshot = store.snapshot, let status = snapshot.partner.status else { return nil }
-        return status.expiresAt.addingTimeInterval(store.savedAt.timeIntervalSince(snapshot.serverTime))
-    }
-
-    private func card(at date: Date) -> Card {
+    func timeline(for configuration: LookIntent, in context: Context) async -> Timeline<Card> {
         let store = WidgetStore()
-        if store.hidden { return Card(date: date, what: "Moly") }
-        guard let snapshot = store.snapshot else { return Card(date: date) }
-        let partner = snapshot.partner
-        let status = expiry(store).map { $0 > date } == true ? partner.status : nil
-        // Unknown kinds come from a newer app and are shown neutrally.
-        let known: [String: LocalizedStringKey] = [
-            "AWAKE": "status_awake", "SLEEPING": "status_sleeping", "BUSY": "status_busy",
-            "MISSING_YOU": "status_missing_you", "FREE_FOR_CALL": "status_free_for_call",
-        ]
-        let time: Text
-        switch status?.kind {
-        case nil: time = Text("updated_at \(clock(store.savedAt))")
-        case "FREE_FOR_CALL": time = Text("free_until \(clock(status!.expiresAt))")
-        default: time = Text("shared_at \(clock(status!.createdAt))")
-        }
-        let pose = status.flatMap { known[$0.kind] == nil ? nil : $0.kind.lowercased() } ?? "neutral"
-        return Card(
-            date: date,
-            name: partner.nickname,
-            what: status.map { known[$0.kind] ?? "status_unknown" } ?? "status_none",
-            time: time,
-            art: UIImage(contentsOfFile: store.artDirectory.appendingPathComponent("\(partner.lookKey)/\(pose).png").path)
-        )
-    }
-
-    /// `10:42` today, with the weekday otherwise, in this phone's time zone and clock style.
-    private func clock(_ date: Date) -> String {
-        Calendar.current.isDateInToday(date)
-            ? date.formatted(date: .omitted, time: .shortened)
-            : date.formatted(.dateTime.weekday(.abbreviated).hour().minute())
+        await store.refresh()
+        let now = Date.now
+        // An ended moment leaves by itself, without another refresh or a connection.
+        let entries = ([now] + store.changes(after: now)).map { store.card(at: $0, look: configuration.look(store)) }
+        return Timeline(entries: entries, policy: .after(now.addingTimeInterval(30 * 60)))
     }
 }
 
-struct CardView: View {
+struct WidgetView: View {
     let card: Card
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var mode
 
     var body: some View {
-        content
-            .widgetURL(URL(string: "moly://app/home/partner"))
-            .privacySensitive() // hidden on a locked screen when the owner has asked iOS for that
-            .accessibilityElement(children: .combine)
-            .modifier(Postcard())
-    }
-
-    @ViewBuilder private var content: some View {
-        switch family {
-        case .accessoryRectangular:
-            VStack(alignment: .leading) { words }
-        case .systemMedium:
-            HStack {
-                VStack(alignment: .leading, spacing: MolyTokens.spaceXs) { words }
-                Spacer()
-                picture
-            }
-        default:
-            VStack(spacing: MolyTokens.spaceXs) {
-                picture
-                Text(card.what).font(baloo(MolyTokens.metadataSize)).bold().lineLimit(1).minimumScaleFactor(0.8)
-                card.time?.font(baloo(MolyTokens.metadataSize)).lineLimit(1).minimumScaleFactor(0.7)
+        Group {
+            if family == .accessoryRectangular {
+                lockScreen
+            } else {
+                CardView(card: card, small: family == .systemSmall, bare: mode != .fullColor)
             }
         }
+        .widgetURL(URL(string: "moly://app/home/partner"))
+        .privacySensitive() // hidden on a locked screen when the owner has asked iOS for that
+        .containerBackground(MolyTokens.palettes["blush"]!.widget, for: .widget)
     }
 
-    @ViewBuilder private var words: some View {
-        if !card.name.isEmpty {
-            Text("\(card.name) ♡").font(baloo(MolyTokens.signatureSize)).bold().foregroundColor(MolyTokens.primary).lineLimit(1)
+    private var lockScreen: some View {
+        let words = Words(card)
+        return VStack(alignment: .leading, spacing: 0) {
+            if card.hidden {
+                Text(verbatim: "Moly ♡").font(.headline)
+            } else {
+                if let name = words.name { Text(verbatim: "\(name) ♡").font(.headline) }
+                words.what.font(words.name == nil ? .headline : .body)
+                words.until?.font(.caption)
+                if words.until == nil, let shared = words.shared { Words.ago(shared).font(.caption) }
+            }
         }
-        Text(card.what).font(baloo(MolyTokens.bodySize)).bold().lineLimit(2)
-        card.time?.font(baloo(MolyTokens.metadataSize)).lineLimit(1).minimumScaleFactor(0.7)
-    }
-
-    private var picture: some View {
-        (card.art.map(Image.init(uiImage:)) ?? Image("widget_neutral")).resizable().scaledToFit().accessibilityHidden(true)
-    }
-
-    private func baloo(_ size: CGFloat) -> Font { .custom(MolyTokens.fontFamily, size: size) }
-}
-
-private struct Postcard: ViewModifier {
-    func body(content: Content) -> some View {
-        let words = content.foregroundColor(MolyTokens.onPostcard)
-        if #available(iOS 17, *) {
-            words.containerBackground(MolyTokens.postcard, for: .widget)
-        } else {
-            words.padding().frame(maxWidth: .infinity, maxHeight: .infinity).background(MolyTokens.postcard)
-        }
+        .lineLimit(1).minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }

@@ -5,25 +5,32 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/sign_in_screen.dart';
 import '../../features/character/character_screen.dart';
 import '../../features/home/home_screen.dart';
+import '../../features/moments/moments_screen.dart';
 import '../../features/pairing/invite_screen.dart';
 import '../../features/pairing/pair_screen.dart';
 import '../../features/pairing/together_screen.dart';
 import '../../features/partner/partner_screen.dart';
+import '../../features/personalize/personalize_screen.dart';
+import '../../features/plans/plans_screen.dart';
 import '../../features/settings/delete_account_screen.dart';
 import '../../features/settings/settings_screen.dart';
+import '../../features/shell/tab_shell.dart';
 import '../../features/welcome/splash_screen.dart';
 import '../../features/welcome/welcome_screen.dart';
-import '../../features/widget_guide/widget_screen.dart';
+import '../../features/widgets/widgets_screen.dart';
+import '../model/models.dart';
 import '../state/moly_controller.dart';
 
 /// Where each stage starts, and what else it may open. The stage decides, never the screen.
+const _tabs = ['/home', '/home/partner', '/widgets', '/personalize'];
 const _allowed = {
   Phase.loading: ['/splash'],
   Phase.signedOut: ['/welcome', '/sign-in'],
+  Phase.guest: [..._tabs, '/moments', '/plans', '/character', '/settings', '/sign-in'],
   Phase.needsCharacter: ['/character'],
-  Phase.unpaired: ['/pair', '/invite', '/character', '/settings', '/delete-account'],
-  Phase.exploring: ['/home', '/home/partner', '/widget', '/character', '/settings', '/delete-account'],
-  Phase.paired: ['/home', '/home/partner', '/widget', '/character', '/settings', '/delete-account'],
+  Phase.unpaired: ['/pair', '/invite', '/plans', '/character', '/settings', '/delete-account'],
+  Phase.exploring: [..._tabs, '/moments', '/plans', '/character', '/settings', '/delete-account'],
+  Phase.paired: [..._tabs, '/moments', '/plans', '/character', '/settings', '/delete-account'],
 };
 
 /// Keeps an address that arrives before the first screen exists. Android does that when someone taps the widget and
@@ -60,7 +67,10 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 
   var wanted = EarlyLink.take(); // opened from the widget before the app had finished loading
-  final router = GoRouter(
+  final root = GlobalKey<NavigatorState>();
+  late final GoRouter router;
+  router = GoRouter(
+    navigatorKey: root,
     initialLocation: '/splash',
     refreshListenable: stage,
     redirect: (context, state) {
@@ -70,14 +80,21 @@ final routerProvider = Provider<GoRouter>((ref) {
         if (here != '/splash') wanted = here;
         return here == '/splash' ? null : '/splash';
       }
+      // Signing in happens on top of a preview. It stays open until the server has answered, and knows what to do next.
+      final top = router.routerDelegate.currentConfiguration.matches.lastOrNull;
+      if (top is ImperativeRouteMatch && top.matches.uri.path == '/sign-in') {
+        if (phase == Phase.signedOut) return null;
+        wanted = top.matches.uri.queryParameters['next'];
+      }
       if (justPaired) return here == '/together' ? null : '/together';
       final allowed = _allowed[phase]!;
       if (allowed.contains(here)) return null;
       final next = allowed.contains(wanted) ? wanted! : allowed.first;
-      wanted = null;
+      if (phase != Phase.needsCharacter) wanted = null;
       return next;
     },
     routes: [
+      GoRoute(path: '/', redirect: (_, _) => '/splash'), // the stage decides
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
       GoRoute(
@@ -91,13 +108,33 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => InviteScreen(code: state.uri.queryParameters['code']),
       ),
       GoRoute(path: '/together', builder: (_, _) => const TogetherScreen()),
-      GoRoute(
-        path: '/home',
-        builder: (_, _) => const HomeScreen(),
-        // Nested, so a tap on the widget opens it with home underneath.
-        routes: [GoRoute(path: 'partner', builder: (_, _) => const PartnerScreen())],
+      StatefulShellRoute(
+        builder: (_, _, tabs) => TabShell(tabs),
+        navigatorContainerBuilder: (_, tabs, children) => FadingTabs(index: tabs.currentIndex, children: children),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/home',
+                builder: (_, _) => const HomeScreen(),
+                // Nested, so a tap on the widget opens it with home underneath.
+                routes: [GoRoute(path: 'partner', parentNavigatorKey: root, builder: (_, _) => const PartnerScreen())],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/widgets', builder: (_, _) => const WidgetsScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/personalize', builder: (_, _) => const PersonalizeScreen())],
+          ),
+        ],
       ),
-      GoRoute(path: '/widget', builder: (_, _) => const WidgetScreen()),
+      GoRoute(
+        path: '/moments',
+        builder: (_, state) => MomentsScreen(kind: StatusKind.byWire(state.uri.queryParameters['kind'])),
+      ),
+      GoRoute(path: '/plans', builder: (_, _) => const PlansScreen()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/delete-account', builder: (_, _) => const DeleteAccountScreen()),
     ],

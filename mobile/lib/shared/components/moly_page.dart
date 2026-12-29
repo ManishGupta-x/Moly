@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:go_router/go_router.dart';
@@ -10,19 +11,27 @@ import '../../core/theme/tokens.g.dart';
 /// Standard page: a quiet top bar, scrolling content and actions that stay in reach at the bottom.
 /// Everything scrolls together when text is large or the screen is short.
 class MolyPage extends StatelessWidget {
-  const MolyPage({required this.children, this.title, this.actions = const [], this.canGoBack = true, super.key});
+  const MolyPage({
+    required this.children,
+    this.title,
+    this.actions = const [],
+    this.canGoBack = true,
+    this.showSettings = false,
+    super.key,
+  });
 
   final String? title;
   final List<Widget> children;
   final List<Widget> actions;
   final bool canGoBack;
+  final bool showSettings;
 
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
       child: Column(
         children: [
-          MolyTopBar(canGoBack: canGoBack),
+          MolyTopBar(canGoBack: canGoBack, showSettings: showSettings),
           Expanded(
             child: LayoutBuilder(
               builder: (context, box) => SingleChildScrollView(
@@ -103,6 +112,9 @@ class MolyTopBar extends StatelessWidget {
   );
 }
 
+/// For a text button right under words: both start at the same edge.
+final flushText = TextButton.styleFrom(padding: EdgeInsets.zero);
+
 /// A button that shows it is working and can't be tapped twice.
 class MolyButton extends StatefulWidget {
   const MolyButton(this.label, {required this.onPressed, this.icon, super.key}) : _primary = true;
@@ -138,7 +150,8 @@ class _MolyButtonState extends State<MolyButton> {
       mainAxisAlignment: MainAxisAlignment.center,
       spacing: MolyTokens.spaceSm,
       children: [
-        if (_busy)
+        // Not behind a question that is still open.
+        if (_busy && (ModalRoute.isCurrentOf(context) ?? true))
           const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.5))
         else
           ?widget.icon,
@@ -153,9 +166,10 @@ class _MolyButtonState extends State<MolyButton> {
 
 /// Soft rounded container for a group of related things.
 class MolyPanel extends StatelessWidget {
-  const MolyPanel({required this.child, super.key});
+  const MolyPanel({required this.child, this.padding = const EdgeInsets.all(MolyTokens.spaceMd), super.key});
 
   final Widget child;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -163,16 +177,175 @@ class MolyPanel extends StatelessWidget {
       color: context.colors.secondary,
       borderRadius: BorderRadius.circular(MolyTokens.radiusPanel),
     ),
-    child: Padding(padding: const EdgeInsets.all(MolyTokens.spaceMd), child: child),
+    child: Padding(padding: padding, child: child),
   );
 }
 
-void showNote(BuildContext context, String text) => ScaffoldMessenger.of(context)
-  ..hideCurrentSnackBar()
-  ..showSnackBar(SnackBar(content: Text(text, textAlign: TextAlign.center)));
+OverlayEntry? _note;
+
+/// A short message above the bottom edge. It only fades, takes no space and closes by itself or with a tap.
+void showNote(BuildContext context, String text) => showNoteIn(Overlay.of(context, rootOverlay: true), text);
+
+/// Takes the message away when what it covers is needed.
+void hideNote() {
+  _note?.remove();
+  _note = null;
+}
+
+/// For messages that outlive the page they come from.
+void showNoteIn(OverlayState overlay, String text) {
+  hideNote();
+  late final OverlayEntry entry;
+  entry = OverlayEntry(
+    builder: (_) => _Note(
+      text,
+      onDone: () {
+        if (_note != entry) return;
+        entry.remove();
+        _note = null;
+      },
+    ),
+  );
+  _note = entry;
+  overlay.insert(entry);
+}
+
+class _Note extends StatefulWidget {
+  const _Note(this.text, {required this.onDone});
+
+  final String text;
+  final VoidCallback onDone;
+
+  @override
+  State<_Note> createState() => _NoteState();
+}
+
+class _NoteState extends State<_Note> with SingleTickerProviderStateMixin {
+  late final _fade = AnimationController(vsync: this, duration: MolyTokens.feedback);
+  Timer? _timer;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_timer != null) return;
+    MediaQuery.disableAnimationsOf(context) ? _fade.value = 1 : unawaited(_fade.forward());
+    // Longer when a screen reader or switch needs time to get there.
+    _timer = Timer(Duration(seconds: MediaQuery.accessibleNavigationOf(context) ? 10 : 4), _close);
+  }
+
+  Future<void> _close() async {
+    _timer?.cancel();
+    if (!MediaQuery.disableAnimationsOf(context)) await _fade.reverse();
+    if (mounted) widget.onDone();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _fade.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+    left: MolyTokens.spaceGutter,
+    right: MolyTokens.spaceGutter,
+    bottom: max(MediaQuery.viewInsetsOf(context).bottom, MediaQuery.viewPaddingOf(context).bottom + 72) + 12,
+    child: FadeTransition(
+      opacity: _fade,
+      child: Center(
+        child: Semantics(
+          liveRegion: true,
+          child: GestureDetector(
+            onTap: _close,
+            child: Material(
+              color: context.colors.onSurface,
+              borderRadius: BorderRadius.circular(MolyTokens.radiusButton),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd, vertical: 12),
+                child: Text(
+                  widget.text,
+                  textAlign: TextAlign.center,
+                  style: context.text.bodyMedium!.copyWith(color: context.colors.surface),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
 
 /// Largest postcard or picture that still leaves room for the controls below it.
 double heroWidth(BuildContext context) {
   final size = MediaQuery.sizeOf(context);
   return min(size.width * 0.8, size.height * 0.4);
+}
+
+/// A question with a clear way out. True only for a yes.
+Future<bool> ask(BuildContext context, {required String title, required String body, required String yes}) async =>
+    await showFade<bool>(
+      context,
+      (context) => AlertDialog(
+        title: Text(title),
+        content: SingleChildScrollView(child: Text(body)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(Strings.of(context).cancel)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(yes)),
+        ],
+      ),
+    ) ??
+    false;
+
+/// One of a few things. Null when nothing was chosen.
+Future<T?> pickOne<T extends Object>(
+  BuildContext context, {
+  required String title,
+  required Map<T, String> options,
+  T? selected,
+}) => showFade<T>(
+  context,
+  (context) => SimpleDialog(
+    title: Text(title),
+    children: [
+      for (final MapEntry(key: value, value: label) in options.entries)
+        Semantics(
+          selected: value == selected,
+          child: SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, value),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: MolyTokens.spaceSm),
+              child: Row(
+                spacing: MolyTokens.spaceSm,
+                children: [
+                  Expanded(child: Text(label)),
+                  if (value == selected) Icon(Icons.check_rounded, color: context.colors.primary),
+                ],
+              ),
+            ),
+          ),
+        ),
+    ],
+  ),
+);
+
+/// Starts a part of a longer page.
+class MolyHeading extends StatelessWidget {
+  const MolyHeading(this.text, {this.body, super.key});
+
+  final String text;
+  final String? body;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: MolyTokens.spaceLg, bottom: MolyTokens.spaceSm),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(header: true, child: Text(text, style: context.text.titleMedium)),
+        if (body != null) Text(body!, style: context.text.bodySmall),
+      ],
+    ),
+  );
 }

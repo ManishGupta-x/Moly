@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/localization/strings.dart';
 import '../../core/model/models.dart';
 import '../../core/network/api_client.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/theme/tokens.g.dart';
 
 /// Words and pictures for everything the server only names.
 extension StatusWords on StatusKind {
@@ -13,6 +15,12 @@ extension StatusWords on StatusKind {
     StatusKind.busy => s.statusBusy,
     StatusKind.missingYou => s.statusMissingYou,
     StatusKind.freeForCall => s.statusFreeForCall,
+    StatusKind.inMeeting => s.statusInMeeting,
+    StatusKind.studying => s.statusStudying,
+    StatusKind.focusing => s.statusFocusing,
+    StatusKind.onMyWay => s.statusOnMyWay,
+    StatusKind.takingBreak => s.statusTakingBreak,
+    StatusKind.needHug => s.statusNeedHug,
   };
 
   String get icon => switch (this) {
@@ -21,6 +29,12 @@ extension StatusWords on StatusKind {
     StatusKind.busy => 'busy',
     StatusKind.missingYou => 'missing',
     StatusKind.freeForCall => 'call',
+    StatusKind.inMeeting => 'meeting',
+    StatusKind.studying => 'studying',
+    StatusKind.focusing => 'focusing',
+    StatusKind.onMyWay => 'onway',
+    StatusKind.takingBreak => 'break',
+    StatusKind.needHug => 'needhug',
   };
 }
 
@@ -59,8 +73,13 @@ String receivedText(Strings s, String name, GestureKind? kind) => switch (kind) 
   null => s.receivedUnknown(name),
 };
 
-/// The gentlest fitting answer comes first (Plan.md, everyday behaviour).
-List<GestureKind> repliesTo(StatusKind? status) => switch (status) {
+/// The gentlest fitting answer comes first (Plan.md, everyday behaviour), after the person's own favourite.
+List<GestureKind> repliesTo(StatusKind? status, {GestureKind? favorite}) {
+  final fitting = _fitting(status);
+  return favorite == null ? fitting : [favorite, ...fitting.where((kind) => kind != favorite)].take(4).toList();
+}
+
+List<GestureKind> _fitting(StatusKind? status) => switch (status) {
   StatusKind.sleeping => const [GestureKind.kiss, GestureKind.hug, GestureKind.missYouToo, GestureKind.busyNow],
   StatusKind.missingYou => const [GestureKind.missYouToo, GestureKind.hug, GestureKind.kiss, GestureKind.busyNow],
   StatusKind.freeForCall => const [GestureKind.freeNow, GestureKind.busyNow, GestureKind.hug, GestureKind.kiss],
@@ -70,21 +89,17 @@ List<GestureKind> repliesTo(StatusKind? status) => switch (status) {
 String statusText(Strings s, Status? status) =>
     status == null ? s.statusNone : status.kind?.label(s) ?? s.statusUnknown;
 
-/// `10:42 AM` today, `Tue 10:42 AM` otherwise, in the viewer's own time zone.
+/// `10:42 AM` today, `tomorrow 10:42 AM`, `Tue 10:42 AM` otherwise, in the viewer's own time zone.
 String clockTime(BuildContext context, DateTime time) {
   final locale = Localizations.localeOf(context).toLanguageTag();
   final local = time.toLocal();
   final format = MediaQuery.alwaysUse24HourFormatOf(context) ? DateFormat.Hm(locale) : DateFormat.jm(locale);
-  final today = DateUtils.isSameDay(local, DateTime.now());
-  return today ? format.format(local) : '${DateFormat.E(locale).format(local)} ${format.format(local)}';
-}
-
-/// When something was shared, or until when for a short window.
-String statusTime(BuildContext context, Status status) {
-  final s = Strings.of(context);
-  return status.kind == StatusKind.freeForCall
-      ? s.freeUntil(clockTime(context, status.expiresAt))
-      : s.sharedAt(clockTime(context, status.createdAt));
+  final now = DateTime.now();
+  if (DateUtils.isSameDay(local, now)) return format.format(local);
+  if (DateUtils.isSameDay(local, DateTime(now.year, now.month, now.day + 1))) {
+    return Strings.of(context).tomorrowAt(format.format(local));
+  }
+  return '${DateFormat.E(locale).format(local)} ${format.format(local)}';
 }
 
 class MomentIcon extends StatelessWidget {
@@ -109,5 +124,93 @@ String failureText(Strings s, ApiFailure failure, {bool sharing = false}) => swi
   'SHARING_PAUSED' => s.errorPaused,
   'MOMENT_PASSED' => s.errorMomentPassed,
   'STATUS_CHANGED' => s.errorStatusChanged,
+  'LIMIT_REACHED' => s.errorLimit,
+  'END_PASSED' => s.errorEnd,
+  'PLAN_REQUIRED' => s.errorPlan,
+  'BILLING_OFF' => s.errorBillingOff,
+  'PURCHASE_REFUSED' => s.errorPurchase,
   _ => s.errorOther,
 };
+
+/// One moment to tap: its picture, its name, and a border while it is the one being shared.
+class MomentTile extends StatelessWidget {
+  const MomentTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.selected = false,
+    this.busy = false,
+    super.key,
+  });
+
+  final Widget icon;
+  final String label;
+  final VoidCallback? onTap;
+  final bool selected;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    enabled: onTap != null,
+    label: label,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(MolyTokens.radiusButton),
+      child: Opacity(
+        opacity: onTap == null ? 0.45 : 1,
+        child: Column(
+          spacing: MolyTokens.spaceXs,
+          children: [
+            AnimatedContainer(
+              duration: context.feedback,
+              height: 64,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: context.colors.secondary,
+                borderRadius: BorderRadius.circular(MolyTokens.radiusButton),
+                border: Border.all(color: selected ? context.colors.primary : Colors.transparent, width: 2.5),
+              ),
+              alignment: Alignment.center,
+              child: busy
+                  ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2.5))
+                  : icon,
+            ),
+            Text(label, textAlign: TextAlign.center, style: context.text.bodySmall!.copyWith(height: 1.15)),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Tiles of equal width that move to more rows when space or large text asks for it.
+class TileGrid extends StatelessWidget {
+  const TileGrid({required this.children, this.perRow = 4, super.key});
+
+  final List<Widget> children;
+  final int perRow;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final large = MediaQuery.textScalerOf(context).scale(1);
+      final columns =
+          (large > 1.6
+                  ? 2
+                  : large > 1.25 || box.maxWidth < 300
+                  ? 3
+                  : perRow)
+              .clamp(1, perRow);
+      final width = (box.maxWidth - MolyTokens.spaceSm * (columns - 1)) / columns;
+      return Wrap(
+        spacing: MolyTokens.spaceSm,
+        runSpacing: MolyTokens.spaceSm + MolyTokens.spaceXs,
+        children: [for (final child in children) SizedBox(width: width.floorToDouble(), child: child)],
+      );
+    },
+  );
+}

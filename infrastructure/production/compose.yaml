@@ -38,6 +38,7 @@ services:
       SPRING_PROFILES_ACTIVE: prod
       SPRING_CONFIG_IMPORT: "configtree:/run/secrets/" # each file becomes the setting it is named after
       MOLY_DB_URL: jdbc:postgresql://db:5432/moly
+      MOLY_NEW_MOMENTS: ${MOLY_NEW_MOMENTS:-false} # see "Going back" in docs/deployment/README.md before changing it
       MOLY_FORWARD_HEADERS: native # rate limits need the visitor's address, not Caddy's
       MOLY_MAIL_HOST: ${MOLY_MAIL_HOST:?set it in .env}
       MOLY_MAIL_PORT: ${MOLY_MAIL_PORT:-587}

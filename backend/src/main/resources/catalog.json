@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "levels": ["fond", "smitten", "devoted"],
+  "offers": {
+    "smitten_monthly": { "plan": "smitten", "level": "smitten", "period": "month" },
+    "smitten_yearly": { "plan": "smitten", "level": "smitten", "period": "year" },
+    "devoted_monthly": { "plan": "devoted", "level": "devoted", "period": "month" },
+    "devoted_yearly": { "plan": "devoted", "level": "devoted", "period": "year" },
+    "evermore_lifetime": { "plan": "evermore", "level": "devoted", "period": "lifetime" }
+  },
+  "presets": { "fond": 1, "smitten": 5, "devoted": 20 },
+  "customAccent": "devoted",
+  "schedule": { "level": "devoted", "looks": 4 },
+  "themes": {
+    "blush": "fond", "lavender": "fond", "sage": "fond", "midnight": "fond",
+    "picnic": "smitten", "cafe": "smitten", "rose": "smitten", "starglow": "smitten",
+    "cherry": "devoted", "ocean": "devoted", "autumn": "devoted", "winter": "devoted"
+  },
+  "rooms": {
+    "blush": "fond", "lavender": "fond", "sage": "fond", "midnight": "fond",
+    "picnic": "smitten", "cafe": "smitten", "rose": "smitten", "starglow": "smitten",
+    "cherry": "devoted", "ocean": "devoted", "autumn": "devoted", "winter": "devoted"
+  },
+  "frames": {
+    "paper": "fond", "heart": "fond",
+    "picnic": "smitten", "cafe": "smitten", "rose": "smitten", "starglow": "smitten",
+    "cherry": "devoted", "ocean": "devoted", "autumn": "devoted", "winter": "devoted", "pearl": "devoted", "ribbon": "devoted"
+  },
+  "outfits": {
+    "picnic": "smitten", "cafe": "smitten", "rose": "smitten", "starglow": "smitten",
+    "cherry": "devoted", "ocean": "devoted", "autumn": "devoted", "winter": "devoted"
+  },
+  "momentPalettes": {
+    "AWAKE": "blush", "MISSING_YOU": "blush", "NEED_HUG": "blush", "SLEEPING": "midnight", "FOCUSING": "midnight",
+    "BUSY": "lavender", "IN_MEETING": "lavender", "STUDYING": "lavender", "FREE_FOR_CALL": "sage", "ON_MY_WAY": "sage", "TAKING_BREAK": "sage"
+  },
+  "widgetUnits": "Pixels of a 1600 x 800 picture. figure: centre x, feet y, size. text: x, y, width, height. smallX: left edge of the 800 x 800 part that small widgets show. fallback: the free design shown when the plan ends.",
+  "widgets": [
+    { "id": "pink_heart", "level": "fond", "figure": [1180, 745, 770], "text": [100, 80, 660, 640], "smallX": 780, "ink": "#4A2036", "resting": "heart_hug" },
+    { "id": "moonlight", "level": "fond", "figure": [470, 745, 760], "text": [900, 80, 600, 640], "smallX": 70, "ink": "#FFFFFF", "resting": "phone", "divider": true },
+    { "id": "bloom", "level": "fond", "figure": [800, 625, 500], "clip": 560, "text": [250, 620, 1100, 170], "smallX": 400, "ink": "#4A2036", "centered": true },
+    { "id": "postcard", "level": "fond", "figure": [420, 650, 580], "text": [800, 100, 690, 600], "smallX": 60, "ink": "#292519" },
+    { "id": "simple", "level": "fond", "figure": [1210, 770, 760], "text": [90, 70, 780, 660], "smallX": 800, "flat": true },
+    { "id": "window_seat", "level": "smitten", "fallback": "pink_heart", "figure": [1180, 740, 740], "text": [150, 170, 610, 470], "smallX": 780, "ink": "#292519" },
+    { "id": "love_letter", "level": "smitten", "fallback": "postcard", "figure": [1180, 740, 680], "text": [150, 150, 610, 500], "smallX": 780, "ink": "#292519" },
+    { "id": "storybook", "level": "devoted", "fallback": "postcard", "figure": [450, 690, 600], "text": [870, 140, 570, 500], "smallX": 60, "ink": "#292519" },
+    { "id": "heart_locket", "level": "devoted", "fallback": "moonlight", "figure": [450, 720, 680], "text": [850, 90, 640, 620], "smallX": 60, "ink": "#FFFFFF" },
+    { "id": "night_garden", "level": "devoted", "fallback": "moonlight", "figure": [800, 620, 600], "text": [250, 620, 1100, 170], "smallX": 400, "ink": "#FFFFFF", "centered": true }
+  ]
+}

@@ -43,10 +43,10 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
     final s = Strings.of(context);
     if (_code.text.length != 6) return setState(() => _error = s.errorCode);
     setState(() => _error = null);
-    final messenger = ScaffoldMessenger.of(context); // outlives this page
+    final overlay = Overlay.of(context, rootOverlay: true); // outlives this page
     try {
       await _moly.deleteAccount(_code.text);
-      messenger.showSnackBar(SnackBar(content: Text(s.deleteDone), duration: const Duration(seconds: 8)));
+      showNoteIn(overlay, s.deleteDone);
     } on ApiFailure catch (failure) {
       if (mounted) setState(() => _error = failureText(s, failure));
     }

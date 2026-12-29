@@ -21,7 +21,16 @@ enum WidgetChannel {
             case "artDirectory":
                 return result(store.artDirectory.path)
             case "place":
-                return result(false) // iOS has no way to offer this. The app explains the steps instead.
+                store.look = WidgetLook(
+                    design: arguments["design"] as? String ?? "pink_heart",
+                    color: arguments["color"] as? String ?? "signature",
+                    showName: arguments["showName"] as? Bool ?? true,
+                    calm: arguments["calm"] as? Bool ?? false
+                )
+                WidgetCenter.shared.reloadAllTimelines()
+                return result(false) // iOS has no way to offer a widget. The app explains the steps instead.
+            case "setDisplay":
+                store.save(display: Data((arguments["display"] as? String ?? "").utf8))
             default:
                 return result(FlutterMethodNotImplemented)
             }

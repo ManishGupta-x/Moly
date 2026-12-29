@@ -12,4 +12,10 @@ public record Look(@JsonValue Map<String, String> choices) {
 	public Look {
 		choices = new TreeMap<>(choices);
 	}
+
+	public Look with(String option, String value) {
+		var changed = new TreeMap<>(choices);
+		changed.put(option, value);
+		return new Look(changed);
+	}
 }

@@ -4,58 +4,31 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
-import android.text.format.DateUtils
-import androidx.annotation.StringRes
-import androidx.compose.runtime.Composable
+import android.os.Build
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
-import androidx.glance.GlanceModifier
-import androidx.glance.Image
-import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
-import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.action.actionStartActivity
-import androidx.glance.appwidget.appWidgetBackground
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
-import androidx.glance.background
-import androidx.glance.layout.Alignment
-import androidx.glance.layout.Column
-import androidx.glance.layout.ContentScale
-import androidx.glance.layout.Row
-import androidx.glance.layout.fillMaxHeight
-import androidx.glance.layout.fillMaxSize
-import androidx.glance.layout.fillMaxWidth
-import androidx.glance.layout.padding
-import androidx.glance.semantics.contentDescription
-import androidx.glance.semantics.semantics
-import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
-import androidx.glance.text.TextAlign
-import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import app.moly.moly.MainActivity
-import app.moly.moly.R
-import java.io.File
 import java.time.Instant
+import java.time.ZonedDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
+// Both names are how home screens remember placed widgets. They must stay.
 class SmallWidgetReceiver : MolyWidgetReceiver()
 
 class MediumWidgetReceiver : MolyWidgetReceiver()
@@ -65,8 +38,14 @@ abstract class MolyWidgetReceiver : GlanceAppWidgetReceiver() {
 
     /** Also called after a restart, which clears alarms. */
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        WidgetStore(context).settleLooks(placedWidgets(context).map { it.first })
         super.onUpdate(context, appWidgetManager, appWidgetIds)
-        redrawAtExpiry(context)
+        redrawInTime(context)
+    }
+
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        super.onDeleted(context, appWidgetIds)
+        WidgetStore(context).forgetLooks(appWidgetIds)
     }
 
     override fun onEnabled(context: Context) {
@@ -80,34 +59,53 @@ abstract class MolyWidgetReceiver : GlanceAppWidgetReceiver() {
     }
 }
 
+/** Every Moly widget on the home screen: its id, and whether it is a wide one. */
+fun placedWidgets(context: Context): List<Pair<Int, Boolean>> {
+    val manager = AppWidgetManager.getInstance(context)
+    return listOf(SmallWidgetReceiver::class.java to false, MediumWidgetReceiver::class.java to true)
+        .flatMap { (receiver, wide) -> manager.getAppWidgetIds(ComponentName(context, receiver)).map { it to wide } }
+}
+
 /** A running Glance session only recomposes, so stored data is read again whenever this changes. */
 private val redraws = MutableStateFlow(0)
 
 suspend fun redrawWidgets(context: Context) {
     redraws.value++
     MolyWidget().updateAll(context)
-    redrawAtExpiry(context)
+    redrawInTime(context)
 }
 
 /**
- * Takes an ended moment off the home screen, also without a connection. An alarm rather than WorkManager, because
- * Android holds back a single waiting job for up to half an hour. It doesn't wake the phone: nobody looks at a
- * widget while the screen is off, and the alarm is delivered when the phone wakes up.
+ * Takes an ended moment off the home screen and changes scheduled colours, also without a connection. An alarm
+ * rather than WorkManager, because Android holds back a single waiting job for up to half an hour. It doesn't wake
+ * the phone: nobody looks at a widget while the screen is off, and the alarm is delivered when the phone wakes up.
  */
-private fun redrawAtExpiry(context: Context) {
+private fun redrawInTime(context: Context) {
     val alarms = context.getSystemService(AlarmManager::class.java)
-    val redraw = PendingIntent.getBroadcast(
-        context, 0, Intent(context, ExpiryReceiver::class.java), PendingIntent.FLAG_IMMUTABLE,
-    )
-    val snapshot = WidgetStore(context).snapshot()
-    val status = snapshot?.statusAt(Instant.now()) ?: return alarms.cancel(redraw)
-    val end = status.expiresAt.minus(snapshot.serverAhead).plusSeconds(1).toEpochMilli()
-    // Ten minutes is the shortest window Android accepts without the exact-alarm permission.
-    alarms.setWindow(AlarmManager.RTC, end, 10 * 60_000L, redraw)
+    fun redraw(code: Int, at: Instant?) {
+        val redraw = PendingIntent.getBroadcast(context, code, Intent(context, WidgetEvents::class.java), PendingIntent.FLAG_IMMUTABLE)
+        // Ten minutes is the shortest window Android accepts without the exact-alarm permission.
+        if (at == null) alarms.cancel(redraw) else alarms.setWindow(AlarmManager.RTC, at.plusSeconds(1).toEpochMilli(), 10 * 60_000L, redraw)
+    }
+    val store = WidgetStore(context)
+    val snapshot = store.snapshot()
+    val now = Instant.now()
+    val status = snapshot?.statusAt(now)
+    val end = status?.expiresAt?.minus(snapshot.serverAhead)
+    redraw(0, listOfNotNull(end, store.display.nextChange(ZonedDateTime.now())).minOrNull())
+    // "now" becomes "1m ago". Has its own alarm, so that waiting for it never holds back an end.
+    redraw(2, status?.createdAt?.minus(snapshot.serverAhead)?.plus(A_MINUTE)?.takeIf { it > now })
 }
 
-class ExpiryReceiver : BroadcastReceiver() {
+/** Something ended, the app was updated, or the home screen placed a widget that the app had offered. */
+class WidgetEvents : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        val store = WidgetStore(context)
+        val placed = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        if (intent.action == PLACED && placed != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            store.setLook(placed, WidgetLook.of { intent.extras?.get(it) })
+        }
+        store.settleLooks(placedWidgets(context).map { it.first })
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
@@ -117,121 +115,34 @@ class ExpiryReceiver : BroadcastReceiver() {
             }
         }
     }
-}
 
-/** The partner's postcard on the home screen. It never claims to be live: there is always a time next to it. */
-class MolyWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(setOf(SMALL, MEDIUM))
-
-    override suspend fun provideGlance(context: Context, id: GlanceId) = provideContent {
-        val redraw by redraws.collectAsState()
-        val card = remember(redraw) { Card.load(context) }
-        val open = Intent(Intent.ACTION_VIEW, Uri.parse("moly://app/home/partner"), context, MainActivity::class.java)
-        val frame = GlanceModifier.fillMaxSize().appWidgetBackground().background(MolyTokens.postcard)
-            .cornerRadius(MolyTokens.radiusPanel).padding(MolyTokens.spaceSm).clickable(actionStartActivity(open))
-            .semantics { contentDescription = card.spoken }
-        if (LocalSize.current.width >= MEDIUM.width) Medium(card, frame) else Small(card, frame)
-    }
-
-    private companion object {
-        val SMALL = DpSize(110.dp, 110.dp)
-        val MEDIUM = DpSize(250.dp, 110.dp)
-    }
-}
-
-@Composable
-private fun Small(card: Card, frame: GlanceModifier) = Column(frame, horizontalAlignment = Alignment.CenterHorizontally) {
-    Picture(card, GlanceModifier.defaultWeight().fillMaxWidth())
-    Line(card.what, bold = true, TextAlign.Center)
-    if (card.time.isNotEmpty()) Line(card.time, bold = false, TextAlign.Center)
-}
-
-@Composable
-private fun Medium(card: Card, frame: GlanceModifier) = Row(frame, verticalAlignment = Alignment.CenterVertically) {
-    Column(GlanceModifier.defaultWeight().padding(start = MolyTokens.spaceSm)) {
-        if (card.name.isNotEmpty()) {
-            Text(
-                "${card.name} ♡",
-                maxLines = 1,
-                style = TextStyle(ColorProvider(MolyTokens.primary), MolyTokens.signatureSize, FontWeight.Bold),
-            )
-        }
-        Text(
-            card.what,
-            maxLines = 2,
-            style = TextStyle(ColorProvider(MolyTokens.onPostcard), MolyTokens.bodySize, FontWeight.Bold),
-        )
-        if (card.time.isNotEmpty()) Line(card.time, bold = false, TextAlign.Start)
-    }
-    Picture(card, GlanceModifier.defaultWeight().fillMaxHeight())
-}
-
-@Composable
-private fun Picture(card: Card, modifier: GlanceModifier) = Image(
-    provider = card.art?.let(::ImageProvider) ?: ImageProvider(R.drawable.widget_neutral),
-    contentDescription = null,
-    modifier = modifier,
-    contentScale = ContentScale.Fit,
-)
-
-@Composable
-private fun Line(text: String, bold: Boolean, align: TextAlign) = Text(
-    text,
-    maxLines = 2, // the time must stay readable with large text
-    style = TextStyle(
-        ColorProvider(MolyTokens.onPostcard),
-        MolyTokens.metadataSize,
-        if (bold) FontWeight.Bold else FontWeight.Normal,
-        textAlign = align,
-    ),
-)
-
-/** Ready-to-draw content. */
-private class Card(val name: String, val what: String, val time: String, val art: Bitmap?, val spoken: String) {
     companion object {
-        /** Unknown kinds come from a newer app and are shown neutrally. */
-        private val kinds = mapOf(
-            "AWAKE" to R.string.status_awake,
-            "SLEEPING" to R.string.status_sleeping,
-            "BUSY" to R.string.status_busy,
-            "MISSING_YOU" to R.string.status_missing_you,
-            "FREE_FOR_CALL" to R.string.status_free_for_call,
-        )
+        private const val PLACED = "app.moly.moly.WIDGET_PLACED"
 
-        fun load(context: Context): Card {
-            val store = WidgetStore(context)
-            val snapshot = store.snapshot()
-            if (store.hidden || snapshot == null) {
-                val text = context.getString(if (store.hidden) R.string.widget_hidden else R.string.widget_open)
-                return Card("", text, "", null, text)
-            }
-            val status = snapshot.statusAt(Instant.now())
-            val what = context.getString(status?.let { kinds[it.kind] ?: R.string.status_unknown } ?: R.string.status_none)
-            val time = when {
-                status == null -> context.time(R.string.updated_at, snapshot.savedAt)
-                status.kind == "FREE_FOR_CALL" -> context.time(R.string.free_until, status.expiresAt)
-                else -> context.time(R.string.shared_at, status.createdAt)
-            }
-            val pose = status?.kind?.takeIf(kinds::containsKey)?.lowercase() ?: "neutral"
-            return Card(
-                snapshot.name, what, time, picture(store.artDirectory, snapshot.lookKey, pose),
-                context.getString(R.string.spoken, snapshot.name, what, time),
-            )
+        /** Reports back which widget the home screen made, so it gets the look that was chosen for it. */
+        fun placed(context: Context, look: WidgetLook): PendingIntent {
+            val intent = Intent(context, WidgetEvents::class.java).setAction(PLACED)
+                .putExtra("design", look.design).putExtra("color", look.color)
+                .putExtra("showName", look.showName).putExtra("calm", look.calm)
+            // The home screen has to add the new id. Nobody else can: the intent names this class.
+            val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+            return PendingIntent.getBroadcast(context, 1, intent, PendingIntent.FLAG_UPDATE_CURRENT or mutable)
         }
+    }
+}
 
-        /** Until the app has drawn a changed look, the previous one is still the right person. */
-        private fun picture(art: File, lookKey: String, pose: String): Bitmap? {
-            val folder = File(art, lookKey).takeIf(File::isDirectory)
-                ?: art.listFiles { f -> f.isDirectory && !f.name.startsWith(".") }?.firstOrNull()
-                ?: return null
-            return BitmapFactory.decodeFile(File(folder, "$pose.png").path)
-        }
+/** The partner on the home screen. It never claims to be live: there is always an age next to a moment. */
+class MolyWidget(private val preview: WidgetLook? = null) : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Exact
 
-        /** `10:42 AM` today, with the weekday otherwise, in this phone's time zone and clock style. */
-        private fun Context.time(@StringRes text: Int, at: Instant): String {
-            val millis = at.toEpochMilli()
-            val day = if (DateUtils.isToday(millis)) 0 else DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY
-            return getString(text, DateUtils.formatDateTime(this, millis, DateUtils.FORMAT_SHOW_TIME or day))
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val open = Intent(Intent.ACTION_VIEW, Uri.parse("moly://app/home/partner"), context, MainActivity::class.java)
+        provideContent {
+            val redraw by redraws.collectAsState()
+            val content = remember(redraw) {
+                WidgetContent.load(context, preview ?: WidgetStore(context).look(GlanceAppWidgetManager(context).getAppWidgetId(id)))
+            }
+            WidgetCard(content, LocalSize.current, open)
         }
     }
 }

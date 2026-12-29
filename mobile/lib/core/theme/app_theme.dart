@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'tokens.g.dart';
@@ -5,14 +7,16 @@ import 'tokens.g.dart';
 /// Moly-specific roles that Material has no slot for. Screens read them with `context.moly`.
 @immutable
 class MolyStyle extends ThemeExtension<MolyStyle> {
-  const MolyStyle({required this.postcard, required this.onPostcard, required this.signature});
+  const MolyStyle({required this.palette, required this.postcard, required this.onPostcard, required this.signature});
 
+  final MolyPalette palette;
   final Color postcard;
   final Color onPostcard;
   final TextStyle signature;
 
   @override
-  MolyStyle copyWith({Color? postcard, Color? onPostcard, TextStyle? signature}) => MolyStyle(
+  MolyStyle copyWith({MolyPalette? palette, Color? postcard, Color? onPostcard, TextStyle? signature}) => MolyStyle(
+    palette: palette ?? this.palette,
     postcard: postcard ?? this.postcard,
     onPostcard: onPostcard ?? this.onPostcard,
     signature: signature ?? this.signature,
@@ -22,6 +26,7 @@ class MolyStyle extends ThemeExtension<MolyStyle> {
   MolyStyle lerp(MolyStyle? other, double t) => other == null
       ? this
       : MolyStyle(
+          palette: t < 0.5 ? palette : other.palette,
           postcard: Color.lerp(postcard, other.postcard, t)!,
           onPostcard: Color.lerp(onPostcard, other.onPostcard, t)!,
           signature: TextStyle.lerp(signature, other.signature, t)!,
@@ -37,26 +42,42 @@ extension MolyContext on BuildContext {
   Duration get feedback => MediaQuery.disableAnimationsOf(this) ? Duration.zero : MolyTokens.feedback;
 }
 
-/// The approved light theme. A dark or seasonal theme passes another [ColorScheme] and [MolyStyle].
-ThemeData molyTheme() {
-  const scheme = ColorScheme(
-    brightness: Brightness.light,
-    primary: MolyTokens.primary,
-    onPrimary: MolyTokens.onPrimary,
-    secondary: MolyTokens.secondary,
-    onSecondary: MolyTokens.onSecondary,
-    secondaryContainer: MolyTokens.secondary,
-    onSecondaryContainer: MolyTokens.onSecondary,
-    // The palette has one strong colour. Errors use it together with an icon and words.
-    error: MolyTokens.primary,
-    onError: MolyTokens.onPrimary,
-    surface: MolyTokens.surface,
-    onSurface: MolyTokens.onSurface,
-    onSurfaceVariant: MolyTokens.onSurface,
-    surfaceContainerHighest: MolyTokens.secondary,
-    outline: MolyTokens.onSurface,
-    outlineVariant: MolyTokens.secondary,
+double contrast(Color a, Color b) {
+  final (x, y) = (a.computeLuminance(), b.computeLuminance());
+  return ((x > y ? x : y) + 0.05) / ((x > y ? y : x) + 0.05);
+}
+
+/// Whether an own accent colour stays readable on this palette, as text and behind text.
+bool accentFits(MolyPalette palette, Color accent) =>
+    contrast(accent, palette.surface) >= 4.5 && contrast(accent, palette.secondary) >= 4.5;
+
+/// The theme for one palette. Blush is the approved look, all others follow the same rules.
+ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
+  final own = accent != null && accentFits(palette, accent) ? accent : null;
+  final primary = own ?? palette.primary;
+  final onPrimary = own == null
+      ? palette.onPrimary
+      : contrast(own, Colors.white) >= 4.5
+      ? Colors.white
+      : palette.surface;
+  final scheme = ColorScheme(
+    brightness: palette.dark ? Brightness.dark : Brightness.light,
+    primary: primary,
+    onPrimary: onPrimary,
+    secondary: palette.secondary,
+    onSecondary: palette.onSecondary,
+    secondaryContainer: palette.secondary,
+    onSecondaryContainer: palette.onSecondary,
+    error: palette.error,
+    onError: palette.dark ? palette.surface : Colors.white,
+    surface: palette.surface,
+    onSurface: palette.onSurface,
+    onSurfaceVariant: palette.onSurface,
+    surfaceContainerHighest: palette.secondary,
+    outline: palette.onSurface,
+    outlineVariant: palette.secondary,
     surfaceTint: Colors.transparent,
+    scrim: const Color(0xFF1A0F16),
   );
   final text = const TextTheme(
     headlineMedium: MolyTokens.heading,
@@ -66,7 +87,7 @@ ThemeData molyTheme() {
     labelLarge: MolyTokens.button,
     bodySmall: MolyTokens.metadata,
     labelMedium: MolyTokens.metadata,
-  ).apply(bodyColor: MolyTokens.onSurface, displayColor: MolyTokens.onSurface);
+  ).apply(bodyColor: palette.onSurface, displayColor: palette.onSurface);
   final pill = RoundedRectangleBorder(borderRadius: BorderRadius.circular(MolyTokens.radiusButton));
   ButtonStyle button({required Color back, required Color front}) => ButtonStyle(
     minimumSize: const WidgetStatePropertyAll(Size(MolyTokens.minTapSize, MolyTokens.minTapSize)),
@@ -82,10 +103,10 @@ ThemeData molyTheme() {
     foregroundColor: WidgetStatePropertyAll(front),
     overlayColor: WidgetStatePropertyAll(front.withValues(alpha: 0.08)),
     side: WidgetStateProperty.resolveWith(
-      (s) => s.contains(WidgetState.focused) ? const BorderSide(color: MolyTokens.onSurface, width: 2) : null,
+      (s) => s.contains(WidgetState.focused) ? BorderSide(color: palette.onSurface, width: 2) : null,
     ),
   );
-  OutlineInputBorder field([Color? line]) => OutlineInputBorder(
+  OutlineInputBorder field([Color? line]) => _FieldBorder(
     borderRadius: BorderRadius.circular(MolyTokens.radiusButton),
     borderSide: line == null ? BorderSide.none : BorderSide(color: line, width: 2),
   );
@@ -109,6 +130,7 @@ ThemeData molyTheme() {
       filled: true,
       fillColor: scheme.secondary,
       contentPadding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceGutter, vertical: MolyTokens.spaceMd),
+      floatingLabelBehavior: FloatingLabelBehavior.always, // it would slide up otherwise
       labelStyle: MolyTokens.body.copyWith(color: scheme.onSecondary),
       errorStyle: MolyTokens.metadata.copyWith(color: scheme.error),
       errorMaxLines: 3,
@@ -118,32 +140,125 @@ ThemeData molyTheme() {
       errorBorder: field(scheme.error),
       focusedErrorBorder: field(scheme.error),
     ),
-    bottomSheetTheme: BottomSheetThemeData(
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: FadePages(),
+        TargetPlatform.iOS: FadePages(),
+        TargetPlatform.windows: FadePages(),
+        TargetPlatform.macOS: FadePages(),
+        TargetPlatform.linux: FadePages(),
+      },
+    ),
+    navigationBarTheme: NavigationBarThemeData(
       backgroundColor: scheme.surface,
-      showDragHandle: true,
-      dragHandleColor: scheme.secondary,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(MolyTokens.radiusPanel)),
+      indicatorColor: scheme.secondary,
+      elevation: 0,
+      height: 68,
+      labelTextStyle: WidgetStatePropertyAll(MolyTokens.metadata.copyWith(color: scheme.onSurface)),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (s) => IconThemeData(color: s.contains(WidgetState.selected) ? scheme.primary : scheme.onSurface),
       ),
     ),
+    // The usual check mark would push the label aside.
+    chipTheme: ChipThemeData(
+      showCheckmark: false,
+      color: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? scheme.primary : scheme.secondary,
+      ),
+      // Chips look at the state of the colour only, not of the whole style.
+      labelStyle: MolyTokens.body.copyWith(
+        color: WidgetStateColor.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? scheme.onPrimary : scheme.onSecondary,
+        ),
+      ),
+      side: BorderSide.none,
+      shape: pill,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+    ),
+    dividerTheme: DividerThemeData(color: scheme.secondary, thickness: 1, space: 1),
     dialogTheme: DialogThemeData(
       backgroundColor: scheme.surface,
       titleTextStyle: MolyTokens.signature.copyWith(color: scheme.onSurface),
       contentTextStyle: MolyTokens.body.copyWith(color: scheme.onSurface),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MolyTokens.radiusPanel)),
     ),
-    snackBarTheme: SnackBarThemeData(
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: scheme.onSurface,
-      contentTextStyle: MolyTokens.body.copyWith(color: scheme.surface),
-      shape: pill,
-    ),
     extensions: [
       MolyStyle(
-        postcard: MolyTokens.postcard,
-        onPostcard: MolyTokens.onPostcard,
-        signature: MolyTokens.signature.copyWith(color: MolyTokens.onPostcard, fontStyle: FontStyle.italic),
+        palette: palette,
+        postcard: palette.postcard,
+        onPostcard: palette.onPostcard,
+        signature: MolyTokens.signature.copyWith(color: palette.onPostcard, fontStyle: FontStyle.italic),
       ),
     ],
   );
+}
+
+/// Pages, back and all, only fade. On iPhone a swipe from the left edge still goes back.
+class FadePages extends PageTransitionsBuilder {
+  const FadePages();
+
+  @override
+  Duration get transitionDuration => MolyTokens.feedback;
+
+  @override
+  Duration get reverseTransitionDuration => MolyTokens.feedback;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final page = MediaQuery.disableAnimationsOf(context) ? child : FadeTransition(opacity: animation, child: child);
+    if (Theme.of(context).platform != TargetPlatform.iOS || route.isFirst) return page;
+    return Stack(
+      children: [
+        page,
+        PositionedDirectional(
+          start: 0,
+          top: 0,
+          bottom: 0,
+          width: 20,
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            excludeFromSemantics: true,
+            onHorizontalDragEnd: (drag) {
+              if (drag.velocity.pixelsPerSecond.dx > 200) unawaited(Navigator.of(context).maybePop());
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A dialog that only fades, and appears at once when the person asked for less motion.
+Future<T?> showFade<T>(BuildContext context, WidgetBuilder builder) => showDialog<T>(
+  context: context,
+  barrierColor: context.colors.scrim.withValues(alpha: 0.45),
+  animationStyle: AnimationStyle(duration: context.feedback, reverseDuration: context.feedback),
+  builder: builder,
+);
+
+/// A rounded field with its label inside. The normal outline puts the label on the edge, where it is cut in two colours.
+class _FieldBorder extends OutlineInputBorder {
+  const _FieldBorder({super.borderRadius, super.borderSide});
+
+  @override
+  bool get isOutline => false;
+
+  @override
+  ShapeBorder? lerpFrom(ShapeBorder? a, double t) => this;
+
+  @override
+  void paint(
+    Canvas canvas,
+    Rect rect, {
+    double? gapStart,
+    double gapExtent = 0,
+    double gapPercentage = 0,
+    TextDirection? textDirection,
+  }) => super.paint(canvas, rect, textDirection: textDirection);
 }

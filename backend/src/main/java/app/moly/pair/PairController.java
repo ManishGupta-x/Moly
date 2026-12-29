@@ -1,6 +1,7 @@
 package app.moly.pair;
 
 import app.moly.auth.Caller;
+import app.moly.common.ApiException;
 import app.moly.common.RateLimiter;
 import app.moly.pair.Moments.InteractionKind;
 import app.moly.pair.Moments.StatusKind;
@@ -11,11 +12,13 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -57,8 +60,18 @@ class PairController {
 	}
 
 	@DeleteMapping("/pair/status")
-	PairView clearStatus(@AuthenticationPrincipal Caller caller, @RequestHeader(KEY) String key, @RequestParam UUID pairId) {
-		return pair.clearStatus(write(caller, pairId, key));
+	PairView clearStatus(@AuthenticationPrincipal Caller caller, @RequestHeader(KEY) String key, @RequestParam UUID pairId,
+			@RequestParam(required = false) Long expectedVersion) {
+		return pair.clearStatus(write(caller, pairId, key), expectedVersion);
+	}
+
+	/** Moves the end of a running moment. When it was shared stays the same. */
+	@PatchMapping("/pair/status")
+	PairView changeEnd(@AuthenticationPrincipal Caller caller, @RequestHeader(KEY) String key, @Valid @RequestBody ChangeEnd body) {
+		if ((body.extendMinutes() == null) == (body.expiresAt() == null)) {
+			throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_INPUT", "Send either extendMinutes or expiresAt");
+		}
+		return pair.changeEnd(write(caller, body.pairId(), key), body.extendMinutes(), body.expiresAt(), body.expectedVersion());
 	}
 
 	@PostMapping("/pair/interactions")
@@ -80,7 +93,7 @@ class PairController {
 	private Write write(Caller caller, UUID pairId, String key) {
 		limiter.hit("write", caller.userId(), 60, Duration.ofMinutes(1));
 		if (!key.matches("[A-Za-z0-9-]{16,64}")) {
-			throw new app.moly.common.ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_INPUT",
+			throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_INPUT",
 					KEY + " must be 16 to 64 letters, digits or dashes");
 		}
 		return new Write(caller.userId(), pairId, key);
@@ -88,6 +101,11 @@ class PairController {
 
 	record SetStatus(@NotNull UUID pairId, @NotNull StatusKind kind, @Min(5) @Max(1440) Integer durationMinutes,
 			Long expectedVersion) {
+	}
+
+	/** Exactly one of {@code extendMinutes} (counted from the current end) and {@code expiresAt}. */
+	record ChangeEnd(@NotNull UUID pairId, @NotNull Long expectedVersion, @Min(1) @Max(1440) Integer extendMinutes,
+			Instant expiresAt) {
 	}
 
 	/** {@code replyToVersion} ties the gesture to the partner status being answered. It is refused once that has passed. */

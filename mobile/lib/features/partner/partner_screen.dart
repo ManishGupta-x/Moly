@@ -3,10 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/strings.dart';
 import '../../core/model/models.dart';
-import '../../core/network/api_client.dart';
+import '../../core/state/appearance.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../shared/components/live_time.dart';
 import '../../shared/components/moments.dart';
 import '../../shared/components/moly_character.dart';
 import '../../shared/components/moly_page.dart';
@@ -24,18 +25,12 @@ class PartnerScreen extends ConsumerWidget {
     final partner = state.pair?.partner;
     if (partner == null) return const Scaffold();
     final status = partner.status;
-    final [first, ...others] = repliesTo(status?.kind);
+    final favorite = ref.watch(appearanceProvider.select((a) => a.reply));
+    final [first, ...others] = repliesTo(status?.kind, favorite: favorite);
 
-    Future<void> send(GestureKind kind) async {
-      try {
-        await ref.read(molyProvider.notifier).send(kind);
-        if (context.mounted) showNote(context, s.sent);
-      } on ApiFailure catch (failure) {
-        if (context.mounted) reportFailure(context, failure, sharing: true);
-      }
-    }
+    Future<void> send(GestureKind kind) =>
+        attempt(context, ref, () => ref.read(molyProvider.notifier).send(kind), done: s.sent);
 
-    final when = status == null ? null : statusTime(context, status);
     return MolyPage(
       actions: [
         MolyButton(first.action(s), onPressed: () => send(first)),
@@ -64,6 +59,7 @@ class PartnerScreen extends ConsumerWidget {
           child: SizedBox(
             width: heroWidth(context),
             child: MolyPostcard(
+              frame: ref.watch(styleProvider).frame,
               signature: s.fromPartner(partner.nickname),
               child: MolyCharacter(look: partner.look, pose: Pose.of(status)),
             ),
@@ -75,7 +71,7 @@ class PartnerScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(statusText(s, status), style: context.text.headlineMedium),
-              if (when != null) Text(when, style: context.text.bodySmall),
+              if (status != null) LiveLabel.status(status, style: context.text.bodySmall),
               if (state.offline && state.syncedAt != null)
                 Text(s.lastUpdated(clockTime(context, state.syncedAt!)), style: context.text.bodySmall),
             ],

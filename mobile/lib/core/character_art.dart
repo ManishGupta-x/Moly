@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'catalog.g.dart';
 import 'model/models.dart';
 
 /// The shared list of character choices and their colours (contracts/character-manifest.json).
@@ -36,6 +38,9 @@ const _painted = {
   'kit': {'skin': 'peach', 'hairColor': 'espresso', 'outfitColor': 'charcoal'},
 };
 
+/// Size of a 512 pixel fabric tile on a 640 pixel character.
+const _fabricScale = 0.3;
+
 /// Draws one pose of a character. Used for the app and for the pictures handed to the home-screen widget.
 ///
 /// The artwork is a finished picture plus grey layers cut from it (skin, hair, outfit). Multiplying a layer by the
@@ -50,9 +55,13 @@ Future<ui.Image> composeCharacter(Look look, Pose pose, {int size = 640}) async 
   final recorder = ui.PictureRecorder();
   final canvas = ui.Canvas(recorder);
   final target = ui.Rect.fromLTWH(0, 0, size.toDouble(), size.toDouble());
-  Future<void> draw(String asset, [ui.Color? tint]) async {
+  Future<ui.Image> load(String asset) async {
     final codec = await ui.instantiateImageCodecFromBuffer(await rootBundle.loadBuffer(asset));
-    final image = (await codec.getNextFrame()).image;
+    return (await codec.getNextFrame()).image;
+  }
+
+  Future<void> draw(String asset, [ui.Color? tint]) async {
+    final image = await load(asset);
     canvas.drawImageRect(
       image,
       ui.Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
@@ -68,6 +77,30 @@ Future<ui.Image> composeCharacter(Look look, Pose pose, {int size = 640}) async 
   for (final MapEntry(key: part, value: original) in _painted[base]!.entries) {
     final tint = manifest.tint(part, look.choices[part]);
     if (tint != null && look.choices[part] != original) await draw('${folder}_$part.webp', tint);
+  }
+  final outfit = look.choices['outfitColor'];
+  if (Catalog.outfits.containsKey(outfit)) {
+    // The same grey layer, multiplied by a fabric instead of a colour.
+    final fabric = await load('assets/images/pattern_$outfit.webp');
+    final scale = size / 640 * _fabricScale;
+    final shader = ui.ImageShader(
+      fabric,
+      ui.TileMode.repeated,
+      ui.TileMode.repeated,
+      Float64List.fromList([scale, 0, 0, 0, 0, scale, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]),
+      filterQuality: ui.FilterQuality.medium,
+    );
+    canvas.saveLayer(target, ui.Paint());
+    await draw('${folder}_outfitColor.webp');
+    canvas
+      ..drawRect(
+        target,
+        ui.Paint()
+          ..shader = shader
+          ..blendMode = ui.BlendMode.modulate,
+      )
+      ..restore();
+    fabric.dispose();
   }
   return recorder.endRecording().toImage(size, size);
 }

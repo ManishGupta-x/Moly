@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../character_art.dart';
 import '../model/models.dart';
 import '../network/api_client.dart';
 import '../platform/widget_bridge.dart';
@@ -11,6 +12,9 @@ import '../storage/vault.dart';
 enum Phase {
   loading,
   signedOut,
+
+  /// Looking around without an account. Everything stays on this phone, the server is never asked.
+  guest,
   needsCharacter,
   unpaired,
 
@@ -29,6 +33,7 @@ class MolyState {
     this.offline = false,
     this.justPaired = false,
     this.disconnectPending = false,
+    this.serverAhead = Duration.zero,
   });
 
   final Phase phase;
@@ -43,6 +48,15 @@ class MolyState {
   final bool justPaired;
   final bool disconnectPending;
 
+  /// How far the server's clock is ahead of this phone's.
+  final Duration serverAhead;
+
+  /// The partner is made up and nothing leaves this phone.
+  bool get previewing => phase == Phase.guest || phase == Phase.exploring;
+
+  /// Now, by the clock that wrote [pair].
+  DateTime get now => DateTime.now().add(serverAhead);
+
   MolyState copyWith({
     Phase? phase,
     Profile? profile,
@@ -50,6 +64,7 @@ class MolyState {
     DateTime? syncedAt,
     bool? offline,
     bool? justPaired,
+    Duration? serverAhead,
   }) => MolyState(
     phase: phase ?? this.phase,
     profile: profile ?? this.profile,
@@ -58,6 +73,7 @@ class MolyState {
     offline: offline ?? this.offline,
     justPaired: justPaired ?? this.justPaired,
     disconnectPending: disconnectPending,
+    serverAhead: serverAhead ?? this.serverAhead,
   );
 }
 
@@ -70,7 +86,6 @@ class MolyController extends Notifier<MolyState> {
 
   /// Rises when the account or pair on this phone changes, so late answers for the old one are dropped.
   int _generation = 0;
-  Duration _serverAhead = Duration.zero;
   Pair? _latest;
   Timer? _expiry;
   Timer? _poll;
@@ -85,6 +100,7 @@ class MolyController extends Notifier<MolyState> {
   MolyState build() {
     final lifecycle = AppLifecycleListener(
       onResume: () {
+        _watchExpiry();
         _startPolling();
         unawaited(refresh());
       },
@@ -101,7 +117,9 @@ class MolyController extends Notifier<MolyState> {
 
   Future<void> _start() async {
     if (await _vault.refreshToken == null) {
+      final guest = await _vault.guest;
       state = const MolyState(phase: Phase.signedOut);
+      if (guest?['inside'] == true) await enterPreview();
       return;
     }
     // Show the last known state straight away. refresh() corrects it.
@@ -131,18 +149,47 @@ class MolyController extends Notifier<MolyState> {
 
   // --- account --------------------------------------------------------------
 
-  Future<void> requestCode(String email) => _api.call('POST', '/auth/code', body: {'email': email}, signedIn: false);
+  Future<void> requestCode(String email) async {
+    // Only left over when a sign-in worked but its answer about the account never came. This may be someone else.
+    await _vault.clear();
+    await _api.call('POST', '/auth/code', body: {'email': email}, signedIn: false);
+  }
 
   /// True when this sign-in kept an account that was about to be erased.
   Future<bool> verify(String email, String code) async {
-    final tokens = await _api.call('POST', '/auth/verify', body: {'email': email, 'code': code}, signedIn: false);
-    await _vault.saveTokens(tokens);
+    var kept = false;
+    // A code works once. After a lost connection the second try only has to ask who this is.
+    if (await _vault.refreshToken == null) {
+      final tokens = await _api.call('POST', '/auth/verify', body: {'email': email, 'code': code}, signedIn: false);
+      await _vault.saveTokens(tokens);
+      kept = tokens['deletionCancelled'] == true;
+    }
+    // A preview ends here. Its made-up partner must not pass for a real account.
+    final before = state;
+    _generation++;
+    _expiry?.cancel();
+    state = const MolyState(phase: Phase.signedOut);
     await refresh();
+    if (state.phase == Phase.signedOut) {
+      state = before;
+      throw const ApiFailure(ApiFailure.offline);
+    }
+    if (before.phase == Phase.guest) {
+      final guest = before.profile!;
+      await _vault.saveGuest({'nickname': guest.nickname, 'look': guest.look.choices, 'inside': false});
+    }
     _startPolling();
-    return tokens['deletionCancelled'] == true;
+    return kept;
   }
 
   Future<void> saveCharacter(String nickname, Look look) async {
+    if (state.phase == Phase.guest) {
+      state = state.copyWith(
+        profile: Profile(nickname: nickname, look: look),
+      );
+      _showSample();
+      return _saveGuest(inside: true);
+    }
     final json = await _api.call('PUT', '/me/character', body: {'nickname': nickname, 'look': look.choices});
     await _vault.cacheProfile(json);
     state = state.copyWith(profile: Profile.fromJson(json), phase: state.pair == null ? Phase.unpaired : null);
@@ -179,7 +226,8 @@ class MolyController extends Notifier<MolyState> {
 
   /// Fetches the truth. Never throws: failures show up as [MolyState.offline].
   Future<void> refresh() async {
-    if (state.phase == Phase.exploring) return; // "not paired" would end it, and leaving asks again
+    if (state.previewing) return; // "not paired" would end it, and leaving asks again
+    if (state.phase == Phase.signedOut && await _vault.refreshToken == null) return;
     final generation = _generation;
     try {
       await _retryDisconnect();
@@ -204,10 +252,9 @@ class MolyController extends Notifier<MolyState> {
     }
   }
 
-  Future<void> share(StatusKind kind, {Duration? duration}) {
-    // Exploring shows the pose here, then _write says that it went nowhere.
-    if (state.phase == Phase.exploring) _showSample(mine: _sampleStatus(kind, duration));
-    return _write(
+  Future<void> share(StatusKind kind, {Duration? duration}) async {
+    if (state.previewing) return _showSample(mine: _sampleStatus(kind, duration));
+    await _write(
       'PUT',
       '/pair/status',
       (pair) => {
@@ -218,17 +265,44 @@ class MolyController extends Notifier<MolyState> {
     );
   }
 
-  Future<void> clearStatus() async {
-    if (state.phase == Phase.exploring) return _showSample(clearMine: true);
-    await _write('DELETE', '/pair/status', null);
+  /// Moves the end of what I'm sharing. When it was shared stays the same.
+  Future<void> changeEnd(Status status, DateTime until) async {
+    if (!until.isAfter(state.now)) throw const ApiFailure('END_PASSED');
+    if (until.isAfter(status.createdAt.add(longestMoment))) throw const ApiFailure('LIMIT_REACHED');
+    if (state.previewing) {
+      return _showSample(
+        mine: Status(kind: status.kind, createdAt: status.createdAt, expiresAt: until, version: status.version),
+      );
+    }
+    await _write(
+      'PATCH',
+      '/pair/status',
+      (_) => {'expiresAt': until.toUtc().toIso8601String(), 'expectedVersion': status.version},
+    );
   }
 
-  Future<void> send(GestureKind kind) => _write('POST', '/pair/interactions', (pair) {
-    // "Free now" answers a call window, so it must not arrive after the window has closed.
-    final answered = pair.partner.status;
-    final contextual = kind == GestureKind.freeNow && answered?.kind == StatusKind.freeForCall;
-    return {'kind': kind.wire, if (contextual) 'replyToVersion': answered!.version};
-  });
+  /// The server adds the time, so two quick taps or a lost answer can't add it twice by accident.
+  Future<void> extend(Status status, Duration by) async {
+    if (state.previewing) return changeEnd(status, status.expiresAt.add(by));
+    await _write('PATCH', '/pair/status', (_) => {'extendMinutes': by.inMinutes, 'expectedVersion': status.version});
+  }
+
+  /// Ends exactly what is on screen, never something shared from another phone in the meantime.
+  Future<void> clearStatus() async {
+    if (state.previewing) return _showSample(clearMine: true);
+    final version = state.pair?.me.status?.version;
+    await _write('DELETE', '/pair/status', null, query: {'expectedVersion': ?version?.toString()});
+  }
+
+  Future<void> send(GestureKind kind) async {
+    if (state.previewing) return;
+    await _write('POST', '/pair/interactions', (pair) {
+      // "Free now" answers a call window, so it must not arrive after the window has closed.
+      final answered = pair.partner.status;
+      final contextual = kind == GestureKind.freeNow && answered?.kind == StatusKind.freeForCall;
+      return {'kind': kind.wire, if (contextual) 'replyToVersion': answered!.version};
+    });
+  }
 
   Future<void> setPaused(bool paused) => _write('PUT', '/pair/sharing', (_) => {'paused': paused});
 
@@ -265,8 +339,13 @@ class MolyController extends Notifier<MolyState> {
 
   /// Sends one change. After a lost answer it asks once more with the same key, then gives up visibly:
   /// a moment is never delivered later than the person thinks.
-  Future<void> _write(String method, String path, Json Function(Pair pair)? body) async {
-    if (state.phase == Phase.exploring) throw const ApiFailure(ApiFailure.needsPartner);
+  Future<void> _write(
+    String method,
+    String path,
+    Json Function(Pair pair)? body, {
+    Map<String, String> query = const {},
+  }) async {
+    if (state.previewing) throw const ApiFailure(ApiFailure.needsPartner);
     final generation = _generation;
     final pair = _latest;
     if (pair == null) return;
@@ -276,7 +355,7 @@ class MolyController extends Notifier<MolyState> {
       path,
       key: key,
       body: body == null ? null : {'pairId': pair.id, ...body(pair)},
-      query: body == null ? {'pairId': pair.id} : null,
+      query: body == null ? {'pairId': pair.id, ...query} : null,
     );
     try {
       Json json;
@@ -296,19 +375,52 @@ class MolyController extends Notifier<MolyState> {
     }
   }
 
-  // --- exploring --------------------------------------------------------------
+  // --- previews: before signing in, and before pairing ------------------------
 
   /// What the sample partner shows, one after another.
   static const _samples = [
     (StatusKind.missingYou, null),
-    (StatusKind.awake, GestureKind.hug),
+    (StatusKind.inMeeting, GestureKind.hug),
     (StatusKind.freeForCall, null),
-    (StatusKind.sleeping, null),
-    (StatusKind.busy, GestureKind.kiss),
+    (StatusKind.needHug, null),
+    (StatusKind.sleeping, GestureKind.kiss),
+    (StatusKind.studying, null),
+    (StatusKind.awake, GestureKind.missYouToo),
   ];
   int _sample = 0;
 
-  /// Opens the whole app without a partner. Nothing here reaches the server, the storage or the widget.
+  /// Straight into a sample home, also without a connection. Continues with the character tried last time.
+  Future<void> enterPreview() async {
+    final draft = Profile.fromJson(await _vault.guest ?? const {});
+    // You start as Kit, so that Bun is the one who misses you.
+    final kit = {...(await CharacterManifest.instance).defaults.choices, 'base': 'kit', 'outfitColor': 'charcoal'};
+    if (state.phase != Phase.signedOut || await _vault.refreshToken != null) return;
+    _generation++;
+    _sample = 0;
+    state = MolyState(
+      phase: Phase.guest,
+      profile: draft ?? Profile(nickname: '', look: Look(kit)),
+    );
+    _showSample();
+    await _saveGuest(inside: true);
+  }
+
+  Future<void> resetPreview() async {
+    if (state.phase != Phase.guest) return;
+    await _vault.saveGuest(null);
+    state = const MolyState(phase: Phase.signedOut);
+    await enterPreview();
+  }
+
+  Future<void> _saveGuest({required bool inside}) {
+    final me = state.profile!;
+    return _vault.saveGuest({'nickname': me.nickname, 'look': me.look.choices, 'inside': inside});
+  }
+
+  /// The character from the preview, as a suggestion for a new account.
+  Future<Profile?> get guestCharacter async => Profile.fromJson(await _vault.guest ?? const {});
+
+  /// Opens the whole app for someone who has no partner yet. Nothing here reaches the server, the storage or the widget.
   void explore() {
     if (state.phase != Phase.unpaired || state.profile == null) return;
     _generation++; // an answer that is still on its way must not end it
@@ -317,11 +429,19 @@ class MolyController extends Notifier<MolyState> {
   }
 
   void nextSample() {
+    if (!state.previewing) return;
     _sample = (_sample + 1) % _samples.length;
     _showSample();
   }
 
-  void stopExploring() {
+  /// Back to where the preview was opened.
+  void leavePreview() {
+    _expiry?.cancel();
+    if (state.phase == Phase.guest) {
+      _generation++;
+      unawaited(_saveGuest(inside: false));
+      state = const MolyState(phase: Phase.signedOut);
+    }
     if (state.phase != Phase.exploring) return;
     state = MolyState(phase: Phase.unpaired, profile: state.profile, syncedAt: state.syncedAt);
     unawaited(refresh());
@@ -336,12 +456,15 @@ class MolyController extends Notifier<MolyState> {
     final me = state.profile!;
     final (theirs, gesture) = _samples[_sample];
     final now = DateTime.now();
+    final id = 'sample-$_sample';
+    // My own changes don't make the partner's moment any newer.
+    final before = state.pair?.id == id ? state.pair : null;
     state = MolyState(
-      phase: Phase.exploring,
+      phase: state.phase == Phase.guest ? Phase.guest : Phase.exploring,
       profile: me,
       syncedAt: state.syncedAt,
       pair: Pair(
-        id: 'sample',
+        id: id,
         revision: 0,
         serverTime: now,
         me: Person(nickname: me.nickname, look: me.look, status: clearMine ? null : mine ?? state.pair?.me.status),
@@ -354,12 +477,20 @@ class MolyController extends Notifier<MolyState> {
             'hairColor': 'chestnut',
             'outfitColor': 'pink',
           }),
-          status: _sampleStatus(theirs),
+          // Shared a moment ago, as it would be with a real partner.
+          status: before != null
+              ? before.partner.status
+              : Status(
+                  kind: theirs,
+                  createdAt: now.subtract(const Duration(minutes: 2)),
+                  expiresAt: now.add(theirs.usual),
+                  version: 0,
+                ),
         ),
         myStatusVersion: 0,
         paused: false,
-        gesture: gesture == null
-            ? null
+        gesture: before != null || gesture == null
+            ? before?.gesture
             : Gesture(
                 id: 'sample-$_sample',
                 kind: gesture,
@@ -367,8 +498,11 @@ class MolyController extends Notifier<MolyState> {
                 expiresAt: now.add(const Duration(hours: 1)),
               ),
         raw: const {},
+        kinds: StatusKind.values,
+        canChangeEnd: true,
       ),
     );
+    _watchExpiry();
   }
 
   void _accept(Pair pair, {bool fresh = true}) {
@@ -376,27 +510,36 @@ class MolyController extends Notifier<MolyState> {
     if (before != null && before.id == pair.id && pair.revision < before.revision) return;
     _latest = pair;
     if (fresh) {
-      _serverAhead = pair.serverTime.difference(DateTime.now());
       unawaited(_vault.cachePair(pair.raw));
       if (before?.id != pair.id || before?.revision != pair.revision) unawaited(_widget.show(pair));
       if (_widgetTokenFor != pair.id) unawaited(_renewWidgetToken(pair.id));
     }
     state = state.copyWith(
       phase: Phase.paired,
-      profile: Profile(nickname: pair.me.nickname, look: pair.me.look),
+      profile: Profile(nickname: pair.me.nickname, look: pair.me.look, id: state.profile?.id),
+      serverAhead: fresh ? pair.serverTime.difference(DateTime.now()) : null,
       offline: !fresh,
       syncedAt: fresh ? DateTime.now() : pair.serverTime.toLocal(),
     );
-    _showUnexpired();
+    state = state.copyWith(pair: pair.at(state.now));
+    _watchExpiry();
   }
 
-  void _showUnexpired() {
-    final now = DateTime.now().add(_serverAhead);
-    final current = _latest!.at(now);
-    state = state.copyWith(pair: current);
+  /// Takes out what has run out by now, and comes back for the next end.
+  void _watchExpiry() {
     _expiry?.cancel();
+    final pair = state.pair;
+    if (pair == null) return;
+    final now = state.now;
+    final current = pair.at(now);
     final next = current.nextExpiry;
-    if (next != null) _expiry = Timer(next.difference(now) + const Duration(milliseconds: 50), _showUnexpired);
+    // Phones may sleep past a timer. The app also looks whenever it returns to the foreground.
+    if (next != null) _expiry = Timer(next.difference(now) + const Duration(milliseconds: 50), _watchExpiry);
+    if (current.me.status != pair.me.status ||
+        current.partner.status != pair.partner.status ||
+        current.gesture != pair.gesture) {
+      state = state.copyWith(pair: current);
+    }
   }
 
   Future<void> _handle(ApiFailure failure) async {

@@ -1,7 +1,5 @@
 package app.moly.moly.widget
 
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -61,10 +59,7 @@ class RefreshWorker(context: Context, parameters: WorkerParameters) : CoroutineW
         /** Refreshes about every half hour while at least one widget is placed, and not at all otherwise. */
         fun schedule(context: Context) {
             val work = WorkManager.getInstance(context)
-            val widgets = AppWidgetManager.getInstance(context)
-            val placed = listOf(SmallWidgetReceiver::class.java, MediumWidgetReceiver::class.java)
-                .any { widgets.getAppWidgetIds(ComponentName(context, it)).isNotEmpty() }
-            if (!placed) {
+            if (placedWidgets(context).isEmpty()) {
                 work.cancelUniqueWork(PERIODIC)
                 return
             }

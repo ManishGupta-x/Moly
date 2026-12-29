@@ -10,6 +10,19 @@
     "postcard": "#FFFAF0",
     "onPostcard": "#292519"
   },
+  "palettes": {
+    "lavender": { "surface": "#F6F1FF", "ink": "#35234F", "accent": "#62398A", "widget": "#E7DBFA" },
+    "sage": { "surface": "#F1F8EF", "ink": "#1F3A2B", "accent": "#305D45", "widget": "#D8EAD6" },
+    "midnight": { "surface": "#201D32", "ink": "#F4ECFF", "accent": "#FFD2E2", "onAccent": "#3A1B2C", "widget": "#332D4A", "dark": true },
+    "picnic": { "surface": "#FFF3E9", "ink": "#4E2412", "accent": "#873E26", "widget": "#FFDCC6" },
+    "cafe": { "surface": "#EEF4FA", "ink": "#1D3244", "accent": "#304E6E", "widget": "#D5E5F1" },
+    "rose": { "surface": "#FFF0F5", "ink": "#4F1830", "accent": "#86264D", "widget": "#FFD4E2" },
+    "starglow": { "surface": "#161C34", "ink": "#F3F0E6", "accent": "#FFE0A6", "onAccent": "#33260A", "widget": "#2C3659", "dark": true },
+    "cherry": { "surface": "#FFF4F6", "ink": "#4B1F33", "accent": "#8E2F55", "widget": "#FBDCE4" },
+    "ocean": { "surface": "#EEF8F8", "ink": "#12363E", "accent": "#1F5560", "widget": "#CFE8EA" },
+    "autumn": { "surface": "#FFF6EA", "ink": "#44240F", "accent": "#7F3F16", "widget": "#F6DDBD" },
+    "winter": { "surface": "#1B2436", "ink": "#EAF2FF", "accent": "#CFE6FF", "onAccent": "#14233A", "widget": "#2F3E58", "dark": true }
+  },
   "typography": {
     "family": "Baloo 2",
     "fallback": "system-ui",

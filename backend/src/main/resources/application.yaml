@@ -22,6 +22,10 @@ spring:
 moly:
   secret: ${MOLY_SECRET}
   mail-from: ${MOLY_MAIL_FROM:hello@moly.localhost}
+  # On once every running server knows them. Switch it off before going back to an older one.
+  new-moments: ${MOLY_NEW_MOMENTS:false}
+  # off, or sandbox for a shop without money. Production refuses to start with the sandbox.
+  billing: ${MOLY_BILLING:off}
 
 server:
   port: ${PORT:8080}

@@ -40,6 +40,55 @@ struct Snapshot: Codable {
     }()
 }
 
+/// How a widget looks. Same fields as WidgetLook in Dart.
+struct WidgetLook: Codable, Equatable {
+    var design = "pink_heart"
+    /// signature, app, moment, or the id of a palette.
+    var color = "signature"
+    var showName = true
+    var calm = false
+}
+
+/// The app's colours on this phone, for widgets that follow them, and up to which plan things may be drawn.
+struct Display: Decodable {
+    struct Colors: Decodable {
+        /// Of the day, from which these colours hold.
+        var minute: Int?
+        let light, dark, mode: String
+
+        func palette(dark night: Bool) -> String { mode == "dark" || mode == "system" && night ? dark : light }
+    }
+
+    var light = "blush"
+    var dark = "midnight"
+    var mode = "light"
+    var schedule: [Colors] = []
+    var level = 0
+    /// Milliseconds since 1970, null for a plan without an end.
+    var until: Double?
+
+    private var end: Date? { until.map { Date(timeIntervalSince1970: $0 / 1000) } }
+
+    func level(at date: Date) -> Int { end.map { $0 <= date } == true ? 0 : level }
+
+    /// The last entry before now. Early in the morning that is yesterday's last one.
+    func colors(at date: Date, calendar: Calendar = .current) -> Colors {
+        let now = calendar.dateComponents([.hour, .minute], from: date)
+        let minute = now.hour! * 60 + now.minute!
+        let timetable = schedule.sorted { ($0.minute ?? 0) < ($1.minute ?? 0) }
+        return timetable.last { ($0.minute ?? 0) <= minute } ?? timetable.last ?? Colors(light: light, dark: dark, mode: mode)
+    }
+
+    /// When something changes by itself within a day.
+    func changes(after date: Date, calendar: Calendar = .current) -> [Date] {
+        let switches = schedule.compactMap { colors in
+            let time = DateComponents(hour: (colors.minute ?? 0) / 60, minute: (colors.minute ?? 0) % 60)
+            return calendar.nextDate(after: date, matching: time, matchingPolicy: .nextTime)
+        }
+        return switches + [end].compactMap { $0 }.filter { $0 > date }
+    }
+}
+
 /// Shared by the Runner and MolyWidget targets through the App Group. Nothing here depends on Flutter.
 struct WidgetStore {
     static let group = "group.app.moly.moly"
@@ -56,6 +105,18 @@ struct WidgetStore {
         get { defaults.bool(forKey: "hidden") }
         nonmutating set { defaults.set(newValue, forKey: "hidden") }
     }
+
+    /// Chosen in the app. Every widget has it until its owner picks something else under Edit Widget.
+    var look: WidgetLook {
+        get { defaults.data(forKey: "look").flatMap { try? JSONDecoder().decode(WidgetLook.self, from: $0) } ?? WidgetLook() }
+        nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "look") }
+    }
+
+    var display: Display {
+        defaults.data(forKey: "display").flatMap { try? JSONDecoder().decode(Display.self, from: $0) } ?? Display()
+    }
+
+    func save(display json: Data) { defaults.set(json, forKey: "display") }
 
     var snapshot: Snapshot? { defaults.data(forKey: "snapshot").flatMap { try? Snapshot.decoder.decode(Snapshot.self, from: $0) } }
     var savedAt: Date { Date(timeIntervalSince1970: defaults.double(forKey: "savedAt")) }

@@ -49,6 +49,8 @@ android {
     }
 
     buildTypes {
+        // Beside the real app, never instead of it. Its name is in src/debug/res.
+        debug { applicationIdSuffix = ".dev" }
         release {
             // Without the upload key the debug key signs. Good for our own phones, refused by Google Play.
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
@@ -69,4 +71,5 @@ flutter {
 dependencies {
     implementation("androidx.glance:glance-appwidget:1.2.0")
     implementation("androidx.work:work-runtime:2.12.0")
+    testImplementation("junit:junit:4.13.2")
 }

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,6 +11,60 @@ import '../model/models.dart';
 import '../network/api_client.dart';
 
 enum WidgetSize { small, medium }
+
+/// How one widget on the home screen looks. Two widgets next to each other may differ.
+@immutable
+class WidgetLook {
+  const WidgetLook({this.design = 'pink_heart', this.color = signature, this.showName = true, this.calm = false});
+
+  WidgetLook.fromJson(Map<dynamic, dynamic> json)
+    : design = json['design'] as String? ?? 'pink_heart',
+      color = json['color'] as String? ?? signature,
+      showName = json['showName'] as bool? ?? true,
+      calm = json['calm'] as bool? ?? false;
+
+  /// The colours the design was painted in.
+  static const signature = 'signature';
+  static const matchApp = 'app';
+  static const matchMoment = 'moment';
+
+  final String design;
+
+  /// One of the three above, or the id of a palette.
+  final String color;
+  final bool showName;
+
+  /// Only the character on a plain colour.
+  final bool calm;
+
+  Json toJson() => {'design': design, 'color': color, 'showName': showName, 'calm': calm};
+
+  WidgetLook copyWith({String? design, String? color, bool? showName, bool? calm}) => WidgetLook(
+    design: design ?? this.design,
+    color: color ?? this.color,
+    showName: showName ?? this.showName,
+    calm: calm ?? this.calm,
+  );
+
+  @override
+  bool operator ==(Object other) => other is WidgetLook && mapEquals(other.toJson(), toJson());
+
+  @override
+  int get hashCode => Object.hash(design, color, showName, calm);
+}
+
+/// A widget that is on the home screen right now.
+@immutable
+class PlacedWidget {
+  PlacedWidget.fromJson(Map<dynamic, dynamic> json)
+    : id = json['id'] as int,
+      size = WidgetSize.values.byName(json['size'] as String),
+      look = WidgetLook.fromJson(json);
+
+  final int id;
+  final WidgetSize size;
+  final WidgetLook look;
+}
 
 /// Talks to the native home-screen widget. Native code keeps working while Flutter isn't running, so it gets
 /// its own display snapshot, its own read-only token and finished pictures of the partner.
@@ -46,18 +101,34 @@ class WidgetBridge {
   Future<bool> get hidden async => await _invoke<bool>('isHidden') ?? false;
   Future<void> setHidden(bool hidden) => _invoke('setHidden', {'hidden': hidden});
 
-  /// Android can offer to place the widget. False where that isn't possible (iOS, some launchers).
-  Future<bool> offerToPlace(WidgetSize size) async => await _invoke<bool>('place', {'size': size.name}) ?? false;
+  /// Android can offer to place the widget. False where that isn't possible (iOS, some launchers). True only means
+  /// that the phone is asking. [placed] knows whether it ended up on the home screen.
+  Future<bool> offerToPlace(WidgetSize size, WidgetLook look) async =>
+      await _invoke<bool>('place', {'size': size.name, ...look.toJson()}) ?? false;
+
+  /// Null on iPhone, where the system itself edits each widget.
+  Future<List<PlacedWidget>?> placed() async {
+    final widgets = await _invoke<List<dynamic>>('placed');
+    return widgets?.map((json) => PlacedWidget.fromJson(json as Map<dynamic, dynamic>)).toList();
+  }
+
+  Future<void> setLook(int id, WidgetLook look) =>
+      _inOrder(() => _invoke<void>('setLook', {'id': id, ...look.toJson()}));
+
+  /// What "match my app" means right now, and up to which plan designs may be drawn.
+  Future<void> setDisplay(Json display) =>
+      _inOrder(() => _invoke<void>('setDisplay', {'display': jsonEncode(display)}));
 
   /// The widget only ever shows ready-made pictures: one PNG per pose for the partner's current look.
   Future<void> _drawPartner(Look look) async {
     final root = await _invoke<String>('artDirectory');
     if (root == null) return;
     final folder = Directory('$root/${look.key}');
-    if (folder.existsSync()) return;
+    // An update of the app can bring poses that the folder from before doesn't have.
+    if (Pose.values.every((pose) => File('${folder.path}/${pose.asset}.png').existsSync())) return;
     final draft = Directory('$root/.draft')..createSync(recursive: true);
     for (final pose in Pose.values) {
-      final image = await composeCharacter(look, pose, size: 400);
+      final image = await composeCharacter(look, pose, size: 512);
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
       await File('${draft.path}/${pose.asset}.png').writeAsBytes(png!.buffer.asUint8List());

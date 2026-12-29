@@ -34,7 +34,8 @@ finish() {
 }
 
 versions() { sw_vers; xcodebuild -version; flutter --version; }
-start() { xcrun simctl install "$phone" "$app" && xcrun simctl launch "$phone" app.moly.moly; }
+# Xcode 27 can report "No such process" although the app starts. The next step decides whether it runs.
+start() { xcrun simctl install "$phone" "$app" && { xcrun simctl launch "$phone" app.moly.moly || true; }; }
 running() { sleep 12; xcrun simctl spawn "$phone" launchctl list | grep "app.moly.moly"; }
 
 step versions versions
@@ -47,7 +48,8 @@ step running running
 step screenshot xcrun simctl io "$phone" screenshot "$out/welcome.png"
 xcrun simctl spawn "$phone" log show --last 3m --style compact --predicate 'process == "Runner"' 2>&1 | tail -400 > "$out/app.log"
 # Without parallel testing Xcode uses this simulator instead of starting a copy of it.
-step test xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination "id=$phone" -parallel-testing-enabled NO
+# The tests also draw every widget design into widgets.png.
+step test env TEST_RUNNER_MOLY_PICTURES="$out" xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination "id=$phone" -parallel-testing-enabled NO
 step release flutter build ios --release --no-codesign --dart-define=MOLY_API="$api"
 find ~/Library/Logs/DiagnosticReports -name 'Runner*' -mmin -20 -exec cp {} "$out/" \; 2> /dev/null
 finish

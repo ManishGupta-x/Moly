@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Moly dev</string>
+    <string name="widget_small">Moly dev, small</string>
+    <string name="widget_medium">Moly dev, wide</string>
+</resources>

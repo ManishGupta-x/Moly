@@ -3,6 +3,10 @@ package app.moly.moly.widget
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import android.os.Bundle
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.glance.appwidget.compose
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import kotlinx.coroutines.CoroutineScope
@@ -40,7 +44,18 @@ class WidgetChannel(private val context: Context, messenger: BinaryMessenger) {
                             redrawWidgets(context)
                         }
                         "artDirectory" -> store.artDirectory.path
-                        "place" -> place(call.argument<String>("size") == "medium")
+                        "place" -> place(call.argument<String>("size") == "medium", WidgetLook.of { call.argument<Any>(it) })
+                        "placed" -> placedWidgets(context).map { (id, wide) ->
+                            store.look(id).toMap() + mapOf("id" to id, "size" to if (wide) "medium" else "small")
+                        }
+                        "setLook" -> {
+                            store.setLook(call.argument<Int>("id")!!, WidgetLook.of { call.argument<Any>(it) })
+                            redrawWidgets(context)
+                        }
+                        "setDisplay" -> {
+                            store.setDisplay(call.argument<String>("display")!!)
+                            redrawWidgets(context)
+                        }
                         else -> return@launch result.notImplemented()
                     }
                     result.success(answer.takeIf { it !is Unit })
@@ -56,10 +71,14 @@ class WidgetChannel(private val context: Context, messenger: BinaryMessenger) {
         scope.cancel()
     }
 
-    private fun place(medium: Boolean): Boolean {
+    /** True only means that the home screen is asking. [WidgetEvents] hears about it when it was placed. */
+    private suspend fun place(medium: Boolean, look: WidgetLook): Boolean {
         val manager = AppWidgetManager.getInstance(context)
         if (!manager.isRequestPinAppWidgetSupported) return false
         val receiver = if (medium) MediumWidgetReceiver::class.java else SmallWidgetReceiver::class.java
-        return manager.requestPinAppWidget(ComponentName(context, receiver), null, null)
+        // The phone's own dialog shows the widget as it was chosen.
+        val picture = MolyWidget(look).compose(context, size = if (medium) DpSize(344.dp, 172.dp) else DpSize(164.dp, 164.dp))
+        val extras = Bundle().apply { putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, picture) }
+        return manager.requestPinAppWidget(ComponentName(context, receiver), extras, WidgetEvents.placed(context, look))
     }
 }

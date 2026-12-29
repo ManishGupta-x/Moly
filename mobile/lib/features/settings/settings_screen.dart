@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/strings.dart';
 import '../../core/network/api_client.dart';
+import '../../core/state/appearance.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
@@ -19,27 +20,37 @@ class SettingsScreen extends ConsumerWidget {
     final moly = ref.read(molyProvider.notifier);
     final state = ref.watch(molyProvider);
     final pair = state.pair;
+    final guest = state.phase == Phase.guest;
 
     Future<void> disconnect(String name) async {
-      final sure = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(s.disconnectTitle(name)),
-          content: SingleChildScrollView(child: Text(s.disconnectBody)),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(s.cancel)),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(s.disconnectYes)),
-          ],
-        ),
-      );
-      if (sure ?? false) await moly.disconnect();
+      if (await ask(context, title: s.disconnectTitle(name), body: s.disconnectBody, yes: s.disconnectYes)) {
+        await moly.disconnect();
+      }
     }
 
     return MolyPage(
       title: s.settings,
       children: [
-        if (pair != null) ...[
-          _Heading(s.settingsPrivacy),
+        if (guest) ...[
+          MolyHeading(s.previewSettings, body: s.previewHelp),
+          MolyButton(s.previewConnect, onPressed: () async => connect(context, ref)),
+          const SizedBox(height: MolyTokens.spaceSm),
+          MolyButton.soft(
+            s.previewReset,
+            key: const ValueKey('reset-preview'),
+            onPressed: () async {
+              await ref.read(appearanceProvider.notifier).forgetGuest();
+              await moly.resetPreview();
+            },
+          ),
+          const SizedBox(height: MolyTokens.spaceSm),
+          MolyButton.soft(
+            s.previewExit,
+            key: const ValueKey('exit-preview'),
+            onPressed: () async => moly.leavePreview(),
+          ),
+        ] else if (pair != null) ...[
+          MolyHeading(s.settingsPrivacy),
           SwitchListTile(
             key: const ValueKey('pause'),
             contentPadding: EdgeInsets.zero,
@@ -54,13 +65,21 @@ class SettingsScreen extends ConsumerWidget {
               }
             },
           ),
-          _Heading(s.settingsWidget),
-          MolyButton.soft(s.widgetTitle, onPressed: () => context.push('/widget')),
         ],
-        _Heading(s.settingsAccount),
+        MolyHeading(s.settingsAppearance),
+        if (pair != null) ...[
+          MolyButton.soft(s.personalizeOpen, onPressed: () async => context.go('/personalize')),
+          const SizedBox(height: MolyTokens.spaceSm),
+          MolyButton.soft(s.widgetsTitle, onPressed: () async => context.go('/widgets')),
+          const SizedBox(height: MolyTokens.spaceSm),
+        ],
+        MolyButton.soft(s.plans, onPressed: () => context.push('/plans')),
+        const SizedBox(height: MolyTokens.spaceSm),
+        Text(s.settingsAccessibility, style: context.text.bodySmall),
+        MolyHeading(guest ? s.characters : s.settingsAccount),
         MolyButton.soft(s.editCharacter, onPressed: () => context.push('/character')),
         const SizedBox(height: MolyTokens.spaceSm),
-        MolyButton.soft(s.logOut, onPressed: moly.logOut),
+        if (!guest) MolyButton.soft(s.logOut, onPressed: moly.logOut),
         if (pair != null && state.phase == Phase.paired) ...[
           const SizedBox(height: MolyTokens.spaceLg),
           TextButton(
@@ -69,25 +88,20 @@ class SettingsScreen extends ConsumerWidget {
             child: Text(s.disconnect(pair.partner.nickname)),
           ),
         ],
-        const SizedBox(height: MolyTokens.spaceSm),
-        TextButton(
-          key: const ValueKey('delete-account'),
-          onPressed: () => context.push('/delete-account'),
-          child: Text(s.deleteAccount),
+        if (!guest) ...[
+          const SizedBox(height: MolyTokens.spaceSm),
+          TextButton(
+            key: const ValueKey('delete-account'),
+            onPressed: () => context.push('/delete-account'),
+            child: Text(s.deleteAccount),
+          ),
+        ],
+        MolyHeading(s.settingsAbout),
+        MolyButton.soft(
+          s.settingsLicences,
+          onPressed: () async => showLicensePage(context: context, applicationName: s.appName),
         ),
       ],
     );
   }
-}
-
-class _Heading extends StatelessWidget {
-  const _Heading(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: MolyTokens.spaceLg, bottom: MolyTokens.spaceSm),
-    child: Semantics(header: true, child: Text(text, style: context.text.titleMedium)),
-  );
 }

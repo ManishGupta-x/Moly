@@ -34,18 +34,6 @@ class StringsEn extends Strings {
   String get settings => 'Settings';
 
   @override
-  String get welcomeTitle => 'A little closer.';
-
-  @override
-  String get welcomeBody => 'Leave a quiet sign on each other’s home screen.';
-
-  @override
-  String get welcomeStart => 'Create your character';
-
-  @override
-  String get welcomeSignIn => 'I already have an account';
-
-  @override
   String get welcomePromise => 'You choose what to share. Updates appear when your phones refresh.';
 
   @override
@@ -111,6 +99,12 @@ class StringsEn extends Strings {
   String get optionOutfitColor => 'Outfit';
 
   @override
+  String get outfitSets => 'Patterned outfits';
+
+  @override
+  String get outfitSetsBody => 'They match the themes. Your partner sees what you wear.';
+
+  @override
   String choiceLabel(String option, int number, int count) {
     return '$option $number of $count';
   }
@@ -141,25 +135,7 @@ class StringsEn extends Strings {
       'Your last pairing is ended on this phone. Keep Moly open until you’re online, so it ends for both of you.';
 
   @override
-  String get explore => 'Explore Moly first';
-
-  @override
-  String exploreNote(String name) {
-    return 'You’re just looking around. $name is a sample partner, so nothing is sent.';
-  }
-
-  @override
-  String get exploreNext => 'Next moment';
-
-  @override
-  String get exploreKeep => 'Keep exploring';
-
-  @override
   String get needsPartnerTitle => 'You need a partner first';
-
-  @override
-  String get needsPartnerBody =>
-      'This was only a preview. Invite your person, and your moments, hugs and kisses go to each other’s phones.';
 
   @override
   String get inviteTitle => 'Invite your person';
@@ -315,16 +291,6 @@ class StringsEn extends Strings {
   }
 
   @override
-  String sharedAt(String time) {
-    return 'Shared at $time';
-  }
-
-  @override
-  String freeUntil(String time) {
-    return 'Free until $time';
-  }
-
-  @override
   String until(String time) {
     return 'Until $time';
   }
@@ -345,24 +311,12 @@ class StringsEn extends Strings {
   }
 
   @override
-  String get shareMoment => 'Share a moment';
-
-  @override
   String fromPartner(String name) {
     return 'From $name';
   }
 
   @override
   String get sent => 'Sent. It appears when their phone refreshes.';
-
-  @override
-  String get yourMoment => 'Your moment';
-
-  @override
-  String get howLong => 'How long?';
-
-  @override
-  String get clearMoment => 'Clear it';
 
   @override
   String get replaceHint => 'A new moment replaces the last one. A hug or kiss doesn’t.';
@@ -390,30 +344,7 @@ class StringsEn extends Strings {
   }
 
   @override
-  String get widgetTitle => 'Your widget';
-
-  @override
-  String widgetBody(String name) {
-    return '$name lives on your home screen. Their picture changes when your phone refreshes, which can take a while.';
-  }
-
-  @override
-  String get widgetSmall => 'Add small widget';
-
-  @override
-  String get widgetMedium => 'Add wide widget';
-
-  @override
-  String get widgetManual => 'Touch and hold an empty spot on your home screen, choose Widgets, then find Moly.';
-
-  @override
-  String get widgetLater => 'Maybe later';
-
-  @override
   String get widgetHide => 'Hide on this phone';
-
-  @override
-  String get widgetHideBody => 'The widget shows two hearts instead of your partner. You keep sharing as usual.';
 
   @override
   String get settingsPrivacy => 'Sharing';
@@ -424,9 +355,6 @@ class StringsEn extends Strings {
   @override
   String get settingsPauseBody =>
       'Takes back what you’re sharing now and stops new moments. Your partner just sees your character.';
-
-  @override
-  String get settingsWidget => 'Widget';
 
   @override
   String get settingsAccount => 'Account';
@@ -508,4 +436,769 @@ class StringsEn extends Strings {
 
   @override
   String get errorOther => 'Something went wrong. Please try again.';
+
+  @override
+  String get welcomeTitle => 'A little closer, even apart.';
+
+  @override
+  String get welcomeBody => 'Leave a quiet sign on each other’s home screen.';
+
+  @override
+  String get welcomeGuest => 'Continue without signing in';
+
+  @override
+  String get welcomeStart => 'Create account';
+
+  @override
+  String get welcomeSignIn => 'Sign in';
+
+  @override
+  String get tabHome => 'Home';
+
+  @override
+  String get tabWidgets => 'Widgets';
+
+  @override
+  String get tabPersonalize => 'Personalize';
+
+  @override
+  String get previewLabel => 'Preview · Sample partner';
+
+  @override
+  String previewNote(String name) {
+    return '$name isn’t real. Try anything, nothing is sent.';
+  }
+
+  @override
+  String get previewNext => 'Try another moment';
+
+  @override
+  String get previewConnect => 'Connect with my partner';
+
+  @override
+  String get previewOnly => 'Preview only · Nothing sent';
+
+  @override
+  String get previewReset => 'Reset preview';
+
+  @override
+  String get previewExit => 'Exit preview';
+
+  @override
+  String get previewSettings => 'Preview';
+
+  @override
+  String get previewHelp => 'You’re looking around without an account. What you try stays on this phone.';
+
+  @override
+  String get previewContinue => 'Keep looking around';
+
+  @override
+  String get needsPartnerBody =>
+      'This part needs the two of you. Invite your person, and your moments and hugs reach each other’s phones.';
+
+  @override
+  String get needsAccountTitle => 'Ready for the real thing?';
+
+  @override
+  String get needsAccountBody =>
+      'Create an account or sign in, then invite your person. Nothing from the preview is sent.';
+
+  @override
+  String get explore => 'Look around first';
+
+  @override
+  String get keepLookTitle => 'Keep your preview look?';
+
+  @override
+  String get keepLookBody => 'You chose colors and a room while looking around. Use them for this account too?';
+
+  @override
+  String get keepLookYes => 'Keep them';
+
+  @override
+  String get keepLookNo => 'Start fresh';
+
+  @override
+  String get statusInMeeting => 'In a meeting';
+
+  @override
+  String get statusStudying => 'Studying';
+
+  @override
+  String get statusFocusing => 'Deep focus';
+
+  @override
+  String get statusOnMyWay => 'On my way';
+
+  @override
+  String get statusTakingBreak => 'Taking a break';
+
+  @override
+  String get statusNeedHug => 'Need a hug';
+
+  @override
+  String get agoNow => 'Just now';
+
+  @override
+  String agoSeconds(int count) {
+    return '${count}s ago';
+  }
+
+  @override
+  String agoMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count mins ago', one: '1 min ago');
+    return '$_temp0';
+  }
+
+  @override
+  String agoHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count hrs ago', one: '1 hr ago');
+    return '$_temp0';
+  }
+
+  @override
+  String get agoYesterday => 'Yesterday';
+
+  @override
+  String agoSecondsSpoken(int count) {
+    return '$count seconds ago';
+  }
+
+  @override
+  String agoMinutesSpoken(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count minutes ago', one: '1 minute ago');
+    return '$_temp0';
+  }
+
+  @override
+  String agoHoursSpoken(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count hours ago', one: '1 hour ago');
+    return '$_temp0';
+  }
+
+  @override
+  String timeLeft(String time) {
+    return '$time left';
+  }
+
+  @override
+  String sharedAt(String time) {
+    return 'Shared $time';
+  }
+
+  @override
+  String tomorrowAt(String time) {
+    return 'tomorrow $time';
+  }
+
+  @override
+  String get momentsTitle => 'Moments';
+
+  @override
+  String get groupTogether => 'Together';
+
+  @override
+  String get groupFocus => 'Focus';
+
+  @override
+  String get groupDaily => 'Every day';
+
+  @override
+  String get yourMoment => 'Your moment';
+
+  @override
+  String get shareMoment => 'Share a moment';
+
+  @override
+  String get firstMoment => 'Share your first moment';
+
+  @override
+  String get allMoments => 'All moments';
+
+  @override
+  String get howLong => 'For how long?';
+
+  @override
+  String get custom => 'Custom';
+
+  @override
+  String get customMinutes => 'Minutes, from 5 to 1440';
+
+  @override
+  String get customInvalid => 'Choose between 5 minutes and 24 hours.';
+
+  @override
+  String minutesLong(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count minutes', one: '1 minute');
+    return '$_temp0';
+  }
+
+  @override
+  String visibleTo(String time, String name) {
+    return 'Until $time · visible to $name';
+  }
+
+  @override
+  String get share => 'Share';
+
+  @override
+  String addMinutes(int count) {
+    return '+$count min';
+  }
+
+  @override
+  String get changeEnd => 'Change end time';
+
+  @override
+  String get endNow => 'End now';
+
+  @override
+  String replaceTitle(String moment) {
+    return 'Replace “$moment”?';
+  }
+
+  @override
+  String replaceBody(String name, String next) {
+    return 'You can share one moment at a time. $name will see “$next” instead.';
+  }
+
+  @override
+  String get replaceYes => 'Replace';
+
+  @override
+  String endedNote(String name) {
+    return 'Ended. $name sees no moment now.';
+  }
+
+  @override
+  String endMovedNote(String time) {
+    return 'Now until $time.';
+  }
+
+  @override
+  String get endLimit => 'A moment can last 24 hours at most.';
+
+  @override
+  String get endPassed => 'That time has already passed.';
+
+  @override
+  String get widgetsTitle => 'Widgets';
+
+  @override
+  String widgetsBody(String name) {
+    return '$name on your home screen. The picture changes when your phone refreshes, which can take a while.';
+  }
+
+  @override
+  String get widgetAdd => 'Add widget';
+
+  @override
+  String get widgetCustomize => 'Customize widget';
+
+  @override
+  String get widgetLater => 'Maybe later';
+
+  @override
+  String get widgetSmall => 'Small';
+
+  @override
+  String get widgetWide => 'Wide';
+
+  @override
+  String get widgetSize => 'Size';
+
+  @override
+  String get widgetColor => 'Color';
+
+  @override
+  String get widgetSignature => 'Original';
+
+  @override
+  String get widgetMatchApp => 'Match my app';
+
+  @override
+  String get widgetMatchMoment => 'Match moment';
+
+  @override
+  String get widgetOnHome => 'On your home screen';
+
+  @override
+  String widgetNumber(String design, String size) {
+    return '$design · $size';
+  }
+
+  @override
+  String get widgetApplied => 'Saved. Your widget is being redrawn.';
+
+  @override
+  String get widgetAsked => 'Your phone is asking whether to add it.';
+
+  @override
+  String get widgetPlaced => 'It’s on your home screen.';
+
+  @override
+  String get widgetNotPlaced => 'Not added. You can try again any time.';
+
+  @override
+  String get widgetManual =>
+      '1. Touch and hold an empty spot on your home screen.\n2. Tap Widgets and look for Moly.\n3. Drag a widget to where you want it.\nThen choose its design here.';
+
+  @override
+  String get widgetManualIos =>
+      '1. Touch and hold an empty spot on your Home Screen.\n2. Tap Edit, then Add Widget.\n3. Look for Moly, choose a size and tap Add Widget.\nIt starts with the look you chose here. To change just that one, touch and hold it and tap Edit Widget.';
+
+  @override
+  String get widgetManualTitle => 'Add it yourself';
+
+  @override
+  String get widgetName => 'Show nickname';
+
+  @override
+  String get widgetCalm => 'Less decoration';
+
+  @override
+  String get widgetHideBody => 'Every Moly widget shows two hearts instead of your partner. You keep sharing as usual.';
+
+  @override
+  String widgetHint(String name) {
+    return 'See $name without opening Moly.';
+  }
+
+  @override
+  String get designPinkHeart => 'Pink Heart';
+
+  @override
+  String get designMoonlight => 'Moonlight';
+
+  @override
+  String get designBloom => 'Bloom';
+
+  @override
+  String get designPostcard => 'Postcard';
+
+  @override
+  String get designSimple => 'Simple';
+
+  @override
+  String get designWindowSeat => 'Window Seat';
+
+  @override
+  String get designLoveLetter => 'Love Letter';
+
+  @override
+  String get designStorybook => 'Storybook';
+
+  @override
+  String get designHeartLocket => 'Heart Locket';
+
+  @override
+  String get designNightGarden => 'Night Garden';
+
+  @override
+  String get personalizeTitle => 'Make it yours';
+
+  @override
+  String get personalizeBody => 'Only this phone changes. Your partner keeps their own look.';
+
+  @override
+  String get personalizeHint => 'Colors, rooms and postcards, just for this phone.';
+
+  @override
+  String get personalizeOpen => 'Personalize';
+
+  @override
+  String get previewHome => 'Home';
+
+  @override
+  String get previewPostcard => 'Postcard';
+
+  @override
+  String get previewWidget => 'Widget';
+
+  @override
+  String get themes => 'Themes';
+
+  @override
+  String get themeBlush => 'Blush';
+
+  @override
+  String get themeLavender => 'Lavender';
+
+  @override
+  String get themeSage => 'Sage';
+
+  @override
+  String get themeMidnight => 'Midnight';
+
+  @override
+  String get themePicnic => 'Peach Picnic';
+
+  @override
+  String get themeCafe => 'Rainy Café';
+
+  @override
+  String get themeRose => 'Rose Garden';
+
+  @override
+  String get themeStarglow => 'Starglow';
+
+  @override
+  String get themeCherry => 'Cherry Blossom';
+
+  @override
+  String get themeOcean => 'Ocean Breeze';
+
+  @override
+  String get themeAutumn => 'Autumn Letters';
+
+  @override
+  String get themeWinter => 'Winter Glow';
+
+  @override
+  String get frames => 'Postcards';
+
+  @override
+  String get framePaper => 'Paper';
+
+  @override
+  String get frameHeart => 'Hearts';
+
+  @override
+  String get framePearl => 'Pearl';
+
+  @override
+  String get frameRibbon => 'Ribbon';
+
+  @override
+  String get brightness => 'Light and dark';
+
+  @override
+  String get brightnessSystem => 'Like my phone';
+
+  @override
+  String get brightnessLight => 'Light';
+
+  @override
+  String get brightnessDark => 'Dark';
+
+  @override
+  String get rooms => 'Backgrounds';
+
+  @override
+  String get roomTheme => 'Theme’s room';
+
+  @override
+  String get roomDay => 'Moonlit room in the evening';
+
+  @override
+  String get roomDayBody => 'From 7 pm to 6 am, by this phone’s clock.';
+
+  @override
+  String get accent => 'Own accent color';
+
+  @override
+  String get accentNone => 'Theme’s color';
+
+  @override
+  String get accentUnfit => 'This color would be hard to read here. Try a darker or lighter one.';
+
+  @override
+  String get characters => 'Characters';
+
+  @override
+  String get charactersBody => 'Your own little self. Your partner sees it.';
+
+  @override
+  String get shortcuts => 'Shortcuts';
+
+  @override
+  String get shortcutsBody => 'Three moments on Home, in this order.';
+
+  @override
+  String shortcutNumber(int number) {
+    return 'Shortcut $number';
+  }
+
+  @override
+  String moveUp(String name) {
+    return 'Move $name up';
+  }
+
+  @override
+  String get usualLength => 'Usual length';
+
+  @override
+  String get favoriteReply => 'Favorite reply';
+
+  @override
+  String get favoriteReplyNone => 'Whatever fits';
+
+  @override
+  String get presets => 'My looks';
+
+  @override
+  String presetsBody(int count, int limit) {
+    return '$count of $limit saved';
+  }
+
+  @override
+  String get presetSave => 'Save this look';
+
+  @override
+  String get presetName => 'Name';
+
+  @override
+  String get presetUse => 'Use';
+
+  @override
+  String get presetRename => 'Rename';
+
+  @override
+  String get presetDelete => 'Delete';
+
+  @override
+  String presetOptions(String name) {
+    return 'Options for $name';
+  }
+
+  @override
+  String presetLimit(int limit) {
+    return 'You have $limit saved. A bigger plan has room for more.';
+  }
+
+  @override
+  String get presetReadOnly => 'Kept from your earlier plan. You can use or delete it.';
+
+  @override
+  String get presetDeleteBody => 'Only this saved look goes. Moly stays as it looks now.';
+
+  @override
+  String presetDeleteTitle(String name) {
+    return 'Delete “$name”?';
+  }
+
+  @override
+  String get schedule => 'Timetable';
+
+  @override
+  String scheduleBody(int count) {
+    return 'Change to a saved look at a time of day. Up to $count.';
+  }
+
+  @override
+  String get scheduleActive =>
+      'Your timetable is choosing the look right now. What you apply here shows once the timetable is empty.';
+
+  @override
+  String get scheduleAdd => 'Add a time';
+
+  @override
+  String get scheduleNeedsPreset => 'Save a look first.';
+
+  @override
+  String get apply => 'Apply';
+
+  @override
+  String get applied => 'Saved on this phone.';
+
+  @override
+  String get reset => 'Reset';
+
+  @override
+  String get resetTitle => 'Reset how Moly looks?';
+
+  @override
+  String get resetBody => 'Colors, room, postcard and shortcuts go back to the start. Your saved looks stay.';
+
+  @override
+  String includedIn(String plan) {
+    return 'Included in $plan';
+  }
+
+  @override
+  String lockedApply(String plan) {
+    return 'This look uses something from $plan. You can go on looking at it here.';
+  }
+
+  @override
+  String get seePlans => 'See plans';
+
+  @override
+  String get plans => 'Plans';
+
+  @override
+  String get plansTitle => 'Choose what fits you two';
+
+  @override
+  String get plansBody =>
+      'Everything that connects you is free, for both of you. Plans only add more ways to decorate.';
+
+  @override
+  String get planFond => 'Fond';
+
+  @override
+  String get planSmitten => 'Smitten';
+
+  @override
+  String get planDevoted => 'Devoted';
+
+  @override
+  String get planEvermore => 'Evermore';
+
+  @override
+  String get planFree => 'Free';
+
+  @override
+  String get planFreeBody => 'All 11 moments, timers, replies, pairing and privacy. Both picture widgets.';
+
+  @override
+  String get planMonthly => 'Monthly';
+
+  @override
+  String get planYearly => 'Yearly';
+
+  @override
+  String get planOnce => 'Pay once, keep it';
+
+  @override
+  String planPerMonth(String price) {
+    return '$price a month';
+  }
+
+  @override
+  String planPerYear(String price) {
+    return '$price a year';
+  }
+
+  @override
+  String planLine(int widgets, int themes, int rooms) {
+    return '$widgets widget designs, $themes themes, $rooms rooms';
+  }
+
+  @override
+  String planLineMore(int frames, int outfits, int presets) {
+    String _temp0 = intl.Intl.pluralLogic(outfits, locale: localeName, other: '$outfits matching outfits, ', zero: '');
+    String _temp1 = intl.Intl.pluralLogic(
+      presets,
+      locale: localeName,
+      other: '$presets saved looks',
+      one: '1 saved look',
+    );
+    return '$frames postcards, $_temp0$_temp1';
+  }
+
+  @override
+  String get planCustom => 'Own accent color and a timetable for your looks';
+
+  @override
+  String get planLifetime => 'Everything in Devoted, for good';
+
+  @override
+  String get planCovers => 'Covers both of you';
+
+  @override
+  String get planCurrent => 'Your plan';
+
+  @override
+  String get planThroughPartner => 'Included through your partner';
+
+  @override
+  String get planPending => 'Your purchase is waiting for the store.';
+
+  @override
+  String get planGrace => 'Your store couldn’t renew. Your plan keeps working while it tries again.';
+
+  @override
+  String planCanceled(String date) {
+    return 'Won’t renew. Yours until $date.';
+  }
+
+  @override
+  String planUntil(String date) {
+    return 'Renews on $date.';
+  }
+
+  @override
+  String get planEnded => 'Your plan has ended. Your choices are kept and come back if you renew.';
+
+  @override
+  String planBuy(String plan) {
+    return 'Get $plan';
+  }
+
+  @override
+  String get planKeepFree => 'Keep using Free';
+
+  @override
+  String get planOff => 'Not on sale yet. You can already try every look in Personalize.';
+
+  @override
+  String get planTest => 'Test shop. No real money.';
+
+  @override
+  String get planRestore => 'Restore purchases';
+
+  @override
+  String get planManage => 'Manage subscription';
+
+  @override
+  String get planRestored => 'Your purchases are up to date.';
+
+  @override
+  String get planNothing => 'No purchase found for this account.';
+
+  @override
+  String get planTerms =>
+      'Subscriptions renew until you cancel them in your store, at least a day before the next payment. Your purchase belongs to you. Your partner is included while you are paired.';
+
+  @override
+  String get planLifetimeNote =>
+      'Already subscribed? Buying Evermore doesn’t cancel a subscription. Please end it in your store.';
+
+  @override
+  String get planLifetimeRunning =>
+      'You have a running subscription. Evermore doesn’t cancel it, so please end it in your store too.';
+
+  @override
+  String get planNeedsAccount => 'Sign in first, so your plan belongs to you.';
+
+  @override
+  String get planTestTitle => 'Test purchase';
+
+  @override
+  String planTestBody(String plan) {
+    return 'This is a test server. $plan is switched on without paying.';
+  }
+
+  @override
+  String get planPrivacy => 'We keep a reference to your purchase and its end date, no payment details.';
+
+  @override
+  String get settingsAppearance => 'Look and widgets';
+
+  @override
+  String get settingsAccessibility =>
+      'Text size, contrast and reduced motion follow your phone’s settings. Moly’s colors keep enough contrast in every theme.';
+
+  @override
+  String get settingsLicences => 'Licences';
+
+  @override
+  String get settingsAbout => 'About';
+
+  @override
+  String get errorPlan => 'That isn’t in your plan.';
+
+  @override
+  String get errorLimit => 'A moment can last 24 hours at most.';
+
+  @override
+  String get errorEnd => 'That time has already passed.';
+
+  @override
+  String get errorBillingOff => 'Buying isn’t switched on yet.';
+
+  @override
+  String get errorPurchase => 'We couldn’t confirm that purchase. Nothing has changed.';
 }

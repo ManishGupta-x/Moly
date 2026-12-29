@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/strings.dart';
@@ -13,7 +14,21 @@ import 'moly_character.dart';
 import 'moly_page.dart';
 import 'moments.dart';
 
-/// Says why a change didn't happen. While exploring that is never a problem, only a missing partner.
+/// Runs one change and says how it went. In a preview it says that nothing was sent. True when it worked.
+Future<bool> attempt(BuildContext context, WidgetRef ref, Future<void> Function() change, {String? done}) async {
+  final previewing = ref.read(molyProvider).previewing;
+  try {
+    await change();
+  } on ApiFailure catch (failure) {
+    if (context.mounted) reportFailure(context, failure, sharing: true);
+    return false;
+  }
+  final note = previewing ? null : done;
+  if (context.mounted && (previewing || note != null)) showNote(context, note ?? Strings.of(context).previewOnly);
+  return true;
+}
+
+/// Says why a change didn't happen. While looking around that is never a problem, only a missing partner.
 void reportFailure(BuildContext context, ApiFailure failure, {bool sharing = false}) {
   if (failure.code == ApiFailure.needsPartner) {
     showNeedsPartner(context);
@@ -22,23 +37,38 @@ void reportFailure(BuildContext context, ApiFailure failure, {bool sharing = fal
   }
 }
 
-/// Doesn't wait for the sheet to close, or the button that opened it would look busy behind it.
-void showNeedsPartner(BuildContext context) => unawaited(
-  showModalBottomSheet<void>(context: context, isScrollControlled: true, builder: (_) => const _NeedsPartnerSheet()),
-);
+/// From the preview to a real partner: sign in first, or straight back to inviting for those who already did.
+void connect(BuildContext context, WidgetRef ref, {String next = '/'}) {
+  if (ref.read(molyProvider).phase == Phase.guest) {
+    unawaited(context.push(Uri(path: '/sign-in', queryParameters: {'new': '1', 'next': next}).toString()));
+  } else {
+    ref.read(molyProvider.notifier).leavePreview();
+  }
+}
 
-class _NeedsPartnerSheet extends ConsumerWidget {
-  const _NeedsPartnerSheet();
+/// Doesn't wait for the dialog to close, or the button that opened it would look busy behind it.
+void showNeedsPartner(BuildContext context) =>
+    unawaited(showFade<void>(context, (_) => _NeedsPartner(onConnect: (ref) => connect(context, ref))));
+
+class _NeedsPartner extends ConsumerWidget {
+  const _NeedsPartner({required this.onConnect});
+
+  final void Function(WidgetRef ref) onConnect;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
-    final look = ref.watch(molyProvider).profile?.look;
-    return SafeArea(
+    final state = ref.watch(molyProvider);
+    final guest = state.phase == Phase.guest;
+    final look = state.profile?.look;
+    return Dialog(
+      backgroundColor: context.colors.surface,
+      insetPadding: const EdgeInsets.all(MolyTokens.spaceGutter),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(MolyTokens.spaceGutter, 0, MolyTokens.spaceGutter, MolyTokens.spaceMd),
+        padding: const EdgeInsets.all(MolyTokens.spaceGutter),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
           spacing: MolyTokens.spaceSm,
           children: [
             if (look != null)
@@ -50,18 +80,22 @@ class _NeedsPartnerSheet extends ConsumerWidget {
               ),
             Semantics(
               header: true,
-              child: Text(s.needsPartnerTitle, style: context.text.headlineMedium, textAlign: TextAlign.center),
+              child: Text(
+                guest ? s.needsAccountTitle : s.needsPartnerTitle,
+                style: context.text.headlineMedium,
+                textAlign: TextAlign.center,
+              ),
             ),
-            Text(s.needsPartnerBody, textAlign: TextAlign.center),
+            Text(guest ? s.needsAccountBody : s.needsPartnerBody, textAlign: TextAlign.center),
             const SizedBox(height: MolyTokens.spaceXs),
             MolyButton(
-              s.inviteTitle,
+              s.previewConnect,
               onPressed: () async {
                 Navigator.of(context).pop();
-                ref.read(molyProvider.notifier).stopExploring();
+                onConnect(ref);
               },
             ),
-            MolyButton.soft(s.exploreKeep, onPressed: () async => Navigator.of(context).pop()),
+            MolyButton.soft(s.previewContinue, onPressed: () async => Navigator.of(context).pop()),
           ],
         ),
       ),

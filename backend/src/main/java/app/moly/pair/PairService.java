@@ -10,6 +10,7 @@ import app.moly.pair.PairStore.Membership;
 import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 import java.util.function.Consumer;
 import org.springframework.http.HttpStatus;
@@ -19,6 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PairService {
+
+	private static final Duration LONGEST = Duration.ofHours(24);
 
 	private final JdbcClient db;
 	private final PairStore pairs;
@@ -45,6 +48,10 @@ public class PairService {
 
 	@Transactional
 	PairView setStatus(Write write, StatusKind kind, Integer minutes, Long expectedVersion) {
+		if (!pairs.statusKinds().contains(kind)) {
+			// The same answer as from a server that doesn't know it.
+			throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_INPUT", "This moment can't be shared yet");
+		}
 		return mutate(write, "status:" + kind + ":" + minutes + ":" + expectedVersion, kind.name(), m -> {
 			requireSharing(m);
 			requireVersion(m, write.userId(), expectedVersion);
@@ -60,8 +67,38 @@ public class PairService {
 	}
 
 	@Transactional
-	PairView clearStatus(Write write) {
-		return mutate(write, "clear", "STATUS_CLEARED", m -> clear(m, write.userId()));
+	PairView clearStatus(Write write, Long expectedVersion) {
+		return mutate(write, expectedVersion == null ? "clear" : "clear:" + expectedVersion, "STATUS_CLEARED", m -> {
+			requireVersion(m, write.userId(), expectedVersion);
+			clear(m, write.userId());
+		});
+	}
+
+	/** Counts from the stored end, so a repeated request or a slow phone can't add the time twice. */
+	@Transactional
+	PairView changeEnd(Write write, Integer extendMinutes, Instant expiresAt, long expectedVersion) {
+		return mutate(write, "end:" + extendMinutes + ":" + expiresAt + ":" + expectedVersion, "STATUS_END_CHANGED", m -> {
+			requireSharing(m);
+			requireVersion(m, write.userId(), expectedVersion);
+			var now = clock.instant();
+			var running = db.sql("""
+					select created_at, expires_at from current_status
+					where couple_id = ? and user_id = ? and expires_at > ?""").params(m.coupleId(), write.userId(), Sql.ts(now))
+					.query((rs, i) -> new Running(Sql.instant(rs, "created_at"), Sql.instant(rs, "expires_at"))).optional()
+					.orElseThrow(PairService::statusChanged);
+			var end = extendMinutes == null ? expiresAt : running.expiresAt().plus(Duration.ofMinutes(extendMinutes));
+			if (!end.isAfter(now)) {
+				throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "END_PASSED", "That time has already passed");
+			}
+			if (end.isAfter(running.createdAt().plus(LONGEST))) {
+				throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "LIMIT_REACHED", "A moment lasts 24 hours at most");
+			}
+			db.sql("update current_status set expires_at = ?, version = version + 1 where couple_id = ? and user_id = ?")
+					.params(Sql.ts(end), m.coupleId(), write.userId()).update();
+		});
+	}
+
+	private record Running(Instant createdAt, Instant expiresAt) {
 	}
 
 	@Transactional
@@ -175,7 +212,11 @@ public class PairService {
 		var current = db.sql("select version from current_status where couple_id = ? and user_id = ?")
 				.params(m.coupleId(), userId).query(Long.class).optional().orElse(0L);
 		if (!current.equals(expected)) {
-			throw new ApiException(HttpStatus.CONFLICT, "STATUS_CHANGED", "Your status changed on another device");
+			throw statusChanged();
 		}
+	}
+
+	private static ApiException statusChanged() {
+		return new ApiException(HttpStatus.CONFLICT, "STATUS_CHANGED", "Your status changed on another device");
 	}
 }

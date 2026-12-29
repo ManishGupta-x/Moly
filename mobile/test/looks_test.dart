@@ -1,0 +1,211 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:moly/core/catalog.g.dart';
+import 'package:moly/core/localization/strings.dart';
+import 'package:moly/core/model/models.dart';
+import 'package:moly/core/state/access.dart';
+import 'package:moly/core/state/appearance.dart';
+import 'package:moly/core/state/moly_controller.dart';
+import 'package:moly/core/theme/app_theme.dart';
+import 'package:moly/core/theme/tokens.g.dart';
+import 'package:moly/shared/components/live_time.dart';
+
+import 'fakes.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(initializeDateFormatting);
+  final s = lookupStrings(const Locale('en'));
+  final shared = DateTime.utc(2026, 12, 29, 16);
+  String ago(int seconds) => agoText(s, shared, shared.add(Duration(seconds: seconds)));
+
+  test('how long ago something was shared is rounded down, in words people use', () {
+    expect([-3, 0, 4, 5, 10, 59, 60, 119, 120, 3599, 3600, 7199, 10800, 86399].map(ago), [
+      'Just now', 'Just now', 'Just now', '5s ago', '10s ago', '59s ago', '1 min ago', '1 min ago', '2 mins ago', //
+      '59 mins ago', '1 hr ago', '1 hr ago', '3 hrs ago', '23 hrs ago',
+    ]);
+    expect(agoText(s, shared, shared.add(const Duration(minutes: 2)), spoken: true), '2 minutes ago');
+    final noon = DateTime(2026, 12, 29, 12);
+    expect(agoText(s, noon, DateTime(2026, 12, 30, 13)), 'Yesterday');
+    expect(agoText(s, noon, DateTime(2027, 1, 2, 13)), 'Dec 29');
+  });
+
+  test('a label wakes up exactly when its words change', () {
+    for (final seconds in [0, 3, 5, 17, 59, 60, 95, 3599, 3600, 5000]) {
+      final now = shared.add(Duration(seconds: seconds));
+      final next = now.add(agoLasts(shared, now));
+      expect(agoText(s, shared, next.subtract(const Duration(milliseconds: 1))), agoText(s, shared, now));
+      expect(agoText(s, shared, next), isNot(agoText(s, shared, now)));
+    }
+  });
+
+  test('time left never goes below zero and does not restart', () {
+    final end = shared.add(const Duration(minutes: 30));
+    String left(int minutes, int seconds) => leftText(s, end, shared.add(Duration(minutes: minutes, seconds: seconds)));
+    expect(
+      [left(0, 0), left(2, 0), left(5, 42), left(29, 59), left(30, 0), left(45, 0)],
+      ['30:00', '28:00', '24:18', '0:01', '0:00', '0:00'],
+    );
+    expect(leftText(s, shared.add(const Duration(hours: 2, minutes: 5)), shared), '2 hours 5 min');
+  });
+
+  test('looks survive being stored, and anything unknown falls back to what everyone has', () {
+    const appearance = Appearance(
+      style: Style(light: 'sage', dark: 'starglow', mode: BrightnessMode.system, room: 'midnight', frame: 'heart'),
+      favorites: [StatusKind.inMeeting, StatusKind.needHug, StatusKind.busy],
+      minutes: {StatusKind.inMeeting: 45},
+      reply: GestureKind.kiss,
+      presets: [Preset('Cozy', Style(dark: 'midnight', mode: BrightnessMode.dark))],
+      schedule: {1200: 'Cozy'},
+    );
+    expect('${Appearance.fromJson(appearance.toJson()).toJson()}', '${appearance.toJson()}');
+    final odd = Appearance.fromJson({
+      'style': {'light': 'neon', 'frame': 'gold', 'room': 'moon'},
+      'favorites': ['DANCING', 'AWAKE'],
+    });
+    expect(odd.style, const Style());
+    expect(odd.favorites, Appearance.standardFavorites);
+  });
+
+  test('choosing a theme always shows it', () {
+    const style = Style();
+    expect(style.withTheme('midnight', Brightness.light).theme(Brightness.light), 'midnight');
+    const auto = Style(mode: BrightnessMode.system);
+    expect(auto.withTheme('sage', Brightness.light).mode, BrightnessMode.system);
+    expect(auto.withTheme('sage', Brightness.dark).theme(Brightness.dark), 'sage');
+  });
+
+  test('when a plan ends the look becomes free without forgetting the choice', () {
+    const style = Style(light: 'winter', room: 'ocean', frame: 'pearl', accent: Color(0xFF123456));
+    expect(style.level, PlanLevel.devoted);
+    expect(style.within(PlanLevel.fond), const Style());
+    expect(style.within(PlanLevel.devoted), style);
+  });
+
+  test('the timetable shows the look that was due last, also since yesterday', () {
+    const day = Style(light: 'ocean'), night = Style(dark: 'winter');
+    const appearance = Appearance(
+      presets: [Preset('Day', day), Preset('Night', night)],
+      schedule: {8 * 60: 'Day', 20 * 60: 'Night'},
+    );
+    Style at(int hour, [PlanLevel level = PlanLevel.devoted]) =>
+        appearance.styleAt(DateTime(2026, 12, 29, hour), level);
+    expect([at(7), at(8), at(19), at(20)], [night, day, day, night]);
+    expect(at(8, PlanLevel.smitten), const Style(), reason: 'a timetable belongs to Devoted');
+  });
+
+  test('every theme stays readable, and an own accent that is not is left out', () {
+    for (final palette in molyPalettes.values) {
+      expect(contrast(palette.onSurface, palette.surface), greaterThan(4.5), reason: palette.id);
+      expect(contrast(palette.onPrimary, palette.primary), greaterThan(4.5), reason: palette.id);
+      expect(contrast(palette.onSecondary, palette.secondary), greaterThan(4.5), reason: palette.id);
+      expect(contrast(palette.onPostcard, palette.postcard), greaterThan(4.5), reason: palette.id);
+      expect(contrast(palette.onWidget, palette.widget), greaterThan(4.5), reason: palette.id);
+    }
+    final blush = molyPalettes['blush']!;
+    expect(molyTheme(blush, accent: const Color(0xFFFFEE88)).colorScheme.primary, blush.primary);
+    expect(molyTheme(blush, accent: const Color(0xFF1B4D8F)).colorScheme.primary, const Color(0xFF1B4D8F));
+  });
+
+  test('the catalog holds what the plans promise', () {
+    int count(Iterable<PlanLevel> needs, PlanLevel level) => needs.where((n) => n.index <= level.index).length;
+    List<int> each(Iterable<PlanLevel> needs) => [for (final level in PlanLevel.values) count(needs, level)];
+    expect(each(Catalog.widgets.map((w) => w.level)), [5, 7, 10]);
+    expect(each(Catalog.themes.values), [4, 8, 12]);
+    expect(each(Catalog.rooms.values), [4, 8, 12]);
+    expect(each(Catalog.frames.values), [2, 6, 12]);
+    expect(each(Catalog.outfits.values), [0, 4, 8]);
+    expect(Catalog.presets.values, [1, 5, 20]);
+    for (final design in Catalog.widgets.where((w) => w.level != PlanLevel.fond)) {
+      expect(Catalog.widgets.firstWhere((w) => w.id == design.fallback).level, PlanLevel.fond);
+    }
+  });
+
+  group('plans', () {
+    late FakeServer server;
+    setUp(() {
+      server = FakeServer();
+      server.routes['GET /pair'] = (_) => (200, pairJson());
+    });
+    Json plan(String level, {Duration? left, String source = 'OWN'}) => {
+      'level': level,
+      'plan': level,
+      'source': source,
+      'state': 'ACTIVE',
+      'billing': 'OFF',
+      'expiresAt': left == null ? null : DateTime.now().toUtc().add(left).toIso8601String(),
+    };
+
+    test('a server without plans has the free one', () async {
+      server.routes['GET /plan'] = (_) => (404, {'code': 'NOT_FOUND'});
+      final (phone1, _) = await phone(server);
+      phone1.listen(accessProvider, (_, _) {});
+      await settle();
+      expect(phone1.read(accessProvider).level, PlanLevel.fond);
+      expect(phone1.read(accessProvider).canBuy, isFalse);
+    });
+
+    test('a paid look stays offline until the paid time is over', () async {
+      server.routes['GET /plan'] = (_) => (200, plan('devoted', left: const Duration(milliseconds: 500)));
+      final (phone1, _) = await phone(server);
+      phone1.listen(accessProvider, (_, _) {});
+      await settle();
+      expect(phone1.read(accessProvider).level, PlanLevel.devoted);
+      server.routes['GET /plan'] = (_) => null;
+      await phone1.read(accessProvider.notifier).refresh();
+      expect(phone1.read(accessProvider).level, PlanLevel.devoted);
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      phone1.invalidate(accessProvider);
+      expect(phone1.read(accessProvider).level, PlanLevel.fond);
+    });
+
+    test('logging out ends the benefit on this phone', () async {
+      server.routes['GET /plan'] = (_) => (200, plan('smitten', source: 'PARTNER'));
+      final (phone1, _) = await phone(server);
+      phone1.listen(accessProvider, (_, _) {});
+      await settle();
+      expect(phone1.read(accessProvider).level, PlanLevel.smitten);
+      await phone1.read(molyProvider.notifier).logOut();
+      await settle();
+      expect(phone1.read(accessProvider).level, PlanLevel.fond);
+      await phone1.read(molyProvider.notifier).enterPreview();
+      expect(phone1.read(accessProvider).level, PlanLevel.fond);
+    });
+  });
+
+  test('each person on a phone has their own look, and a preview look is offered once', () async {
+    final server = FakeServer();
+    final (phone1, widget) = await phone(server, signedIn: false);
+    phone1.listen(appearanceProvider, (_, _) {});
+    phone1.listen(widgetDisplayProvider, (_, _) {});
+    final moly = phone1.read(molyProvider.notifier);
+    await moly.enterPreview();
+    final looks = phone1.read(appearanceProvider.notifier);
+    await looks.save(const Appearance(style: Style(light: 'sage')));
+
+    server.routes['POST /auth/verify'] = (_) => (200, {'accessToken': 'a', 'refreshToken': 'r'});
+    server.routes['GET /me'] = (_) => (200, {...profileJson, 'id': 'robin'});
+    server.routes['GET /pair'] = (_) => (200, pairJson());
+    await moly.verify('robin@example.com', '123456');
+    await settle();
+    expect(phone1.read(appearanceProvider).style.light, 'blush');
+    expect(looks.guestLookWaits, isTrue);
+    await looks.keepGuestLook(true);
+    expect(looks.guestLookWaits, isFalse);
+    expect(phone1.read(appearanceProvider).style.light, 'sage');
+    await settle();
+    final (name, display) = widget.changes.last;
+    expect(name, 'display');
+    expect((display! as Json)['light'], 'sage');
+
+    await looks.save(const Appearance(style: Style(light: 'lavender')));
+    await moly.logOut();
+    await moly.enterPreview();
+    expect(phone1.read(appearanceProvider).style.light, 'sage', reason: 'the preview keeps its own');
+    server.routes['GET /me'] = (_) => (200, {...profileJson, 'id': 'kim'});
+    await moly.verify('kim@example.com', '123456');
+    await settle();
+    expect(phone1.read(appearanceProvider).style.light, 'blush', reason: 'not the look of the person before');
+  });
+}

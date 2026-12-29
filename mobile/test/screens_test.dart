@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,7 +11,10 @@ import 'package:moly/core/character_art.dart';
 import 'package:moly/core/model/models.dart';
 import 'package:moly/core/platform/widget_bridge.dart';
 import 'package:moly/core/routing/router.dart';
+import 'package:moly/core/state/access.dart';
 import 'package:moly/core/state/moly_controller.dart';
+import 'package:moly/core/theme/app_theme.dart';
+import 'package:moly/core/theme/tokens.g.dart';
 
 import 'fakes.dart';
 
@@ -26,7 +32,36 @@ class _Fixed extends MolyController {
 
   @override
   Future<void> requestDeletionCode() async {}
+
+  void Function(StatusKind kind, Duration? duration)? onShare;
+
+  @override
+  Future<void> share(StatusKind kind, {Duration? duration}) async {
+    if (state.previewing) return super.share(kind, duration: duration);
+    onShare!(kind, duration);
+  }
 }
+
+/// The free plan, without asking a server.
+class _NoShop extends AccessController {
+  @override
+  Access build() => const Access();
+}
+
+late ProviderContainer _container;
+
+/// Also ends the timers behind the app, which the test would otherwise find running.
+Future<void> close(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  _container.dispose();
+}
+
+Future<void> Function(Finder finder, {bool settle}) tapper(WidgetTester tester) => (finder, {settle = true}) async {
+  await tester.ensureVisible(finder);
+  await tester.pump();
+  await tester.tap(finder);
+  if (settle) await tester.pumpAndSettle();
+};
 
 void main() {
   late CharacterManifest manifest;
@@ -38,8 +73,15 @@ void main() {
   });
 
   final me = Profile.fromJson(profileJson);
-  Pair pair({Json? theirs, Json? mine, Json? reaction, bool paused = false, String name = 'Juno'}) =>
-      Pair.fromJson(pairJson(theirs: theirs, mine: mine, reaction: reaction, paused: paused, name: name));
+  Pair pair({
+    Json? theirs,
+    Json? mine,
+    Json? reaction,
+    bool paused = false,
+    String name = 'Juno',
+    List<String>? kinds,
+  }) =>
+      Pair.fromJson(pairJson(theirs: theirs, mine: mine, reaction: reaction, paused: paused, name: name, kinds: kinds));
   MolyState paired(Pair pair, {bool offline = false, bool justPaired = false}) => MolyState(
     phase: Phase.paired,
     profile: me,
@@ -49,6 +91,8 @@ void main() {
     syncedAt: DateTime.now(),
   );
   final hug = {...statusJson('HUG'), 'id': 'g1'};
+
+  final all = [for (final kind in StatusKind.values) kind.wire];
 
   final cases = <String, (MolyState, String?)>{
     'splash offline': (const MolyState(offline: true), null),
@@ -82,22 +126,47 @@ void main() {
     for (final kind in StatusKind.values)
       'partner, ${kind.wire}': (paired(pair(theirs: statusJson(kind.wire))), '/home/partner'),
     'partner, nothing shared': (paired(pair(), offline: true), '/home/partner'),
-    'widget guide': (paired(pair(theirs: statusJson('AWAKE'))), '/widget'),
+    'home, meeting running': (
+      paired(pair(theirs: statusJson('NEED_HUG'), mine: statusJson('IN_MEETING'), kinds: all)),
+      null,
+    ),
+    'home, looking around': (
+      MolyState(
+        phase: Phase.guest,
+        profile: me,
+        pair: pair(theirs: statusJson('IN_MEETING'), kinds: all),
+      ),
+      null,
+    ),
+    'moments': (paired(pair(mine: statusJson('IN_MEETING'), kinds: all)), '/moments?kind=IN_MEETING'),
+    'widgets': (paired(pair(theirs: statusJson('AWAKE'))), '/widgets'),
+    'personalize': (paired(pair(theirs: statusJson('AWAKE'))), '/personalize'),
+    'plans': (paired(pair()), '/plans'),
     'settings': (paired(pair()), '/settings'),
     'delete account': (paired(pair()), '/delete-account'),
   };
 
-  Future<GoRouter> open(WidgetTester tester, MolyState state, String? path, {double text = 1}) async {
+  Future<GoRouter> open(
+    WidgetTester tester,
+    MolyState state,
+    String? path, {
+    double text = 1,
+    Size? size,
+    FakeWidget? widgets,
+    void Function(StatusKind kind, Duration? duration)? onShare,
+  }) async {
+    FlutterSecureStorage.setMockInitialValues({});
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = text == 1 ? const Size(393, 852) : const Size(320, 568);
+    tester.view.physicalSize = size ?? (text == 1 ? const Size(393, 852) : const Size(320, 568));
     tester.platformDispatcher.textScaleFactorTestValue = text;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    final container = ProviderContainer(
+    final container = _container = ProviderContainer(
       overrides: [
-        molyProvider.overrideWith(() => _Fixed(state)),
+        molyProvider.overrideWith(() => _Fixed(state)..onShare = onShare),
+        accessProvider.overrideWith(_NoShop.new),
         manifestProvider.overrideWith((ref) => manifest),
-        widgetBridgeProvider.overrideWithValue(FakeWidget()),
+        widgetBridgeProvider.overrideWithValue(widgets ?? FakeWidget()),
       ],
     );
     addTearDown(container.dispose);
@@ -119,12 +188,20 @@ void main() {
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       semantics.dispose();
-      await tester.pumpWidget(const SizedBox());
+      await close(tester);
     });
     testWidgets('$name: small phone with 200% text does not overflow', (tester) async {
       await open(tester, state, path, text: 2);
       expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
+      await close(tester);
+    });
+    testWidgets('$name: fits on its side and on the smallest phone', (tester) async {
+      await open(tester, state, path, size: const Size(740, 340));
+      expect(tester.takeException(), isNull);
+      tester.view.physicalSize = const Size(320, 568);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await close(tester);
     });
   }
 
@@ -138,7 +215,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Delete my account'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox());
+    await close(tester);
   });
 
   testWidgets('a widget tap opens the partner with home underneath', (tester) async {
@@ -147,6 +224,7 @@ void main() {
     router.pop();
     await tester.pumpAndSettle();
     expect(router.state.uri.path, '/home');
+    await close(tester);
   });
 
   testWidgets('a widget tap that arrives before the first screen is kept', (tester) async {
@@ -159,66 +237,225 @@ void main() {
     );
     final router = await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null);
     expect(router.state.uri.path, '/home/partner');
+    await close(tester);
   });
 
   testWidgets('the stage decides which screens open', (tester) async {
     final router = await open(tester, const MolyState(phase: Phase.signedOut), '/home');
     expect(router.state.uri.path, '/welcome');
+    await close(tester);
   });
 
-  testWidgets('exploring without a partner: every real action asks for one, and nothing is sent', (tester) async {
+  testWidgets('exploring without a partner: everything can be tried, and real actions ask for one', (tester) async {
     final semantics = tester.ensureSemantics();
-    // Tall enough to see everything. Pages are pushed on the real router with the real controller methods.
     final router = await open(tester, MolyState(phase: Phase.unpaired, profile: me), null);
-    tester.view.physicalSize = const Size(393, 1400);
+    tester.view.physicalSize = const Size(393, 2400); // tall enough to see everything
+    await tester.pumpAndSettle();
+    final tap = tapper(tester);
+
+    await tap(find.text('Look around first'));
+    expect(router.state.uri.path, '/home');
+    expect(find.text('Preview · Sample partner'), findsOneWidget);
+
+    await tap(find.byKey(const ValueKey('share-AWAKE')));
+    expect(find.text('Preview only · Nothing sent'), findsOneWidget);
+    await tap(find.text('Try another moment'));
+    expect(find.text('Juno sent you a hug'), findsOneWidget);
+    await tap(find.text('Reply to Juno'));
+    expect(router.state.uri.path, '/home/partner');
+    await tap(find.byKey(const ValueKey('send-KISS')));
+    expect(find.text('Preview only · Nothing sent'), findsOneWidget);
+    router.pop();
     await tester.pumpAndSettle();
 
-    Future<void> tap(Finder finder) async {
-      await tester.ensureVisible(finder);
-      await tester.tap(finder);
-      await tester.pumpAndSettle();
-    }
-
-    Future<void> expectSheetAfter(Finder finder) async {
+    Future<void> expectQuestionAfter(Finder finder) async {
       await tap(finder);
       expect(find.text('You need a partner first'), findsOneWidget);
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-      await tap(find.text('Keep exploring'));
+      await tap(find.text('Keep looking around'));
       expect(find.text('You need a partner first'), findsNothing);
     }
 
-    await tap(find.text('Explore Moly first'));
-    expect(router.state.uri.path, '/home');
-    expect(find.textContaining('Juno is a sample partner'), findsOneWidget);
-
-    await expectSheetAfter(find.byKey(const ValueKey('share-SLEEPING')));
-    expect(find.text('Sleeping'), findsNWidgets(2), reason: 'the tile, and the bubble that previews it');
-    await tap(find.text('Next moment'));
-    expect(find.text('Juno sent you a hug'), findsOneWidget);
-
-    await tap(find.text('Reply to Juno'));
-    expect(router.state.uri.path, '/home/partner');
-    await expectSheetAfter(find.text('Send a hug'));
-
-    router.go('/widget');
-    await tester.pumpAndSettle();
-    await expectSheetAfter(find.text('Add small widget'));
-    router.go('/settings');
+    await tap(find.text('Widgets').last);
+    expect(router.state.uri.path, '/widgets');
+    await expectQuestionAfter(find.byKey(const ValueKey('add-widget')));
+    await expectQuestionAfter(find.byKey(const ValueKey('hide')));
+    unawaited(router.push('/settings'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('disconnect')), findsNothing);
-    await expectSheetAfter(find.byKey(const ValueKey('pause')));
-
-    router.go('/home');
+    await expectQuestionAfter(find.byKey(const ValueKey('pause')));
+    router.pop();
     await tester.pumpAndSettle();
+
     await tester.binding.handlePopRoute(); // the phone's back button
     await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/home');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     expect(router.state.uri.path, '/pair');
 
-    await tap(find.text('Explore Moly first'));
-    await tap(find.byKey(const ValueKey('share-BUSY')));
-    await tap(find.descendant(of: find.byType(BottomSheet), matching: find.text('Invite your person')));
+    await tap(find.text('Look around first'));
+    await tap(find.byKey(const ValueKey('connect')));
     expect(router.state.uri.path, '/pair');
     semantics.dispose();
-    await tester.pumpWidget(const SizedBox());
+    await close(tester);
+  });
+
+  testWidgets('changing tabs only fades, and each tab stays where it was left', (tester) async {
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    final home = find.text('Reply to Juno', skipOffstage: false);
+    final left = tester.getTopLeft(home);
+    await tester.tap(find.text('Personalize').last);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(tester.getTopLeft(find.text('Make it yours').last).dx, MolyTokens.spaceGutter);
+    }
+    await tester.tap(find.text('Home').last);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(home), left);
+    await close(tester);
+  });
+
+  testWidgets('pages, dialogs and notes keep their place while they fade in', (tester) async {
+    final router = await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null);
+    unawaited(router.push('/settings'));
+    await tester.pump();
+    final places = <Offset>{};
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+      places.add(tester.getTopLeft(find.text('Settings').last));
+    }
+    expect(places, hasLength(1));
+    await tapper(tester)(find.byKey(const ValueKey('disconnect')), settle: false);
+    await tester.pump();
+    places.clear();
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+      places.add(tester.getTopLeft(find.text('Disconnect from Juno?')));
+    }
+    expect(places, hasLength(1));
+    await close(tester);
+  });
+
+  testWidgets('opening the meeting editor shares nothing, sharing it sends the chosen time', (tester) async {
+    final sent = <(StatusKind, Duration?)>[];
+    final kinds = [for (final kind in StatusKind.values) kind.wire];
+    final state = paired(Pair.fromJson(pairJson(mine: statusJson('AWAKE'), kinds: kinds)));
+    final router = await open(tester, state, null, onShare: (kind, time) => sent.add((kind, time)));
+    final tap = tapper(tester);
+    await tap(find.byKey(const ValueKey('share-IN_MEETING')));
+    expect(router.state.uri.path, '/moments');
+    expect(sent, isEmpty);
+    await tap(find.byKey(const ValueKey('minutes-45')));
+    expect(find.textContaining('visible to Juno'), findsOneWidget);
+    await tap(find.byKey(const ValueKey('minutes-custom')));
+    await tester.enterText(find.byKey(const ValueKey('custom-minutes')), '4');
+    await tester.pumpAndSettle();
+    await tap(find.byKey(const ValueKey('share')));
+    expect(sent, isEmpty, reason: 'four minutes is too short');
+    await tester.enterText(find.byKey(const ValueKey('custom-minutes')), '50');
+    await tester.pumpAndSettle();
+    await tap(find.byKey(const ValueKey('share')));
+    expect(find.text('Replace “Awake”?'), findsOneWidget);
+    await tap(find.text('Replace'));
+    expect(sent, [(StatusKind.inMeeting, const Duration(minutes: 50))]);
+    expect(router.state.uri.path, '/home');
+    await close(tester);
+  });
+
+  testWidgets('a look can be tried, cancelled, applied, and reset', (tester) async {
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/personalize');
+    tester.view.physicalSize = const Size(393, 3600);
+    await tester.pumpAndSettle();
+    final tap = tapper(tester);
+    String theme() => Theme.of(tester.element(find.text('Make it yours').last)).extension<MolyStyle>()!.palette.id;
+    await tap(find.byKey(const ValueKey('theme-sage')));
+    expect(theme(), 'blush', reason: 'only the preview changes before Apply');
+    await tap(find.byKey(const ValueKey('cancel')));
+    expect(find.byKey(const ValueKey('apply')), findsNothing);
+    await tap(find.byKey(const ValueKey('theme-midnight')));
+    await tap(find.byKey(const ValueKey('apply')));
+    expect(theme(), 'midnight', reason: 'choosing a dark theme shows it, whatever the phone is set to');
+    await tap(find.byKey(const ValueKey('theme-winter')));
+    expect(find.byKey(const ValueKey('apply')), findsNothing, reason: 'can be looked at, but belongs to a plan');
+    expect(find.textContaining('Devoted'), findsWidgets);
+    await tap(find.byKey(const ValueKey('cancel')));
+    await tap(find.byKey(const ValueKey('reset')));
+    await tap(find.text('Reset').last);
+    expect(theme(), 'blush');
+    await close(tester);
+  });
+
+  testWidgets('chips can be read, chosen or not', (tester) async {
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'), kinds: all)), '/moments');
+    tester.view.physicalSize = const Size(393, 1600);
+    await tester.pumpAndSettle();
+    await tapper(tester)(find.text('In a meeting'));
+    for (final (label, chosen) in [('15 min', false), ('30 min', true)]) {
+      final chip = find.widgetWithText(ChoiceChip, label);
+      final text = tester.widget<RichText>(find.descendant(of: chip, matching: find.byType(RichText)));
+      final colors = Theme.of(tester.element(chip)).colorScheme;
+      expect(contrast(text.text.style!.color!, chosen ? colors.primary : colors.secondary), greaterThan(4.5));
+      expect(text.text.style!.fontFamily, MolyTokens.body.fontFamily);
+    }
+    await close(tester);
+  });
+
+  testWidgets('a patterned outfit can be tried on, and saving it needs its plan', (tester) async {
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/character');
+    tester.view.physicalSize = const Size(393, 2600);
+    await tester.pumpAndSettle();
+    final tap = tapper(tester);
+    expect(find.text('That’s me'), findsOneWidget);
+    await tap(find.byKey(const ValueKey('outfit-picnic')));
+    expect(find.text('That’s me'), findsNothing);
+    expect(find.textContaining('uses something from Smitten'), findsOneWidget);
+    expect(find.text('See plans'), findsOneWidget);
+    await tap(find.bySemanticsLabel(RegExp('Outfit 3 of 5')));
+    expect(find.text('That’s me'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('saving without a nickname leads back to its field', (tester) async {
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/character', size: const Size(393, 560));
+    final name = find.byKey(const ValueKey('nickname'));
+    await tester.enterText(name, '');
+    FocusManager.instance.primaryFocus!.unfocus();
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('That’s me'));
+    await tester.pumpAndSettle();
+    expect(name.hitTestable(), findsNothing);
+    await tapper(tester)(find.text('That’s me'));
+    expect(name.hitTestable(), findsOneWidget);
+    expect(find.text('What does your partner call you?').hitTestable(), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('two widgets keep their own look, and only a real one counts as placed', (tester) async {
+    final widgets = FakeWidget();
+    PlacedWidget placed(int id, String design) =>
+        PlacedWidget.fromJson({'id': id, 'size': 'medium', 'design': design, 'color': 'signature'});
+    widgets.onHome = [placed(1, 'pink_heart'), placed(2, 'moonlight')];
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/widgets', widgets: widgets);
+    tester.view.physicalSize = const Size(393, 2600);
+    await tester.pumpAndSettle();
+    final tap = tapper(tester);
+    widgets.changes.clear();
+    await tap(find.text('Moonlight · Wide'));
+    await tap(find.byKey(const ValueKey('color-sage')));
+    await tap(find.text('Apply'));
+    expect(widgets.changes, [('look 2', const WidgetLook(design: 'moonlight', color: 'sage'))]);
+    await tap(find.text('Cancel'));
+    await tap(find.byKey(const ValueKey('design-storybook')));
+    expect(find.byKey(const ValueKey('add-widget')), findsNothing);
+    expect(find.text('Included in Devoted'), findsWidgets);
+    await tap(find.byKey(const ValueKey('design-bloom')));
+    widgets.canPlace = false;
+    await tap(find.byKey(const ValueKey('add-widget')));
+    expect(find.textContaining('Touch and hold'), findsOneWidget);
+    expect(find.text('It’s on your home screen.'), findsNothing);
+    await close(tester);
   });
 }

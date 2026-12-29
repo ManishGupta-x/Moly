@@ -1,0 +1,149 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/catalog.g.dart';
+import '../../core/localization/strings.dart';
+import '../../core/model/models.dart';
+import '../../core/theme/app_theme.dart';
+
+/// Words for the ids in contracts/catalog.json.
+String themeName(Strings s, String id) => switch (id) {
+  'blush' => s.themeBlush,
+  'lavender' => s.themeLavender,
+  'sage' => s.themeSage,
+  'midnight' => s.themeMidnight,
+  'picnic' => s.themePicnic,
+  'cafe' => s.themeCafe,
+  'rose' => s.themeRose,
+  'starglow' => s.themeStarglow,
+  'cherry' => s.themeCherry,
+  'ocean' => s.themeOcean,
+  'autumn' => s.themeAutumn,
+  'winter' => s.themeWinter,
+  _ => id,
+};
+
+String frameName(Strings s, String id) => switch (id) {
+  'paper' => s.framePaper,
+  'heart' => s.frameHeart,
+  'pearl' => s.framePearl,
+  'ribbon' => s.frameRibbon,
+  _ => themeName(s, id),
+};
+
+String designName(Strings s, String id) => switch (id) {
+  'pink_heart' => s.designPinkHeart,
+  'moonlight' => s.designMoonlight,
+  'bloom' => s.designBloom,
+  'postcard' => s.designPostcard,
+  'simple' => s.designSimple,
+  'window_seat' => s.designWindowSeat,
+  'love_letter' => s.designLoveLetter,
+  'storybook' => s.designStorybook,
+  'heart_locket' => s.designHeartLocket,
+  'night_garden' => s.designNightGarden,
+  _ => id,
+};
+
+String planName(Strings s, String plan) => switch (plan) {
+  'smitten' => s.planSmitten,
+  'devoted' => s.planDevoted,
+  'evermore' => s.planEvermore,
+  _ => s.planFond,
+};
+
+String groupName(Strings s, MomentGroup group) => switch (group) {
+  MomentGroup.together => s.groupTogether,
+  MomentGroup.focus => s.groupFocus,
+  MomentGroup.daily => s.groupDaily,
+};
+
+String durationName(Strings s, Duration time) =>
+    time.inMinutes % 60 == 0 ? s.hours(time.inHours) : s.minutes(time.inMinutes);
+
+/// Something to choose by its picture. Shows a check when chosen, and the plan it belongs to while that is missing.
+class PictureChoice extends StatelessWidget {
+  const PictureChoice({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    required this.picture,
+    this.locked,
+    this.aspectRatio = 1,
+    super.key,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget picture;
+
+  /// The plan that includes it, or null when it is open.
+  final PlanLevel? locked;
+  final double aspectRatio;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final lock = locked == null ? null : planName(s, locked!.name);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: lock == null ? label : '$label. ${s.includedIn(lock)}',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Column(
+          spacing: 4,
+          children: [
+            AspectRatio(
+              aspectRatio: aspectRatio,
+              child: AnimatedContainer(
+                duration: context.feedback,
+                clipBehavior: Clip.antiAlias,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: selected ? context.colors.primary : context.colors.onSurface.withValues(alpha: 0.18),
+                    width: selected ? 3 : 1,
+                  ),
+                ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ClipRRect(borderRadius: BorderRadius.circular(13), child: picture),
+                    if (selected || lock != null)
+                      Align(
+                        alignment: AlignmentDirectional.topEnd,
+                        child: Padding(
+                          padding: const EdgeInsets.all(3),
+                          child: CircleAvatar(
+                            radius: 11,
+                            backgroundColor: context.colors.primary,
+                            child: Icon(
+                              selected ? Icons.check_rounded : Icons.lock_outline_rounded,
+                              size: 14,
+                              color: context.colors.onPrimary,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            Text(label, textAlign: TextAlign.center, style: context.text.bodySmall!.copyWith(height: 1.15)),
+            if (lock != null)
+              Text(
+                lock,
+                textAlign: TextAlign.center,
+                style: context.text.bodySmall!.copyWith(height: 1.1, color: context.colors.primary),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

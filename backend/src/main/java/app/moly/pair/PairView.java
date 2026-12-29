@@ -4,11 +4,16 @@ import app.moly.pair.Moments.InteractionKind;
 import app.moly.pair.Moments.StatusKind;
 import app.moly.profile.Look;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
-/** Everything the couple's home needs, and the answer to every paired write. */
+/**
+ * Everything the couple's home needs, and the answer to every paired write.
+ *
+ * @param statusKinds what this server accepts right now, so apps offer nothing that would be refused
+ */
 public record PairView(UUID pairId, long revision, Instant serverTime, Instant pairedAt, Me me, Partner partner,
-		Reaction reaction) {
+		Reaction reaction, List<StatusKind> statusKinds) {
 
 	/** {@code statusVersion} goes back as {@code expectedVersion} on the next write. */
 	public record Me(String nickname, Look look, int lookRevision, Status status, long statusVersion, boolean paused) {

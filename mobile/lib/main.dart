@@ -5,12 +5,15 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'core/routing/router.dart';
+import 'core/state/appearance.dart';
+import 'core/storage/vault.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   EarlyLink.listen();
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(['Baloo 2'], await rootBundle.loadString('assets/fonts/Baloo2-OFL.txt'));
   });
-  runApp(const ProviderScope(child: MolyApp()));
+  final looks = await const Vault().appearances ?? {};
+  runApp(ProviderScope(overrides: [savedAppearancesProvider.overrideWithValue(looks)], child: const MolyApp()));
 }

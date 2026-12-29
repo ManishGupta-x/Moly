@@ -49,6 +49,35 @@ class WidgetStore(private val context: Context) {
         get() = prefs.getBoolean("hidden", false)
         set(value) = prefs.edit(commit = true) { putBoolean("hidden", value) }
 
+    val display: Display
+        get() = prefs.getString("display", null)?.let { runCatching { Display.parse(it) }.getOrNull() } ?: Display.DEFAULT
+
+    fun setDisplay(json: String) {
+        Display.parse(json) // refuses what it couldn't read later
+        prefs.edit(commit = true) { putString("display", json) }
+    }
+
+    fun look(widget: Int): WidgetLook =
+        prefs.getString("look_$widget", null)?.let { json -> JSONObject(json).let { WidgetLook.of(it::opt) } } ?: WidgetLook.DEFAULT
+
+    fun setLook(widget: Int, look: WidgetLook) =
+        prefs.edit(commit = true) { putString("look_$widget", JSONObject(look.toMap()).toString()) }
+
+    fun forgetLooks(widgets: IntArray) = prefs.edit { widgets.forEach { remove("look_$it") } }
+
+    /**
+     * Gives every placed widget a look of its own, once. Widgets from before there was a choice keep looking like a
+     * postcard. All later ones start with the default.
+     */
+    fun settleLooks(placed: List<Int>): Unit = synchronized(lock) {
+        val app = context.packageManager.getPackageInfo(context.packageName, 0)
+        val old = !prefs.contains("looks") && app.firstInstallTime != app.lastUpdateTime
+        for (widget in placed) {
+            if (!prefs.contains("look_$widget")) setLook(widget, if (old) WidgetLook.BEFORE else WidgetLook.DEFAULT)
+        }
+        prefs.edit(commit = true) { putInt("looks", 1) }
+    }
+
     fun snapshot(): Snapshot? = prefs.getString("snapshot", null)?.let {
         parse(it, Instant.ofEpochMilli(prefs.getLong("savedAt", 0)))
     }
@@ -70,6 +99,7 @@ class WidgetStore(private val context: Context) {
             putInt("epoch", epoch + 1)
             remove("snapshot")
             remove("savedAt")
+            remove("display") // another account may have another plan
             if (forgetToken) {
                 remove("token")
                 remove("baseUrl")

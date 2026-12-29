@@ -1,0 +1,40 @@
+package app.moly;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.test.context.TestPropertySource;
+
+/** The server as it is delivered: new moments and the shop are off until someone decides otherwise. */
+@TestPropertySource(properties = { "moly.new-moments=false", "moly.billing=off" })
+class SwitchesTest extends ApiTest {
+
+	@Test
+	void switchedOffMeansRefusedButStillReadable() {
+		var mira = person("mira");
+		var kai = person("kai");
+		var pairId = pair(mira, kai);
+		assertThat(mira.get("/v1/pair").body().get("statusKinds")).hasSize(5);
+		mira.share(pairId, "IN_MEETING").refused(422, "INVALID_INPUT");
+		mira.share(pairId, "BUSY").ok();
+		db.sql("update current_status set kind = 'IN_MEETING'").update(); // shared before it was switched off
+		assertThat(kai.get("/v1/pair").ok().body().at("/partner/status/kind").asString()).isEqualTo("IN_MEETING");
+
+		mira.post("/v1/purchases", Map.of("store", "SANDBOX", "receipt", "evermore_lifetime:12345678")).refused(409, "BILLING_OFF");
+		var plan = mira.get("/v1/plan").ok().body();
+		assertThat(plan.get("billing").asString()).isEqualTo("OFF");
+		assertThat(plan.get("prices")).isEmpty();
+		assertThat(plan.get("level").asString()).isEqualTo("fond");
+	}
+
+	@Test
+	void productionRefusesTheTestShop() {
+		var app = new SpringApplicationBuilder(MolyApplication.class).web(WebApplicationType.NONE).profiles("prod");
+		assertThatThrownBy(() -> app.run("--moly.billing=sandbox", "--moly.secret=" + "s".repeat(40), "--spring.flyway.enabled=false",
+				"--spring.datasource.password=none", "--logging.level.root=OFF")).rootCause().hasMessageContaining("MOLY_BILLING");
+	}
+}

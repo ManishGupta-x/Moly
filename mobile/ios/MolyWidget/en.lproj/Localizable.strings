@@ -5,8 +5,14 @@
 "status_busy" = "Busy";
 "status_missing_you" = "Missing you";
 "status_free_for_call" = "Free for a call";
+"status_in_meeting" = "In a meeting";
+"status_studying" = "Studying";
+"status_focusing" = "Deep focus";
+"status_on_my_way" = "On my way";
+"status_taking_break" = "Taking a break";
+"status_need_hug" = "Need a hug";
 "status_unknown" = "Sharing a moment";
 "status_none" = "No moment shared";
-"shared_at %@" = "Shared at %@";
-"free_until %@" = "Free until %@";
-"updated_at %@" = "Updated %@";
+"shared_at %@" = "Shared %@";
+"until %@" = "Until %@";
+"ago" = " ago";

@@ -61,6 +61,29 @@ class FakeWidget extends WidgetBridge {
 
   @override
   Future<bool> get hidden async => false;
+
+  /// Everything else that would change something outside the app.
+  final List<(String, Object?)> changes = [];
+  List<PlacedWidget>? onHome = [];
+  bool canPlace = true;
+
+  @override
+  Future<void> setHidden(bool hidden) async => changes.add(('hidden', hidden));
+
+  @override
+  Future<bool> offerToPlace(WidgetSize size, WidgetLook look) async {
+    changes.add(('place', look));
+    return canPlace;
+  }
+
+  @override
+  Future<List<PlacedWidget>?> placed() async => onHome;
+
+  @override
+  Future<void> setLook(int id, WidgetLook look) async => changes.add(('look $id', look));
+
+  @override
+  Future<void> setDisplay(Json display) async => changes.add(('display', display));
 }
 
 const look = {'base': 'bun', 'skin': 'peach', 'hairColor': 'espresso', 'outfitColor': 'pink'};
@@ -79,6 +102,7 @@ Json pairJson({
   Json? reaction,
   bool paused = false,
   String name = 'Juno',
+  List<String>? kinds,
 }) => {
   'pairId': 'pair-1',
   'revision': revision,
@@ -87,6 +111,7 @@ Json pairJson({
   'me': {'nickname': 'Robin', 'look': look, 'lookRevision': 1, 'status': mine, 'statusVersion': 1, 'paused': paused},
   'partner': {'nickname': name, 'look': look, 'lookRevision': 1, 'status': theirs},
   'reaction': reaction,
+  'statusKinds': ?kinds,
 };
 
 const profileJson = {'nickname': 'Robin', 'look': look, 'lookRevision': 1};
@@ -96,8 +121,9 @@ Future<(ProviderContainer, FakeWidget)> phone(
   FakeServer server, {
   Map<String, String> stored = const {},
   Future<void> Function()? wait,
+  bool signedIn = true,
 }) async {
-  FlutterSecureStorage.setMockInitialValues({'access': 'a', 'refresh': 'r', ...stored});
+  FlutterSecureStorage.setMockInitialValues({if (signedIn) 'access': 'a', if (signedIn) 'refresh': 'r', ...stored});
   server.routes.putIfAbsent(
     'GET /me',
     () =>
@@ -121,7 +147,7 @@ Future<(ProviderContainer, FakeWidget)> phone(
     await wait();
   } else {
     // Until the phone has stopped asking. A fixed pause is too short on a busy computer.
-    for (var seen = 0; seen == 0 || seen != server.requests.length;) {
+    for (var seen = -1; seen != server.requests.length;) {
       seen = server.requests.length;
       await settle();
     }

@@ -1,5 +1,8 @@
 package app.moly.pair;
 
+import app.moly.MolyProperties;
+import app.moly.billing.Catalog.Level;
+import app.moly.billing.Plans;
 import app.moly.common.ApiException;
 import app.moly.common.Sql;
 import app.moly.pair.Moments.InteractionKind;
@@ -13,6 +16,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -29,11 +33,20 @@ public class PairStore {
 	private final JdbcClient db;
 	private final JsonMapper json;
 	private final Clock clock;
+	private final Plans plans;
+	private final List<StatusKind> statusKinds;
 
-	PairStore(JdbcClient db, JsonMapper json, Clock clock) {
+	PairStore(JdbcClient db, JsonMapper json, Clock clock, Plans plans, MolyProperties properties) {
 		this.db = db;
 		this.json = json;
 		this.clock = clock;
+		this.plans = plans;
+		this.statusKinds = properties.newMoments() ? List.of(StatusKind.values()) : StatusKind.FIRST;
+	}
+
+	/** What may be shared on this server right now. */
+	List<StatusKind> statusKinds() {
+		return statusKinds;
 	}
 
 	public boolean isPaired(UUID userId) {
@@ -89,8 +102,9 @@ public class PairStore {
 		var m = membership(userId, false).orElseThrow(PairStore::notPaired);
 		var head = db.sql("select revision, created_at from couples where id = ?").param(m.coupleId())
 				.query((rs, i) -> new Head(rs.getLong("revision"), Sql.instant(rs, "created_at"))).single();
-		var mine = person(m.coupleId(), userId, now);
-		var theirs = person(m.coupleId(), m.partnerId(), now);
+		var level = plans.level(userId); // the same for both, a purchase covers the couple
+		var mine = person(m.coupleId(), userId, now, level);
+		var theirs = person(m.coupleId(), m.partnerId(), now, level);
 		var reaction = db.sql("""
 				select id, kind, created_at, expires_at from interactions
 				where couple_id = ? and actor_id = ? and expires_at > ? order by created_at desc limit 1""")
@@ -100,26 +114,35 @@ public class PairStore {
 				.optional().orElse(null);
 		return new PairView(m.coupleId(), head.revision(), now, head.createdAt(),
 				new Me(mine.nickname(), mine.look(), mine.lookRevision(), mine.status(), mine.version(), m.paused()),
-				new Partner(theirs.nickname(), theirs.look(), theirs.lookRevision(), theirs.status()), reaction);
+				new Partner(theirs.nickname(), theirs.look(), theirs.lookRevision(), theirs.status()), reaction,
+				statusKinds);
 	}
 
-	private Person person(UUID coupleId, UUID userId, Instant now) {
+	private Person person(UUID coupleId, UUID userId, Instant now, Level level) {
 		return db.sql("""
 				select u.nickname, c.look, c.revision, s.kind, s.created_at, s.expires_at, coalesce(s.version, 0) as version
 				from users u join characters c on c.user_id = u.id
 				left join current_status s on s.user_id = u.id and s.couple_id = ?
 				where u.id = ?""").params(coupleId, userId)
-				.query((rs, i) -> new Person(rs.getString("nickname"), json.readValue(rs.getString("look"), Look.class),
+				.query((rs, i) -> new Person(rs.getString("nickname"), within(level, json.readValue(rs.getString("look"), Look.class)),
 						rs.getInt("revision"), status(rs, now), rs.getLong("version")))
 				.single();
 	}
 
+	/** An outfit whose plan has ended is stored but not worn. The painted one takes its place. */
+	private Look within(Level level, Look look) {
+		var needed = plans.neededFor(look.choices());
+		return needed == null || needed.compareTo(level) <= 0 ? look
+				: look.with("outfitColor", "kit".equals(look.choices().get("base")) ? "charcoal" : "pink");
+	}
+
 	private static Status status(ResultSet rs, Instant now) throws SQLException {
 		var expires = Sql.instant(rs, "expires_at");
-		if (expires == null || !expires.isAfter(now)) {
+		var kind = StatusKind.find(rs.getString("kind"));
+		if (kind == null || !expires.isAfter(now)) {
 			return null;
 		}
-		return new Status(StatusKind.valueOf(rs.getString("kind")), Sql.instant(rs, "created_at"), expires, rs.getLong("version"));
+		return new Status(kind, Sql.instant(rs, "created_at"), expires, rs.getLong("version"));
 	}
 
 	static ApiException notPaired() {
