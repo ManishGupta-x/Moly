@@ -36,7 +36,7 @@ class HomeScreen extends ConsumerWidget {
     final screen = MediaQuery.sizeOf(context);
     final top = MediaQuery.paddingOf(context).top;
     // Under two fifths of the screen. On a short one the picture shrinks before any words do.
-    final scene = top + min(screen.height * 0.375, min(screen.width, 560) * 1.05).clamp(190.0, 460.0);
+    final scene = top + min(screen.height * 0.36, min(screen.width, 560) * 1.05).clamp(190.0, 460.0);
     // What the two say stands in their bubbles, or below them where the room is too small for that.
     final spoken = CoupleScene.speaks(context, Size(screen.width, scene - 1));
     final page = CustomScrollView(
@@ -351,9 +351,7 @@ class _SamplePanel extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: MolyTokens.spaceMd),
-        const Divider(),
-        const SizedBox(height: 12),
+        const SizedBox(height: MolyTokens.spaceLg),
         Wrap(
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -499,7 +497,7 @@ class _GestureNote extends StatelessWidget {
   );
 }
 
-/// The four moments this person uses most.
+/// Two rows of moments. The first is this person's own choice, the second continues with the others.
 class _Favorites extends ConsumerStatefulWidget {
   const _Favorites(this.pair);
 
@@ -530,8 +528,8 @@ class _FavoritesState extends ConsumerState<_Favorites> {
   Widget build(BuildContext context) {
     final offered = widget.pair.kinds;
     final chosen = ref.watch(appearanceProvider.select((a) => a.favorites)).where(offered.contains);
-    // An older server knows fewer moments. The gaps are filled so there are always four.
-    final kinds = {...chosen, ...offered}.take(4);
+    // An older server knows too few moments for a second row. A single one there would look lost.
+    final kinds = {...chosen, ...offered}.take(offered.length < 8 ? 4 : 8);
     return TileGrid(
       children: [
         for (final kind in kinds)

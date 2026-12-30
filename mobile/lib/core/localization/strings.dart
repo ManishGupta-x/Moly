@@ -1681,7 +1681,7 @@ abstract class Strings {
   /// No description provided for @shortcutsBody.
   ///
   /// In en, this message translates to:
-  /// **'Four moments on Home, in this order.'**
+  /// **'The first row of moments on Home, in this order.'**
   String get shortcutsBody;
 
   /// No description provided for @shortcutNumber.

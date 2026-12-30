@@ -22,6 +22,7 @@ import 'package:moly/features/shell/tab_shell.dart';
 import 'package:moly/shared/components/couple_scene.dart';
 import 'package:moly/shared/components/moly_character.dart';
 import 'package:moly/shared/components/moly_page.dart';
+import 'package:moly/shared/components/moments.dart';
 
 import 'fakes.dart';
 
@@ -417,6 +418,22 @@ void main() {
     );
     await close(tester);
   }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS}));
+
+  testWidgets('home offers two rows of moments, one on a server that knows few', (tester) async {
+    Future<List<Offset>> tiles(List<String>? kinds) async {
+      await open(tester, paired(pair(theirs: statusJson('AWAKE'), kinds: kinds)), null);
+      final found = find.byType(MomentTile).evaluate().map((tile) => tester.getTopLeft(find.byWidget(tile.widget)));
+      return found.toList();
+    }
+
+    final many = await tiles(all);
+    expect(many, hasLength(8));
+    expect(many.map((at) => at.dy).toSet(), hasLength(2), reason: 'four next to each other');
+    expect(find.byKey(const ValueKey('share-SLEEPING')), findsOneWidget);
+    await close(tester);
+    expect(await tiles(null), hasLength(4));
+    await close(tester);
+  });
 
   testWidgets('the highlight slides to a chosen tab, and can be drawn there', (tester) async {
     final router = await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null);

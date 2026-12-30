@@ -322,7 +322,7 @@
   "characters": "Characters",
   "charactersBody": "Your own little self. Your partner sees it.",
   "shortcuts": "Shortcuts",
-  "shortcutsBody": "Four moments on Home, in this order.",
+  "shortcutsBody": "The first row of moments on Home, in this order.",
   "shortcutNumber": "Shortcut {number}",
   "@shortcutNumber": { "placeholders": { "number": { "type": "int" } } },
   "moveUp": "Move {name} up",

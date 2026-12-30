@@ -899,7 +899,7 @@ class StringsEn extends Strings {
   String get shortcuts => 'Shortcuts';
 
   @override
-  String get shortcutsBody => 'Four moments on Home, in this order.';
+  String get shortcutsBody => 'The first row of moments on Home, in this order.';
 
   @override
   String shortcutNumber(int number) {
