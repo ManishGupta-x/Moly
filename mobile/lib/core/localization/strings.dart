@@ -1981,31 +1981,31 @@ abstract class Strings {
   /// No description provided for @planFond.
   ///
   /// In en, this message translates to:
-  /// **'Fond'**
+  /// **'Free'**
   String get planFond;
 
   /// No description provided for @planSmitten.
   ///
   /// In en, this message translates to:
-  /// **'Smitten'**
+  /// **'Plus'**
   String get planSmitten;
 
   /// No description provided for @planDevoted.
   ///
   /// In en, this message translates to:
-  /// **'Devoted'**
+  /// **'Pro'**
   String get planDevoted;
 
   /// No description provided for @planEvermore.
   ///
   /// In en, this message translates to:
-  /// **'Evermore'**
+  /// **'Lifetime'**
   String get planEvermore;
 
   /// No description provided for @planFree.
   ///
   /// In en, this message translates to:
-  /// **'Free'**
+  /// **'Nothing to pay'**
   String get planFree;
 
   /// No description provided for @planFreeBody.
@@ -2026,11 +2026,23 @@ abstract class Strings {
   /// **'Yearly'**
   String get planYearly;
 
+  /// No description provided for @planSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {percent}%'**
+  String planSave(int percent);
+
   /// No description provided for @planOnce.
   ///
   /// In en, this message translates to:
   /// **'Pay once, keep it'**
   String get planOnce;
+
+  /// No description provided for @planOncePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} once'**
+  String planOncePrice(String price);
 
   /// No description provided for @planPerMonth.
   ///
@@ -2065,7 +2077,7 @@ abstract class Strings {
   /// No description provided for @planLifetime.
   ///
   /// In en, this message translates to:
-  /// **'Everything in Devoted, for good'**
+  /// **'Everything in Pro, for good'**
   String get planLifetime;
 
   /// No description provided for @planCovers.
@@ -2125,8 +2137,20 @@ abstract class Strings {
   /// No description provided for @planCompareNote.
   ///
   /// In en, this message translates to:
-  /// **'Evermore has everything that Devoted has.'**
+  /// **'Lifetime has everything that Pro has.'**
   String get planCompareNote;
+
+  /// No description provided for @planRowMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Price a month'**
+  String get planRowMonth;
+
+  /// No description provided for @planRowYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Price a year'**
+  String get planRowYear;
 
   /// No description provided for @planRowMoments.
   ///
@@ -2173,7 +2197,7 @@ abstract class Strings {
   /// No description provided for @planOffShort.
   ///
   /// In en, this message translates to:
-  /// **'Not on sale yet.'**
+  /// **'Not on sale yet. Prices may change.'**
   String get planOffShort;
 
   /// No description provided for @planOpenPersonalize.
@@ -2275,13 +2299,13 @@ abstract class Strings {
   /// No description provided for @planLifetimeNote.
   ///
   /// In en, this message translates to:
-  /// **'Already subscribed? Buying Evermore doesn’t cancel a subscription. Please end it in your store.'**
+  /// **'Already subscribed? Buying Lifetime doesn’t cancel a subscription. Please end it in your store.'**
   String get planLifetimeNote;
 
   /// No description provided for @planLifetimeRunning.
   ///
   /// In en, this message translates to:
-  /// **'You have a running subscription. Evermore doesn’t cancel it, so please end it in your store too.'**
+  /// **'You have a running subscription. Lifetime doesn’t cancel it, so please end it in your store too.'**
   String get planLifetimeRunning;
 
   /// No description provided for @planNeedsAccount.

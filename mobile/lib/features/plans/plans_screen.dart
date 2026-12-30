@@ -43,7 +43,7 @@ enum _Plan {
 enum _Period { month, year }
 
 /// Four plans, one at a time. The page wears the themes that a plan adds, and the two people their outfits, so that
-/// nobody has to imagine them. What a plan unlocks comes from the shared catalog, prices only from the shop.
+/// nobody has to imagine them. What a plan unlocks comes from the shared catalog, prices from the shop once there is one.
 class PlansScreen extends ConsumerStatefulWidget {
   const PlansScreen({this.plan, super.key});
 
@@ -208,10 +208,16 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                         _Details(
                           name: name,
                           price: _price(s, access, offer),
+                          amount: access.shownPrices[offer?.id],
                           current: access.plan == _plan.name,
-                          periods: offers.length > 1 && access.prices.isNotEmpty
+                          periods: offers.length > 1 && access.shownPrices.isNotEmpty
                               ? SlidingChoice(
                                   name: 'period',
+                                  onCard: true,
+                                  badges: {
+                                    if (savedByYear(access.shownPrices, _plan.name) case final saved?)
+                                      _Period.year: s.planSave(saved),
+                                  },
                                   selected: _period,
                                   options: {_Period.month: s.planMonthly, _Period.year: s.planYearly},
                                   onChoose: (period) => setState(() => _period = period),
@@ -244,7 +250,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                         ),
 
                         Inset(child: MolyHeading(s.planCompare)),
-                        _Compare(_plan.level),
+                        _Compare(_plan.level, period: _period, prices: access.shownPrices),
                         const SizedBox(height: MolyTokens.spaceSm),
                         Inset(child: Text(s.planCompareNote, style: small)),
                         const SizedBox(height: MolyTokens.spaceLg),
@@ -312,9 +318,9 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
 
   String? _price(Strings s, Access access, Offer? offer) {
     if (offer == null) return s.planFree;
-    final price = access.prices[offer.id];
+    final price = access.shownPrices[offer.id];
     return switch (offer.period) {
-      'lifetime' => price == null ? s.planOnce : '$price · ${s.planOnce}',
+      'lifetime' => price == null ? s.planOnce : s.planOncePrice(price),
       _ when price == null => null,
       'month' => s.planPerMonth(price),
       _ => s.planPerYear(price),
@@ -365,6 +371,7 @@ class _Details extends StatelessWidget {
   const _Details({
     required this.name,
     required this.price,
+    required this.amount,
     required this.current,
     required this.periods,
     required this.lines,
@@ -372,6 +379,9 @@ class _Details extends StatelessWidget {
 
   final String name;
   final String? price;
+
+  /// The part of [price] that is larger.
+  final String? amount;
   final bool current;
   final Widget? periods;
   final List<String> lines;
@@ -384,29 +394,23 @@ class _Details extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Name and price share a line, so that the price can be seen before anyone scrolls.
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: MolyTokens.spaceSm,
               children: [
-                Text(name, style: context.text.titleMedium!.copyWith(fontSize: 24, height: 30 / 24)),
-                if (current)
-                  DecoratedBox(
-                    decoration: ShapeDecoration(color: context.moly.fill, shape: const StadiumBorder()),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      child: Text(
-                        Strings.of(context).planCurrent,
-                        style: context.text.labelSmall!.copyWith(
-                          color: context.colors.onPrimary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: MolyTokens.spaceSm,
+                  children: [
+                    Text(name, style: context.text.titleMedium!.copyWith(fontSize: 24, height: 30 / 24)),
+                    if (current) const _Yours(),
+                  ],
+                ),
+                if (price case final price?) _Price(price, amount: amount),
               ],
             ),
-            if (price != null) Text(price!, style: context.text.labelLarge!.copyWith(color: context.colors.primary)),
             if (periods != null) ...[const SizedBox(height: MolyTokens.spaceSm), periods!],
             const SizedBox(height: 12),
             for (final line in lines)
@@ -430,6 +434,51 @@ class _Details extends StatelessWidget {
   );
 }
 
+/// Marks the plan that someone has.
+class _Yours extends StatelessWidget {
+  const _Yours();
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: ShapeDecoration(color: context.moly.fill, shape: const StadiumBorder()),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Text(
+        Strings.of(context).planCurrent,
+        style: context.text.labelSmall!.copyWith(color: context.colors.onPrimary, fontWeight: FontWeight.w600),
+      ),
+    ),
+  );
+}
+
+/// A price in words, with a larger [amount]. Languages put the amount in different places.
+class _Price extends StatelessWidget {
+  const _Price(this.words, {required this.amount});
+
+  final String words;
+  final String? amount;
+
+  @override
+  Widget build(BuildContext context) {
+    final at = amount == null ? -1 : words.indexOf(amount!);
+    return Text.rich(
+      TextSpan(
+        style: context.text.labelLarge!.copyWith(color: context.colors.primary),
+        children: at < 0
+            ? [TextSpan(text: words)]
+            : [
+                TextSpan(text: words.substring(0, at)),
+                TextSpan(
+                  text: amount,
+                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+                ),
+                TextSpan(text: words.substring(at + amount!.length)),
+              ],
+      ),
+    );
+  }
+}
+
 class _Check extends StatelessWidget {
   const _Check(this.color);
 
@@ -445,9 +494,11 @@ class _Check extends StatelessWidget {
 
 /// What is in each plan, side by side. The column of the plan on screen stands out.
 class _Compare extends StatelessWidget {
-  const _Compare(this.shown);
+  const _Compare(this.shown, {required this.period, required this.prices});
 
   final PlanLevel shown;
+  final _Period period;
+  final Map<String, String> prices;
 
   @override
   Widget build(BuildContext context) {
@@ -455,7 +506,13 @@ class _Compare extends StatelessWidget {
     final names = [for (final level in PlanLevel.values) planName(s, level.name)];
     Object upTo(Iterable<PlanLevel> needs, PlanLevel level) =>
         needs.where((needed) => needed.index <= level.index).length;
-    final rows = <(String, Object Function(PlanLevel level))>[
+    String? price(PlanLevel level) =>
+        prices[Catalog.offers
+            .where((offer) => offer.plan == level.name && offer.period == period.name)
+            .firstOrNull
+            ?.id];
+    final rows = <(String, Object? Function(PlanLevel level))>[
+      if (prices.isNotEmpty) (period == _Period.month ? s.planRowMonth : s.planRowYear, price),
       (s.planRowMoments, (_) => true),
       (s.planRowWidgets, (level) => upTo(Catalog.widgets.map((w) => w.level), level)),
       (s.planRowThemes, (level) => upTo(Catalog.themes.values, level)),
@@ -504,7 +561,8 @@ class _Compare extends StatelessWidget {
         ),
       ),
     );
-    String said(Object value) => switch (value) {
+    String said(Object? value) => switch (value) {
+      null => s.planFree,
       true => s.planHas,
       false || 0 => s.planHasNot,
       _ => '$value',
@@ -522,6 +580,7 @@ class _Compare extends StatelessWidget {
               for (final level in PlanLevel.values)
                 cell(level, switch (value(level)) {
                   true => _Check(context.moly.fill),
+                  null ||
                   false ||
                   0 => Text('–', style: words.copyWith(color: context.colors.onSecondary.withValues(alpha: 0.5))),
                   final number => Text('$number', style: words.copyWith(fontSize: 15, fontWeight: FontWeight.w600)),

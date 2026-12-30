@@ -9,7 +9,7 @@
 - Ten widget designs, chosen per widget, with their own colors, with or without the nickname
 - Twelve themes with matching rooms, postcards and patterned outfits, light and dark
 - Saved looks and a timetable for them
-- Plans: Fond (free), Smitten, Devoted and Evermore. Nothing is on sale yet
+- Plans: Free, Plus, Pro and Lifetime, with planned prices. Nothing is on sale yet
 - Moly opens with a beating heart, its name and small rising hearts. A tap skips it, and so does coming from the widget
 - Signing up in three steps, with a heart that shows how far you are
 - The plans page shows one plan at a time, tries its themes on the two of you, and compares all of them

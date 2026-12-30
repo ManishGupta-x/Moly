@@ -9,6 +9,38 @@ import '../network/api_client.dart';
 import '../storage/vault.dart';
 import 'moly_controller.dart';
 
+/// What the plans are meant to cost, for as long as nothing is on sale. A year is 20% off twelve months. They are the prices of the test shop on the
+/// server (`SandboxShop.java`). A real shop has its own, in the money of whoever is buying.
+const plannedPrices = {
+  'smitten_monthly': '₹99',
+  'smitten_yearly': '₹949',
+  'devoted_monthly': '₹179',
+  'devoted_yearly': '₹1,699',
+  'evermore_lifetime': '₹4,999',
+};
+
+/// How many percent a year costs less than twelve months, rounded down. It is worked out from the [prices] on screen, so
+/// that it is also true for a shop's own. Null if there is nothing worth saying, or a price can't be read.
+int? savedByYear(Map<String, String> prices, String plan) {
+  double? cost(String id) => _amount(prices['${plan}_$id'] ?? '');
+  final (month, year) = (cost('monthly'), cost('yearly'));
+  if (month == null || year == null || month <= 0) return null;
+  // The small extra keeps an exact 20 from being counted as 19.999…
+  final saved = ((1 - year / (12 * month)) * 100 + 1e-6).floor();
+  return saved >= 5 && saved < 100 ? saved : null;
+}
+
+/// The number in a price such as `₹1,499`, `€14.99` or `14,99 €`. Up to two digits after the last mark are cents.
+double? _amount(String price) {
+  final number = RegExp(r'\d(?:[\d.,\s’]*\d)?').firstMatch(price)?.group(0);
+  if (number == null) return null;
+  final cents = RegExp(r'[.,](\d{1,2})$').firstMatch(number)?.group(1);
+  final digits = number.replaceAll(RegExp(r'\D'), '');
+  return cents == null
+      ? double.parse(digits)
+      : double.parse('${digits.substring(0, digits.length - cents.length)}.$cents');
+}
+
 /// Which plan this couple has, as the server checked it. The app never unlocks anything by itself.
 @immutable
 class Access {
@@ -53,6 +85,9 @@ class Access {
   final Map<String, String> prices;
 
   bool get canBuy => billing != 'OFF';
+
+  /// The prices to show. Next to something that can be bought, only what the shop really asks for.
+  Map<String, String> get shownPrices => canBuy ? prices : plannedPrices;
 
   /// A remembered answer is only good until the paid time ends.
   Access at(DateTime now) =>

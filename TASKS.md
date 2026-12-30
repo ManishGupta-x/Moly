@@ -15,7 +15,8 @@ Tick when it works **and** is tested. Results go into [PROGRESS.md](PROGRESS.md)
 - [ ] Check the name "Moly" in both stores and trademark registers
 - [ ] Two real Android phones for a week of ordinary use. One has run Moly for the first time
 
-- [ ] Expansion: approve plan names and prices, or change them
+- [x] Expansion: plan names are Free, Plus, Pro and Lifetime (D30)
+- [ ] Expansion: approve the planned prices, or change them (D30)
 - [ ] Expansion: say yes to putting it on the test server
 
 ## Expansion: moments, looks, widgets, plans
@@ -69,7 +70,7 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 
 ### Plans, hearts and gifts
 
-- [ ] Paid plans: Smitten, Devoted and Evermore are built, with a test shop only. Real buying is missing
+- [ ] Paid plans: Plus, Pro and Lifetime are built, with a test shop only. Real buying is missing
 - [ ] RevenueCat handles the subscriptions, instead of our own receipt checks with Google and Apple
 - [ ] Hearts as the currency in the app
 - [ ] Buy with hearts: clothes, new avatars, new phones. Clothes are only colors today, a new shape needs all fourteen poses

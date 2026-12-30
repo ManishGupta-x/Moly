@@ -10,6 +10,8 @@ class SlidingChoice<T extends Enum> extends StatelessWidget {
     required this.options,
     required this.selected,
     required this.onChoose,
+    this.onCard = false,
+    this.badges = const {},
     super.key,
   });
 
@@ -18,6 +20,12 @@ class SlidingChoice<T extends Enum> extends StatelessWidget {
   final Map<T, String> options;
   final T selected;
   final ValueChanged<T> onChoose;
+
+  /// Tints the track, which has the color of a card and couldn't be seen on one.
+  final bool onCard;
+
+  /// A few words in a small pill behind an option.
+  final Map<T, String> badges;
 
   static const _inset = 4.0;
 
@@ -33,7 +41,7 @@ class SlidingChoice<T extends Enum> extends StatelessWidget {
           for (final MapEntry(key: option, value: label) in options.entries)
             ChoiceChip(
               key: ValueKey('$name-${option.name}'),
-              label: Text(label),
+              label: Text([label, ?badges[option]].join(' · ')),
               selected: option == selected,
               onSelected: (_) => onChoose(option),
             ),
@@ -43,7 +51,12 @@ class SlidingChoice<T extends Enum> extends StatelessWidget {
     final at = options.keys.toList().indexOf(selected);
     return Container(
       height: MolyTokens.minTapSize,
-      decoration: ShapeDecoration(color: colors.secondary, shape: const StadiumBorder()),
+      decoration: ShapeDecoration(
+        color: onCard
+            ? Color.alphaBlend(context.moly.fill.withValues(alpha: 0.12), colors.secondary)
+            : colors.secondary,
+        shape: const StadiumBorder(),
+      ),
       child: LayoutBuilder(
         builder: (context, box) {
           final width = (box.maxWidth - 2 * _inset) / options.length;
@@ -71,20 +84,29 @@ class SlidingChoice<T extends Enum> extends StatelessWidget {
                           key: ValueKey('$name-${option.name}'),
                           button: true,
                           selected: option == selected,
-                          label: label,
+                          label: [label, ?badges[option]].join('. '),
                           excludeSemantics: true,
                           onTap: () => onChoose(option),
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
                             onTap: () => onChoose(option),
                             child: Center(
-                              child: AnimatedDefaultTextStyle(
-                                duration: context.feedback,
-                                style: context.text.labelMedium!.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: option == selected ? colors.onPrimary : colors.onSecondary,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  spacing: 6,
+                                  children: [
+                                    AnimatedDefaultTextStyle(
+                                      duration: context.feedback,
+                                      style: context.text.labelMedium!.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        color: option == selected ? colors.onPrimary : colors.onSecondary,
+                                      ),
+                                      child: Text(label, maxLines: 1),
+                                    ),
+                                    if (badges[option] case final badge?) _Badge(badge, on: option == selected),
+                                  ],
                                 ),
-                                child: Text(label, maxLines: 1),
                               ),
                             ),
                           ),
@@ -96,6 +118,34 @@ class SlidingChoice<T extends Enum> extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// Turns its colors around on the highlight, so that it can be read on both.
+class _Badge extends StatelessWidget {
+  const _Badge(this.words, {required this.on});
+
+  final String words;
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) {
+    final (back, front) = (context.moly.fill, context.colors.onPrimary);
+    return AnimatedContainer(
+      duration: context.feedback,
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: ShapeDecoration(color: on ? front : back, shape: const StadiumBorder()),
+      child: Text(
+        words,
+        maxLines: 1,
+        style: context.text.labelSmall!.copyWith(
+          fontSize: 11,
+          height: 15 / 11,
+          fontWeight: FontWeight.w700,
+          color: on ? back : front,
+        ),
       ),
     );
   }

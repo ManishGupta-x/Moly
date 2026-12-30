@@ -37,7 +37,7 @@ class SandboxShop implements Shop {
 	/** Proposals. Real prices come from the stores in the buyer's own currency. */
 	@Override
 	public Map<String, String> prices() {
-		return Map.of("smitten_monthly", "₹99", "smitten_yearly", "₹799", "devoted_monthly", "₹179", "devoted_yearly", "₹1,499",
+		return Map.of("smitten_monthly", "₹99", "smitten_yearly", "₹949", "devoted_monthly", "₹179", "devoted_yearly", "₹1,699",
 				"evermore_lifetime", "₹4,999");
 	}
 

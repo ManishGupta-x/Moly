@@ -1069,19 +1069,19 @@ class StringsEn extends Strings {
       'Everything that connects you is free, for both of you. Plans only add more ways to decorate.';
 
   @override
-  String get planFond => 'Fond';
+  String get planFond => 'Free';
 
   @override
-  String get planSmitten => 'Smitten';
+  String get planSmitten => 'Plus';
 
   @override
-  String get planDevoted => 'Devoted';
+  String get planDevoted => 'Pro';
 
   @override
-  String get planEvermore => 'Evermore';
+  String get planEvermore => 'Lifetime';
 
   @override
-  String get planFree => 'Free';
+  String get planFree => 'Nothing to pay';
 
   @override
   String get planFreeBody => 'All 11 moments, timers, replies, pairing and privacy. Both picture widgets.';
@@ -1093,7 +1093,17 @@ class StringsEn extends Strings {
   String get planYearly => 'Yearly';
 
   @override
+  String planSave(int percent) {
+    return 'Save $percent%';
+  }
+
+  @override
   String get planOnce => 'Pay once, keep it';
+
+  @override
+  String planOncePrice(String price) {
+    return '$price once';
+  }
 
   @override
   String planPerMonth(String price) {
@@ -1126,7 +1136,7 @@ class StringsEn extends Strings {
   String get planCustom => 'Own accent color and a timetable for your looks';
 
   @override
-  String get planLifetime => 'Everything in Devoted, for good';
+  String get planLifetime => 'Everything in Pro, for good';
 
   @override
   String get planCovers => 'Covers both of you';
@@ -1166,7 +1176,13 @@ class StringsEn extends Strings {
   String get planCompare => 'Side by side';
 
   @override
-  String get planCompareNote => 'Evermore has everything that Devoted has.';
+  String get planCompareNote => 'Lifetime has everything that Pro has.';
+
+  @override
+  String get planRowMonth => 'Price a month';
+
+  @override
+  String get planRowYear => 'Price a year';
 
   @override
   String get planRowMoments => 'Moments, replies and pairing';
@@ -1190,7 +1206,7 @@ class StringsEn extends Strings {
   String get planHasNot => 'no';
 
   @override
-  String get planOffShort => 'Not on sale yet.';
+  String get planOffShort => 'Not on sale yet. Prices may change.';
 
   @override
   String get planOpenPersonalize => 'Try it in Personalize';
@@ -1249,11 +1265,11 @@ class StringsEn extends Strings {
 
   @override
   String get planLifetimeNote =>
-      'Already subscribed? Buying Evermore doesn’t cancel a subscription. Please end it in your store.';
+      'Already subscribed? Buying Lifetime doesn’t cancel a subscription. Please end it in your store.';
 
   @override
   String get planLifetimeRunning =>
-      'You have a running subscription. Evermore doesn’t cancel it, so please end it in your store too.';
+      'You have a running subscription. Lifetime doesn’t cancel it, so please end it in your store too.';
 
   @override
   String get planNeedsAccount => 'Sign in first, so your plan belongs to you.';

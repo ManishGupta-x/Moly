@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D30 · Plans are called Free, Plus, Pro and Lifetime (2026-12-30).** Asked for by the owner, in place of Fond, Smitten, Devoted and Evermore: these say by themselves which one holds more, and which one is paid once.
+
+- *The ids stay* `fond`, `smitten`, `devoted` and `evermore`. The server, its database and the offers go by them, and nobody sees them.
+- *Prices* are shown before anything is on sale: ₹99 a month or ₹949 a year for Plus, ₹179 or ₹1,699 for Pro, ₹4,999 once for Lifetime. The test shop has the same ones, and the page says that they may change. *Still open: the owner's yes to the amounts.*
+- *A year* is 20% off twelve months, as the owner asked, rounded to a price that ends in 99 or 49. The app works out "Save 20%" from the prices it shows, so it stays true when a shop has other ones.
+- *Once a shop is connected*, only its own prices show, in the buyer's currency. A planned price never stands next to a button that buys.
+
 **D29 · Moly never guesses who someone's partner is (2026-12-30).** Any two characters can be a couple. A real partner looks the way they chose, and neither the app nor the server knows a gender. The preview used to give everyone the character they hadn't picked. Now its partner stays the same whoever someone is, and can be chosen on the page for characters. *Still open: the picture of the couple on the first screen and while signing up shows one pair only.*
 
 **D28 · Signing up has three steps: address, code, name (2026-12-30).** The owner's design, with a heart on a line that goes from step to step. The server creates an account from a name and a character together, so the name is saved with a character to start from: the one from the preview, or the standard one. The page for characters opens right after, once. Whoever has an account is in after two steps. The arrow on the last step logs out, because the code is used up.

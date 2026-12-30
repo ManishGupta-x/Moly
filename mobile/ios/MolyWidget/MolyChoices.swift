@@ -12,11 +12,11 @@ enum DesignChoice: String, AppEnum {
         .bloom: "Bloom",
         .postcard: "Postcard",
         .simple: "Simple",
-        .window_seat: DisplayRepresentation(title: "Window Seat", subtitle: "Smitten"),
-        .love_letter: DisplayRepresentation(title: "Love Letter", subtitle: "Smitten"),
-        .storybook: DisplayRepresentation(title: "Storybook", subtitle: "Devoted"),
-        .heart_locket: DisplayRepresentation(title: "Heart Locket", subtitle: "Devoted"),
-        .night_garden: DisplayRepresentation(title: "Night Garden", subtitle: "Devoted"),
+        .window_seat: DisplayRepresentation(title: "Window Seat", subtitle: "Plus"),
+        .love_letter: DisplayRepresentation(title: "Love Letter", subtitle: "Plus"),
+        .storybook: DisplayRepresentation(title: "Storybook", subtitle: "Pro"),
+        .heart_locket: DisplayRepresentation(title: "Heart Locket", subtitle: "Pro"),
+        .night_garden: DisplayRepresentation(title: "Night Garden", subtitle: "Pro"),
     ]
 }
 
@@ -32,13 +32,13 @@ enum ColorChoice: String, AppEnum {
         .lavender: "Lavender",
         .sage: "Sage",
         .midnight: "Midnight",
-        .picnic: DisplayRepresentation(title: "Peach Picnic", subtitle: "Smitten"),
-        .cafe: DisplayRepresentation(title: "Rainy Café", subtitle: "Smitten"),
-        .rose: DisplayRepresentation(title: "Rose Garden", subtitle: "Smitten"),
-        .starglow: DisplayRepresentation(title: "Starglow", subtitle: "Smitten"),
-        .cherry: DisplayRepresentation(title: "Cherry Blossom", subtitle: "Devoted"),
-        .ocean: DisplayRepresentation(title: "Ocean Breeze", subtitle: "Devoted"),
-        .autumn: DisplayRepresentation(title: "Autumn Letters", subtitle: "Devoted"),
-        .winter: DisplayRepresentation(title: "Winter Glow", subtitle: "Devoted"),
+        .picnic: DisplayRepresentation(title: "Peach Picnic", subtitle: "Plus"),
+        .cafe: DisplayRepresentation(title: "Rainy Café", subtitle: "Plus"),
+        .rose: DisplayRepresentation(title: "Rose Garden", subtitle: "Plus"),
+        .starglow: DisplayRepresentation(title: "Starglow", subtitle: "Plus"),
+        .cherry: DisplayRepresentation(title: "Cherry Blossom", subtitle: "Pro"),
+        .ocean: DisplayRepresentation(title: "Ocean Breeze", subtitle: "Pro"),
+        .autumn: DisplayRepresentation(title: "Autumn Letters", subtitle: "Pro"),
+        .winter: DisplayRepresentation(title: "Winter Glow", subtitle: "Pro"),
     ]
 }

@@ -960,7 +960,7 @@ void main() {
     expect(theme(), 'midnight', reason: 'choosing a dark theme shows it, whatever the phone is set to');
     await tap(find.byKey(const ValueKey('theme-winter')));
     expect(find.byKey(const ValueKey('apply')), findsNothing, reason: 'can be looked at, but belongs to a plan');
-    expect(find.textContaining('Devoted'), findsWidgets);
+    expect(find.textContaining('something from Pro'), findsWidgets);
     await tap(find.byKey(const ValueKey('cancel')));
     await tap(find.byKey(const ValueKey('reset')));
     await tap(find.text('Reset').last);
@@ -1105,15 +1105,22 @@ void main() {
       unawaited(router.push('/plans'));
       await tester.pumpAndSettle();
       final tap = tapper(tester);
-      // Nothing can be bought, so no price and no choice between month and year is shown.
-      expect(find.text('Everything in Fond'), findsOneWidget);
-      expect(find.byKey(const ValueKey('period-year')), findsNothing);
+      // Nothing can be bought, so the prices are the planned ones, and the page says that they may change.
+      expect(
+        tester.getCenter(find.text('₹99 a month')).dy,
+        closeTo(tester.getCenter(find.descendant(of: find.byType(CardList), matching: find.text('Plus')).first).dy, 6),
+      );
+      expect(find.text('Not on sale yet. Prices may change.'), findsOneWidget);
+      expect(find.text('Save 20%'), findsOneWidget);
+      await tap(find.byKey(const ValueKey('period-year')));
+      expect(find.text('₹949 a year'), findsOneWidget);
+      expect(find.text('Everything in Free'), findsOneWidget);
       expect(find.textContaining('Get '), findsNothing);
       expect(theme(tester), 'rose');
       await tap(find.byKey(const ValueKey('try-cafe')));
       expect(theme(tester), 'cafe');
       await tap(find.byKey(const ValueKey('plan-devoted')));
-      expect(find.text('Everything in Smitten'), findsOneWidget);
+      expect(find.text('Everything in Plus'), findsOneWidget);
       expect(theme(tester), 'cherry');
       await tap(find.byKey(const ValueKey('plan-fond')));
       expect(find.text('Your plan'), findsOneWidget);
@@ -1121,6 +1128,7 @@ void main() {
       expect(find.text('Keep using Free').hitTestable(), findsOneWidget);
       expect(tester.widget<PictureChoice>(find.byKey(const ValueKey('try-blush'))).selected, isTrue);
       await tap(find.byKey(const ValueKey('plan-evermore')));
+      expect(find.text('₹4,999 once'), findsOneWidget);
       await tester.tap(find.text('Try it in Personalize'));
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/personalize');
@@ -1131,7 +1139,7 @@ void main() {
     testWidgets('begin with the one that someone came for', (tester) async {
       await open(tester, paired(pair()), '/plans?plan=devoted');
       await tester.pumpAndSettle();
-      expect(find.text('Everything in Smitten'), findsOneWidget);
+      expect(find.text('Everything in Plus'), findsOneWidget);
       await close(tester);
     });
 
@@ -1144,14 +1152,39 @@ void main() {
       expect(find.byKey(const ValueKey('buy-smitten_monthly')).hitTestable(), findsOneWidget);
       await tap(find.byKey(const ValueKey('period-year')));
       expect(find.text('€14.99 a year'), findsOneWidget);
+      expect(find.text('Save 37%'), findsOneWidget, reason: 'worked out from what the shop asks for');
       expect(find.byKey(const ValueKey('buy-smitten_yearly')).hitTestable(), findsOneWidget);
       await tap(find.byKey(const ValueKey('plan-devoted')));
       expect(find.text('€24.99 a year'), findsOneWidget, reason: 'the choice of a year stays');
       await tap(find.byKey(const ValueKey('plan-evermore')));
-      expect(find.text('€49.99 · Pay once, keep it'), findsOneWidget);
+      expect(find.text('€49.99 once'), findsOneWidget);
       expect(find.byKey(const ValueKey('period-year')), findsNothing);
       expect(find.byKey(const ValueKey('buy-evermore_lifetime')).hitTestable(), findsOneWidget);
+      expect(find.textContaining('₹'), findsNothing, reason: 'a planned price never stands next to a real one');
       await close(tester);
+
+      await open(tester, paired(pair()), '/plans', access: const Access(billing: 'SANDBOX'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('buy-smitten_monthly')), findsOneWidget);
+      expect(find.textContaining('₹'), findsNothing, reason: 'nor next to a button that buys');
+      await close(tester);
+    });
+
+    test('say truthfully what a year saves', () {
+      int? saved(String month, String year) =>
+          savedByYear({'smitten_monthly': month, 'smitten_yearly': year}, 'smitten');
+      expect(
+        [
+          for (final plan in ['smitten', 'devoted', 'evermore']) savedByYear(plannedPrices, plan),
+        ],
+        [20, 20, null],
+      );
+      expect(saved('1,99 €', '14,99 €'), 37);
+      expect(saved(r'US$1,099.99', r'US$10,559.90'), 20);
+      expect(saved('¥300', '¥2,880'), 20);
+      expect(saved('₹99', '₹1,188'), isNull, reason: 'nothing saved');
+      expect(saved('₹99', '₹1,499'), isNull, reason: 'more than twelve months');
+      expect(saved('', '₹949'), isNull);
     });
 
     testWidgets('never sell what someone already has', (tester) async {
@@ -1189,9 +1222,10 @@ void main() {
       final semantics = tester.ensureSemantics();
       await open(tester, paired(pair()), '/plans');
       await tester.pumpAndSettle();
-      expect(find.bySemanticsLabel('Widget designs. Fond: 5, Smitten: 7, Devoted: 10'), findsOneWidget);
-      expect(find.bySemanticsLabel('Themes and rooms. Fond: 4, Smitten: 8, Devoted: 12'), findsOneWidget);
-      expect(find.bySemanticsLabel('Timetable. Fond: no, Smitten: no, Devoted: yes'), findsOneWidget);
+      expect(find.bySemanticsLabel('Price a month. Free: Nothing to pay, Plus: ₹99, Pro: ₹179'), findsOneWidget);
+      expect(find.bySemanticsLabel('Widget designs. Free: 5, Plus: 7, Pro: 10'), findsOneWidget);
+      expect(find.bySemanticsLabel('Themes and rooms. Free: 4, Plus: 8, Pro: 12'), findsOneWidget);
+      expect(find.bySemanticsLabel('Timetable. Free: no, Plus: no, Pro: yes'), findsOneWidget);
       semantics.dispose();
       await close(tester);
     });
@@ -1205,7 +1239,7 @@ void main() {
     expect(find.text('That’s me'), findsOneWidget);
     await tap(find.byKey(const ValueKey('outfit-picnic')));
     expect(find.text('That’s me'), findsNothing);
-    expect(find.textContaining('uses something from Smitten'), findsOneWidget);
+    expect(find.textContaining('uses something from Plus'), findsOneWidget);
     expect(find.text('See plans'), findsOneWidget);
     await tap(find.bySemanticsLabel(RegExp('Outfit 3 of 5')));
     expect(find.text('That’s me'), findsOneWidget);
@@ -1276,7 +1310,7 @@ void main() {
     await tap(find.text('Cancel'));
     await tap(find.byKey(const ValueKey('design-storybook')));
     expect(find.byKey(const ValueKey('add-widget')), findsNothing);
-    expect(find.text('Included in Devoted'), findsWidgets);
+    expect(find.text('Included in Pro'), findsWidgets);
     await tap(find.byKey(const ValueKey('design-bloom')));
     widgets.canPlace = false;
     await tap(find.byKey(const ValueKey('add-widget')));

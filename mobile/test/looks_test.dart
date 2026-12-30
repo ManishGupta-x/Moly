@@ -116,7 +116,7 @@ void main() {
     Style at(int hour, [PlanLevel level = PlanLevel.devoted]) =>
         appearance.styleAt(DateTime(2026, 12, 29, hour), level);
     expect([at(7), at(8), at(19), at(20)], [night, day, day, night]);
-    expect(at(8, PlanLevel.smitten), const Style(), reason: 'a timetable belongs to Devoted');
+    expect(at(8, PlanLevel.smitten), const Style(), reason: 'a timetable belongs to Pro');
   });
 
   test('every theme stays readable, and an own accent that is not is left out', () {
