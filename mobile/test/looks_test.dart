@@ -4,6 +4,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:moly/core/catalog.g.dart';
 import 'package:moly/core/localization/strings.dart';
 import 'package:moly/core/model/models.dart';
+import 'package:moly/core/network/api_client.dart';
 import 'package:moly/core/state/access.dart';
 import 'package:moly/core/state/appearance.dart';
 import 'package:moly/core/state/moly_controller.dart';
@@ -197,6 +198,25 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 600));
       phone1.invalidate(accessProvider);
       expect(phone1.read(accessProvider).level, PlanLevel.fond);
+    });
+
+    test('a plan that the partner buys arrives with the next news, and trouble does not take it away', () async {
+      server.routes['GET /plan'] = (_) => (404, {'code': 'NOT_FOUND'});
+      final (phone1, _) = await phone(server);
+      phone1.listen(accessProvider, (_, _) {});
+      await settle();
+      expect(phone1.read(accessProvider).level, PlanLevel.fond);
+
+      server.routes['GET /plan'] = (_) => (200, plan('smitten', source: 'PARTNER'));
+      server.routes['GET /pair'] = (_) => (200, pairJson(revision: 9));
+      await phone1.read(molyProvider.notifier).refresh();
+      await settle();
+      expect(phone1.read(accessProvider).level, PlanLevel.smitten);
+
+      server.routes['GET /plan'] = (_) => (500, {'code': 'INTERNAL_ERROR'});
+      await phone1.read(accessProvider.notifier).refresh();
+      expect(phone1.read(accessProvider).level, PlanLevel.smitten, reason: 'or it would be sold again');
+      await expectLater(phone1.read(accessProvider.notifier).check(), throwsA(isA<ApiFailure>()));
     });
 
     test('logging out ends the benefit on this phone', () async {

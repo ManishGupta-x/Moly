@@ -136,6 +136,8 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
                             textCapitalization: TextCapitalization.words,
                             inputFormatters: [LengthLimitingTextInputFormatter(24)],
                             decoration: InputDecoration(labelText: s.nicknameLabel, errorText: _error),
+                            // The button floats above the keyboard, and the name stays above the button.
+                            scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 140),
                           ),
                         ),
                         const SizedBox(height: MolyTokens.spaceMd),

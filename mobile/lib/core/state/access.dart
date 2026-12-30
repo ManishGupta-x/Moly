@@ -121,8 +121,9 @@ class AccessController extends Notifier<Access> {
 
   @override
   Access build() {
-    // Pairing, separating and signing in or out can all change the plan.
-    final (phase, _, _) = ref.watch(molyProvider.select((s) => (s.phase, s.pair?.id, s.offline)));
+    // Pairing, separating and signing in or out can all change the plan. So can the partner, by buying one: the server
+    // then moves the pair's revision on, like for any other news.
+    final (phase, _, _, _) = ref.watch(molyProvider.select((s) => (s.phase, s.pair?.id, s.pair?.revision, s.offline)));
     if (const [Phase.paired, Phase.unpaired].contains(phase)) {
       unawaited(refresh());
     } else {
@@ -150,17 +151,29 @@ class AccessController extends Notifier<Access> {
       _show(Access.fromJson(json));
       await vault.cacheAccess(json);
     } on ApiFailure catch (failure) {
-      if (asked != _asked || !ref.mounted || failure.code == ApiFailure.offline) return;
-      _show(const Access()); // a server without plans has only the free one
+      // A server without plans has only the free one. Any other trouble passes and must not take a plan away, because
+      // then it would be offered for sale again.
+      if (asked == _asked && ref.mounted && failure.code == 'NOT_FOUND') _show(const Access());
     }
   }
 
   /// Hands a store receipt to the server. Only its answer unlocks anything.
   Future<void> verify(String store, String receipt) async {
-    final json = await ref
-        .read(apiProvider)
-        .call('POST', '/purchases', body: {'store': store, 'receipt': receipt}, key: ApiClient.newKey());
-    _asked++;
+    await _keep(
+      await ref
+          .read(apiProvider)
+          .call('POST', '/purchases', body: {'store': store, 'receipt': receipt}, key: ApiClient.newKey()),
+    );
+  }
+
+  /// What is true right now, for the moment before somebody pays. Unlike [refresh] it fails when the server can't say.
+  Future<Access> check() async {
+    await _keep(await ref.read(apiProvider).call('GET', '/plan'));
+    return state;
+  }
+
+  Future<void> _keep(Json json) async {
+    _asked++; // newer than any answer that is still on its way
     _show(Access.fromJson(json));
     await ref.read(vaultProvider).cacheAccess(json);
   }

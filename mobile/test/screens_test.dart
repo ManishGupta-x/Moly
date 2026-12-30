@@ -15,6 +15,7 @@ import 'package:moly/core/legal.dart';
 import 'package:moly/core/model/models.dart';
 import 'package:moly/core/platform/widget_bridge.dart';
 import 'package:moly/core/routing/router.dart';
+import 'package:moly/core/network/api_client.dart';
 import 'package:moly/core/state/access.dart';
 import 'package:moly/core/state/appearance.dart';
 import 'package:moly/core/state/intro.dart';
@@ -101,8 +102,21 @@ class _NoShop extends AccessController {
 
   final Access fixed;
 
+  /// What the server says when it is asked right before a purchase. Null while it can't be reached.
+  Access? really;
+  final bought = <String>[];
+
   @override
   Access build() => fixed;
+
+  @override
+  Future<void> refresh() async {}
+
+  @override
+  Future<Access> check() async => state = really ?? (throw const ApiFailure(ApiFailure.offline));
+
+  @override
+  Future<void> verify(String store, String receipt) async => bought.add(receipt.split(':').first);
 }
 
 late ProviderContainer _container;
@@ -1235,6 +1249,45 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('are not sold to someone whose partner has just bought one', (tester) async {
+      const shop = Access(billing: 'SANDBOX', prices: prices);
+      await open(tester, paired(pair()), '/plans', access: shop);
+      await tester.pumpAndSettle();
+      final server = _container.read(accessProvider.notifier) as _NoShop;
+      final buy = find.byKey(const ValueKey('buy-smitten_monthly'));
+
+      // Nobody can say whether there is a plan already, so nothing is sold.
+      await tester.tap(buy);
+      await tester.pumpAndSettle();
+      expect(find.text('Test purchase'), findsNothing);
+      expect(find.textContaining('offline'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+
+      server.really = shop;
+      await tester.tap(buy);
+      await tester.pumpAndSettle();
+      expect(find.text('Test purchase'), findsOneWidget);
+      await tester.tap(find.text('Get Plus').last);
+      await tester.pumpAndSettle();
+      expect(server.bought, ['smitten_monthly']);
+
+      server.really = const Access(
+        level: PlanLevel.smitten,
+        plan: 'smitten',
+        source: 'PARTNER',
+        billing: 'SANDBOX',
+        prices: prices,
+      );
+      await tester.tap(buy);
+      await tester.pumpAndSettle();
+      expect(find.text('Test purchase'), findsNothing);
+      expect(find.text('Included through your partner'), findsWidgets);
+      expect(buy, findsNothing);
+      expect(server.bought, hasLength(1));
+      await close(tester);
+    });
+
     testWidgets('are compared with the numbers that also draw the locks', (tester) async {
       final semantics = tester.ensureSemantics();
       await open(tester, paired(pair()), '/plans');
@@ -1246,6 +1299,27 @@ void main() {
       semantics.dispose();
       await close(tester);
     });
+  });
+
+  testWidgets('the name can be seen while it is typed', (tester) async {
+    for (final size in const [Size(393, 852), Size(375, 667)]) {
+      await open(tester, paired(pair()), '/character', size: size);
+      await tester.pumpAndSettle();
+      final field = find.byKey(const ValueKey('nickname'));
+      await tester.tap(field);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+      await tester.pumpAndSettle();
+      final name = tester.getRect(field);
+      expect(
+        name.bottom,
+        lessThanOrEqualTo(tester.getRect(find.byType(FloatingBar)).top),
+        reason: 'above the button, $size',
+      );
+      expect(find.text('That’s me').hitTestable(), findsOneWidget);
+      expect(field.hitTestable(), findsOneWidget, reason: 'not behind the picture, $size');
+      tester.view.resetViewInsets();
+      await close(tester);
+    }
   });
 
   testWidgets('a patterned outfit can be tried on, and saving it needs its plan', (tester) async {

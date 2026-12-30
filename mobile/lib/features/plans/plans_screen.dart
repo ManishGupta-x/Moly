@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -61,6 +63,14 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
   /// Null shows the plan's own first theme, and on the free plan the one this phone wears.
   String? _tried;
 
+  @override
+  void initState() {
+    super.initState();
+    if (const [Phase.paired, Phase.unpaired].contains(ref.read(molyProvider).phase)) {
+      unawaited(ref.read(accessProvider.notifier).refresh());
+    }
+  }
+
   /// The plan someone has, or the smallest one that adds something.
   static _Plan _first(String current) => switch (_Plan.values.asNameMap()[current]) {
     null || _Plan.fond => _Plan.smitten,
@@ -73,7 +83,19 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
       showNote(context, s.planNeedsAccount);
       return connect(context, ref, next: '/plans');
     }
-    final access = ref.read(accessProvider);
+    final shop = ref.read(accessProvider.notifier);
+    final Access access;
+    try {
+      // One plan covers both, and the partner may have bought it a moment ago. Nobody pays twice for that.
+      access = await shop.check();
+    } on ApiFailure catch (failure) {
+      if (mounted) showNote(context, failureText(s, failure));
+      return;
+    }
+    if (!mounted) return;
+    if (_covered(access, offer)) {
+      return showNote(context, access.source == 'PARTNER' ? s.planThroughPartner : s.planRestored);
+    }
     // Only the test shop exists so far. Google Play and the App Store take its place once they are approved.
     if (access.billing != 'SANDBOX') return showNote(context, s.planOff);
     final running = access.source == 'OWN' && access.until != null && offer.period == 'lifetime';
@@ -83,9 +105,10 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
       body: '${s.planTestBody(planName(s, offer.plan))}${running ? '\n\n${s.planLifetimeRunning}' : ''}',
       yes: s.planBuy(planName(s, offer.plan)),
     );
-    if (!sure || !mounted) return;
+    // News may have come while the question was open. The page behind it already shows it.
+    if (!sure || !mounted || _covered(ref.read(accessProvider), offer)) return;
     try {
-      await ref.read(accessProvider.notifier).verify('SANDBOX', '${offer.id}:${ApiClient.newKey()}');
+      await shop.verify('SANDBOX', '${offer.id}:${ApiClient.newKey()}');
     } on ApiFailure catch (failure) {
       if (mounted) showNote(context, failureText(s, failure));
     }
@@ -288,10 +311,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
         child: MolyButton(s.planKeepFree, onPressed: () async => Navigator.of(context).pop()),
       );
     }
-    final covered = access.level.index >= offer.level.index && access.level != PlanLevel.fond;
-    // Someone on a running plan may still choose the one that never ends.
-    final lifetime = access.source == 'OWN' && offer.period == 'lifetime' && access.until != null;
-    if (covered && !lifetime) return null;
+    if (_covered(access, offer)) return null;
     if (access.canBuy) {
       return FloatingBar(
         key: ValueKey('bar-${offer.id}'),
@@ -312,6 +332,13 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
           ? MolyButton(s.planOpenPersonalize, onPressed: () async => context.go('/personalize'))
           : MolyButton(s.planKeepFree, onPressed: () async => Navigator.of(context).pop()),
     );
+  }
+
+  /// Whether there is nothing left to buy in this offer, because either of the two has it already.
+  static bool _covered(Access access, Offer offer) {
+    // Someone on a running plan may still choose the one that never ends.
+    final lifetime = access.source == 'OWN' && offer.period == 'lifetime' && access.until != null;
+    return access.level != PlanLevel.fond && access.level.index >= offer.level.index && !lifetime;
   }
 
   static Look _dressed(Look look, String? outfit) =>
