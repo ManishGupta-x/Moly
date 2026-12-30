@@ -884,8 +884,11 @@ void main() {
     for (final (label, chosen) in [('15 min', false), ('30 min', true)]) {
       final chip = find.widgetWithText(ChoiceChip, label);
       final text = tester.widget<RichText>(find.descendant(of: chip, matching: find.byType(RichText)));
-      final colors = Theme.of(tester.element(chip)).colorScheme;
-      expect(contrast(text.text.style!.color!, chosen ? colors.primary : colors.secondary), greaterThan(4.5));
+      final context = tester.element(chip);
+      expect(
+        contrast(text.text.style!.color!, chosen ? context.moly.fill : context.colors.secondary),
+        greaterThan(4.5),
+      );
       expect(text.text.style!.fontFamily, phoneFont(MolyTokens.body).fontFamily);
     }
     await close(tester);

@@ -57,7 +57,7 @@ class SlidingChoice<T extends Enum> extends StatelessWidget {
                 top: _inset,
                 bottom: _inset,
                 child: DecoratedBox(
-                  decoration: ShapeDecoration(color: colors.primary, shape: const StadiumBorder()),
+                  decoration: ShapeDecoration(color: context.moly.fill, shape: const StadiumBorder()),
                 ),
               ),
               Padding(

@@ -2,6 +2,12 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D27 · Rosy buttons instead of red (2026-12-30).** The owner's design. It holds for the themes that were red by day: Blush, Rose Garden and Cherry Blossom. All others keep their color, and so does an own accent.
+
+- *Main buttons* go from #E76183 to #D54C73. White on that has a contrast of 3.3 to 4.1, which is enough only for large, bold words (WCAG). So their words are 19 points and bold, and a test makes sure of it.
+- *Small white words* (switches, chips, badges) stand on a deeper rose with more than 4.5.
+- *Words and lines* in Blush are raspberry instead of red. `theme.json` still holds the old red. `app_theme.dart` replaces it, and the native widgets never used it.
+
 **D26 · One tick for the terms, none for the privacy policy (2026-12-30).** Asked for by the owner, by the rules of the EU and of Apple.
 
 - *The box* is never ticked in advance (GDPR, recital 32) and covers only the terms and the age. No code is sent before it is ticked. Signing in creates an account for an unknown address too, so the box is on that page as well. An unfinished account from before is asked when its character is saved, and can log out or be deleted instead.

@@ -206,11 +206,13 @@ final flushText = TextButton.styleFrom(padding: EdgeInsets.zero);
 
 /// A button that shows it is working and can't be tapped twice.
 class MolyButton extends StatefulWidget {
-  const MolyButton(this.label, {required this.onPressed, this.icon, this.onLocked, super.key}) : _primary = true;
+  const MolyButton(this.label, {required this.onPressed, this.icon, this.onLocked, this.onward = false, super.key})
+    : _primary = true;
 
   const MolyButton.soft(this.label, {required this.onPressed, this.icon, super.key})
     : _primary = false,
-      onLocked = null;
+      onLocked = null,
+      onward = false;
 
   final String label;
   final Widget? icon;
@@ -218,6 +220,9 @@ class MolyButton extends StatefulWidget {
 
   /// While this is set the button is locked, and a tap only explains why.
   final VoidCallback? onLocked;
+
+  /// An arrow after the words.
+  final bool onward;
   final bool _primary;
 
   @override
@@ -253,6 +258,8 @@ class _MolyButtonState extends State<MolyButton> {
         else
           ?widget.icon,
         Flexible(child: Text(widget.label, textAlign: TextAlign.center)),
+        if (widget.onward)
+          const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.arrow_forward_rounded, size: 24)),
       ],
     );
     if (!widget._primary) return ElevatedButton(onPressed: onPressed, child: child);

@@ -125,7 +125,7 @@ class PictureChoice extends StatelessWidget {
                           padding: const EdgeInsets.all(3),
                           child: CircleAvatar(
                             radius: 11,
-                            backgroundColor: context.colors.primary,
+                            backgroundColor: context.moly.fill,
                             child: Icon(
                               selected ? Icons.check_rounded : Icons.lock_outline_rounded,
                               size: 14,

@@ -43,7 +43,7 @@ class EntryPage extends StatelessWidget {
     final room =
         media.size.height - media.viewPadding.top - max(media.viewInsets.bottom, media.viewPadding.bottom) - 50;
     final large = media.textScaler.scale(1) > 1.3;
-    final theme = molyTheme(molyPalettes['blush']!, accent: const Color(0xFFB52A55));
+    final theme = molyTheme(molyPalettes['blush']!);
     final motion = context.feedback;
     Widget gap(double normal, double tight) =>
         AnimatedContainer(duration: motion, curve: Curves.easeOut, height: typing ? tight : normal);

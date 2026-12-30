@@ -124,7 +124,15 @@ void main() {
       expect(contrast(palette.onSurface, palette.surface), greaterThan(4.5), reason: palette.id);
       expect(contrast(palette.onSurface, molyGlow(palette)), greaterThan(4.5), reason: palette.id);
       expect(contrast(palette.primary, molyGlow(palette)), greaterThan(4.5), reason: palette.id);
-      final colors = molyTheme(palette).colorScheme;
+      final theme = molyTheme(palette);
+      final colors = theme.colorScheme;
+      final moly = theme.extension<MolyStyle>()!;
+      expect(contrast(colors.primary, moly.glow), greaterThan(4.5), reason: palette.id);
+      expect(contrast(colors.primary, palette.surface), greaterThan(4.5), reason: palette.id);
+      expect(contrast(colors.onPrimary, moly.fill), greaterThan(4.5), reason: palette.id);
+      // The words of a main button are large and bold, for which 3 is enough.
+      expect(contrast(colors.onPrimary, moly.button.$1), greaterThan(3), reason: palette.id);
+      expect(contrast(colors.onPrimary, moly.button.$2), greaterThan(3), reason: palette.id);
       expect(contrast(colors.onSecondary, colors.secondary), greaterThan(4.5), reason: palette.id);
       expect(contrast(colors.primary, colors.secondary), greaterThan(4.5), reason: palette.id);
       expect(contrast(palette.onPrimary, palette.primary), greaterThan(4.5), reason: palette.id);
@@ -133,8 +141,10 @@ void main() {
       expect(contrast(palette.onWidget, palette.widget), greaterThan(4.5), reason: palette.id);
     }
     final blush = molyPalettes['blush']!;
-    expect(molyTheme(blush, accent: const Color(0xFFFFEE88)).colorScheme.primary, blush.primary);
+    expect(molyTheme(blush, accent: const Color(0xFFFFEE88)).colorScheme.primary, molyPrimary(blush));
     expect(molyTheme(blush, accent: const Color(0xFF1B4D8F)).colorScheme.primary, const Color(0xFF1B4D8F));
+    expect(buttonFont().fontSize, greaterThan(18.66), reason: 'large enough for a rosy button');
+    expect(buttonFont().fontWeight, FontWeight.w700);
   });
 
   test('the catalog holds what the plans promise', () {

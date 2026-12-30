@@ -603,7 +603,7 @@ class _Accent extends StatelessWidget {
       final color = HSLColor.fromAHSL(1, hue, 0.55, lightness).toColor();
       if (accentFits(palette, color)) return color;
     }
-    return palette.primary;
+    return molyPrimary(palette);
   }
 
   @override
@@ -618,12 +618,12 @@ class _Accent extends StatelessWidget {
           Row(
             spacing: MolyTokens.spaceSm,
             children: [
-              CircleAvatar(radius: 16, backgroundColor: color ?? palette.primary),
+              CircleAvatar(radius: 16, backgroundColor: color ?? molyPrimary(palette)),
               Expanded(
                 child: Slider(
                   key: const ValueKey('accent'),
                   max: 359,
-                  value: HSLColor.fromColor(color ?? palette.primary).hue.clamp(0, 359),
+                  value: HSLColor.fromColor(color ?? molyPrimary(palette)).hue.clamp(0, 359),
                   semanticFormatterCallback: (hue) => '${hue.round()}°',
                   onChanged: (hue) => onChanged(_readable(hue)),
                 ),

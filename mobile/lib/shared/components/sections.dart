@@ -124,7 +124,7 @@ class ThemeSwatch extends StatelessWidget {
     ),
     child: FractionallySizedBox(
       widthFactor: 0.42,
-      child: FittedBox(child: Icon(Icons.favorite_rounded, color: palette.primary)),
+      child: FittedBox(child: Icon(Icons.favorite_rounded, color: molyPrimary(palette))),
     ),
   );
 }
