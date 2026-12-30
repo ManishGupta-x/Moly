@@ -12,7 +12,7 @@ export PATH="$HOME/flutter/bin:$PATH"
 MOLY_API=https://<your backend> bash mobile/ios/check.sh
 ```
 
-It builds the app, takes a screenshot in the simulator and runs the native tests, which also draw every widget design into `widgets.png`. Everything ends up in `ios-result/`; send back that folder. `open -a Simulator` shows Moly afterwards, to try by hand. GitHub runs the same script for the branch `ios-build`.
+It builds the app, takes a screenshot in the simulator and runs the native tests, which also draw every widget design into `widgets.png`. Everything ends up in `ios-result/`; send back that folder. `open -a Simulator` shows Moly afterwards, to try by hand. GitHub runs the same script when you start it by hand: Actions, iOS, Run workflow.
 
 ## 2. On a real iPhone
 

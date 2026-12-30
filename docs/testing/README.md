@@ -8,7 +8,7 @@
 | Static analysis and format | `flutter analyze`, `dart format --set-exit-if-changed lib test` | Flutter |
 | Theme and manifest copies are current, text contrast | `node design-system/scripts/generate.mjs --check` | Node |
 | Android widget: whose colors hold when, and when a plan ends | `cd mobile/android && ./gradlew app:testDebugUnitTest` | Android Studio's Java |
-| iPhone: build, start, native tests, a picture of every widget design | `bash mobile/ios/check.sh` | a Mac, or GitHub for the branch `ios-build` |
+| iPhone: build, start, native tests, a picture of every widget design | `bash mobile/ios/check.sh` | a Mac, or GitHub by hand: Actions, iOS, Run workflow |
 | Two people end to end | below | emulator, Docker |
 
 ## Two people on one computer
