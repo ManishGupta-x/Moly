@@ -93,7 +93,7 @@ class _SlidingTabsState extends State<SlidingTabs> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          stops: const [0, 0.55],
+          stops: const [0, 0.2],
           colors: [colors.surface.withValues(alpha: 0), colors.surface],
         ),
       ),
@@ -193,11 +193,12 @@ class _Tab extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 26, color: color),
+              Icon(icon, size: 24, color: color),
+              const SizedBox(height: 2),
               FittedBox(
                 child: Text(
                   label,
-                  style: context.text.bodySmall!.copyWith(color: color, height: 1.25, fontWeight: FontWeight.w600),
+                  style: context.text.labelSmall!.copyWith(color: color, fontSize: 11.5, fontWeight: FontWeight.w600),
                 ),
               ),
             ],

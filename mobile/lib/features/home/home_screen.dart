@@ -143,7 +143,15 @@ class HomeScreen extends ConsumerWidget {
                                 ),
                               ),
                             ),
-                            TextButton(style: flushText, onPressed: openMoments, child: Text(s.seeAll)),
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                                minimumSize: const Size(MolyTokens.minTapSize, 40),
+                                textStyle: context.text.labelMedium!.copyWith(fontSize: 15),
+                              ),
+                              onPressed: openMoments,
+                              child: Text(s.seeAll),
+                            ),
                           ],
                         ),
                       ),
@@ -343,9 +351,9 @@ class _SamplePanel extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: MolyTokens.spaceSm),
+        const SizedBox(height: MolyTokens.spaceMd),
         const Divider(),
-        const SizedBox(height: MolyTokens.spaceSm),
+        const SizedBox(height: 12),
         Wrap(
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -354,18 +362,19 @@ class _SamplePanel extends ConsumerWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(s.previewWith(name), style: context.text.labelLarge),
-                Text(s.previewNote, style: context.text.bodySmall),
+                Text(s.previewWith(name), style: context.text.labelMedium!.copyWith(fontWeight: FontWeight.w600)),
+                Text(s.previewNote, style: context.text.labelSmall!.copyWith(fontWeight: FontWeight.w400)),
               ],
             ),
             TextButton.icon(
               style: TextButton.styleFrom(
                 backgroundColor: context.colors.secondary,
-                minimumSize: const Size(MolyTokens.minTapSize, 40), // what can be tapped is larger
+                minimumSize: const Size(MolyTokens.minTapSize, 36), // what can be tapped is larger
+                textStyle: context.text.labelMedium!.copyWith(fontWeight: FontWeight.w600),
                 padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd),
               ),
               onPressed: ref.read(molyProvider.notifier).nextSample,
-              icon: const Icon(Icons.shuffle_rounded, size: 20),
+              icon: const Icon(Icons.shuffle_rounded, size: 17),
               label: Text(s.previewNext),
             ),
           ],

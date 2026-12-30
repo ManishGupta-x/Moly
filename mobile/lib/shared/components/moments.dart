@@ -211,12 +211,12 @@ class MomentTile extends StatelessWidget {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  MomentPicture(kind, size: 62),
-                  if (busy) const SizedBox.square(dimension: 62, child: CircularProgressIndicator(strokeWidth: 2.5)),
+                  MomentPicture(kind, size: 50),
+                  if (busy) const SizedBox.square(dimension: 50, child: CircularProgressIndicator(strokeWidth: 2.5)),
                 ],
               ),
             ),
-            Text(label, textAlign: TextAlign.center, style: context.text.labelMedium!.copyWith(height: 1.15)),
+            Text(label, textAlign: TextAlign.center, style: context.text.labelSmall),
           ],
         ),
       ),

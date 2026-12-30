@@ -154,7 +154,7 @@ class _Bubble extends StatelessWidget {
                 statusText(Strings.of(context), status),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: context.text.bodySmall!.copyWith(color: context.moly.onPostcard, fontWeight: FontWeight.w600),
+                style: context.text.labelSmall!.copyWith(color: context.moly.onPostcard, fontWeight: FontWeight.w600),
               ),
             ),
           ],

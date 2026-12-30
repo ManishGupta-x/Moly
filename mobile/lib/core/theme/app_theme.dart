@@ -150,6 +150,8 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
     labelLarge: label,
     bodySmall: metadata.copyWith(fontWeight: FontWeight.w400),
     labelMedium: metadata,
+    // Names under pictures, and other words that should stay in the background.
+    labelSmall: metadata.copyWith(fontSize: 13, height: 17 / 13),
   ).apply(bodyColor: palette.onSurface, displayColor: palette.onSurface);
   const pill = StadiumBorder();
   ButtonStyle button({required Color back, required Color front}) => ButtonStyle(
