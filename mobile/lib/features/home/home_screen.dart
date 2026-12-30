@@ -124,7 +124,7 @@ class HomeScreen extends ConsumerWidget {
                       _WidgetTeaser(pair.partner),
                       MolyHeading(s.personalizeTitle, body: s.personalizeHint),
                       const _RoomTeaser(),
-                      const SizedBox(height: MolyTokens.spaceLg),
+                      const _EndOfPage(),
                     ],
                   ),
                 ),
@@ -243,6 +243,63 @@ class _RisingHearts extends StatelessWidget {
       );
     },
   );
+}
+
+/// The last bit of space. What waits below it only comes into view when the page is pulled up past its end: two hearts
+/// that meet and become one.
+class _EndOfPage extends StatelessWidget {
+  const _EndOfPage();
+
+  static const _full = 110.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final page = Scrollable.of(context).position;
+    final still = MediaQuery.disableAnimationsOf(context);
+    return SizedBox(
+      height: MolyTokens.spaceLg,
+      child: AnimatedBuilder(
+        animation: page,
+        builder: (context, _) {
+          final pulled = page.hasContentDimensions ? page.pixels - page.maxScrollExtent : 0.0;
+          if (pulled <= 0) return const SizedBox();
+          final pull = Curves.easeOut.transform(min(1, pulled / _full));
+          Widget heart(double side) => Transform.translate(
+            offset: Offset(still ? 0 : side * 64 * (1 - pull), 0),
+            child: Transform.rotate(
+              angle: still ? 0 : side * 0.35 * (1 - pull),
+              child: Transform.scale(
+                scale: 0.55 + 0.45 * pull,
+                child: const MomentIcon('moly', size: 40, key: ValueKey('end-heart')),
+              ),
+            ),
+          );
+          return ExcludeSemantics(
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: MolyTokens.spaceLg,
+                  child: Opacity(
+                    opacity: pull,
+                    child: Column(
+                      spacing: MolyTokens.spaceXs,
+                      children: [
+                        Stack(children: [heart(-1), heart(1)]),
+                        Text(Strings.of(context).tagline, style: context.text.bodySmall),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
 }
 
 /// Says that this partner isn't real and shows what one can share.

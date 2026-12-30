@@ -367,6 +367,39 @@ void main() {
     await close(tester);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
+  testWidgets('pulling the home page up past its end brings two hearts together', (tester) async {
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null);
+    final page = find.byType(CustomScrollView);
+    final position = tester
+        .state<ScrollableState>(find.descendant(of: page, matching: find.byType(Scrollable)))
+        .position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    final hearts = find.byKey(const ValueKey('end-heart'));
+    expect(hearts, findsNothing);
+
+    double apart() => tester.getCenter(hearts.last).dx - tester.getCenter(hearts.first).dx;
+    final finger = await tester.startGesture(tester.getCenter(page));
+    Future<void> pullUp(int steps) async {
+      for (var i = 0; i < steps; i++) {
+        await finger.moveBy(const Offset(0, -20));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    await pullUp(4);
+    final first = apart();
+    expect(first, greaterThan(20));
+    await pullUp(16);
+    expect(apart(), lessThan(first / 2));
+    expect(tester.getRect(page).contains(tester.getCenter(hearts.first)), isTrue, reason: 'in view, not below the bar');
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(hearts, findsNothing);
+    expect(position.pixels, position.maxScrollExtent);
+    await close(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('pages, dialogs and notes keep their place while they fade in', (tester) async {
     final router = await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null);
     unawaited(router.push('/settings'));
