@@ -477,41 +477,20 @@ class _Decide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return Center(
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 480),
-        padding: const EdgeInsets.all(MolyTokens.spaceSm),
-        decoration: BoxDecoration(
-          color: context.colors.secondary,
-          borderRadius: BorderRadius.circular(34),
-          boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 18, offset: const Offset(0, 6)),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (hint != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(MolyTokens.spaceSm, MolyTokens.spaceXs, MolyTokens.spaceSm, 8),
-                child: Text(hint!, textAlign: TextAlign.center, style: context.text.labelSmall),
-              ),
-            Row(
-              spacing: MolyTokens.spaceSm,
-              children: [
-                Expanded(
-                  child: TextButton(key: const ValueKey('cancel'), onPressed: onCancel, child: Text(s.cancel)),
-                ),
-                Expanded(
-                  child: onApply == null
-                      ? MolyButton(s.seePlans, onPressed: () => context.push('/plans'))
-                      : MolyButton(s.apply, key: const ValueKey('apply'), onPressed: onApply),
-                ),
-              ],
-            ),
-          ],
-        ),
+    return FloatingBar(
+      hint: hint,
+      child: Row(
+        spacing: MolyTokens.spaceSm,
+        children: [
+          Expanded(
+            child: TextButton(key: const ValueKey('cancel'), onPressed: onCancel, child: Text(s.cancel)),
+          ),
+          Expanded(
+            child: onApply == null
+                ? MolyButton(s.seePlans, onPressed: () => context.push('/plans'))
+                : MolyButton(s.apply, key: const ValueKey('apply'), onPressed: onApply),
+          ),
+        ],
       ),
     );
   }

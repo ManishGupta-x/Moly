@@ -255,7 +255,7 @@ class _MolyButtonState extends State<MolyButton> {
         else
           ?widget.icon,
         Flexible(child: Text(widget.label, textAlign: TextAlign.center)),
-        if (widget.onward)
+        if (widget.onward && !locked)
           const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.arrow_forward_rounded, size: 24)),
       ],
     );

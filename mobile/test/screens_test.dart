@@ -27,6 +27,8 @@ import 'package:moly/shared/components/couple_scene.dart';
 import 'package:moly/shared/components/moly_character.dart';
 import 'package:moly/shared/components/moly_page.dart';
 import 'package:moly/shared/components/moments.dart';
+import 'package:moly/shared/components/room_header.dart';
+import 'package:moly/shared/components/sections.dart';
 
 import 'fakes.dart';
 
@@ -1051,6 +1053,32 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('a new account can keep its character without scrolling, and always sees it', (tester) async {
+    final fresh = MolyState(phase: Phase.unpaired, profile: me, fresh: true);
+    await open(tester, fresh, null, size: const Size(402, 874));
+    await tester.pumpAndSettle();
+    final save = find.widgetWithText(MolyButton, 'That’s me');
+    expect(save.hitTestable(), findsOneWidget);
+    // Something is chosen in every row from the start.
+    for (final row in ['Character', 'Skin', 'Hair', 'Outfit']) {
+      expect(find.bySemanticsLabel(RegExp('^$row [0-9] of')), findsWidgets, reason: row);
+    }
+    // At the end of the page the character is still there, and the last row isn't hidden behind the button.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    final person = tester.getRect(find.descendant(of: find.byType(RoomHeader), matching: find.byType(MolyCharacter)));
+    expect(person.top, greaterThan(0));
+    expect(person.height, greaterThan(130), reason: 'large enough to see what changes');
+    expect(save.hitTestable(), findsOneWidget);
+    final outfits = tester.getRect(find.byKey(const ValueKey('outfit-picnic')));
+    expect(outfits.top, greaterThan(person.bottom));
+    expect(outfits.bottom, lessThan(tester.getRect(find.byType(FloatingBar)).top));
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect((_container.read(molyProvider.notifier) as _Fixed).done, ['save Robin']);
+    await close(tester);
+  });
+
   testWidgets('a patterned outfit can be tried on, and saving it needs its plan', (tester) async {
     await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/character');
     tester.view.physicalSize = const Size(393, 2600);
@@ -1066,16 +1094,33 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('someone who only looks around needs no nickname', (tester) async {
+    final looking = MolyState(
+      phase: Phase.guest,
+      profile: Profile(nickname: '', look: me!.look),
+      pair: pair(theirs: statusJson('AWAKE')),
+    );
+    final router = await open(tester, looking, null, size: const Size(402, 874));
+    unawaited(router.push('/character'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('That’s me'));
+    await tester.pumpAndSettle();
+    expect((_container.read(molyProvider.notifier) as _Fixed).done, ['save ']);
+    expect(router.state.uri.path, '/home');
+    await close(tester);
+  });
+
   testWidgets('saving without a nickname leads back to its field', (tester) async {
     await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/character', size: const Size(393, 560));
     final name = find.byKey(const ValueKey('nickname'));
     await tester.enterText(name, '');
     FocusManager.instance.primaryFocus!.unfocus();
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('That’s me'));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -1500));
     await tester.pumpAndSettle();
     expect(name.hitTestable(), findsNothing);
-    await tapper(tester)(find.text('That’s me'));
+    await tester.tap(find.text('That’s me'));
+    await tester.pumpAndSettle();
     expect(name.hitTestable(), findsOneWidget);
     expect(find.text('What does your partner call you?').hitTestable(), findsOneWidget);
     await close(tester);
