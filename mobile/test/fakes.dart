@@ -125,11 +125,15 @@ Json pairJson({
   bool paused = false,
   String name = 'Juno',
   List<String>? kinds,
+  bool counts = false,
+  String? since,
 }) => {
   'pairId': 'pair-1',
   'revision': revision,
   'serverTime': DateTime.now().toUtc().toIso8601String(),
   'pairedAt': '2026-12-01T10:00:00Z',
+  // An older server doesn't mention it at all.
+  if (counts || since != null) 'togetherSince': since,
   'me': {'nickname': 'Robin', 'look': look, 'lookRevision': 1, 'status': mine, 'statusVersion': 1, 'paused': paused},
   'partner': {'nickname': name, 'look': look, 'lookRevision': 1, 'status': theirs},
   'reaction': reaction,
@@ -169,7 +173,17 @@ Future<(ProviderContainer, FakeWidget)> phone(
     await wait();
   } else {
     // Until the phone has stopped asking. A fixed pause is too short on a busy computer.
-    for (var seen = -1; seen != server.requests.length;) {
+    // It also has to have started: on a very busy one it may not even have asked for the first time.
+    bool starting() {
+      final state = container.read(molyProvider);
+      return state.phase == Phase.loading && !state.offline;
+    }
+
+    final patience = Stopwatch()..start();
+    for (
+      var seen = -1;
+      seen != server.requests.length || starting() && patience.elapsed < const Duration(seconds: 5);
+    ) {
       seen = server.requests.length;
       await settle();
     }

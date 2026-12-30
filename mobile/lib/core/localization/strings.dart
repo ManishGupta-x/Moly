@@ -2494,6 +2494,120 @@ abstract class Strings {
   /// **'That isn’t in your plan.'**
   String get errorPlan;
 
+  /// No description provided for @togetherFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Together for'**
+  String get togetherFor;
+
+  /// No description provided for @togetherSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Together since'**
+  String get togetherSince;
+
+  /// No description provided for @togetherSinceToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Together since today'**
+  String get togetherSinceToday;
+
+  /// No description provided for @togetherTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} together'**
+  String togetherTime(String time);
+
+  /// No description provided for @today.
+  ///
+  /// In en, this message translates to:
+  /// **'today'**
+  String get today;
+
+  /// No description provided for @days.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 day} other{{count} days}}'**
+  String days(int count);
+
+  /// No description provided for @years.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 year} other{{count} years}}'**
+  String years(int count);
+
+  /// No description provided for @daysShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}d'**
+  String daysShort(int days);
+
+  /// No description provided for @yearsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{years}y'**
+  String yearsShort(int years);
+
+  /// No description provided for @yearsDaysShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{years}y {days}d'**
+  String yearsDaysShort(int years, int days);
+
+  /// No description provided for @anniversaryAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your anniversary'**
+  String get anniversaryAdd;
+
+  /// No description provided for @anniversaryChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the day'**
+  String get anniversaryChange;
+
+  /// No description provided for @anniversaryToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Happy anniversary'**
+  String get anniversaryToday;
+
+  /// No description provided for @anniversaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your anniversary'**
+  String get anniversaryTitle;
+
+  /// No description provided for @anniversaryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} sees it too.'**
+  String anniversaryBody(String name);
+
+  /// No description provided for @anniversarySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved for you and {name}'**
+  String anniversarySaved(String name);
+
+  /// No description provided for @anniversaryRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your anniversary is removed'**
+  String get anniversaryRemoved;
+
+  /// No description provided for @remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
   /// No description provided for @errorLimit.
   ///
   /// In en, this message translates to:

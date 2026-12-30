@@ -19,6 +19,7 @@ import '../../shared/components/moments.dart';
 import '../../shared/components/my_moment.dart';
 import '../../shared/components/needs_partner.dart';
 import '../../shared/components/room_header.dart';
+import '../../shared/components/together.dart';
 import '../../shared/components/widget_picture.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -39,13 +40,19 @@ class HomeScreen extends ConsumerWidget {
       context,
       Size(MediaQuery.sizeOf(context).width, RoomHeader.heightOn(context) - 1),
     );
+    final together = pair.canCount ? TogetherPill(pair) : null;
+    final inRoom = together != null && TogetherPill.inRoom(context);
+    final above = inRoom ? TogetherPill.height : 0.0;
     final page = CustomScrollView(
       key: const PageStorageKey('home'),
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         RoomHeader(
+          under: inRoom ? together : null,
+          underHeight: above,
           builder: (context, pull) => CoupleScene(
             pair: pair,
+            above: above,
             closeness: pull,
             behind: pull > 0 ? _RisingHearts(pull) : null,
             onPartner: openPartner,
@@ -64,6 +71,7 @@ class HomeScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     spacing: MolyTokens.spaceSm,
                     children: [
+                      if (!inRoom && together != null) Center(child: together),
                       if (state.offline && state.syncedAt != null)
                         _Banner(Icons.cloud_off_rounded, s.lastUpdated(clockTime(context, state.syncedAt!))),
                       if (pair.paused) _Banner(Icons.pause_circle_outline_rounded, s.pausedBanner),

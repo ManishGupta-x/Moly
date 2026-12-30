@@ -158,6 +158,42 @@
         }
       }
     },
+    "/v1/pair/anniversary" : {
+      "put" : {
+        "tags" : [ "pair-controller" ],
+        "operationId" : "setAnniversary",
+        "parameters" : [ {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Anniversary"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PairView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/me/device" : {
       "put" : {
         "tags" : [ "device-controller" ],
@@ -733,6 +769,10 @@
             "type" : "string",
             "format" : "date-time"
           },
+          "togetherSince" : {
+            "type" : "string",
+            "format" : "date"
+          },
           "me" : {
             "$ref" : "#/components/schemas/Me"
           },
@@ -826,6 +866,20 @@
           }
         },
         "required" : [ "pairId", "paused" ]
+      },
+      "Anniversary" : {
+        "type" : "object",
+        "properties" : {
+          "pairId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "pairId" ]
       },
       "Registration" : {
         "type" : "object",
@@ -1144,6 +1198,10 @@
           "serverTime" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "togetherSince" : {
+            "type" : "string",
+            "format" : "date"
           },
           "partner" : {
             "$ref" : "#/components/schemas/Partner"

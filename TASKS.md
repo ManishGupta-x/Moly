@@ -33,7 +33,8 @@ Built and tested on the development computer. Not on the test server, not in a s
 - [ ] iPhone widget: look at the pictures of the paid designs, which the first run replaced with free ones
 - [x] iPhone widget: on the Home Screen of two simulated iPhones, with every kind of refresh ([device-runs](docs/testing/device-runs.md))
 - [x] iPhone widget: a refusal while Moly renews its key doesn't wipe it, all widgets forget a partner together, a chosen design needs one tap, the pill fits its words
-- [ ] Android widget: as full as the iPhone's (D32)
+- [ ] Android widget: as full as the iPhone's (D32), with the time together (D33)
+- [ ] Server: run the tests with the anniversary in them. They were written without Java 25 at hand
 - [ ] Android widget: the same change for a refusal (`RefreshWorker.kt`) was written on a Mac that can't build Android. Build it and try it
 - [ ] Android: moment ends while the app is killed, with the new widget
 - [ ] Android: update from the old version, the placed widget keeps the postcard look
@@ -48,7 +49,7 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 ### Decide first
 
 - [ ] Hearts: how people get them (bought, earned or both), and whether outfits move from the plans to hearts. The idea: items cost hearts, plans cover everything else
-- [ ] Shop, gifts and "N days together" were left out on purpose (D15). Confirm that this changes
+- [ ] Shop and gifts were left out on purpose (D15). Confirm that this changes. "N days together" did (D33)
 - [ ] Sleeping that ends by itself: the spec rules out guessing sleep from phone use (§9.1, §10). Gentler: Moly asks "Are you awake?" when it is opened
 - [ ] Guests without a "Preview" label: how they still know that Juno isn't a real person (D18)
 - [ ] Photos: where they are stored, how to report or block one, and that a saved photo outlives its 24 hours
@@ -67,7 +68,7 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 ### New features
 
 - [ ] Traveling, as a new moment with its own picture and poses
-- [ ] Anniversary: enter the date, then see how many days together in the app and on the widget
+- [x] Anniversary: enter the date, then see how many days together in the app and on the widget (D33). The Android widget doesn't show it yet
 - [ ] Share a photo that disappears after 24 hours, shows on the widget and can be saved to the phone
 - [ ] Sleeping ends when the phone has been used for a minute. Check first what Android and iPhone allow
 - [ ] Rooms for three partners or for friends. The largest item: the database allows two people per couple and one couple per person

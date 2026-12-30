@@ -87,6 +87,7 @@ class WidgetBridge {
         'pairId': pair.id,
         'revision': pair.revision,
         'serverTime': pair.raw['serverTime'],
+        'togetherSince': pair.raw['togetherSince'],
         'partner': pair.raw['partner'],
       }),
     });

@@ -13,10 +13,16 @@ class RoomHeader extends StatelessWidget {
     required this.builder,
     this.bar = const MolyTopBar(canGoBack: false, showSettings: true, leading: ConnectButton()),
     this.stays = false,
+    this.under,
+    this.underHeight = 0,
     super.key,
   });
 
   final Widget bar;
+
+  /// Stands in the room below the bar. The room gets higher by [underHeight] for it.
+  final Widget? under;
+  final double underHeight;
 
   /// Becomes lower while the page is scrolled, and then stays, for something that has to be seen all the time. Only
   /// where the screen is high enough for both.
@@ -39,7 +45,7 @@ class RoomHeader extends StatelessWidget {
   Widget build(BuildContext context) => SliverPersistentHeader(
     pinned: stays && _roomy(context),
     delegate: _Stretching(
-      height: heightOn(context),
+      height: heightOn(context) + underHeight,
       least: stays && _roomy(context) ? MediaQuery.paddingOf(context).top + 178 : null,
       builder: (context, pull) => Stack(
         children: [
@@ -65,7 +71,20 @@ class RoomHeader extends StatelessWidget {
             height: MediaQuery.paddingOf(context).top + 68, // ends above the bubbles
             child: IgnorePointer(child: DecoratedBox(decoration: _fade(context, 0.9, from: 0.2))),
           ),
-          SafeArea(bottom: false, child: bar),
+          SafeArea(
+            bottom: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                bar,
+                if (under != null)
+                  SizedBox(
+                    height: underHeight,
+                    child: Center(child: under),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     ),

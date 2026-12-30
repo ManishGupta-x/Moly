@@ -19,6 +19,7 @@ class CoupleScene extends ConsumerWidget {
     this.bubbles = true,
     this.room,
     this.closeness = 0,
+    this.above = 0,
     this.behind,
     this.outfit,
     this.onPartner,
@@ -34,6 +35,9 @@ class CoupleScene extends ConsumerWidget {
 
   /// From 0, where each has their own half of the room, to 1, where they sit side by side.
   final double closeness;
+
+  /// How much of the room at the top belongs to something else. The two stay as large as they would be without it.
+  final double above;
 
   /// Drawn in the room, but behind the two and what they say.
   final Widget? behind;
@@ -60,8 +64,9 @@ class CoupleScene extends ConsumerWidget {
         final scale = max(box.maxWidth / _width, box.maxHeight / _height);
         // A little floor below the feet, the rest of the room above.
         final feet = max(box.maxHeight * 0.93, box.maxHeight - (_height - _feet) * scale);
-        final size = _person(box.biggest);
-        final speaks = bubbles && CoupleScene.speaks(context, box.biggest);
+        final free = Size(box.maxWidth, box.maxHeight - above);
+        final size = _person(free);
+        final speaks = bubbles && CoupleScene.speaks(context, free);
         final gap = max(0.0, box.maxWidth / 2 - size) * (0.35 + 0.65 * closeness) + size * 0.15 * closeness;
         return ClipRect(
           child: Stack(

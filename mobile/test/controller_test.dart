@@ -56,6 +56,30 @@ void main() {
     expect(server.to('PUT /me/device').last.data, widget.reachedAt);
   });
 
+  test('the day they count from goes to the server as a plain date and on to the widget', () async {
+    server.routes['GET /pair'] = (_) => (200, pairJson());
+    final (phone1, widget) = await phone(server);
+    final moly = phone1.read(molyProvider.notifier);
+    expect(phone1.read(molyProvider).pair!.canCount, isFalse, reason: 'an older server');
+
+    server.routes['GET /pair'] = (_) => (200, pairJson(revision: 2, counts: true));
+    await moly.refresh();
+    expect(phone1.read(molyProvider).pair!.canCount, isTrue);
+    expect(phone1.read(molyProvider).pair!.togetherSince, isNull);
+
+    server.routes['PUT /pair/anniversary'] = (request) =>
+        (200, pairJson(revision: 3, counts: true, since: (request.data as Json)['date'] as String?));
+    await moly.setAnniversary(DateTime.utc(2024, 2, 9));
+    expect(server.to('PUT /pair/anniversary').single.data, {'pairId': 'pair-1', 'date': '2024-02-09'});
+    expect(phone1.read(molyProvider).pair!.togetherSince, DateTime.utc(2024, 2, 9));
+    expect(widget.shown!.raw['togetherSince'], '2024-02-09');
+
+    server.routes['PUT /pair/anniversary'] = (_) => (200, pairJson(revision: 4, counts: true));
+    await moly.setAnniversary(null);
+    expect(server.to('PUT /pair/anniversary').last.data, {'pairId': 'pair-1', 'date': null});
+    expect(widget.shown!.togetherSince, isNull);
+  });
+
   test('a moment disappears by itself when its time is up', () async {
     server.routes['GET /pair'] = (_) =>
         (200, pairJson(theirs: statusJson('AWAKE', left: const Duration(milliseconds: 400))));
@@ -234,6 +258,9 @@ void main() {
     final longer = phone1.read(molyProvider).pair!.me.status!;
     expect(longer.expiresAt.difference(busy.expiresAt), const Duration(minutes: 15));
     expect(longer.createdAt, busy.createdAt);
+    expect(phone1.read(molyProvider).pair!.togetherSince, isNotNull, reason: 'shows what it looks like');
+    await moly.setAnniversary(DateTime.utc(2025, 5, 5));
+    expect(phone1.read(molyProvider).pair!.togetherSince, DateTime.utc(2025, 5, 5));
     await moly.send(GestureKind.hug);
     await expectLater(moly.setPaused(true), failsWith('NEEDS_PARTNER'));
     await moly.clearStatus();

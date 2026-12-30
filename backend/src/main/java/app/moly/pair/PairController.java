@@ -13,6 +13,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -51,7 +52,7 @@ class PairController {
 	@GetMapping("/widget/snapshot")
 	WidgetSnapshot snapshot(@AuthenticationPrincipal Caller caller) {
 		var view = pair.view(caller.userId());
-		return new WidgetSnapshot(view.pairId(), view.revision(), view.serverTime(), view.partner());
+		return new WidgetSnapshot(view.pairId(), view.revision(), view.serverTime(), view.togetherSince(), view.partner());
 	}
 
 	@PutMapping("/pair/status")
@@ -84,6 +85,13 @@ class PairController {
 		return pair.setPaused(write(caller, body.pairId(), key), body.paused());
 	}
 
+	/** Without a date it takes the day away. */
+	@PutMapping("/pair/anniversary")
+	PairView setAnniversary(@AuthenticationPrincipal Caller caller, @RequestHeader(KEY) String key,
+			@Valid @RequestBody Anniversary body) {
+		return pair.setAnniversary(write(caller, body.pairId(), key), body.date());
+	}
+
 	@DeleteMapping("/pair")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void disconnect(@AuthenticationPrincipal Caller caller, @RequestParam UUID pairId) {
@@ -113,5 +121,8 @@ class PairController {
 	}
 
 	record Sharing(@NotNull UUID pairId, @NotNull Boolean paused) {
+	}
+
+	record Anniversary(@NotNull UUID pairId, LocalDate date) {
 	}
 }

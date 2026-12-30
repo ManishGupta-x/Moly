@@ -22,6 +22,7 @@ Ten designs, defined once in [contracts/catalog.json](../../contracts/catalog.js
 - When a plan ends, the widget stays, in the closest free design.
 - With large text the ornament goes first, then the name, and only then the text gets smaller. The moment, its end and its age always stay.
 - On an iPhone a widget is fuller: a large name, a bubble with the drawing of the moment and what the partner says, and a pill with its age (D32). The words are in `Localizable.strings` and, for the preview in the app, in `app_en.arb`. The places are in `roomy`, in `WidgetCard.swift` and `widget_picture.dart`.
+- How long the two have been together (D33) stands below the name, next to it where a design has less room, and in the corner on small widgets and around a centered character. `Together` counts it, once in Swift and once in Dart. At midnight it changes by itself.
 
 | | Android | iPhone |
 |---|---|---|

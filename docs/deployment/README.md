@@ -74,7 +74,7 @@ Builds contain the address, so do this before anyone outside the test gets the a
 
 ## Going back
 
-The expansion adds two database changes, V7 and V8. Both only allow more or add a table, so the version before them runs on the same database. **Never go back by deleting people's data.**
+The expansion adds three database changes, V7 to V9. They only allow more, or add a table or a column, so the version before them runs on the same database. **Never go back by deleting people's data.**
 
 1. Set `MOLY_NEW_MOMENTS=false` in `.env` and run `deploy.sh` again. Nobody can share a new kind any more.
 2. Wait until the last shared one has ended, at most 24 hours. The version before doesn't know the new kinds and would fail on them.

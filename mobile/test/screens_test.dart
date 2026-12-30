@@ -34,6 +34,7 @@ import 'package:moly/shared/components/moments.dart';
 import 'package:moly/shared/components/names.dart';
 import 'package:moly/shared/components/room_header.dart';
 import 'package:moly/shared/components/sections.dart';
+import 'package:moly/shared/components/together.dart';
 import 'package:moly/shared/components/widget_picture.dart';
 
 import 'fakes.dart';
@@ -69,6 +70,11 @@ class _Fixed extends MolyController {
   }
 
   final done = <String>[];
+
+  final days = <DateTime?>[];
+
+  @override
+  Future<void> setAnniversary(DateTime? day) async => days.add(day);
 
   @override
   Future<void> agree() async => done.add('agree');
@@ -172,8 +178,27 @@ void main() {
     bool paused = false,
     String name = 'Juno',
     List<String>? kinds,
-  }) =>
-      Pair.fromJson(pairJson(theirs: theirs, mine: mine, reaction: reaction, paused: paused, name: name, kinds: kinds));
+    bool counts = false,
+    String? since,
+  }) => Pair.fromJson(
+    pairJson(
+      theirs: theirs,
+      mine: mine,
+      reaction: reaction,
+      paused: paused,
+      name: name,
+      kinds: kinds,
+      counts: counts,
+      since: since,
+    ),
+  );
+
+  /// So many days ago, as the server writes it.
+  String ago(int days) {
+    final now = DateTime.now();
+    return DateTime.utc(now.year, now.month, now.day - days).toIso8601String().substring(0, 10);
+  }
+
   MolyState paired(Pair pair, {bool offline = false, bool justPaired = false}) => MolyState(
     phase: Phase.paired,
     profile: me,
@@ -218,6 +243,11 @@ void main() {
     ),
     'home, longest name': (
       paired(pair(theirs: statusJson('AWAKE'), name: 'Maximiliana-Alexandrine', reaction: hug)),
+      null,
+    ),
+    'home, a day to add': (paired(pair(theirs: statusJson('AWAKE'), counts: true)), null),
+    'home, long together': (
+      paired(pair(theirs: statusJson('AWAKE'), mine: statusJson('MISSING_YOU'), since: ago(1000))),
       null,
     ),
     for (final kind in StatusKind.values)
@@ -1570,10 +1600,67 @@ void main() {
     await close(tester);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
+  testWidgets('the day they count from is added, changed and removed at the top of home', (tester) async {
+    await open(tester, paired(pair()), null);
+    expect(find.byType(TogetherPill), findsNothing, reason: 'an older server');
+    await close(tester);
+
+    await open(
+      tester,
+      paired(pair(theirs: statusJson('AWAKE'), mine: statusJson('BUSY'), counts: true)),
+      null,
+      size: const Size(393, 932), // high enough for bubbles
+    );
+    final moly = _container.read(molyProvider.notifier) as _Fixed;
+    // Below the bar, and never over what the two say.
+    final pill = tester.getRect(find.byKey(const ValueKey('together')));
+    expect(pill.top, greaterThanOrEqualTo(tester.getRect(find.byType(MolyWordmark)).bottom));
+    for (final bubble in ['Awake', 'Busy']) {
+      final words = find.descendant(of: find.byType(CoupleScene), matching: find.text(bubble));
+      expect(tester.getRect(words).top - 7, greaterThanOrEqualTo(pill.bottom), reason: bubble);
+    }
+    await tester.tap(find.text('Add your anniversary'));
+    await tester.pumpAndSettle();
+    expect(find.text('Together since today ♡'), findsOneWidget);
+    expect(find.text('Remove'), findsNothing);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(moly.days, isEmpty);
+    await close(tester);
+
+    await open(tester, paired(pair(since: ago(268))), null);
+    final counting = _container.read(molyProvider.notifier) as _Fixed;
+    expect(find.text('Together for'), findsOneWidget);
+    await tester.tap(find.text('268 days ♡'));
+    await tester.pumpAndSettle();
+    // One year back on the wheel, on whichever side the year stands.
+    final wheels = find.descendant(
+      of: find.byKey(const ValueKey('anniversary-wheel')),
+      matching: find.byType(ListWheelScrollView),
+    );
+    await tester.drag(wheels.last, const Offset(0, 32), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.textContaining(RegExp(r'^Together for 1y 26\dd ♡$')), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    final before = DateTime.parse('${ago(268)}T00:00:00Z');
+    expect(counting.days.single!.year, before.year - 1);
+    expect((counting.days.single!.month, counting.days.single!.day), (before.month, before.day));
+    expect(find.text('Saved for you and Juno'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('together')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    expect(counting.days.last, isNull);
+    await tester.pump(const Duration(seconds: 5));
+    await close(tester);
+  });
+
   testWidgets('a full widget on an iPhone fits every design, moment and long name, and always says how old it is', (
     tester,
   ) async {
-    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/widgets');
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'), since: ago(1000))), '/widgets');
     tester.view.physicalSize = const Size(393, 2600);
     await tester.pumpAndSettle();
     final look = me!.look;
@@ -1602,6 +1689,7 @@ void main() {
         );
         await tester.pump();
         expect(tester.takeException(), isNull, reason: '${design.id}, ${kind?.wire}');
+        expect(find.textContaining(RegExp(r'\dy \d+d')), findsNWidgets(2), reason: design.id);
         expect(
           find.textContaining(RegExp(r'ago$|^now$')),
           kind == null ? findsNothing : findsNWidgets(2),

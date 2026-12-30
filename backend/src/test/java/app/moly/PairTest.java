@@ -127,6 +127,31 @@ class PairTest extends ApiTest {
 	}
 
 	@Test
+	void theDayTheyCountFromIsOneForBoth() {
+		var mira = person("mira");
+		var kai = person("kai");
+		var pairId = pair(mira, kai);
+		assertThat(mira.get("/v1/pair").ok().body().at("/togetherSince").isNull()).isTrue();
+		var before = mira.get("/v1/pair").body().at("/revision").asLong();
+		var after = anniversary(mira, pairId, "2024-02-29").ok().body();
+		assertThat(after.at("/togetherSince").asString()).isEqualTo("2024-02-29");
+		assertThat(after.at("/revision").asLong()).as("so the partner's phone hears about it").isGreaterThan(before);
+		assertThat(kai.get("/v1/pair").ok().body().at("/togetherSince").asString()).isEqualTo("2024-02-29");
+		anniversary(kai, pairId, "2999-01-01").refused(422, "INVALID_INPUT");
+		anniversary(kai, pairId, "1066-10-14").refused(422, "INVALID_INPUT");
+		anniversary(kai, pairId, "someday").refused(422, "INVALID_INPUT");
+		assertThat(anniversary(kai, pairId, null).ok().body().at("/togetherSince").isNull()).isTrue();
+		assertThat(mira.get("/v1/pair").body().at("/togetherSince").isNull()).isTrue();
+	}
+
+	private Reply anniversary(Person who, UUID pairId, String date) {
+		var body = new HashMap<String, Object>();
+		body.put("pairId", pairId);
+		body.put("date", date);
+		return call(HttpMethod.PUT, "/v1/pair/anniversary", who.token, body, newKey());
+	}
+
+	@Test
 	void disconnectingEndsReadsAndErasesContentForBoth() {
 		var mira = person("mira");
 		var kai = person("kai");

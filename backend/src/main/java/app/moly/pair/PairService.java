@@ -11,6 +11,8 @@ import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.UUID;
 import java.util.function.Consumer;
 import org.springframework.http.HttpStatus;
@@ -131,6 +133,17 @@ public class PairService {
 		});
 	}
 
+	/** One day for both, whoever enters it. Null takes it away. It isn't a moment, so it also works while sharing is paused. */
+	@Transactional
+	PairView setAnniversary(Write write, LocalDate date) {
+		// Where the day starts first it may already be tomorrow.
+		if (date != null && (date.getYear() < 1900 || date.isAfter(LocalDate.now(clock.withZone(ZoneOffset.ofHours(14)))))) {
+			throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_INPUT", "That day hasn't come yet, or is too long ago");
+		}
+		return mutate(write, "anniversary:" + date, "ANNIVERSARY_CHANGED", m -> db
+				.sql("update couples set together_since = ? where id = ?").params(date, m.coupleId()).update());
+	}
+
 	/** Needs nobody's approval and is safe to repeat. Shared content is erased at once. */
 	@Transactional
 	public void disconnect(UUID userId, UUID pairId) {
@@ -155,7 +168,7 @@ public class PairService {
 	private void end(Membership m, UUID userId) {
 		pairs.touch(m, userId, "ENDED");
 		var now = Sql.ts(clock.instant());
-		db.sql("update couples set ended_at = ? where id = ?").params(now, m.coupleId()).update();
+		db.sql("update couples set ended_at = ?, together_since = null where id = ?").params(now, m.coupleId()).update();
 		db.sql("update members set left_at = ? where couple_id = ?").params(now, m.coupleId()).update();
 		for (var table : new String[] { "current_status", "interactions", "events" }) {
 			db.sql("delete from " + table + " where couple_id = ?").param(m.coupleId()).update();

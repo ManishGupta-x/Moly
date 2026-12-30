@@ -176,6 +176,28 @@ class Person {
       status != null && !status!.expiresAt.isAfter(now) ? Person(nickname: nickname, look: look) : this;
 }
 
+/// A day on the calendar. It has no time and no time zone, so it is the same one on both phones.
+DateTime dayOf(DateTime time) => DateTime.utc(time.year, time.month, time.day);
+
+/// How long two people have been together: full years, and the days since their last anniversary. Who began on a
+/// 29 February has it on 1 March in the years between. Same as Together in WidgetStore.swift.
+@immutable
+class Together {
+  const Together._(this.years, this.days);
+
+  /// [today] is the day where this phone is.
+  factory Together(DateTime since, DateTime today) {
+    final (from, to) = (dayOf(since), dayOf(today));
+    if (!to.isAfter(from)) return const Together._(0, 0); // where the partner is it may already be tomorrow
+    final passed = to.month > from.month || to.month == from.month && to.day >= from.day;
+    final years = to.year - from.year - (passed ? 0 : 1);
+    return Together._(years, to.difference(DateTime.utc(from.year + years, from.month, from.day)).inDays);
+  }
+
+  final int years;
+  final int days;
+}
+
 /// The couple as the server last described it.
 @immutable
 class Pair {
@@ -191,6 +213,8 @@ class Pair {
     required this.raw,
     this.kinds = StatusKind.first,
     this.canChangeEnd = false,
+    this.togetherSince,
+    this.canCount = false,
   });
 
   Pair.fromJson(Json json)
@@ -206,6 +230,8 @@ class Pair {
           ? StatusKind.first
           : StatusKind.values.where((k) => (json['statusKinds'] as List<dynamic>).contains(k.wire)).toList(),
       canChangeEnd = json['statusKinds'] != null,
+      togetherSince = json['togetherSince'] == null ? null : dayOf(DateTime.parse(json['togetherSince'] as String)),
+      canCount = json.containsKey('togetherSince'),
       raw = json;
 
   final String id;
@@ -220,6 +246,12 @@ class Pair {
   /// What this server lets people share. An older one, or one that was switched back, offers less.
   final List<StatusKind> kinds;
   final bool canChangeEnd;
+
+  /// The day the two count from. Null while neither has entered one.
+  final DateTime? togetherSince;
+
+  /// Whether this server can keep that day. An older one doesn't mention it.
+  final bool canCount;
   final Json raw;
 
   /// The same pair with everything that has expired by [now] (server time) taken out.
@@ -235,6 +267,8 @@ class Pair {
     raw: raw,
     kinds: kinds,
     canChangeEnd: canChangeEnd,
+    togetherSince: togetherSince,
+    canCount: canCount,
   );
 
   DateTime? get nextExpiry => [

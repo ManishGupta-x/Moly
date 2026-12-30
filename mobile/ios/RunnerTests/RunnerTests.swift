@@ -14,9 +14,9 @@ import Testing
         store.save(display: Data()) // or the timetable of another test comes first in the evening
     }
 
-    private func snapshot(pair: String = "p1", revision: Int, kind: String = "AWAKE") -> Data {
+    private func snapshot(pair: String = "p1", revision: Int, kind: String = "AWAKE", since: String? = nil) -> Data {
         Data("""
-        {"pairId":"\(pair)","revision":\(revision),"serverTime":"2026-12-29T14:00:00.123456789Z","partner":{"nickname":"Juno",
+        {"pairId":"\(pair)","revision":\(revision),"togetherSince":\(since.map { "\"\($0)\"" } ?? "null"),"serverTime":"2026-12-29T14:00:00.123456789Z","partner":{"nickname":"Juno",
         "look":{"skin":"honey","base":"kit","outfitColor":"pink","hairColor":"ink"},"lookRevision":1,
         "status":{"kind":"\(kind)","createdAt":"2026-12-29T13:59:00Z","expiresAt":"2026-12-29T15:59:00.123456Z","version":1}}}
         """.utf8)
@@ -70,6 +70,39 @@ import Testing
         #expect(store.card(at: end, look: WidgetLook()).status == nil)
     }
 
+    @Test func countsYearsAndDaysLikeTheApp() throws {
+        let utc = TimeZone(identifier: "UTC")!
+        func time(_ since: String, _ today: String, _ zone: TimeZone? = nil) throws -> [Int] {
+            let date = try #require(ISO8601DateFormatter().date(from: today + "T12:00:00Z"))
+            let together = try #require(Together(since: since, on: date, zone: zone ?? utc))
+            return [together.years, together.days]
+        }
+        // The same list as in looks_test.dart.
+        #expect(try time("2026-12-30", "2026-12-30") == [0, 0])
+        #expect(try time("2026-12-31", "2026-12-30") == [0, 0])
+        #expect(try time("2026-04-06", "2026-12-30") == [0, 268])
+        #expect(try time("2025-12-31", "2026-12-30") == [0, 364])
+        #expect(try time("2025-12-30", "2026-12-30") == [1, 0])
+        #expect(try time("2024-12-28", "2026-12-30") == [2, 2])
+        #expect(try time("2024-02-29", "2025-02-28") == [0, 365])
+        #expect(try time("2024-02-29", "2025-03-01") == [1, 0])
+        #expect(try time("2024-02-29", "2028-02-29") == [4, 0])
+        #expect(try time("2026-12-30", "2026-12-30", TimeZone(identifier: "Pacific/Kiritimati")) == [0, 1])
+        #expect(Together(since: nil, on: .now) == nil)
+        #expect(Together(since: "soon", on: .now) == nil)
+    }
+
+    @Test func aNewDayTogetherBeginsAtMidnight() throws {
+        store.save(snapshot(revision: 1, since: "2024-12-28"), startedIn: store.epoch)
+        let midnight = try #require(Calendar.current.dateInterval(of: .day, for: store.savedAt)?.end)
+        #expect(store.changes(after: store.savedAt).contains(midnight))
+        let before = try #require(store.card(at: midnight - 1, look: WidgetLook()).together)
+        let after = try #require(store.card(at: midnight, look: WidgetLook()).together)
+        #expect(before != after)
+        store.save(snapshot(revision: 2), startedIn: store.epoch)
+        #expect(!store.changes(after: store.savedAt).contains(midnight))
+    }
+
     @Test func colorsFollowTheTimetableAndThePlan() throws {
         store.save(display: Data("""
         {"light":"blush","dark":"midnight","mode":"system","level":2,"until":4000000,
@@ -100,7 +133,7 @@ import Testing
         }
         let kinds = ["IN_MEETING", "MISSING_YOU", "SLEEPING", "NEED_HUG"]
         let cards: [Card] = MolyTokens.designs.enumerated().map { i, design in
-            store.save(snapshot(revision: i, kind: kinds[i % kinds.count]), startedIn: store.epoch)
+            store.save(snapshot(revision: i, kind: kinds[i % kinds.count], since: "2024-12-28"), startedIn: store.epoch)
             var card = store.card(at: .now, look: WidgetLook(design: design.id, color: i % 3 == 2 ? "sage" : "signature"))
             card.display = Display(level: 2) // whatever another test left behind
             return card

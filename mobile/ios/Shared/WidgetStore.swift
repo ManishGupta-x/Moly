@@ -23,6 +23,8 @@ struct Snapshot: Codable {
     let pairId: String
     let revision: Int
     let serverTime: Date
+    /// `2024-12-28`, the day the two count from. Nil while neither has entered one.
+    let togetherSince: String?
     let partner: Partner
 
     /// The server sends 6 or 9 decimals, which the built-in ISO 8601 strategy refuses.
@@ -38,6 +40,30 @@ struct Snapshot: Codable {
         }
         return decoder
     }()
+}
+
+/// How long the two have been together: full years, and the days since their last anniversary. Who began on a 29 February
+/// has it on 1 March in the years between. Same as Together in Dart.
+struct Together: Equatable {
+    let years, days: Int
+
+    init?(since: String?, on date: Date, zone: TimeZone = .current) {
+        guard let from = since?.split(separator: "-").compactMap({ Int($0) }), from.count == 3 else { return nil }
+        // Days are counted without a time zone, or one of them would be an hour short each spring.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let today = calendar.dateComponents([.year, .month, .day], from: date)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        func day(_ year: Int, _ month: Int, _ day: Int) -> Date { calendar.date(from: DateComponents(year: year, month: month, day: day))! }
+        let now = day(today.year!, today.month!, today.day!)
+        guard now > day(from[0], from[1], from[2]) else { // where the partner is it may already be tomorrow
+            (years, days) = (0, 0)
+            return
+        }
+        let passed = (today.month!, today.day!) >= (from[1], from[2])
+        years = today.year! - from[0] - (passed ? 0 : 1)
+        days = calendar.dateComponents([.day], from: day(from[0] + years, from[1], from[2]), to: now).day!
+    }
 }
 
 /// How a widget looks. Same fields as WidgetLook in Dart.

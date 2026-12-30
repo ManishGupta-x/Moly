@@ -340,6 +340,15 @@ class MolyController extends Notifier<MolyState> {
 
   Future<void> setPaused(bool paused) => _write('PUT', '/pair/sharing', (_) => {'paused': paused});
 
+  /// The day we count from, the same one for both of us. Null takes it away.
+  Future<void> setAnniversary(DateTime? day) async {
+    if (state.previewing) {
+      _sampleSince = day;
+      return _showSample();
+    }
+    await _write('PUT', '/pair/anniversary', (_) => {'date': day?.toIso8601String().substring(0, 10)});
+  }
+
   void celebrated() => state = state.copyWith(justPaired: false);
 
   /// Called when an invite reports that both people confirmed.
@@ -422,6 +431,12 @@ class MolyController extends Notifier<MolyState> {
     (StatusKind.awake, GestureKind.missYouToo),
   ];
   int _sample = 0;
+  DateTime? _sampleSince;
+
+  void _firstSample() {
+    _sample = 0;
+    _sampleSince = dayOf(DateTime.now().subtract(const Duration(days: 268)));
+  }
 
   /// Straight into a sample home, also without a connection. Continues with the character tried last time.
   Future<void> enterPreview() async {
@@ -431,7 +446,7 @@ class MolyController extends Notifier<MolyState> {
     final kit = {...(await CharacterManifest.instance).defaults.choices, 'base': 'kit', 'outfitColor': 'charcoal'};
     if (state.phase != Phase.signedOut || await _vault.refreshToken != null) return;
     _generation++;
-    _sample = 0;
+    _firstSample();
     _sampleBase = kept['partner'] as String? ?? _firstBase;
     state = MolyState(
       phase: Phase.guest,
@@ -465,7 +480,7 @@ class MolyController extends Notifier<MolyState> {
   void explore() {
     if (state.phase != Phase.unpaired || state.profile == null) return;
     _generation++; // an answer that is still on its way must not end it
-    _sample = 0;
+    _firstSample();
     _showSample();
   }
 
@@ -545,6 +560,8 @@ class MolyController extends Notifier<MolyState> {
         raw: const {},
         kinds: StatusKind.values,
         canChangeEnd: true,
+        togetherSince: _sampleSince,
+        canCount: true,
       ),
     );
     _watchExpiry();

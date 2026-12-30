@@ -10,6 +10,8 @@ struct Card: TimelineEntry {
     var partner: Snapshot.Partner?
     /// With the times of this phone's clock. Nil when nothing is shared.
     var status: Snapshot.Status?
+    /// Nil while neither has entered their day.
+    var together: Together?
     var art: URL?
 }
 
@@ -22,16 +24,19 @@ extension WidgetStore {
         }
         return Card(
             date: date, look: look, display: display, partner: snapshot.partner,
-            status: status.flatMap { $0.expiresAt > date ? $0 : nil }, art: artDirectory
+            status: status.flatMap { $0.expiresAt > date ? $0 : nil },
+            together: Together(since: snapshot.togetherSince, on: date), art: artDirectory
         )
     }
 
-    /// When a widget changes without any news: a moment or a plan ends, or the app's colours follow their timetable.
+    /// When a widget changes without any news: a moment or a plan ends, a new day together begins, or the app's colours
+    /// follow their timetable.
     func changes(after date: Date) -> [Date] {
         let end = snapshot.flatMap { snapshot in
             snapshot.partner.status.map { $0.expiresAt - snapshot.serverTime.timeIntervalSince(savedAt) }
         }
-        return ([end].compactMap { $0 } + display.changes(after: date)).filter { $0 > date }.sorted()
+        let midnight = snapshot?.togetherSince == nil ? nil : Calendar.current.dateInterval(of: .day, for: date)?.end
+        return ([end, midnight].compactMap { $0 } + display.changes(after: date)).filter { $0 > date }.sorted()
     }
 }
 
@@ -42,6 +47,9 @@ struct Words {
     let until: Text?
     let shared: Date?
     let spoken: Text
+
+    /// `268d together`, and `268d` where there is little room. The first day has no number yet.
+    let together, short: Text?
 
     /// What the partner would say, a line below it, and the drawing that belongs to the moment.
     let says: Text
@@ -83,8 +91,17 @@ struct Words {
         shared = status?.createdAt
         more = until ?? (known == "none" || status.map { Self.warm.contains($0.kind) } == true
             ? Text(LocalizedStringKey("more_" + known), bundle: Self.bundle) : nil)
+        switch card.together.map({ ($0.years, $0.days) }) {
+        case nil: (together, short) = (nil, nil)
+        case (0, 0)?: (together, short) = (Text("together_today", bundle: Self.bundle), nil)
+        case (0, let days)?: (together, short) = (Text("together_days \(days)", bundle: Self.bundle), Text("days \(days)", bundle: Self.bundle))
+        case (let years, 0)?: (together, short) = (Text("together_years \(years)", bundle: Self.bundle), Text("years \(years)", bundle: Self.bundle))
+        case (let years, let days)?:
+            together = Text("together_years_days \(years) \(days)", bundle: Self.bundle)
+            short = Text("years_days \(years) \(days)", bundle: Self.bundle)
+        }
         let since = status.map { Text("shared_at \(Self.clock($0.createdAt))", bundle: Self.bundle) }
-        let parts = [name.map { Text(verbatim: $0) }, what, until, since].compactMap { $0 }
+        let parts = [name.map { Text(verbatim: $0) }, what, until, since, together].compactMap { $0 }
         spoken = parts.dropFirst().reduce(parts[0]) { $0 + Text(verbatim: ". ") + $1 }
     }
 
@@ -165,12 +182,13 @@ struct CardView: View {
             })
                 .keepingColors
             if design.flat, !bare, !card.look.calm { Hearts(color: ink.isLight ? .white : MolyTokens.heart).frame(width: size.width, height: size.height) }
+            if small && (captioned && words.name != nil || words.short != nil) || !small && design.centered && !card.look.calm && words.together != nil {
+                tag(words, k, named: captioned)
+                    .foregroundStyle(bare ? Color.white : palette.onWidget)
+                    .padding(.horizontal, 9).padding(.vertical, 2).background(palette.widget.opacity(bare ? 0 : 0.85), in: Capsule())
+                    .padding(9).frame(width: size.width, height: size.height, alignment: .topLeading)
+            }
             if captioned {
-                if let name = words.name {
-                    Text(verbatim: "\(name) ♡").font(baloo(12 * k, .bold)).lineLimit(1)
-                        .padding(.horizontal, 9).padding(.vertical, 2).background(palette.widget.opacity(bare ? 0 : 0.85), in: Capsule())
-                        .padding(9).frame(width: size.width, height: size.height, alignment: .topLeading)
-                }
                 caption(words, k).padding(.horizontal, 9).padding(.vertical, 5).frame(maxWidth: .infinity, alignment: .leading)
                     .background(palette.widget.opacity(bare ? 0 : 0.93), in: RoundedRectangle(cornerRadius: 18))
                     .padding(8).frame(width: size.width, height: size.height, alignment: .bottom)
@@ -191,10 +209,19 @@ struct CardView: View {
 
     // MARK: words. Large text first drops the ornament, then the name, and only then gets smaller.
 
+    /// In the corner, where a widget has no other place for it. A long name makes room for the time.
+    private func tag(_ w: Words, _ k: CGFloat, named: Bool) -> some View {
+        HStack(spacing: 4 * k) {
+            if named, let name = w.name { Text(verbatim: "\(name) ♡").font(baloo(12 * k, .bold)) } else { Text(verbatim: "♡").font(baloo(12 * k, .bold)) }
+            (small ? w.short : w.together)?.font(baloo(12 * k, .semibold)).layoutPriority(1)
+        }
+        .lineLimit(1)
+    }
+
     private func beside(_ w: Words, _ k: CGFloat, divider: Bool, _ ink: Color) -> some View {
         func lines(name: Bool, divider: Bool) -> some View {
             VStack(alignment: .leading, spacing: 4) {
-                if name { Text(verbatim: "\(w.name ?? "Moly") ♡").font(baloo(13 * k, .semibold)).lineLimit(1) }
+                if name { named(w).font(baloo(13 * k, .semibold)).lineLimit(1) }
                 if divider { ink.opacity(0.35).frame(height: 1) }
                 w.what.font(baloo(19 * k, .bold)).lineLimit(2)
                 w.until?.font(baloo(13 * k, .medium)).lineLimit(1)
@@ -209,6 +236,12 @@ struct CardView: View {
             lines(name: true, divider: false)
             lines(name: false, divider: false).minimumScaleFactor(0.5)
         }
+    }
+
+    /// The name, and how long it has been, in one line.
+    private func named(_ w: Words) -> Text {
+        let name = Text(verbatim: "\(w.name ?? "Moly") ♡")
+        return w.short.map { name + Text(verbatim: " ") + $0 } ?? name
     }
 
     /// Who, what they say with its drawing, and since when. Everything on it is true: there is no dot for being online.
@@ -263,7 +296,19 @@ struct CardView: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         return ViewThatFits(in: .vertical) {
-            VStack(alignment: .leading, spacing: (paper || design.divider ? 4 : 5) * k) { title; if design.divider { list } else { bubble; since } }
+            VStack(alignment: .leading, spacing: (paper || design.divider ? 4 : 5) * k) {
+                VStack(alignment: .leading, spacing: -2 * k) {
+                    title
+                    w.together?.font(baloo((paper ? 11.5 : 12.5) * k, .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                if design.divider { list } else { bubble; since }
+            }
+            if w.short != nil {
+                VStack(alignment: .leading, spacing: 4 * k) {
+                    named(w).font(baloo(14 * k, .bold)).lineLimit(1).minimumScaleFactor(0.6)
+                    if design.divider { list } else { bubble; since }
+                }
+            }
             // Large text first drops the name. How old a moment is always stays.
             VStack(alignment: .leading, spacing: 3 * k) { bubble; since }
             beside(w, k, divider: false, ink)

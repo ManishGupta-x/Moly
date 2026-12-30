@@ -1374,6 +1374,81 @@ class StringsEn extends Strings {
   String get errorPlan => 'That isn’t in your plan.';
 
   @override
+  String get togetherFor => 'Together for';
+
+  @override
+  String get togetherSince => 'Together since';
+
+  @override
+  String get togetherSinceToday => 'Together since today';
+
+  @override
+  String togetherTime(String time) {
+    return '$time together';
+  }
+
+  @override
+  String get today => 'today';
+
+  @override
+  String days(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count days', one: '1 day');
+    return '$_temp0';
+  }
+
+  @override
+  String years(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count years', one: '1 year');
+    return '$_temp0';
+  }
+
+  @override
+  String daysShort(int days) {
+    return '${days}d';
+  }
+
+  @override
+  String yearsShort(int years) {
+    return '${years}y';
+  }
+
+  @override
+  String yearsDaysShort(int years, int days) {
+    return '${years}y ${days}d';
+  }
+
+  @override
+  String get anniversaryAdd => 'Add your anniversary';
+
+  @override
+  String get anniversaryChange => 'Change the day';
+
+  @override
+  String get anniversaryToday => 'Happy anniversary';
+
+  @override
+  String get anniversaryTitle => 'Your anniversary';
+
+  @override
+  String anniversaryBody(String name) {
+    return '$name sees it too.';
+  }
+
+  @override
+  String anniversarySaved(String name) {
+    return 'Saved for you and $name';
+  }
+
+  @override
+  String get anniversaryRemoved => 'Your anniversary is removed';
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get save => 'Save';
+
+  @override
   String get errorLimit => 'A moment can last 24 hours at most.';
 
   @override

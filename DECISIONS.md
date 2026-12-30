@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D33 · Time together, after all (2026-12-30).** Asked for by the owner, with a picture. This overrules that part of D15. The shop, gifts and the "Online" dot stay out.
+
+- *One day for both.* It belongs to the couple, not to a person. Either of them can enter, change or remove it, and disconnecting erases it. Nobody has to: until then Home only offers it.
+- *How it is counted:* days in the first year ("268d"), then full years and the days since the last anniversary ("2y 2d"). Who began on a 29 February has it on 1 March in the years between. Dart and Swift have the same list of examples in their tests.
+- *A calendar day without a time zone,* so both mean the same one. Each phone counts by its own midnight, and the iPhone widget has the next day ready before it begins.
+- *Never a streak.* It counts from a day, not from what people do in Moly, so nothing can be missed or broken.
+- *Older servers* don't mention the day, and then the app doesn't offer it. Older apps ignore it. The database only gets one more column (V9).
+- *Android's* widget doesn't show it yet, and neither does its preview in the app.
+
 **D32 · A full widget, without inventing anything (2026-12-30).** After the owner's picture. Every design shows a large name, a bubble with the drawing of the moment and what the partner says ("I miss you…"), a second line, and how long ago it was. Moonlight has the picture's list next to a line.
 
 - *Left out:* the "Online" dot of the picture (D15: no last seen). The time stands there instead.

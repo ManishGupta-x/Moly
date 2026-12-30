@@ -34,3 +34,10 @@
 "shared_at %@" = "Shared %@";
 "until %@" = "Until %@";
 "ago" = " ago";
+"together_today" = "Together since today";
+"together_days %lld" = "%lldd together";
+"together_years %lld" = "%lldy together";
+"together_years_days %lld %lld" = "%1$lldy %2$lldd together";
+"days %lld" = "%lldd";
+"years %lld" = "%lldy";
+"years_days %lld %lld" = "%1$lldy %2$lldd";

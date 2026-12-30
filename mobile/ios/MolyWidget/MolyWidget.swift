@@ -104,7 +104,7 @@ struct WidgetView: View {
             if card.hidden {
                 Text(verbatim: "Moly ♡").font(.headline)
             } else {
-                if let name = words.name { Text(verbatim: "\(name) ♡").font(.headline) }
+                if let name = words.name { (Text(verbatim: "\(name) ♡ ") + (words.short ?? Text(verbatim: ""))).font(.headline) }
                 words.what.font(words.name == nil ? .headline : .body)
                 words.until?.font(.caption)
                 if words.until == nil, let shared = words.shared { Words.ago(shared).font(.caption) }
