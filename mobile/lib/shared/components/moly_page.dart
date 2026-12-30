@@ -75,11 +75,19 @@ class MolyPage extends StatelessWidget {
 }
 
 /// `Moly ♡` on main pages, a back arrow elsewhere, settings when wanted.
-class MolyTopBar extends StatelessWidget {
+class MolyTopBar extends StatefulWidget {
   const MolyTopBar({this.canGoBack = true, this.showSettings = false, super.key});
 
   final bool canGoBack;
   final bool showSettings;
+
+  @override
+  State<MolyTopBar> createState() => _MolyTopBarState();
+}
+
+class _MolyTopBarState extends State<MolyTopBar> {
+  /// Decided once. A page that fades away has nothing below it any more, but keeps its arrow to the end.
+  late final bool _arrow = widget.canGoBack && (ModalRoute.of(context)?.canPop ?? false);
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -88,9 +96,9 @@ class MolyTopBar extends StatelessWidget {
       height: 56,
       child: Row(
         children: [
-          if (canGoBack && context.canPop())
+          if (_arrow)
             IconButton(
-              onPressed: context.pop,
+              onPressed: () => context.canPop() ? context.pop() : null,
               tooltip: Strings.of(context).back,
               icon: const Icon(Icons.arrow_back_rounded),
             )
@@ -100,7 +108,7 @@ class MolyTopBar extends StatelessWidget {
               child: Text('${Strings.of(context).appName} ♡', style: context.text.titleMedium),
             ),
           const Spacer(),
-          if (showSettings)
+          if (widget.showSettings)
             IconButton(
               onPressed: () => context.push('/settings'),
               tooltip: Strings.of(context).settings,

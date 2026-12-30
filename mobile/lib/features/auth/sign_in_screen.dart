@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/localization/strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/state/moly_controller.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../shared/components/code_field.dart';
 import '../../shared/components/moments.dart';
@@ -22,13 +23,34 @@ class SignInScreen extends ConsumerStatefulWidget {
 class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _email = TextEditingController();
   final _code = TextEditingController();
+  final _emailField = FocusNode();
+  Animation<double>? _arriving;
   bool _codeSent = false;
   String? _error;
 
   MolyController get _moly => ref.read(molyProvider.notifier);
 
   @override
+  void initState() {
+    super.initState();
+    // In its very first frame a page is measured out of sight and claims to have arrived already.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _arriving = ModalRoute.of(context)?.animation ?? kAlwaysCompleteAnimation;
+      _arriving!.addStatusListener(_type);
+      _type(_arriving!.status);
+    });
+  }
+
+  /// Brings up the keyboard once the page is there. Both at the same time would stutter.
+  void _type(AnimationStatus status) {
+    if (status.isCompleted && !_codeSent && _email.text.isEmpty) _emailField.requestFocus();
+  }
+
+  @override
   void dispose() {
+    _arriving?.removeStatusListener(_type);
+    _emailField.dispose();
     _email.dispose();
     _code.dispose();
     super.dispose();
@@ -63,8 +85,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
+  Widget build(BuildContext context) => PageSteps(step: _codeSent, child: _step(Strings.of(context)));
+
+  Widget _step(Strings s) {
     if (!_codeSent) {
       return MolyPage(
         title: widget.isNew ? s.signUpTitle : s.signInTitle,
@@ -75,7 +98,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           TextField(
             key: const ValueKey('email'),
             controller: _email,
-            autofocus: true,
+            focusNode: _emailField,
             keyboardType: TextInputType.emailAddress,
             autofillHints: const [AutofillHints.email],
             autocorrect: false,
@@ -94,7 +117,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           s.codeAgain,
           onPressed: () => _attempt(() async {
             await _moly.requestCode(_email.text.trim());
-            if (context.mounted) showNote(context, s.codeResent);
+            if (mounted) showNote(context, s.codeResent);
           }),
         ),
       ],

@@ -193,15 +193,68 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
   );
 }
 
-/// Pages, back and all, only fade. On iPhone a swipe from the left edge still goes back.
+/// How one page gives way to another: the new one fades in and comes a little closer, the old one moves on the same way.
+/// Nothing slides.
+class PageFade extends StatelessWidget {
+  const PageFade({required this.animation, required this.child, this.next, super.key});
+
+  static const duration = Duration(milliseconds: 380);
+  static const back = Duration(milliseconds: 300);
+
+  final Animation<double> animation;
+
+  /// Runs while another page covers this one.
+  final Animation<double>? next;
+  final Widget child;
+
+  static final _fade = CurveTween(curve: const Interval(0, 0.85, curve: Curves.easeInOut));
+  static final _arrive = Tween<double>(begin: 0.95, end: 1).chain(CurveTween(curve: Curves.easeOutCubic));
+  static final _leave = Tween<double>(begin: 1, end: 1.04).chain(CurveTween(curve: Curves.easeInOutCubic));
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    var page = child;
+    if (next != null) page = ScaleTransition(scale: next!.drive(_leave), child: page);
+    return FadeTransition(
+      opacity: animation.drive(_fade),
+      // While the page is still a little smaller, its own colour fills the edges, not the page below.
+      child: ColoredBox(
+        color: context.colors.surface,
+        child: ScaleTransition(scale: animation.drive(_arrive), child: page),
+      ),
+    );
+  }
+}
+
+/// Steps that share one page, like the email and then its code. They change the way pages do.
+class PageSteps extends StatelessWidget {
+  const PageSteps({required this.step, required this.child, super.key});
+
+  /// Something different for every step.
+  final Object step;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: context.colors.surface,
+    child: AnimatedSwitcher(
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : PageFade.duration,
+      transitionBuilder: (child, animation) => PageFade(animation: animation, child: child),
+      child: KeyedSubtree(key: ValueKey(step), child: child),
+    ),
+  );
+}
+
+/// Every page, back and all, uses [PageFade]. On iPhone a swipe from the left edge still goes back.
 class FadePages extends PageTransitionsBuilder {
   const FadePages();
 
   @override
-  Duration get transitionDuration => MolyTokens.feedback;
+  Duration get transitionDuration => PageFade.duration;
 
   @override
-  Duration get reverseTransitionDuration => MolyTokens.feedback;
+  Duration get reverseTransitionDuration => PageFade.back;
 
   @override
   Widget buildTransitions<T>(
@@ -211,7 +264,7 @@ class FadePages extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final page = MediaQuery.disableAnimationsOf(context) ? child : FadeTransition(opacity: animation, child: child);
+    final page = PageFade(animation: animation, next: secondaryAnimation, child: child);
     if (Theme.of(context).platform != TargetPlatform.iOS || route.isFirst) return page;
     return Stack(
       children: [

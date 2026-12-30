@@ -105,7 +105,8 @@ class FadingTabs extends StatelessWidget {
       for (final (i, child) in children.indexed)
         AnimatedOpacity(
           opacity: i == index ? 1 : 0,
-          duration: context.feedback,
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : PageFade.back,
+          curve: Curves.easeInOut,
           child: IgnorePointer(
             ignoring: i != index,
             child: ExcludeFocus(

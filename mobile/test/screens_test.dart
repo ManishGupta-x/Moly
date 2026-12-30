@@ -15,6 +15,7 @@ import 'package:moly/core/state/access.dart';
 import 'package:moly/core/state/moly_controller.dart';
 import 'package:moly/core/theme/app_theme.dart';
 import 'package:moly/core/theme/tokens.g.dart';
+import 'package:moly/features/settings/settings_screen.dart';
 import 'package:moly/shared/components/couple_scene.dart';
 import 'package:moly/shared/components/moly_character.dart';
 
@@ -34,6 +35,9 @@ class _Fixed extends MolyController {
 
   @override
   Future<void> requestDeletionCode() async {}
+
+  @override
+  Future<void> requestCode(String email) async {}
 
   bool enteredPreview = false;
 
@@ -256,7 +260,13 @@ void main() {
   testWidgets('the first screen leads to a new account, to signing in and straight into the app', (tester) async {
     final router = await open(tester, const MolyState(phase: Phase.signedOut), null);
     final tap = tapper(tester);
-    await tap(find.text('Create account'));
+    bool typing() => tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus;
+    await tap(find.text('Create account'), settle: false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(typing(), isFalse, reason: 'the keyboard waits for the page');
+    await tester.pumpAndSettle();
+    expect(typing(), isTrue);
     expect(router.state.uri.toString(), '/sign-in?new=1');
     router.pop();
     await tester.pumpAndSettle();
@@ -266,6 +276,42 @@ void main() {
     await tester.pumpAndSettle();
     await tap(find.text('Continue as guest'));
     expect((_container.read(molyProvider.notifier) as _Fixed).enteredPreview, isTrue);
+    await close(tester);
+  });
+
+  testWidgets('a page that leaves stays as it was until it is gone', (tester) async {
+    final looking = MolyState(
+      phase: Phase.guest,
+      profile: me,
+      pair: pair(theirs: statusJson('AWAKE')),
+    );
+    final router = await open(tester, looking, null);
+    unawaited(router.push('/settings'));
+    await tester.pumpAndSettle();
+    await tapper(tester)(find.byKey(const ValueKey('exit-preview')), settle: false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final leaving = find.byType(SettingsScreen);
+    expect(find.descendant(of: leaving, matching: find.text('Exit preview')), findsOneWidget);
+    expect(find.descendant(of: leaving, matching: find.byTooltip('Back')), findsOneWidget);
+    expect(find.text('Log out'), findsNothing);
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/welcome');
+    expect(leaving, findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('email and code are one page that fades from step to step', (tester) async {
+    await open(tester, const MolyState(phase: Phase.signedOut), '/sign-in');
+    await tester.enterText(find.byKey(const ValueKey('email')), 'robin@example.com');
+    await tapper(tester)(find.text('Send code'), settle: false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Check your email'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back'), findsNothing);
+    expect(find.text('Check your email'), findsOneWidget);
     await close(tester);
   });
 
@@ -400,19 +446,35 @@ void main() {
     await close(tester);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  testWidgets('pages, dialogs and notes keep their place while they fade in', (tester) async {
+  testWidgets('pages come closer without sliding, dialogs keep their place', (tester) async {
     final router = await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null);
     unawaited(router.push('/settings'));
     await tester.pump();
-    final places = <Offset>{};
+    final page = find.byType(SettingsScreen);
+    final middle = tester.view.physicalSize.center(Offset.zero);
+    final sizes = <double>{};
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 40));
-      places.add(tester.getTopLeft(find.text('Settings').last));
+      expect(tester.getCenter(page), offsetMoreOrLessEquals(middle, epsilon: 0.01));
+      sizes.add(tester.getRect(page).width);
     }
-    expect(places, hasLength(1));
+    expect(sizes.length, greaterThan(3), reason: 'it moves smoothly, not in one jump');
+    await tester.pumpAndSettle();
+    expect(tester.getRect(page).width, tester.view.physicalSize.width);
+    final places = <Offset>{};
+    router.pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(
+      find.descendant(of: page, matching: find.byTooltip('Back')),
+      findsOneWidget,
+      reason: 'until it is gone',
+    );
+    await tester.pumpAndSettle();
+    unawaited(router.push('/settings'));
+    await tester.pumpAndSettle();
     await tapper(tester)(find.byKey(const ValueKey('disconnect')), settle: false);
     await tester.pump();
-    places.clear();
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 40));
       places.add(tester.getTopLeft(find.text('Disconnect from Juno?')));
