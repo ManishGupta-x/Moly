@@ -374,7 +374,9 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                             else
                               ListTile(
                                 title: Text(s.presetLimit(saved.presets.length), style: small),
-                                subtitle: access.level == PlanLevel.devoted ? null : const _SeePlans(),
+                                subtitle: access.level == PlanLevel.devoted
+                                    ? null
+                                    : _SeePlans(PlanLevel.values[access.level.index + 1]),
                               ),
                           ],
                         ),
@@ -386,7 +388,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                               ListTile(
                                 leading: Icon(Icons.lock_outline_rounded, color: context.colors.primary),
                                 title: Text(s.includedIn(planName(s, needed.name)), style: context.text.labelLarge),
-                                subtitle: const _SeePlans(),
+                                subtitle: _SeePlans(needed),
                               )
                             else ...[
                               for (final minute in saved.schedule.keys.toList()..sort())
@@ -436,6 +438,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                       hint: blocked == null ? null : s.lockedApply(planName(s, blocked.name)),
                       onCancel: () => setState(() => _draft = null),
                       onApply: blocked == null ? _apply : null,
+                      plan: blocked,
                     ),
             ),
           ),
@@ -465,7 +468,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
 
 /// Keep what is being tried, or not. Floats above the tabs.
 class _Decide extends StatelessWidget {
-  const _Decide({required this.hint, required this.onCancel, required this.onApply});
+  const _Decide({required this.hint, required this.onCancel, required this.onApply, required this.plan});
 
   /// Why it can't be kept.
   final String? hint;
@@ -473,6 +476,9 @@ class _Decide extends StatelessWidget {
 
   /// Null when it belongs to a plan. Then the plans are offered instead.
   final Future<void> Function()? onApply;
+
+  /// The plan it belongs to.
+  final PlanLevel? plan;
 
   @override
   Widget build(BuildContext context) {
@@ -487,7 +493,7 @@ class _Decide extends StatelessWidget {
           ),
           Expanded(
             child: onApply == null
-                ? MolyButton(s.seePlans, onPressed: () => context.push('/plans'))
+                ? MolyButton(s.seePlans, onPressed: () => context.push('/plans?plan=${plan!.name}'))
                 : MolyButton(s.apply, key: const ValueKey('apply'), onPressed: onApply),
           ),
         ],
@@ -497,14 +503,17 @@ class _Decide extends StatelessWidget {
 }
 
 class _SeePlans extends StatelessWidget {
-  const _SeePlans();
+  const _SeePlans(this.plan);
+
+  /// The one that includes it.
+  final PlanLevel plan;
 
   @override
   Widget build(BuildContext context) => Align(
     alignment: AlignmentDirectional.centerStart,
     child: TextButton(
       style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(MolyTokens.minTapSize, 36)),
-      onPressed: () => context.push('/plans'),
+      onPressed: () => context.push('/plans?plan=${plan.name}'),
       child: Text(Strings.of(context).seePlans),
     ),
   );

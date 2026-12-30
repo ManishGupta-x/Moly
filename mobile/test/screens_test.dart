@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:moly/app.dart';
+import 'package:moly/core/catalog.g.dart';
 import 'package:moly/core/character_art.dart';
 import 'package:moly/core/legal.dart';
 import 'package:moly/core/model/models.dart';
@@ -27,6 +28,7 @@ import 'package:moly/shared/components/couple_scene.dart';
 import 'package:moly/shared/components/moly_character.dart';
 import 'package:moly/shared/components/moly_page.dart';
 import 'package:moly/shared/components/moments.dart';
+import 'package:moly/shared/components/names.dart';
 import 'package:moly/shared/components/room_header.dart';
 import 'package:moly/shared/components/sections.dart';
 
@@ -95,8 +97,12 @@ class _Fixed extends MolyController {
 
 /// The free plan, without asking a server.
 class _NoShop extends AccessController {
+  _NoShop([this.fixed = const Access()]);
+
+  final Access fixed;
+
   @override
-  Access build() => const Access();
+  Access build() => fixed;
 }
 
 late ProviderContainer _container;
@@ -229,6 +235,7 @@ void main() {
     FakeWidget? widgets,
     void Function(StatusKind kind, Duration? duration)? onShare,
     bool intro = false,
+    Access access = const Access(),
   }) async {
     FlutterSecureStorage.setMockInitialValues({});
     rootBundle.clear(); // a file read by an earlier test would never arrive in this one
@@ -240,7 +247,7 @@ void main() {
     final container = _container = ProviderContainer(
       overrides: [
         molyProvider.overrideWith(() => _Fixed(state)..onShare = onShare),
-        accessProvider.overrideWith(_NoShop.new),
+        accessProvider.overrideWith(() => _NoShop(access)),
         manifestProvider.overrideWith((ref) => manifest),
         introProvider.overrideWith(() => Intro(plays: intro)),
         widgetBridgeProvider.overrideWithValue(widgets ?? FakeWidget()),
@@ -1080,6 +1087,114 @@ void main() {
     await tester.pumpAndSettle();
     expect((_container.read(molyProvider.notifier) as _Fixed).done, ['save Robin']);
     await close(tester);
+  });
+
+  group('plans', () {
+    const prices = {
+      'smitten_monthly': '€1.99',
+      'smitten_yearly': '€14.99',
+      'devoted_monthly': '€2.99',
+      'devoted_yearly': '€24.99',
+      'evermore_lifetime': '€49.99',
+    };
+    String theme(WidgetTester tester) =>
+        Theme.of(tester.element(find.byType(CustomScrollView))).extension<MolyStyle>()!.palette.id;
+
+    testWidgets('can be looked through and tried on while nothing is on sale', (tester) async {
+      final router = await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/home');
+      unawaited(router.push('/plans'));
+      await tester.pumpAndSettle();
+      final tap = tapper(tester);
+      // Nothing can be bought, so no price and no choice between month and year is shown.
+      expect(find.text('Everything in Fond'), findsOneWidget);
+      expect(find.byKey(const ValueKey('period-year')), findsNothing);
+      expect(find.textContaining('Get '), findsNothing);
+      expect(theme(tester), 'rose');
+      await tap(find.byKey(const ValueKey('try-cafe')));
+      expect(theme(tester), 'cafe');
+      await tap(find.byKey(const ValueKey('plan-devoted')));
+      expect(find.text('Everything in Smitten'), findsOneWidget);
+      expect(theme(tester), 'cherry');
+      await tap(find.byKey(const ValueKey('plan-fond')));
+      expect(find.text('Your plan'), findsOneWidget);
+      expect(theme(tester), 'blush', reason: 'the free plan looks the way this phone does');
+      expect(find.text('Keep using Free').hitTestable(), findsOneWidget);
+      expect(tester.widget<PictureChoice>(find.byKey(const ValueKey('try-blush'))).selected, isTrue);
+      await tap(find.byKey(const ValueKey('plan-evermore')));
+      await tester.tap(find.text('Try it in Personalize'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/personalize');
+      expect(_container.read(appearanceProvider).style, const Style(), reason: 'trying keeps nothing');
+      await close(tester);
+    });
+
+    testWidgets('begin with the one that someone came for', (tester) async {
+      await open(tester, paired(pair()), '/plans?plan=devoted');
+      await tester.pumpAndSettle();
+      expect(find.text('Everything in Smitten'), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('show the price of what the button buys', (tester) async {
+      const shop = Access(billing: 'SANDBOX', prices: prices);
+      await open(tester, paired(pair()), '/plans', access: shop);
+      await tester.pumpAndSettle();
+      final tap = tapper(tester);
+      expect(find.text('€1.99 a month'), findsOneWidget);
+      expect(find.byKey(const ValueKey('buy-smitten_monthly')).hitTestable(), findsOneWidget);
+      await tap(find.byKey(const ValueKey('period-year')));
+      expect(find.text('€14.99 a year'), findsOneWidget);
+      expect(find.byKey(const ValueKey('buy-smitten_yearly')).hitTestable(), findsOneWidget);
+      await tap(find.byKey(const ValueKey('plan-devoted')));
+      expect(find.text('€24.99 a year'), findsOneWidget, reason: 'the choice of a year stays');
+      await tap(find.byKey(const ValueKey('plan-evermore')));
+      expect(find.text('€49.99 · Pay once, keep it'), findsOneWidget);
+      expect(find.byKey(const ValueKey('period-year')), findsNothing);
+      expect(find.byKey(const ValueKey('buy-evermore_lifetime')).hitTestable(), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('never sell what someone already has', (tester) async {
+      final running = Access(
+        level: PlanLevel.devoted,
+        plan: 'devoted',
+        source: 'OWN',
+        state: 'ACTIVE',
+        until: DateTime(2030),
+        billing: 'SANDBOX',
+        prices: prices,
+      );
+      await open(tester, paired(pair()), '/plans', access: running);
+      await tester.pumpAndSettle();
+      final tap = tapper(tester);
+      expect(find.text('Your plan'), findsOneWidget, reason: 'begins with it');
+      expect(find.byType(FloatingBar), findsNothing);
+      await tap(find.byKey(const ValueKey('plan-smitten')));
+      expect(find.byType(FloatingBar), findsNothing);
+      await tap(find.byKey(const ValueKey('plan-evermore')));
+      expect(find.byKey(const ValueKey('buy-evermore_lifetime')), findsOneWidget, reason: 'the one that never ends');
+      await close(tester);
+
+      // Through a partner there is nothing to buy at all.
+      const shared = Access(level: PlanLevel.devoted, plan: 'devoted', source: 'PARTNER', billing: 'SANDBOX');
+      await open(tester, paired(pair()), '/plans', access: shared);
+      await tester.pumpAndSettle();
+      expect(find.text('Included through your partner'), findsOneWidget);
+      await tap(find.byKey(const ValueKey('plan-evermore')));
+      expect(find.byType(FloatingBar), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('are compared with the numbers that also draw the locks', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, paired(pair()), '/plans');
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Widget designs. Fond: 5, Smitten: 7, Devoted: 10'), findsOneWidget);
+      expect(find.bySemanticsLabel('Themes and rooms. Fond: 4, Smitten: 8, Devoted: 12'), findsOneWidget);
+      expect(find.bySemanticsLabel('Timetable. Fond: no, Smitten: no, Devoted: yes'), findsOneWidget);
+      semantics.dispose();
+      await close(tester);
+    });
   });
 
   testWidgets('a patterned outfit can be tried on, and saving it needs its plan', (tester) async {

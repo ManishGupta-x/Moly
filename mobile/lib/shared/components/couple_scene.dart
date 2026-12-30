@@ -20,6 +20,7 @@ class CoupleScene extends ConsumerWidget {
     this.room,
     this.closeness = 0,
     this.behind,
+    this.outfit,
     this.onPartner,
     this.onMe,
     super.key,
@@ -36,6 +37,9 @@ class CoupleScene extends ConsumerWidget {
 
   /// Drawn in the room, but behind the two and what they say.
   final Widget? behind;
+
+  /// Puts both in this outfit, to show it. Null for what they wear.
+  final String? outfit;
   final VoidCallback? onPartner;
   final VoidCallback? onMe;
 
@@ -115,7 +119,10 @@ class CoupleScene extends ConsumerWidget {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: partner ? onPartner : onMe,
-            child: MolyCharacter(look: person.look, pose: Pose.of(person.status)),
+            child: MolyCharacter(
+              look: outfit == null ? person.look : person.look.with_('outfitColor', outfit!),
+              pose: Pose.of(person.status),
+            ),
           ),
         ),
       ],

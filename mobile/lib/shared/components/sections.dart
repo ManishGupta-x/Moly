@@ -189,3 +189,55 @@ class FloatingBar extends StatelessWidget {
     ),
   );
 }
+
+/// Puts a [FloatingBar] at the lower edge of a page without tabs, for the page's [Stack]. Words that pass behind it
+/// fade out.
+class BottomBar extends StatelessWidget {
+  const BottomBar({required this.bar, super.key});
+
+  /// Null while there is nothing to do.
+  final Widget? bar;
+
+  @override
+  Widget build(BuildContext context) {
+    final below = MediaQuery.paddingOf(context).bottom;
+    final ground = context.colors.surface;
+    return Positioned.fill(
+      child: Stack(
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: below + 84,
+            child: IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: bar == null ? 0 : 1,
+                duration: context.feedback,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: const [0, 0.5],
+                      colors: [ground.withValues(alpha: 0), ground],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 18,
+            right: 18,
+            bottom: below + (below > 0 ? 0 : MolyTokens.spaceSm),
+            child: AnimatedSwitcher(
+              duration: context.feedback,
+              child: bar ?? const SizedBox(width: double.infinity),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

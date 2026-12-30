@@ -149,7 +149,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/moments',
         builder: (_, state) => MomentsScreen(kind: StatusKind.byWire(state.uri.queryParameters['kind'])),
       ),
-      GoRoute(path: '/plans', builder: (_, _) => const PlansScreen()),
+      GoRoute(
+        path: '/plans',
+        builder: (_, state) => PlansScreen(plan: state.uri.queryParameters['plan']),
+      ),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/delete-account', builder: (_, _) => const DeleteAccountScreen()),
       for (final text in LegalText.values) GoRoute(path: text.path, builder: (_, _) => LegalScreen(text)),

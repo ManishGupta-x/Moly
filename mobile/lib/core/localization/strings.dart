@@ -2074,6 +2074,114 @@ abstract class Strings {
   /// **'Covers both of you'**
   String get planCovers;
 
+  /// No description provided for @planAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything in {plan}'**
+  String planAll(String plan);
+
+  /// No description provided for @planMoreThemes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more themes, each with its own room'**
+  String planMoreThemes(int count);
+
+  /// No description provided for @planMoreThings.
+  ///
+  /// In en, this message translates to:
+  /// **'{frames} more postcards and {outfits} patterned outfits'**
+  String planMoreThings(int frames, int outfits);
+
+  /// No description provided for @planMoreWidgets.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more widget designs'**
+  String planMoreWidgets(int count);
+
+  /// No description provided for @planMorePresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {count} saved looks'**
+  String planMorePresets(int count);
+
+  /// No description provided for @planNoSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'One payment, no subscription'**
+  String get planNoSubscription;
+
+  /// No description provided for @planWidgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Widget designs'**
+  String get planWidgets;
+
+  /// No description provided for @planCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Side by side'**
+  String get planCompare;
+
+  /// No description provided for @planCompareNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Evermore has everything that Devoted has.'**
+  String get planCompareNote;
+
+  /// No description provided for @planRowMoments.
+  ///
+  /// In en, this message translates to:
+  /// **'Moments, replies and pairing'**
+  String get planRowMoments;
+
+  /// No description provided for @planRowWidgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Widget designs'**
+  String get planRowWidgets;
+
+  /// No description provided for @planRowThemes.
+  ///
+  /// In en, this message translates to:
+  /// **'Themes and rooms'**
+  String get planRowThemes;
+
+  /// No description provided for @planRowFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Postcards'**
+  String get planRowFrames;
+
+  /// No description provided for @planRowPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved looks'**
+  String get planRowPresets;
+
+  /// No description provided for @planHas.
+  ///
+  /// In en, this message translates to:
+  /// **'yes'**
+  String get planHas;
+
+  /// No description provided for @planHasNot.
+  ///
+  /// In en, this message translates to:
+  /// **'no'**
+  String get planHasNot;
+
+  /// No description provided for @planOffShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on sale yet.'**
+  String get planOffShort;
+
+  /// No description provided for @planOpenPersonalize.
+  ///
+  /// In en, this message translates to:
+  /// **'Try it in Personalize'**
+  String get planOpenPersonalize;
+
   /// No description provided for @planCurrent.
   ///
   /// In en, this message translates to:

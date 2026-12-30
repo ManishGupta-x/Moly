@@ -193,34 +193,12 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
               ),
             ],
           ),
-          // Words that pass behind the bar fade out.
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: below + 84,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: const [0, 0.5],
-                    colors: [context.colors.surface.withValues(alpha: 0), context.colors.surface],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 18,
-            right: 18,
-            bottom: below + (below > 0 ? 0 : MolyTokens.spaceSm),
-            child: FloatingBar(
+          BottomBar(
+            bar: FloatingBar(
               hint: blocked == null ? null : s.lockedApply(planName(s, blocked.name)),
               child: blocked == null
                   ? MolyButton(s.characterSave, onPressed: () => _save(look))
-                  : MolyButton(s.seePlans, onPressed: () => context.push('/plans')),
+                  : MolyButton(s.seePlans, onPressed: () => context.push('/plans?plan=${blocked.name}')),
             ),
           ),
         ],

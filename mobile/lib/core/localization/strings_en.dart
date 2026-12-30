@@ -1132,6 +1132,70 @@ class StringsEn extends Strings {
   String get planCovers => 'Covers both of you';
 
   @override
+  String planAll(String plan) {
+    return 'Everything in $plan';
+  }
+
+  @override
+  String planMoreThemes(int count) {
+    return '$count more themes, each with its own room';
+  }
+
+  @override
+  String planMoreThings(int frames, int outfits) {
+    return '$frames more postcards and $outfits patterned outfits';
+  }
+
+  @override
+  String planMoreWidgets(int count) {
+    return '$count more widget designs';
+  }
+
+  @override
+  String planMorePresets(int count) {
+    return 'Up to $count saved looks';
+  }
+
+  @override
+  String get planNoSubscription => 'One payment, no subscription';
+
+  @override
+  String get planWidgets => 'Widget designs';
+
+  @override
+  String get planCompare => 'Side by side';
+
+  @override
+  String get planCompareNote => 'Evermore has everything that Devoted has.';
+
+  @override
+  String get planRowMoments => 'Moments, replies and pairing';
+
+  @override
+  String get planRowWidgets => 'Widget designs';
+
+  @override
+  String get planRowThemes => 'Themes and rooms';
+
+  @override
+  String get planRowFrames => 'Postcards';
+
+  @override
+  String get planRowPresets => 'Saved looks';
+
+  @override
+  String get planHas => 'yes';
+
+  @override
+  String get planHasNot => 'no';
+
+  @override
+  String get planOffShort => 'Not on sale yet.';
+
+  @override
+  String get planOpenPersonalize => 'Try it in Personalize';
+
+  @override
   String get planCurrent => 'Your plan';
 
   @override

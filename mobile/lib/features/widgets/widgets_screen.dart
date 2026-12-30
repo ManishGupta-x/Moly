@@ -256,7 +256,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                             children: [
                               if (locked) ...[
                                 Text(s.includedIn(planName(s, needed.name)), textAlign: TextAlign.center),
-                                MolyButton(s.seePlans, onPressed: () => context.push('/plans')),
+                                MolyButton(s.seePlans, onPressed: () => context.push('/plans?plan=${needed.name}')),
                               ] else
                                 MolyButton(
                                   _editing == null ? s.widgetAdd : s.apply,
