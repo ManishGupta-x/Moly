@@ -68,6 +68,7 @@ class PictureChoice extends StatelessWidget {
     required this.onTap,
     required this.picture,
     this.locked,
+    this.namesPlan = true,
     this.aspectRatio = 1,
     super.key,
   });
@@ -79,6 +80,9 @@ class PictureChoice extends StatelessWidget {
 
   /// The plan that includes it, or null when it is open.
   final PlanLevel? locked;
+
+  /// Whether the plan is written below, or only told by the lock and to screen readers.
+  final bool namesPlan;
   final double aspectRatio;
 
   @override
@@ -135,7 +139,7 @@ class PictureChoice extends StatelessWidget {
               ),
             ),
             Text(label, textAlign: TextAlign.center, style: context.text.bodySmall!.copyWith(height: 1.15)),
-            if (lock != null)
+            if (lock != null && namesPlan)
               Text(
                 lock,
                 textAlign: TextAlign.center,

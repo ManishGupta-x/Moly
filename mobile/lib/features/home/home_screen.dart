@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +18,7 @@ import '../../shared/components/moly_page.dart';
 import '../../shared/components/moments.dart';
 import '../../shared/components/my_moment.dart';
 import '../../shared/components/needs_partner.dart';
+import '../../shared/components/room_header.dart';
 import '../../shared/components/widget_picture.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -33,58 +33,23 @@ class HomeScreen extends ConsumerWidget {
     void openPartner() => context.push('/home/partner');
     void openMoments() => context.push('/moments');
     final gesture = pair.gesture;
-    final screen = MediaQuery.sizeOf(context);
     final top = MediaQuery.paddingOf(context).top;
-    // Under two fifths of the screen. On a short one the picture shrinks before any words do.
-    final scene = top + min(screen.height * 0.36, min(screen.width, 560) * 1.05).clamp(190.0, 460.0);
     // What the two say stands in their bubbles, or below them where the room is too small for that.
-    final spoken = CoupleScene.speaks(context, Size(screen.width, scene - 1));
+    final spoken = CoupleScene.speaks(
+      context,
+      Size(MediaQuery.sizeOf(context).width, RoomHeader.heightOn(context) - 1),
+    );
     final page = CustomScrollView(
       key: const PageStorageKey('home'),
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
-        SliverPersistentHeader(
-          delegate: _StretchingRoom(
-            height: scene,
-            builder: (context, pull) => Stack(
-              children: [
-                // Fades into the page instead of ending in a hard edge.
-                Positioned.fill(
-                  child: ShaderMask(
-                    blendMode: BlendMode.dstIn,
-                    shaderCallback: (box) => const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      stops: [0.9, 0.99],
-                      colors: [Colors.black, Colors.transparent],
-                    ).createShader(box),
-                    // The picture ends just before its fade does. Otherwise its last row of pixels shows as a thin line.
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 1),
-                      child: CoupleScene(
-                        pair: pair,
-                        closeness: pull,
-                        behind: pull > 0 ? _RisingHearts(pull) : null,
-                        onPartner: openPartner,
-                        onMe: openMoments,
-                      ),
-                    ),
-                  ),
-                ),
-                // Keeps the top bar and the phone's own status icons readable over the picture.
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  height: top + 68, // ends above the bubbles
-                  child: IgnorePointer(child: DecoratedBox(decoration: _fade(context, 0.9, from: 0.2))),
-                ),
-                const SafeArea(
-                  bottom: false,
-                  child: MolyTopBar(canGoBack: false, showSettings: true, leading: ConnectButton()),
-                ),
-              ],
-            ),
+        RoomHeader(
+          builder: (context, pull) => CoupleScene(
+            pair: pair,
+            closeness: pull,
+            behind: pull > 0 ? _RisingHearts(pull) : null,
+            onPartner: openPartner,
+            onMe: openMoments,
           ),
         ),
         SliverSafeArea(
@@ -178,63 +143,11 @@ class HomeScreen extends ConsumerWidget {
           state.previewing
               ? page
               : RefreshIndicator(onRefresh: ref.read(molyProvider.notifier).refresh, edgeOffset: top, child: page),
-          // The phone's clock stays readable while words scroll away under it.
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: top + 24,
-            child: IgnorePointer(child: DecoratedBox(decoration: _fade(context, 0.9, from: 0.45))),
-          ),
+          const ClockFade(),
         ],
       ),
     );
   }
-}
-
-BoxDecoration _fade(BuildContext context, double strength, {required double from}) => BoxDecoration(
-  gradient: LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    stops: [from, 1],
-    colors: [
-      context.moly.glow.withValues(alpha: strength),
-      context.moly.glow.withValues(alpha: 0),
-    ],
-  ),
-);
-
-/// The room at the top of the page. Pulled down past the top it grows instead of leaving an empty gap.
-class _StretchingRoom extends SliverPersistentHeaderDelegate {
-  const _StretchingRoom({required this.height, required this.builder});
-
-  final double height;
-
-  /// Gets how far the room is pulled, from 0 to 1. Always 0 for people who asked their phone for less motion: for them
-  /// the room only grows.
-  final Widget Function(BuildContext context, double pull) builder;
-
-  static const _full = 140.0;
-
-  @override
-  double get minExtent => height;
-
-  @override
-  double get maxExtent => height;
-
-  @override
-  OverScrollHeaderStretchConfiguration get stretchConfiguration => OverScrollHeaderStretchConfiguration();
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => LayoutBuilder(
-    builder: (context, box) {
-      final pull = MediaQuery.disableAnimationsOf(context) ? 0.0 : ((box.maxHeight - height) / _full).clamp(0.0, 1.0);
-      return SizedBox.expand(child: builder(context, Curves.easeOut.transform(pull)));
-    },
-  );
-
-  @override
-  bool shouldRebuild(_StretchingRoom old) => true;
 }
 
 /// Hearts that climb from behind the two while the room is pulled, and sink back when it is let go.

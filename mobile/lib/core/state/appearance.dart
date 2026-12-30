@@ -322,6 +322,19 @@ final styleProvider = Provider<Style>((ref) {
   return ref.watch(appearanceProvider).styleAt(DateTime.now(), ref.watch(accessProvider).level);
 });
 
+/// The look that is being tried on Personalize, or null. The whole app wears it as long as that page is open, so that
+/// nobody has to imagine it. Nothing is saved.
+class TriedStyle extends Notifier<Style?> {
+  @override
+  Style? build() => null;
+
+  void wear(Style? style) {
+    if (ref.mounted) state = style;
+  }
+}
+
+final triedStyleProvider = NotifierProvider<TriedStyle, Style?>(TriedStyle.new);
+
 /// Keeps "match my app" on the home screen in step with the app. A preview changes nothing outside the app.
 final widgetDisplayProvider = Provider<void>((ref) {
   final phase = ref.watch(molyProvider.select((s) => s.phase));
