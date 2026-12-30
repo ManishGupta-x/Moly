@@ -112,7 +112,7 @@ class HomeScreen extends ConsumerWidget {
                               style: TextButton.styleFrom(
                                 padding: EdgeInsets.zero,
                                 minimumSize: const Size(MolyTokens.minTapSize, 40),
-                                textStyle: context.text.labelMedium!.copyWith(fontSize: 15),
+                                textStyle: buttonFont(15),
                               ),
                               onPressed: openMoments,
                               child: Text(s.seeAll),
@@ -281,7 +281,7 @@ class _SamplePanel extends ConsumerWidget {
               style: TextButton.styleFrom(
                 backgroundColor: context.colors.secondary,
                 minimumSize: const Size(MolyTokens.minTapSize, 36), // what can be tapped is larger
-                textStyle: context.text.labelMedium!.copyWith(fontWeight: FontWeight.w600),
+                textStyle: buttonFont(14),
                 padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd),
               ),
               onPressed: ref.read(molyProvider.notifier).nextSample,

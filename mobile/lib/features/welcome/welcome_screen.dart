@@ -29,7 +29,7 @@ class WelcomeScreen extends ConsumerWidget {
     ButtonStyle pill(ButtonStyle style, Color back, Color front) => style.copyWith(
       minimumSize: const WidgetStatePropertyAll(Size(MolyTokens.minTapSize, 54)),
       shape: const WidgetStatePropertyAll(StadiumBorder()),
-      textStyle: WidgetStatePropertyAll(font(17, 22, FontWeight.w600, front, spacing: -0.6)),
+      textStyle: WidgetStatePropertyAll(buttonFont()),
       backgroundColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.disabled) ? back.withValues(alpha: 0.45) : back,
       ),

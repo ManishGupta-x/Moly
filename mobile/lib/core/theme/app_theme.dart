@@ -71,7 +71,17 @@ double contrast(Color a, Color b) {
 bool accentFits(MolyPalette palette, Color accent) =>
     contrast(accent, palette.surface) >= 4.5 && contrast(accent, palette.secondary) >= 4.5;
 
-/// The same words in the phone's own font. Only the name Moly and the widgets keep the rounded one from the tokens.
+/// The rounded font of the name Moly, for everything that is a button. Its letters are small for their size and sit high
+/// in their line. So this is set a little larger, to look like [size] in the phone's font, and in the middle.
+TextStyle buttonFont([double size = 17]) => MolyTokens.button.copyWith(
+  fontSize: size * 1.12,
+  height: MolyTokens.button.height! / 1.12,
+  letterSpacing: 0,
+  leadingDistribution: TextLeadingDistribution.even,
+);
+
+/// The same words in the phone's own font. Only the name Moly, the buttons and the widgets keep the rounded one from
+/// the tokens.
 TextStyle phoneFont(TextStyle style) {
   if (defaultTargetPlatform != TargetPlatform.iOS) return style.copyWith(fontFamily: 'Roboto', letterSpacing: 0);
   final size = style.fontSize!;
@@ -161,7 +171,7 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
     ),
     shape: const WidgetStatePropertyAll(StadiumBorder()),
     elevation: const WidgetStatePropertyAll(0),
-    textStyle: WidgetStatePropertyAll(label),
+    textStyle: WidgetStatePropertyAll(buttonFont()),
     backgroundColor: WidgetStateProperty.resolveWith(
       (s) => s.contains(WidgetState.disabled) ? back.withValues(alpha: 0.45) : back,
     ),

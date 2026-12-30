@@ -106,6 +106,7 @@ class ShortcutRows extends StatelessWidget {
                 TextButton(
                   style: TextButton.styleFrom(
                     foregroundColor: context.colors.onSecondary,
+                    textStyle: context.text.labelLarge, // the name of a row, like in the lists around it
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
                   onPressed: () => _pick(context),

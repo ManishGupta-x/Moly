@@ -578,7 +578,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('words are in the phone’s own font, the name and the widgets are not', (tester) async {
+  testWidgets('words are in the phone’s own font, the name, the buttons and the widgets are not', (tester) async {
     await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/widgets');
     String? font(Finder text) => tester
         .widget<RichText>(find.descendant(of: text.first, matching: find.byType(RichText)))
@@ -587,12 +587,20 @@ void main() {
         .fontFamily;
     final phone = debugDefaultTargetPlatformOverride == TargetPlatform.iOS ? startsWith('CupertinoSystem') : 'Roboto';
     expect(font(find.text('Color')), phone);
-    expect(font(find.text('Add widget')), phone);
+    expect(font(find.text('Show nickname')), phone);
+    expect(font(find.text('Add widget')), MolyTokens.fontFamily);
     expect(font(find.descendant(of: find.byType(MolyWordmark), matching: find.text('Moly'))), MolyTokens.fontFamily);
     expect(
       font(find.descendant(of: find.byKey(const ValueKey('widget-preview')), matching: find.text('Awake'))),
       MolyTokens.fontFamily,
     );
+    await close(tester);
+
+    await open(tester, const MolyState(phase: Phase.signedOut), null);
+    for (final button in ['Continue as guest', 'Create account']) {
+      expect(font(find.text(button)), MolyTokens.fontFamily);
+    }
+    expect(font(find.textContaining('A little closer')), phone);
     await close(tester);
   }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS}));
 
