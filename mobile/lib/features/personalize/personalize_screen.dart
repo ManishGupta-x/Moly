@@ -388,7 +388,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
       child: Row(
         spacing: MolyTokens.spaceSm,
         children: [
-          MomentSign(kind, size: 40, disc: true),
+          MomentPicture(kind, size: 40),
           Expanded(
             child: Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -573,7 +573,7 @@ class _Preview extends StatelessWidget {
                         padding: const EdgeInsets.all(MolyTokens.spaceSm),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [for (final kind in favorites) MomentSign(kind, size: 24)],
+                          children: [for (final kind in favorites) MomentPicture(kind, size: 32)],
                         ),
                       ),
                     ],

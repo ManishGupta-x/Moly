@@ -65,7 +65,7 @@ class MyMoment extends ConsumerWidget {
           Row(
             spacing: MolyTokens.spaceSm,
             children: [
-              MomentSign(status.kind, size: 48, disc: true),
+              MomentPicture(status.kind, size: 52),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

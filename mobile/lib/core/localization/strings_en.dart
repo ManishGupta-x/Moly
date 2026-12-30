@@ -609,7 +609,7 @@ class StringsEn extends Strings {
   String get shareMissingYou => 'Miss you';
 
   @override
-  String get shareFreeForCall => 'Free to call';
+  String get shareFreeForCall => 'Free to call?';
 
   @override
   String get shareSleeping => 'Good night';

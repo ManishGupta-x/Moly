@@ -1141,7 +1141,7 @@ abstract class Strings {
   /// No description provided for @shareFreeForCall.
   ///
   /// In en, this message translates to:
-  /// **'Free to call'**
+  /// **'Free to call?'**
   String get shareFreeForCall;
 
   /// No description provided for @shareSleeping.

@@ -165,6 +165,7 @@ def shared_art():
     for path in SRC.glob("icon-*.png"):
         Image.open(path).convert("RGBA").resize((160, 160), Image.LANCZOS).save(images / f"{path.stem.replace('-', '_')}.webp", quality=90)
 
+    moment_pictures()
     widget_scenes()
     launcher_icons()
     res = ROOT / "mobile/android/app/src/main/res"
@@ -183,6 +184,14 @@ def shared_art():
         ImageDraw.Draw(mask).rounded_rectangle((0, 0, picture.width - 1, 799), 110, fill=255)
         picture.putalpha(mask)
         picture.resize((picture.width * 9 // 20, 360), Image.LANCZOS).save(res / f"drawable-nodpi/widget_{name}.webp", quality=88)
+
+
+def moment_pictures():
+    """What people tap to share a moment, larger than the icons. A moment without a picture of its own shows its icon."""
+    for name in ("awake", "sleeping", "busy", "missing", "call", "meeting", "studying", "focusing", "onway", "break", "needhug"):
+        own = SRC / f"moment-{name}.png"
+        picture = Image.open(own if own.exists() else SRC / f"icon-{name}.png").convert("RGBA")
+        picture.resize((192, 192), Image.LANCZOS).save(ROOT / f"mobile/assets/images/moment_{name}.webp", quality=90)
 
 
 def welcome_couple():

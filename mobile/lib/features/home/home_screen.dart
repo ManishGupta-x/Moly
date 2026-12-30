@@ -345,7 +345,7 @@ class _SamplePanel extends ConsumerWidget {
       children: [
         const SizedBox(height: MolyTokens.spaceSm),
         const Divider(),
-        const SizedBox(height: MolyTokens.spaceMd),
+        const SizedBox(height: MolyTokens.spaceSm),
         Wrap(
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -361,7 +361,7 @@ class _SamplePanel extends ConsumerWidget {
             TextButton.icon(
               style: TextButton.styleFrom(
                 backgroundColor: context.colors.secondary,
-                minimumSize: const Size(MolyTokens.minTapSize, MolyTokens.minTapSize),
+                minimumSize: const Size(MolyTokens.minTapSize, 40), // what can be tapped is larger
                 padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd),
               ),
               onPressed: ref.read(molyProvider.notifier).nextSample,

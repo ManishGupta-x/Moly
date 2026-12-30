@@ -31,7 +31,7 @@ extension StatusWords on StatusKind {
     _ => label(s),
   };
 
-  /// The sign of a moment and the colour that belongs to it.
+  /// A plain sign in its own colour, for where a drawing would be too small to see: in a bubble.
   (IconData, Color) get sign => switch (this) {
     StatusKind.missingYou => (Icons.favorite_rounded, const Color(0xFFD9446B)),
     StatusKind.needHug => (Icons.diversity_1_rounded, const Color(0xFFB8622F)),
@@ -136,36 +136,17 @@ class MomentIcon extends StatelessWidget {
       Image.asset('assets/images/icon_$name.webp', width: size, height: size, excludeFromSemantics: true);
 }
 
-/// The sign of a moment, alone or on a disc in its own light colour. A heart for a moment this app doesn't know.
-class MomentSign extends StatelessWidget {
-  const MomentSign(this.kind, {required this.size, this.disc = false, super.key});
+/// The drawing of a moment. A plain heart for a moment this app doesn't know.
+class MomentPicture extends StatelessWidget {
+  const MomentPicture(this.kind, {required this.size, super.key});
 
   final StatusKind? kind;
-
-  /// Of the whole thing, with the disc.
   final double size;
-  final bool disc;
 
   @override
-  Widget build(BuildContext context) {
-    final (icon, own) = (kind ?? StatusKind.missingYou).sign;
-    final dark = context.moly.palette.dark;
-    final color = dark ? Color.lerp(own, Colors.white, 0.45)! : own;
-    if (!disc) return Icon(icon, size: size, color: color);
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: Color.alphaBlend(
-          own.withValues(alpha: dark ? 0.3 : 0.12),
-          dark ? context.colors.secondary : Colors.white,
-        ),
-      ),
-      child: Icon(icon, size: size * 0.5, color: color),
-    );
-  }
+  Widget build(BuildContext context) => kind == null
+      ? MomentIcon('missing', size: size)
+      : Image.asset('assets/images/moment_${kind!.icon}.webp', width: size, height: size, excludeFromSemantics: true);
 }
 
 String failureText(Strings s, ApiFailure failure, {bool sharing = false}) => switch (failure.code) {
@@ -187,7 +168,7 @@ String failureText(Strings s, ApiFailure failure, {bool sharing = false}) => swi
   _ => s.errorOther,
 };
 
-/// One moment to tap: its sign, its name, and a ring while it is the one being shared.
+/// One moment to tap: its drawing, its name, and a frame while it is the one being shared.
 class MomentTile extends StatelessWidget {
   const MomentTile({
     required this.kind,
@@ -224,14 +205,14 @@ class MomentTile extends StatelessWidget {
               duration: context.feedback,
               padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(MolyTokens.radiusPanel),
                 border: Border.all(color: selected ? context.colors.primary : Colors.transparent, width: 2.5),
               ),
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  MomentSign(kind, size: 58, disc: true),
-                  if (busy) const SizedBox.square(dimension: 58, child: CircularProgressIndicator(strokeWidth: 2.5)),
+                  MomentPicture(kind, size: 62),
+                  if (busy) const SizedBox.square(dimension: 62, child: CircularProgressIndicator(strokeWidth: 2.5)),
                 ],
               ),
             ),
