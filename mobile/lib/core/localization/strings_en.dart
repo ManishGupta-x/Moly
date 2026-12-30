@@ -40,7 +40,10 @@ class StringsEn extends Strings {
   String get emailLabel => 'Email';
 
   @override
-  String get emailHelp => 'We’ll send you a 6-digit code. No password needed.';
+  String get emailHint => 'you@example.com';
+
+  @override
+  String get emailHelp => 'We’ll send you a 6-digit code.\nNo password needed.';
 
   @override
   String get emailInvalid => 'That doesn’t look like an email address.';

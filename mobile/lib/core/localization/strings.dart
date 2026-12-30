@@ -148,10 +148,16 @@ abstract class Strings {
   /// **'Email'**
   String get emailLabel;
 
+  /// No description provided for @emailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'you@example.com'**
+  String get emailHint;
+
   /// No description provided for @emailHelp.
   ///
   /// In en, this message translates to:
-  /// **'We’ll send you a 6-digit code. No password needed.'**
+  /// **'We’ll send you a 6-digit code.\nNo password needed.'**
   String get emailHelp;
 
   /// No description provided for @emailInvalid.

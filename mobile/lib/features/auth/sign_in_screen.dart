@@ -5,11 +5,12 @@ import '../../core/localization/strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/theme/tokens.g.dart';
 import '../../shared/components/code_field.dart';
 import '../../shared/components/legal.dart';
 import '../../shared/components/moments.dart';
 import '../../shared/components/moly_page.dart';
+import '../../shared/components/sections.dart';
+import 'entry_page.dart';
 
 /// Email, then code. New and returning people take the same two steps.
 class SignInScreen extends ConsumerStatefulWidget {
@@ -29,7 +30,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   bool _codeSent = false;
   bool _agreed = false;
   String? _error;
-  String? _agreeError;
+  int _reminders = 0;
 
   MolyController get _moly => ref.read(molyProvider.notifier);
 
@@ -68,17 +69,23 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     }
   }
 
+  /// New accounts agree to the terms first.
+  bool get _locked => widget.isNew && !_agreed;
+
+  void _remind() {
+    setState(() => _reminders++);
+    showNote(context, Strings.of(context).agreeMissing, low: true);
+  }
+
   Future<void> _sendCode() async {
+    if (_locked) return _remind(); // the keyboard has a send key too
     final s = Strings.of(context);
     final email = _email.text.trim();
     // Only catches slips. The server and the inbox decide.
-    final readable = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
-    final agreed = _agreed || !widget.isNew;
-    setState(() {
-      _error = readable ? null : s.emailInvalid;
-      _agreeError = agreed ? null : s.agreeMissing;
-    });
-    if (!readable || !agreed) return;
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      setState(() => _error = s.emailInvalid);
+      return;
+    }
     await _attempt(() async {
       await _moly.requestCode(email);
       if (mounted) setState(() => _codeSent = true);
@@ -96,12 +103,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
   Widget _step(Strings s) {
     if (!_codeSent) {
-      return MolyPage(
+      return EntryPage(
         title: widget.isNew ? s.signUpTitle : s.signInTitle,
-        actions: [MolyButton(s.sendCode, onPressed: _sendCode)],
-        children: [
-          Text(s.emailHelp),
-          const SizedBox(height: MolyTokens.spaceLg),
+        body: s.emailHelp,
+        fields: [
           TextField(
             key: const ValueKey('email'),
             controller: _email,
@@ -111,40 +116,37 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             autocorrect: false,
             textInputAction: TextInputAction.send,
             onSubmitted: (_) => _sendCode(),
-            decoration: InputDecoration(labelText: s.emailLabel, errorText: _error),
+            decoration: onCard(InputDecoration(labelText: s.emailLabel, hintText: s.emailHint, errorText: _error)),
           ),
-          const SizedBox(height: MolyTokens.spaceMd),
-          if (widget.isNew) ...[
+          if (widget.isNew)
             AgreeBox(
               agreed: _agreed,
-              error: _agreeError,
-              onChanged: (on) => setState(() {
-                _agreed = on;
-                _agreeError = null;
-              }),
+              reminders: _reminders,
+              onChanged: (on) {
+                hideNote();
+                setState(() => _agreed = on);
+              },
             ),
-            const SizedBox(height: MolyTokens.spaceMd),
-          ],
+        ],
+        actions: [
+          MolyButton(s.sendCode, onPressed: _sendCode, onLocked: _locked ? _remind : null),
           const PrivacyLine(),
         ],
       );
     }
-    return MolyPage(
+    return EntryPage(
       title: s.codeTitle,
+      body: s.codeSentTo(_email.text.trim()),
+      fields: [CodeField(controller: _code, error: _error, onComplete: _verify, onCard: true)],
       actions: [
         MolyButton(s.codeSubmit, onPressed: _verify),
         MolyButton.soft(
           s.codeAgain,
           onPressed: () => _attempt(() async {
             await _moly.requestCode(_email.text.trim());
-            if (mounted) showNote(context, s.codeResent);
+            if (mounted) showNote(context, s.codeResent, low: true);
           }),
         ),
-      ],
-      children: [
-        Text(s.codeSentTo(_email.text.trim())),
-        const SizedBox(height: MolyTokens.spaceLg),
-        CodeField(controller: _code, error: _error, onComplete: _verify),
       ],
     );
   }

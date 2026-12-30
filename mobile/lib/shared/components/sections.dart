@@ -49,6 +49,16 @@ class CardList extends StatelessWidget {
   );
 }
 
+/// A field on a card needs no edge and no colour of its own.
+InputDecoration onCard(InputDecoration decoration) => decoration.copyWith(
+  filled: false,
+  border: InputBorder.none,
+  enabledBorder: InputBorder.none,
+  focusedBorder: InputBorder.none,
+  errorBorder: InputBorder.none,
+  focusedErrorBorder: InputBorder.none,
+);
+
 class AddRow extends StatelessWidget {
   const AddRow(this.label, {required this.onTap, super.key});
 

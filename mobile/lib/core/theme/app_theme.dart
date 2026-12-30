@@ -211,6 +211,7 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
       contentPadding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceGutter, vertical: MolyTokens.spaceMd),
       floatingLabelBehavior: FloatingLabelBehavior.always, // it would slide up otherwise
       labelStyle: body.copyWith(color: scheme.onSecondary),
+      hintStyle: body.copyWith(color: scheme.onSecondary.withValues(alpha: 0.42)),
       errorStyle: metadata.copyWith(color: scheme.error),
       errorMaxLines: 3,
       border: field(),

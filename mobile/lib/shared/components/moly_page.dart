@@ -146,10 +146,13 @@ class RoundButton extends StatelessWidget {
 
 /// The name in the middle on main pages, a back arrow elsewhere, settings when wanted.
 class MolyTopBar extends StatefulWidget {
-  const MolyTopBar({this.canGoBack = true, this.showSettings = false, this.leading, super.key});
+  const MolyTopBar({this.canGoBack = true, this.showSettings = false, this.named = false, this.leading, super.key});
 
   final bool canGoBack;
   final bool showSettings;
+
+  /// Shows the name beside an arrow too.
+  final bool named;
 
   /// Stands on the left where there is no arrow.
   final Widget? leading;
@@ -170,7 +173,7 @@ class _MolyTopBarState extends State<MolyTopBar> {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          if (!_arrow) const MolyWordmark(),
+          if (!_arrow || widget.named) const MolyWordmark(),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -201,13 +204,18 @@ final flushText = TextButton.styleFrom(padding: EdgeInsets.zero);
 
 /// A button that shows it is working and can't be tapped twice.
 class MolyButton extends StatefulWidget {
-  const MolyButton(this.label, {required this.onPressed, this.icon, super.key}) : _primary = true;
+  const MolyButton(this.label, {required this.onPressed, this.icon, this.onLocked, super.key}) : _primary = true;
 
-  const MolyButton.soft(this.label, {required this.onPressed, this.icon, super.key}) : _primary = false;
+  const MolyButton.soft(this.label, {required this.onPressed, this.icon, super.key})
+    : _primary = false,
+      onLocked = null;
 
   final String label;
   final Widget? icon;
   final Future<void> Function()? onPressed;
+
+  /// While this is set the button is locked, and a tap only explains why.
+  final VoidCallback? onLocked;
   final bool _primary;
 
   @override
@@ -228,7 +236,8 @@ class _MolyButtonState extends State<MolyButton> {
 
   @override
   Widget build(BuildContext context) {
-    final onPressed = widget.onPressed == null || _busy ? null : _run;
+    final locked = widget.onLocked != null;
+    final onPressed = widget.onPressed == null || _busy || locked ? null : _run;
     final child = Row(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -237,14 +246,37 @@ class _MolyButtonState extends State<MolyButton> {
         // Not behind a question that is still open.
         if (_busy && (ModalRoute.isCurrentOf(context) ?? true))
           const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.5))
+        else if (locked)
+          const Icon(Icons.lock_outline_rounded, size: 18)
         else
           ?widget.icon,
         Flexible(child: Text(widget.label, textAlign: TextAlign.center)),
       ],
     );
-    return widget._primary
-        ? FilledButton(onPressed: onPressed, child: child)
-        : ElevatedButton(onPressed: onPressed, child: child);
+    if (!widget._primary) return ElevatedButton(onPressed: onPressed, child: child);
+    final button = FilledButton(onPressed: onPressed, child: child);
+    return AnimatedSwitcher(
+      duration: context.feedback,
+      layoutBuilder: (now, before) => Stack(fit: StackFit.passthrough, children: [...before, ?now]),
+      child: KeyedSubtree(
+        key: ValueKey(locked),
+        child: !locked
+            ? button
+            : Semantics(
+                container: true,
+                button: true,
+                enabled: false,
+                label: widget.label,
+                onTap: widget.onLocked,
+                excludeSemantics: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: widget.onLocked,
+                  child: AbsorbPointer(child: button),
+                ),
+              ),
+      ),
+    );
   }
 }
 
@@ -268,7 +300,10 @@ class MolyPanel extends StatelessWidget {
 OverlayEntry? _note;
 
 /// A short message above the bottom edge. It only fades, takes no space and closes by itself or with a tap.
-void showNote(BuildContext context, String text) => showNoteIn(Overlay.of(context, rootOverlay: true), text);
+///
+/// [low] where there are no tabs to stay clear of.
+void showNote(BuildContext context, String text, {bool low = false}) =>
+    showNoteIn(Overlay.of(context, rootOverlay: true), text, low: low);
 
 /// Takes the message away when what it covers is needed.
 void hideNote() {
@@ -277,12 +312,13 @@ void hideNote() {
 }
 
 /// For messages that outlive the page they come from.
-void showNoteIn(OverlayState overlay, String text) {
+void showNoteIn(OverlayState overlay, String text, {bool low = false}) {
   hideNote();
   late final OverlayEntry entry;
   entry = OverlayEntry(
     builder: (_) => _Note(
       text,
+      low: low,
       onDone: () {
         if (_note != entry) return;
         entry.remove();
@@ -295,9 +331,10 @@ void showNoteIn(OverlayState overlay, String text) {
 }
 
 class _Note extends StatefulWidget {
-  const _Note(this.text, {required this.onDone});
+  const _Note(this.text, {required this.low, required this.onDone});
 
   final String text;
+  final bool low;
   final VoidCallback onDone;
 
   @override
@@ -334,7 +371,9 @@ class _NoteState extends State<_Note> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => Positioned(
     left: MolyTokens.spaceGutter,
     right: MolyTokens.spaceGutter,
-    bottom: max(MediaQuery.viewInsetsOf(context).bottom, MediaQuery.viewPaddingOf(context).bottom + 72) + 12,
+    bottom: widget.low
+        ? max(MediaQuery.viewInsetsOf(context).bottom + 4, MediaQuery.viewPaddingOf(context).bottom)
+        : max(MediaQuery.viewInsetsOf(context).bottom, MediaQuery.viewPaddingOf(context).bottom + 72) + 12,
     child: FadeTransition(
       opacity: _fade,
       child: Center(

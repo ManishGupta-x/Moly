@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/gestures.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,63 +11,55 @@ import '../../core/theme/tokens.g.dart';
 
 /// Agreeing to the terms. Never ticked in advance, and nothing else hides behind the same tick.
 class AgreeBox extends StatelessWidget {
-  const AgreeBox({required this.agreed, required this.onChanged, this.error, super.key});
+  const AgreeBox({required this.agreed, required this.onChanged, this.reminders = 0, super.key});
 
   final bool agreed;
   final ValueChanged<bool> onChanged;
 
-  /// Why it can't go on without.
-  final String? error;
+  /// How often someone wanted to go on without it. Each time the box moves a little, to be found.
+  final int reminders;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final row = Row(
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox.square(
-              dimension: MolyTokens.minTapSize,
-              // The box itself starts where the field above does. Around it there is room for a finger.
-              child: Transform.translate(
-                offset: const Offset(-11, 0),
-                child: Transform.scale(
-                  scale: 1.25,
-                  child: Checkbox(
-                    key: const ValueKey('agree'),
-                    semanticLabel: s.agreeTerms(Legal.age, s.legalTerms),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                    value: agreed,
-                    isError: error != null,
-                    onChanged: (on) => onChanged(on!),
-                  ),
-                ),
-              ),
-            ),
-            Expanded(
-              child: GestureDetector(
-                excludeFromSemantics: true, // the box says it
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onChanged(!agreed),
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: _Linked((link) => s.agreeTerms(Legal.age, link), LegalText.terms, s.legalTerms),
-                ),
-              ),
-            ),
-          ],
-        ),
-        if (error != null)
-          Padding(
-            padding: const EdgeInsets.only(left: MolyTokens.minTapSize, top: MolyTokens.spaceXs),
-            child: Semantics(
-              liveRegion: true,
-              child: Text(error!, style: context.text.bodySmall!.copyWith(color: context.colors.error)),
+        SizedBox.square(
+          dimension: MolyTokens.minTapSize,
+          child: Transform.scale(
+            scale: 1.25,
+            child: Checkbox(
+              key: const ValueKey('agree'),
+              semanticLabel: s.agreeTerms(Legal.age, s.legalTerms),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+              value: agreed,
+              isError: reminders > 0 && !agreed,
+              onChanged: (on) => onChanged(on!),
             ),
           ),
+        ),
+        Expanded(
+          child: GestureDetector(
+            excludeFromSemantics: true, // the box says it
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onChanged(!agreed),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: _Linked((link) => s.agreeTerms(Legal.age, link), LegalText.terms, s.legalTerms),
+            ),
+          ),
+        ),
       ],
+    );
+    return Padding(
+      padding: const EdgeInsets.only(left: 6, right: MolyTokens.spaceMd),
+      child: TweenAnimationBuilder(
+        key: ValueKey(reminders),
+        tween: Tween<double>(begin: reminders == 0 ? 1 : 0, end: 1),
+        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 420),
+        builder: (context, t, row) => Transform.translate(offset: Offset(sin(t * pi * 5) * 6 * (1 - t), 0), child: row),
+        child: row,
+      ),
     );
   }
 }
@@ -77,7 +71,7 @@ class PrivacyLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return _Linked(s.privacyLine, LegalText.privacy, s.legalPrivacy);
+    return _Linked(s.privacyLine, LegalText.privacy, s.legalPrivacy, align: TextAlign.center);
   }
 }
 
@@ -100,11 +94,12 @@ class LegalLinks extends StatelessWidget {
 
 /// A sentence with one link in it.
 class _Linked extends StatefulWidget {
-  const _Linked(this.sentence, this.text, this.label);
+  const _Linked(this.sentence, this.text, this.label, {this.align});
 
   final String Function(String link) sentence;
   final LegalText text;
   final String label;
+  final TextAlign? align;
 
   @override
   State<_Linked> createState() => _LinkedState();
@@ -142,6 +137,7 @@ class _LinkedState extends State<_Linked> {
         ],
       ),
       style: context.text.bodySmall,
+      textAlign: widget.align,
     );
   }
 }

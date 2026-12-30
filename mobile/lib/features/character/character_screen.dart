@@ -40,7 +40,7 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
     _ => false,
   };
   bool _agreed = false;
-  String? _agreeError;
+  int _reminders = 0;
 
   @override
   void initState() {
@@ -68,16 +68,12 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
   Future<void> _save(Look look) async {
     final s = Strings.of(context);
     final name = _nickname.text.trim();
-    setState(() {
-      _error = name.isEmpty ? s.nicknameMissing : null;
-      _agreeError = _asks && !_agreed ? s.agreeMissing : null;
-    });
+    setState(() => _error = name.isEmpty ? s.nicknameMissing : null);
     if (_error != null) {
       // The field may have scrolled away, and the button would seem to do nothing.
       if (_nameField.context case final field?) await Scrollable.ensureVisible(field, alignment: 0.3);
       return _nameField.requestFocus();
     }
-    if (_agreeError != null) return;
     final moly = ref.read(molyProvider.notifier);
     try {
       if (_asks) await moly.agree();
@@ -114,13 +110,16 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
       title: s.characterTitle,
       actions: [
         if (_asks) ...[
-          AgreeBox(
-            agreed: _agreed,
-            error: _agreeError,
-            onChanged: (on) => setState(() {
-              _agreed = on;
-              _agreeError = null;
-            }),
+          MolyPanel(
+            padding: const EdgeInsets.symmetric(vertical: MolyTokens.spaceXs),
+            child: AgreeBox(
+              agreed: _agreed,
+              reminders: _reminders,
+              onChanged: (on) {
+                hideNote();
+                setState(() => _agreed = on);
+              },
+            ),
           ),
           const PrivacyLine(),
         ],
@@ -128,7 +127,16 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
           Text(s.lockedApply(planName(s, blocked.name)), textAlign: TextAlign.center, style: context.text.bodySmall),
           MolyButton(s.seePlans, onPressed: () => context.push('/plans')),
         ] else
-          MolyButton(s.characterSave, onPressed: () => _save(look)),
+          MolyButton(
+            s.characterSave,
+            onPressed: () => _save(look),
+            onLocked: _asks && !_agreed
+                ? () {
+                    setState(() => _reminders++);
+                    showNote(context, s.agreeMissing, low: true);
+                  }
+                : null,
+          ),
         // The way out for someone who doesn't agree.
         if (_asks)
           Wrap(

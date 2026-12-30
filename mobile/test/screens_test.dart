@@ -357,10 +357,23 @@ void main() {
     final tap = tapper(tester);
     final box = find.byKey(const ValueKey('agree'));
     bool ticked() => tester.widget<Checkbox>(box).value!;
+    final send = find.widgetWithText(MolyButton, 'Send code');
+    final reminder = find.text('Please tick the box to go on.');
+    bool locked() => find.descendant(of: send, matching: find.byIcon(Icons.lock_outline_rounded)).evaluate().isNotEmpty;
     expect(ticked(), isFalse);
+    expect(locked(), isTrue);
     await tester.enterText(find.byKey(const ValueKey('email')), 'robin@example.com');
-    await tap(find.text('Send code'));
-    expect(find.text('Please tick the box to go on.'), findsOneWidget);
+    expect(reminder, findsNothing);
+    await tap(send);
+    expect(reminder, findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(reminder, findsNothing, reason: 'it goes by itself');
+    // The keyboard's own key is no way around it.
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(reminder, findsOneWidget);
+    await tap(reminder);
     expect(moly.codes, 0);
 
     // Both texts can be read first, and nothing that was typed is lost.
@@ -384,8 +397,8 @@ void main() {
     await tester.tapOnText(find.textRange.ofSubstring('years old'));
     await tester.pumpAndSettle();
     expect(ticked(), isTrue);
-    expect(find.text('Please tick the box to go on.'), findsNothing);
-    await tap(find.text('Send code'));
+    expect(locked(), isFalse);
+    await tap(send);
     expect(moly.codes, 1);
     await tester.enterText(find.byKey(const ValueKey('code')), '123456');
     await tester.pumpAndSettle();
@@ -405,6 +418,17 @@ void main() {
       router.pop();
       await tester.pumpAndSettle();
     }
+    await close(tester);
+  });
+
+  testWidgets('signing up leaves room for the keyboard', (tester) async {
+    await open(tester, const MolyState(phase: Phase.signedOut), '/sign-in?new=1');
+    await tester.pumpAndSettle();
+    final send = find.widgetWithText(MolyButton, 'Send code');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 336);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(tester.getBottomLeft(send).dy, lessThan(852 - 336), reason: 'still in sight while typing');
     await close(tester);
   });
 
@@ -429,13 +453,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText), 'Robin');
     await tester.pumpAndSettle();
-    await tap(find.text('That’s me'));
+    final save = find.widgetWithText(MolyButton, 'That’s me');
+    await tap(save);
     expect(find.text('Please tick the box to go on.'), findsOneWidget);
     expect(moly.done, isEmpty);
     expect(find.text('Log out'), findsOneWidget);
     expect(find.text('Delete my account'), findsOneWidget);
     await tap(find.byKey(const ValueKey('agree')));
-    await tap(find.text('That’s me'), settle: false);
+    expect(find.text('Please tick the box to go on.'), findsNothing);
+    await tap(save, settle: false);
     await tester.pump();
     expect(moly.done, ['agree', 'save']);
     await close(tester);
