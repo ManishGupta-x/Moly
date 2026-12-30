@@ -32,6 +32,7 @@ flutter:
     - assets/characters/bun/
     - assets/characters/kit/
     - assets/images/
+    - assets/legal/
     - assets/widgets/
   fonts:
     - family: Baloo 2

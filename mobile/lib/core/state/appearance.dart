@@ -160,7 +160,7 @@ class Appearance {
 
   Appearance.fromJson(Json json)
     : style = Style.fromJson(json['style'] as Json? ?? const {}),
-      favorites = _favorites(json['favorites']),
+      favorites = _favorites(json['favorites'], json['version'] as int? ?? 1),
       minutes = {
         for (final MapEntry(:key, :value) in (json['minutes'] as Json? ?? const {}).entries)
           if (StatusKind.byWire(key) case final kind? when value is int) kind: value.clamp(5, 1440),
@@ -172,16 +172,30 @@ class Appearance {
           ?int.tryParse(key): value as String,
       };
 
-  static List<StatusKind> _favorites(Object? wires) {
-    final kinds = [if (wires is List) ...wires.map(StatusKind.byWire).nonNulls];
-    return kinds.length == 3 ? kinds : standardFavorites;
+  static List<StatusKind> _favorites(Object? wires, int version) {
+    final kinds = {if (wires is List) ...wires.map(StatusKind.byWire).nonNulls}.toList();
+    if (version > 1) return kinds.isEmpty ? standardFavorites : kinds.take(mostFavorites).toList();
+    // Their number used to be fixed: first three, then four. Those who chose their own three keep them, and get a fourth.
+    if (kinds.length == 3 && !listEquals(kinds, _formerStandard)) {
+      kinds.add(standardFavorites.firstWhere((kind) => !kinds.contains(kind)));
+    }
+    return kinds.length == 4 ? kinds : standardFavorites;
   }
 
-  static const standardFavorites = [StatusKind.missingYou, StatusKind.awake, StatusKind.inMeeting];
+  static const _formerStandard = [StatusKind.missingYou, StatusKind.awake, StatusKind.inMeeting];
+  static const standardFavorites = [
+    StatusKind.missingYou,
+    StatusKind.needHug,
+    StatusKind.freeForCall,
+    StatusKind.sleeping,
+  ];
+
+  /// As many as Home has places for.
+  static const mostFavorites = 8;
 
   final Style style;
 
-  /// The three moments on home, in order.
+  /// The moments that come first on Home, in order. Others fill the places that are left.
   final List<StatusKind> favorites;
 
   /// Own usual lengths, in minutes.
@@ -197,7 +211,7 @@ class Appearance {
   Duration usual(StatusKind kind) => minutes[kind] == null ? kind.usual : Duration(minutes: minutes[kind]!);
 
   Json toJson() => {
-    'version': 1,
+    'version': 2,
     'style': style.toJson(),
     'favorites': [for (final kind in favorites) kind.wire],
     'minutes': {for (final MapEntry(:key, :value) in minutes.entries) key.wire: value},
@@ -311,6 +325,19 @@ final styleProvider = Provider<Style>((ref) {
   ref.watch(clockTickProvider);
   return ref.watch(appearanceProvider).styleAt(DateTime.now(), ref.watch(accessProvider).level);
 });
+
+/// The look that is being tried on Personalize, or null. The whole app wears it as long as that page is open, so that
+/// nobody has to imagine it. Nothing is saved.
+class TriedStyle extends Notifier<Style?> {
+  @override
+  Style? build() => null;
+
+  void wear(Style? style) {
+    if (ref.mounted) state = style;
+  }
+}
+
+final triedStyleProvider = NotifierProvider<TriedStyle, Style?>(TriedStyle.new);
 
 /// Keeps "match my app" on the home screen in step with the app. A preview changes nothing outside the app.
 final widgetDisplayProvider = Provider<void>((ref) {

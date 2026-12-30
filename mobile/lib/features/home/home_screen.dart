@@ -18,6 +18,7 @@ import '../../shared/components/moly_page.dart';
 import '../../shared/components/moments.dart';
 import '../../shared/components/my_moment.dart';
 import '../../shared/components/needs_partner.dart';
+import '../../shared/components/room_header.dart';
 import '../../shared/components/widget_picture.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -32,43 +33,23 @@ class HomeScreen extends ConsumerWidget {
     void openPartner() => context.push('/home/partner');
     void openMoments() => context.push('/moments');
     final gesture = pair.gesture;
-    final screen = MediaQuery.sizeOf(context);
     final top = MediaQuery.paddingOf(context).top;
-    // About two fifths of the screen. On a short one the picture shrinks before any words do.
-    final scene = top + min(screen.height * 0.4, min(screen.width, 560) * 1.05).clamp(190.0, 460.0);
+    // What the two say stands in their bubbles, or below them where the room is too small for that.
+    final spoken = CoupleScene.speaks(
+      context,
+      Size(MediaQuery.sizeOf(context).width, RoomHeader.heightOn(context) - 1),
+    );
     final page = CustomScrollView(
       key: const PageStorageKey('home'),
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
-        SliverToBoxAdapter(
-          child: SizedBox(
-            height: scene,
-            child: Stack(
-              children: [
-                // Fades into the page instead of ending in a hard edge.
-                Positioned.fill(
-                  child: ShaderMask(
-                    blendMode: BlendMode.dstIn,
-                    shaderCallback: (box) => const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      stops: [0.9, 1],
-                      colors: [Colors.black, Colors.transparent],
-                    ).createShader(box),
-                    child: CoupleScene(pair: pair, onPartner: openPartner, onMe: openMoments),
-                  ),
-                ),
-                // Keeps the top bar and the phone's own status icons readable over the picture.
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  height: top + 64,
-                  child: IgnorePointer(child: DecoratedBox(decoration: _fade(context, 0.7, from: 0.5))),
-                ),
-                const SafeArea(bottom: false, child: MolyTopBar(canGoBack: false, showSettings: true)),
-              ],
-            ),
+        RoomHeader(
+          builder: (context, pull) => CoupleScene(
+            pair: pair,
+            closeness: pull,
+            behind: pull > 0 ? _RisingHearts(pull) : null,
+            onPartner: openPartner,
+            onMe: openMoments,
           ),
         ),
         SliverSafeArea(
@@ -91,29 +72,61 @@ class HomeScreen extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         spacing: MolyTokens.spaceSm,
                         children: [
-                          Expanded(child: _Caption(pair.partner.nickname, pair.partner.status, onTap: openPartner)),
-                          Expanded(child: _Caption(s.you, pair.me.status, onTap: openMoments, editable: true)),
+                          Expanded(
+                            child: _Caption(
+                              pair.partner.nickname,
+                              pair.partner.status,
+                              spoken: spoken,
+                              onTap: openPartner,
+                            ),
+                          ),
+                          Expanded(
+                            child: _Caption(s.you, pair.me.status, spoken: spoken, onTap: openMoments, editable: true),
+                          ),
                         ],
                       ),
+                      const SizedBox(height: MolyTokens.spaceXs),
                       MolyButton(
                         pair.partner.status == null
                             ? s.seePartner(pair.partner.nickname)
                             : s.replyTo(pair.partner.nickname),
+                        icon: const Icon(Icons.reply_rounded, size: 24),
                         onPressed: () async => openPartner(),
                       ),
-                      if (state.previewing) _SamplePanel(pair.partner.nickname),
                       const KeepLook(),
                       if (pair.me.status != null) const MyMoment(),
-                      MolyHeading(
-                        pair.me.status == null && pair.partner.status == null ? s.firstMoment : s.shareMoment,
+                      Padding(
+                        padding: const EdgeInsets.only(top: MolyTokens.spaceXs),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Semantics(
+                                header: true,
+                                child: Text(
+                                  pair.me.status == null && pair.partner.status == null ? s.firstMoment : s.shareMoment,
+                                  style: context.text.titleMedium,
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                                minimumSize: const Size(MolyTokens.minTapSize, 40),
+                                textStyle: buttonFont(15),
+                              ),
+                              onPressed: openMoments,
+                              child: Text(s.seeAll),
+                            ),
+                          ],
+                        ),
                       ),
                       _Favorites(pair),
-                      MolyButton.soft(s.allMoments, onPressed: () async => openMoments()),
+                      if (state.previewing) _SamplePanel(pair.partner.nickname),
                       MolyHeading(s.tabWidgets, body: s.widgetHint(pair.partner.nickname)),
                       _WidgetTeaser(pair.partner),
                       MolyHeading(s.personalizeTitle, body: s.personalizeHint),
                       const _RoomTeaser(),
-                      const SizedBox(height: MolyTokens.spaceLg),
+                      const _EndOfPage(),
                     ],
                   ),
                 ),
@@ -130,31 +143,114 @@ class HomeScreen extends ConsumerWidget {
           state.previewing
               ? page
               : RefreshIndicator(onRefresh: ref.read(molyProvider.notifier).refresh, edgeOffset: top, child: page),
-          // The phone's clock stays readable while words scroll away under it.
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: top + 12,
-            child: IgnorePointer(child: DecoratedBox(decoration: _fade(context, 0.92, from: 0.7))),
-          ),
+          const ClockFade(),
         ],
       ),
     );
   }
 }
 
-BoxDecoration _fade(BuildContext context, double strength, {required double from}) => BoxDecoration(
-  gradient: LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    stops: [from, 1],
-    colors: [
-      context.colors.surface.withValues(alpha: strength),
-      context.colors.surface.withValues(alpha: 0),
-    ],
-  ),
-);
+/// Hearts that climb from behind the two while the room is pulled, and sink back when it is let go.
+class _RisingHearts extends StatelessWidget {
+  const _RisingHearts(this.pull);
+
+  final double pull;
+
+  /// Where each one ends, sideways and upwards from between the two faces, its size, and when it sets off.
+  static const _hearts = [
+    (x: 0.02, y: 0.84, size: 0.22, from: 0.05),
+    (x: -0.36, y: 0.98, size: 0.13, from: 0.15),
+    (x: 0.38, y: 1.02, size: 0.15, from: 0.22),
+    (x: -0.14, y: 1.24, size: 0.11, from: 0.32),
+    (x: 0.2, y: 1.38, size: 0.09, from: 0.42),
+  ];
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final unit = min(box.maxWidth * 0.5, 230.0); // about the size of one person
+      return Stack(
+        children: [
+          for (final heart in _hearts)
+            if (((pull - heart.from) / (1 - heart.from)).clamp(0.0, 1.0) case final way when way > 0)
+              Positioned(
+                left: box.maxWidth / 2 + unit * (heart.x * way + 0.03 * sin(way * 2 * pi) - heart.size / 2),
+                bottom: unit * (0.6 + (heart.y - 0.1) * way),
+                width: unit * heart.size,
+                child: Transform.rotate(
+                  angle: heart.x * way * 0.8,
+                  child: Transform.scale(
+                    scale: 0.4 + 0.6 * way,
+                    child: Image.asset(
+                      'assets/images/icon_moly.webp',
+                      opacity: AlwaysStoppedAnimation(min(1, way * 4)),
+                      excludeFromSemantics: true,
+                    ),
+                  ),
+                ),
+              ),
+        ],
+      );
+    },
+  );
+}
+
+/// The last bit of space. What waits below it only comes into view when the page is pulled up past its end: two hearts
+/// that meet and become one.
+class _EndOfPage extends StatelessWidget {
+  const _EndOfPage();
+
+  static const _full = 110.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final page = Scrollable.of(context).position;
+    final still = MediaQuery.disableAnimationsOf(context);
+    return SizedBox(
+      height: MolyTokens.spaceLg,
+      child: AnimatedBuilder(
+        animation: page,
+        builder: (context, _) {
+          final pulled = page.hasContentDimensions ? page.pixels - page.maxScrollExtent : 0.0;
+          if (pulled <= 0) return const SizedBox();
+          final pull = Curves.easeOut.transform(min(1, pulled / _full));
+          Widget heart(double side) => Transform.translate(
+            offset: Offset(still ? 0 : side * 64 * (1 - pull), 0),
+            child: Transform.rotate(
+              angle: still ? 0 : side * 0.35 * (1 - pull),
+              child: Transform.scale(
+                scale: 0.55 + 0.45 * pull,
+                child: const MomentIcon('moly', size: 40, key: ValueKey('end-heart')),
+              ),
+            ),
+          );
+          return ExcludeSemantics(
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: MolyTokens.spaceLg,
+                  child: Opacity(
+                    opacity: pull,
+                    child: Column(
+                      spacing: MolyTokens.spaceXs,
+                      children: [
+                        Stack(children: [heart(-1), heart(1)]),
+                        Text(Strings.of(context).tagline, style: context.text.bodySmall),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
 
 /// Says that this partner isn't real and shows what one can share.
 class _SamplePanel extends ConsumerWidget {
@@ -165,31 +261,48 @@ class _SamplePanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
-    return MolyPanel(
-      padding: const EdgeInsets.fromLTRB(MolyTokens.spaceMd, MolyTokens.spaceSm, MolyTokens.spaceMd, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(s.previewNote(name), style: context.text.bodySmall),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              style: flushText,
-              onPressed: ref.read(molyProvider.notifier).nextSample,
-              child: Text(s.previewNext),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: MolyTokens.spaceLg),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          runSpacing: MolyTokens.spaceSm,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.previewWith(name), style: context.text.labelMedium!.copyWith(fontWeight: FontWeight.w600)),
+                Text(s.previewNote, style: context.text.labelSmall!.copyWith(fontWeight: FontWeight.w400)),
+              ],
             ),
-          ),
-        ],
-      ),
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                backgroundColor: context.colors.secondary,
+                minimumSize: const Size(MolyTokens.minTapSize, 36), // what can be tapped is larger
+                textStyle: buttonFont(14),
+                padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd),
+              ),
+              onPressed: ref.read(molyProvider.notifier).nextSample,
+              icon: const Icon(Icons.shuffle_rounded, size: 17),
+              label: Text(s.previewNext),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
 
 class _Caption extends ConsumerWidget {
-  const _Caption(this.name, this.status, {required this.onTap, this.editable = false});
+  const _Caption(this.name, this.status, {required this.spoken, required this.onTap, this.editable = false});
 
   final String name;
   final Status? status;
+
+  /// The bubble above already says what is shared.
+  final bool spoken;
   final VoidCallback onTap;
   final bool editable;
 
@@ -212,9 +325,9 @@ class _Caption extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.all(MolyTokens.spaceXs),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 spacing: MolyTokens.spaceXs,
                 children: [
                   Flexible(
@@ -223,8 +336,10 @@ class _Caption extends ConsumerWidget {
                   if (editable) Icon(Icons.edit_outlined, size: 16, color: context.colors.primary),
                 ],
               ),
-              Text(what, style: context.text.labelLarge),
-              if (status != null) LiveLabel.status(status!, style: context.text.bodySmall),
+              if (status != null && !spoken) Text(what, style: context.text.labelLarge, textAlign: TextAlign.center),
+              status == null
+                  ? Text(s.nothingYet, style: context.text.bodySmall, textAlign: TextAlign.center)
+                  : LiveLabel.status(status!, style: context.text.bodySmall, align: TextAlign.center),
             ],
           ),
         ),
@@ -295,7 +410,7 @@ class _GestureNote extends StatelessWidget {
   );
 }
 
-/// The three moments this person uses most.
+/// Two rows of moments. This person's own choice comes first, others fill the places that are left.
 class _Favorites extends ConsumerStatefulWidget {
   const _Favorites(this.pair);
 
@@ -326,16 +441,18 @@ class _FavoritesState extends ConsumerState<_Favorites> {
   Widget build(BuildContext context) {
     final offered = widget.pair.kinds;
     final chosen = ref.watch(appearanceProvider.select((a) => a.favorites)).where(offered.contains);
-    // An older server knows fewer moments. The gaps are filled so there are always three.
-    final kinds = {...chosen, ...offered}.take(3);
+    // An older server knows too few moments for a second row. A single one there would look lost.
+    final kinds = {
+      ...chosen,
+      ...offered,
+    }.take(offered.length < Appearance.mostFavorites ? 4 : Appearance.mostFavorites);
     return TileGrid(
-      perRow: 3,
       children: [
         for (final kind in kinds)
           MomentTile(
             key: ValueKey('share-${kind.wire}'),
-            icon: MomentIcon(kind.icon, size: 40),
-            label: kind.label(Strings.of(context)),
+            kind: kind,
+            label: kind.action(Strings.of(context)),
             selected: kind == widget.pair.me.status?.kind,
             busy: kind == _sending,
             onTap: widget.pair.paused ? null : () => _share(kind),

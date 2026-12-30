@@ -44,7 +44,7 @@ RefreshWorker / TimelineProvider ──GET /v1/widget/snapshot with a read-only 
 - Disconnecting also deletes the token on this phone. The server may not know yet, so the widget must not be able to ask.
 - `epoch` rises whenever the pair or account is forgotten. A download that started earlier may no longer write, so a disconnect can't be undone by a slow answer.
 - `404` means "not paired any more" and deletes the partner. `401` also deletes the token. Any other failure keeps the last picture with its time.
-- "Hide on this phone" shows two hearts instead of the partner. It is local and doesn't stop sharing.
+- "Hide on this phone" shows a heart instead of the partner. It is local and doesn't stop sharing.
 
 | | Android | iOS |
 |---|---|---|

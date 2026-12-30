@@ -12,6 +12,7 @@ import '../../core/state/access.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../shared/components/legal.dart';
 import '../../shared/components/moments.dart';
 import '../../shared/components/moly_character.dart';
 import '../../shared/components/moly_page.dart';
@@ -32,6 +33,14 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
   final _nameField = FocusNode();
   late Look? _look = _profile?.look;
   String? _error;
+
+  /// Someone new who came in by "sign in" was never asked about the terms. Nobody gets further without them.
+  late final bool _asks = switch (ref.read(molyProvider)) {
+    MolyState(phase: Phase.needsCharacter, agreed: false) => true,
+    _ => false,
+  };
+  bool _agreed = false;
+  int _reminders = 0;
 
   @override
   void initState() {
@@ -65,8 +74,10 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
       if (_nameField.context case final field?) await Scrollable.ensureVisible(field, alignment: 0.3);
       return _nameField.requestFocus();
     }
+    final moly = ref.read(molyProvider.notifier);
     try {
-      await ref.read(molyProvider.notifier).saveCharacter(name, look);
+      if (_asks) await moly.agree();
+      await moly.saveCharacter(name, look);
       // The first time there is nothing to go back to. The router picks the right place.
       if (mounted) context.canPop() ? context.pop() : context.go('/');
     } on ApiFailure catch (failure) {
@@ -98,11 +109,43 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
     return MolyPage(
       title: s.characterTitle,
       actions: [
+        if (_asks) ...[
+          MolyPanel(
+            padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd, vertical: MolyTokens.spaceSm),
+            child: AgreeBox(
+              agreed: _agreed,
+              reminders: _reminders,
+              onChanged: (on) {
+                hideNote();
+                setState(() => _agreed = on);
+              },
+            ),
+          ),
+          const PrivacyLine(),
+        ],
         if (blocked != null) ...[
           Text(s.lockedApply(planName(s, blocked.name)), textAlign: TextAlign.center, style: context.text.bodySmall),
           MolyButton(s.seePlans, onPressed: () => context.push('/plans')),
         ] else
-          MolyButton(s.characterSave, onPressed: () => _save(look)),
+          MolyButton(
+            s.characterSave,
+            onPressed: () => _save(look),
+            onLocked: _asks && !_agreed
+                ? () {
+                    setState(() => _reminders++);
+                    showNote(context, s.agreeMissing, low: true);
+                  }
+                : null,
+          ),
+        // The way out for someone who doesn't agree.
+        if (_asks)
+          Wrap(
+            alignment: WrapAlignment.center,
+            children: [
+              TextButton(onPressed: ref.read(molyProvider.notifier).logOut, child: Text(s.logOut)),
+              TextButton(onPressed: () => context.push('/delete-account'), child: Text(s.deleteAccount)),
+            ],
+          ),
       ],
       children: [
         Text(s.characterHint),

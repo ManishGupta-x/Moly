@@ -130,12 +130,6 @@ abstract class Strings {
   /// **'Settings'**
   String get settings;
 
-  /// No description provided for @welcomePromise.
-  ///
-  /// In en, this message translates to:
-  /// **'You choose what to share. Updates appear when your phones refresh.'**
-  String get welcomePromise;
-
   /// No description provided for @signUpTitle.
   ///
   /// In en, this message translates to:
@@ -151,14 +145,32 @@ abstract class Strings {
   /// No description provided for @emailLabel.
   ///
   /// In en, this message translates to:
-  /// **'Email'**
+  /// **'Email address'**
   String get emailLabel;
+
+  /// No description provided for @emailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'you@example.com'**
+  String get emailHint;
 
   /// No description provided for @emailHelp.
   ///
   /// In en, this message translates to:
-  /// **'We’ll send you a 6-digit code. No password needed.'**
+  /// **'We’ll email you a 6-digit sign-in code.'**
   String get emailHelp;
+
+  /// No description provided for @emailHelpMore.
+  ///
+  /// In en, this message translates to:
+  /// **'No password needed.'**
+  String get emailHelpMore;
+
+  /// No description provided for @clear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clear;
 
   /// No description provided for @emailInvalid.
   ///
@@ -181,7 +193,7 @@ abstract class Strings {
   /// No description provided for @codeSentTo.
   ///
   /// In en, this message translates to:
-  /// **'We sent a code to {email}.'**
+  /// **'We sent a code to\n{email}'**
   String codeSentTo(String email);
 
   /// No description provided for @codeLabel.
@@ -835,19 +847,19 @@ abstract class Strings {
   /// No description provided for @welcomeTitle.
   ///
   /// In en, this message translates to:
-  /// **'A little closer, even apart.'**
+  /// **'A little closer,\neven apart.'**
   String get welcomeTitle;
 
   /// No description provided for @welcomeBody.
   ///
   /// In en, this message translates to:
-  /// **'Leave a quiet sign on each other’s home screen.'**
+  /// **'Send a quiet “I miss you” straight to your partner’s Home Screen.'**
   String get welcomeBody;
 
   /// No description provided for @welcomeGuest.
   ///
   /// In en, this message translates to:
-  /// **'Continue without signing in'**
+  /// **'Continue as guest'**
   String get welcomeGuest;
 
   /// No description provided for @welcomeStart.
@@ -855,6 +867,12 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Create account'**
   String get welcomeStart;
+
+  /// No description provided for @welcomeHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account?'**
+  String get welcomeHaveAccount;
 
   /// No description provided for @welcomeSignIn.
   ///
@@ -880,22 +898,22 @@ abstract class Strings {
   /// **'Personalize'**
   String get tabPersonalize;
 
-  /// No description provided for @previewLabel.
+  /// No description provided for @previewWith.
   ///
   /// In en, this message translates to:
-  /// **'Preview · Sample partner'**
-  String get previewLabel;
+  /// **'Preview with {name}'**
+  String previewWith(String name);
 
   /// No description provided for @previewNote.
   ///
   /// In en, this message translates to:
-  /// **'{name} isn’t real. Try anything, nothing is sent.'**
-  String previewNote(String name);
+  /// **'Nothing is sent.'**
+  String get previewNote;
 
   /// No description provided for @previewNext.
   ///
   /// In en, this message translates to:
-  /// **'Try another moment'**
+  /// **'Try another'**
   String get previewNext;
 
   /// No description provided for @previewConnect.
@@ -1126,11 +1144,35 @@ abstract class Strings {
   /// **'Share your first moment'**
   String get firstMoment;
 
-  /// No description provided for @allMoments.
+  /// No description provided for @seeAll.
   ///
   /// In en, this message translates to:
-  /// **'All moments'**
-  String get allMoments;
+  /// **'See all'**
+  String get seeAll;
+
+  /// No description provided for @shareMissingYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Miss you'**
+  String get shareMissingYou;
+
+  /// No description provided for @shareFreeForCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Free to call?'**
+  String get shareFreeForCall;
+
+  /// No description provided for @shareSleeping.
+  ///
+  /// In en, this message translates to:
+  /// **'Good night'**
+  String get shareSleeping;
+
+  /// No description provided for @nothingYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No moment yet'**
+  String get nothingYet;
 
   /// No description provided for @howLong.
   ///
@@ -1351,7 +1393,7 @@ abstract class Strings {
   /// No description provided for @widgetHideBody.
   ///
   /// In en, this message translates to:
-  /// **'Every Moly widget shows two hearts instead of your partner. You keep sharing as usual.'**
+  /// **'Every Moly widget shows a heart instead of your partner. You keep sharing as usual.'**
   String get widgetHideBody;
 
   /// No description provided for @widgetHint.
@@ -1657,20 +1699,38 @@ abstract class Strings {
   /// No description provided for @shortcutsBody.
   ///
   /// In en, this message translates to:
-  /// **'Three moments on Home, in this order.'**
+  /// **'These come first on Home. Drag to reorder, swipe left to remove.'**
   String get shortcutsBody;
 
-  /// No description provided for @shortcutNumber.
+  /// No description provided for @shortcutAdd.
   ///
   /// In en, this message translates to:
-  /// **'Shortcut {number}'**
-  String shortcutNumber(int number);
+  /// **'Add shortcut'**
+  String get shortcutAdd;
 
-  /// No description provided for @moveUp.
+  /// No description provided for @shortcutChange.
   ///
   /// In en, this message translates to:
-  /// **'Move {name} up'**
-  String moveUp(String name);
+  /// **'Change shortcuts'**
+  String get shortcutChange;
+
+  /// No description provided for @shortcutRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get shortcutRemove;
+
+  /// No description provided for @shortcutPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick your favorites'**
+  String get shortcutPick;
+
+  /// No description provided for @shortcutPickBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {most} places on Home'**
+  String shortcutPickBody(int count, int most);
 
   /// No description provided for @usualLength.
   ///
@@ -2091,6 +2151,48 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Licences'**
   String get settingsLicences;
+
+  /// No description provided for @legalTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Use'**
+  String get legalTerms;
+
+  /// No description provided for @legalPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get legalPrivacy;
+
+  /// No description provided for @legalVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version of {date}'**
+  String legalVersion(String date);
+
+  /// No description provided for @legalKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Save or share a copy'**
+  String get legalKeep;
+
+  /// No description provided for @legalDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a draft. The details in double brackets are still missing.'**
+  String get legalDraft;
+
+  /// No description provided for @agreeTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m at least {age} years old and agree to the {terms}.'**
+  String agreeTerms(int age, String terms);
+
+  /// No description provided for @agreeMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Please tick the box to go on.'**
+  String get agreeMissing;
 
   /// No description provided for @settingsAbout.
   ///

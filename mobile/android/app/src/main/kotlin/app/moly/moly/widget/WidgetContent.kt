@@ -50,9 +50,9 @@ class WidgetContent(
             val blush = MolyTokens.palettes.getValue("blush")
             if (store.hidden || snapshot == null) {
                 // Says nothing about anybody: no name, no time, no character, no chosen design.
-                val hearts = context.assets.open("flutter_assets/assets/images/icon_misstoo.webp").use(BitmapFactory::decodeStream)
+                val heart = context.assets.open("flutter_assets/assets/images/icon_moly.webp").use(BitmapFactory::decodeStream)
                 val words = if (store.hidden) null else Words(null, context.getString(R.string.widget_open), null, null, null)
-                return WidgetContent(HEARTS, null, blush, true, hearts, words, words?.what ?: context.getString(R.string.app_name))
+                return WidgetContent(HEARTS, null, blush, true, heart, words, words?.what ?: context.getString(R.string.app_name))
             }
 
             val now = Instant.now()

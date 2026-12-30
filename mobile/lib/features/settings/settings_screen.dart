@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/legal.dart';
 import '../../core/localization/strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/state/appearance.dart';
@@ -11,14 +12,24 @@ import '../../core/theme/tokens.g.dart';
 import '../../shared/components/moly_page.dart';
 import '../../shared/components/needs_partner.dart';
 
-class SettingsScreen extends ConsumerWidget {
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  late MolyState _shown;
+
+  @override
+  Widget build(BuildContext context) {
     final s = Strings.of(context);
     final moly = ref.read(molyProvider.notifier);
-    final state = ref.watch(molyProvider);
+    final now = ref.watch(molyProvider);
+    // Signed out means that this page is on its way out. It keeps its words until it is gone.
+    if (now.phase != Phase.signedOut) _shown = now;
+    final state = _shown;
     final pair = state.pair;
     final guest = state.phase == Phase.guest;
 
@@ -97,6 +108,10 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ],
         MolyHeading(s.settingsAbout),
+        for (final (text, label) in [(LegalText.terms, s.legalTerms), (LegalText.privacy, s.legalPrivacy)]) ...[
+          MolyButton.soft(label, key: ValueKey(text), onPressed: () => context.push(text.path)),
+          const SizedBox(height: MolyTokens.spaceSm),
+        ],
         MolyButton.soft(
           s.settingsLicences,
           onPressed: () async => showLicensePage(context: context, applicationName: s.appName),

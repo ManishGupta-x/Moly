@@ -13,7 +13,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as nd
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -151,7 +151,7 @@ def shared_art():
     """Everything that isn't a character pose."""
     images = ROOT / "mobile/assets/images"
     images.mkdir(parents=True, exist_ok=True)
-    Image.open(SRC / "welcome.png").convert("RGB").resize((1080, 1256), Image.LANCZOS).save(images / "welcome.webp", quality=86)
+    welcome_couple()
     # Rooms are named after the theme they belong to. The first two pictures came before that rule.
     names = {"room": "blush", "garden-room": "sage", "moonlit-room": "midnight", "star-room": "starglow"}
     for path in [SRC / "room.png", *SRC.glob("*-room.png")]:
@@ -165,15 +165,10 @@ def shared_art():
     for path in SRC.glob("icon-*.png"):
         Image.open(path).convert("RGBA").resize((160, 160), Image.LANCZOS).save(images / f"{path.stem.replace('-', '_')}.webp", quality=90)
 
+    moment_pictures()
     widget_scenes()
-    icon = Image.open(SRC / "app-icon.png").convert("RGB")
+    launcher_icons()
     res = ROOT / "mobile/android/app/src/main/res"
-    for density, px in {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}.items():
-        folder = res / f"mipmap-{density}"
-        folder.mkdir(parents=True, exist_ok=True)
-        icon.crop((112, 112, 912, 912)).resize((px, px), Image.LANCZOS).save(folder / "ic_launcher.png")
-        # Adaptive icons show the middle 72 of 108 units, so the full picture is the foreground.
-        icon.resize((px * 9 // 4, px * 9 // 4), Image.LANCZOS).save(folder / "ic_launcher_foreground.png")
     (res / "drawable-nodpi").mkdir(exist_ok=True)
     # The two pictures in Android's own list of widgets: nobody in particular, and no words that would need translating.
     designs = {w["id"]: w for w in json.loads((ROOT / "contracts/catalog.json").read_text(encoding="utf8"))["widgets"]}
@@ -190,11 +185,50 @@ def shared_art():
         picture.putalpha(mask)
         picture.resize((picture.width * 9 // 20, 360), Image.LANCZOS).save(res / f"drawable-nodpi/widget_{name}.webp", quality=88)
 
+
+def moment_pictures():
+    """What people tap to share a moment, larger than the icons. A moment without a picture of its own shows its icon."""
+    for name in ("awake", "sleeping", "busy", "missing", "call", "meeting", "studying", "focusing", "onway", "break", "needhug"):
+        own = SRC / f"moment-{name}.png"
+        picture = Image.open(own if own.exists() else SRC / f"icon-{name}.png").convert("RGBA")
+        picture.resize((192, 192), Image.LANCZOS).save(ROOT / f"mobile/assets/images/moment_{name}.webp", quality=90)
+
+
+def welcome_couple():
+    """The first screen's couple on a soft shadow. couple.png is welcome.png without its background."""
+    couple = Image.open(SRC / "couple.png").convert("RGBA")
+    left = 36  # the long hair on the right would otherwise push the two faces off centre
+    wide, high = couple.width + left, couple.height + 40
+    shade = Image.new("L", (wide, high))
+    ImageDraw.Draw(shade).ellipse((left + 40, high - 150, wide - 60, high - 40), fill=20)
+    picture = Image.new("RGBA", (wide, high), "#C9809F")
+    picture.putalpha(shade.filter(ImageFilter.GaussianBlur(22)))
+    picture.alpha_composite(couple, (left, 0))
+    picture.resize((926, 926 * high // wide), Image.LANCZOS).save(ROOT / "mobile/assets/images/couple.webp", quality=90)
+
+
+def launcher_icons():
+    """The app's own icon, from app-icon.png, and its heart alone, from moly-heart.png. Both are drawn as .svg next to them."""
+    icon = Image.open(SRC / "app-icon.png").convert("RGB")
+    # Adaptive icons show the middle 72 of 108 units. The border continues the edges, so that the whole picture is in the middle.
+    wide = Image.fromarray(np.pad(np.asarray(icon), ((icon.height // 4,) * 2, (icon.width // 4,) * 2, (0, 0)), "edge"))
+    for density, px in {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}.items():
+        folder = ROOT / f"mobile/android/app/src/main/res/mipmap-{density}"
+        folder.mkdir(parents=True, exist_ok=True)
+        icon.resize((px, px), Image.LANCZOS).save(folder / "ic_launcher.png")
+        wide.resize((px * 9 // 4, px * 9 // 4), Image.LANCZOS).save(folder / "ic_launcher_foreground.png")
+
     icons = ROOT / "mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset"
     for entry in json.loads((icons / "Contents.json").read_text())["images"]:
         if "filename" in entry:
             px = round(float(entry["size"].split("x")[0]) * float(entry.get("scale", "1x")[:-1]))
             icon.resize((px, px), Image.LANCZOS).save(icons / entry["filename"])
+
+    heart = Image.open(SRC / "moly-heart.png").convert("RGBA")
+    launch = "mobile/ios/Runner/Assets.xcassets/LaunchHeart.imageset/LaunchHeart"  # 96 points, like the heart on the splash screen
+    for target, px in {"mobile/assets/images/icon_moly.webp": 360, "mobile/ios/MolyWidget/Assets.xcassets/widget_neutral.imageset/widget_neutral.png": 252,
+                       f"{launch}.png": 96, f"{launch}@2x.png": 192, f"{launch}@3x.png": 288}.items():
+        heart.resize((px, px), Image.LANCZOS).save(ROOT / target, quality=90)
 
 
 def widget_scenes():

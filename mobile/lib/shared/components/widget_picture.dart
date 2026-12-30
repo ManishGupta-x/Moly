@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -50,7 +52,7 @@ class WidgetPicture extends ConsumerWidget {
                 color: molyPalettes['blush']!.widget,
                 boxShadow: const [MolyTokens.postcardShadow],
               ),
-              child: hidden ? const Center(child: MomentIcon('misstoo', size: 84)) : _open(context, design, small),
+              child: hidden ? const Center(child: MomentIcon('moly', size: 84)) : _open(context, design, small),
             ),
           ),
         ),
@@ -205,25 +207,31 @@ class WidgetPicture extends ConsumerWidget {
     fontSize: size,
     height: 1.2,
     fontWeight: FontWeight.values[weight ~/ 100 - 1],
+    letterSpacing: 0, // not the one that belongs to the app's font
   );
 }
 
-/// Keeps how light every spot of a painting is and gives it the hue of [color]. The same as [BlendMode.color], which
-/// would also fill the see-through parts. Android and iPhone use these numbers too.
+/// Keeps how light every spot of a painting is and gives it the hue of [color]. Like [BlendMode.color], which would also
+/// fill the see-through parts, but a little livelier: most widget colours are so pale that a painting would turn
+/// grey. Android and iPhone use these numbers too.
 class _Recoloured extends StatelessWidget {
   const _Recoloured(this.color, this.child);
 
   final Color? color;
   final Widget child;
 
+  /// Added to how far apart the strongest and the weakest of red, green and blue are. Pale colours gain the most.
+  static const _livelier = 0.1;
+
   @override
   Widget build(BuildContext context) {
     if (color == null) return child;
     final Color(:r, :g, :b) = color!;
     final light = 0.3 * r + 0.59 * g + 0.11 * b;
+    final lively = 1 + _livelier / max(0.05, max(r, max(g, b)) - min(r, min(g, b)));
     return ColorFiltered(
       colorFilter: ColorFilter.matrix([
-        for (final channel in [r, g, b]) ...[0.3, 0.59, 0.11, 0, (channel - light) * 255],
+        for (final channel in [r, g, b]) ...[0.3, 0.59, 0.11, 0, (channel - light) * lively * 255],
         0, 0, 0, 1, 0, //
       ]),
       child: child,

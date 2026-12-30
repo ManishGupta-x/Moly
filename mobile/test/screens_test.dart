@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -8,13 +10,21 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:moly/app.dart';
 import 'package:moly/core/character_art.dart';
+import 'package:moly/core/legal.dart';
 import 'package:moly/core/model/models.dart';
 import 'package:moly/core/platform/widget_bridge.dart';
 import 'package:moly/core/routing/router.dart';
 import 'package:moly/core/state/access.dart';
+import 'package:moly/core/state/appearance.dart';
 import 'package:moly/core/state/moly_controller.dart';
 import 'package:moly/core/theme/app_theme.dart';
 import 'package:moly/core/theme/tokens.g.dart';
+import 'package:moly/features/settings/settings_screen.dart';
+import 'package:moly/features/shell/tab_shell.dart';
+import 'package:moly/shared/components/couple_scene.dart';
+import 'package:moly/shared/components/moly_character.dart';
+import 'package:moly/shared/components/moly_page.dart';
+import 'package:moly/shared/components/moments.dart';
 
 import 'fakes.dart';
 
@@ -33,6 +43,32 @@ class _Fixed extends MolyController {
   @override
   Future<void> requestDeletionCode() async {}
 
+  int codes = 0;
+
+  @override
+  Future<void> requestCode(String email) async => codes++;
+
+  bool? verifiedAgreed;
+
+  @override
+  Future<bool> verify(String email, String code, {bool agreed = false}) async {
+    verifiedAgreed = agreed;
+    return false;
+  }
+
+  final done = <String>[];
+
+  @override
+  Future<void> agree() async => done.add('agree');
+
+  @override
+  Future<void> saveCharacter(String nickname, Look look) async => done.add('save');
+
+  bool enteredPreview = false;
+
+  @override
+  Future<void> enterPreview() async => enteredPreview = true;
+
   void Function(StatusKind kind, Duration? duration)? onShare;
 
   @override
@@ -49,6 +85,15 @@ class _NoShop extends AccessController {
 }
 
 late ProviderContainer _container;
+
+/// Lets a page with a legal text read its file, which needs real time.
+Future<void> reading(WidgetTester tester) async {
+  for (var i = 0; i < 50 && find.text('Save or share a copy').evaluate().isEmpty; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+}
 
 /// Also ends the timers behind the app, which the test would otherwise find running.
 Future<void> close(WidgetTester tester) async {
@@ -70,6 +115,15 @@ void main() {
     manifest = await CharacterManifest.instance;
     // Real letter widths. The default test font would hide or invent overflows.
     await (FontLoader('Baloo 2')..addFont(rootBundle.load('assets/fonts/Baloo2.ttf'))).load();
+    // Comes with Flutter. Apple's own font can't be loaded here, and is about as wide.
+    final fonts = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
+    for (final name in const ['Roboto', 'CupertinoSystemText', 'CupertinoSystemDisplay']) {
+      final loader = FontLoader(name);
+      for (final weight in const ['Regular', 'Medium', 'Bold']) {
+        loader.addFont(File('$fonts/Roboto-$weight.ttf').readAsBytes().then(ByteData.sublistView));
+      }
+      await loader.load();
+    }
   });
 
   final me = Profile.fromJson(profileJson);
@@ -98,7 +152,11 @@ void main() {
     'splash offline': (const MolyState(offline: true), null),
     'welcome': (const MolyState(phase: Phase.signedOut), null),
     'sign in': (const MolyState(phase: Phase.signedOut), '/sign-in'),
-    'create character': (const MolyState(phase: Phase.needsCharacter), null),
+    'sign up': (const MolyState(phase: Phase.signedOut), '/sign-in?new=1'),
+    'terms': (const MolyState(phase: Phase.signedOut), '/terms'),
+    'privacy': (const MolyState(phase: Phase.signedOut), '/privacy'),
+    'create character': (const MolyState(phase: Phase.needsCharacter, agreed: true), null),
+    'create character, not asked yet': (const MolyState(phase: Phase.needsCharacter), null),
     'pair': (MolyState(phase: Phase.unpaired, profile: me, disconnectPending: true), null),
     'pair, ready to explore': (MolyState(phase: Phase.unpaired, profile: me), null),
     'home, exploring': (
@@ -156,6 +214,7 @@ void main() {
     void Function(StatusKind kind, Duration? duration)? onShare,
   }) async {
     FlutterSecureStorage.setMockInitialValues({});
+    rootBundle.clear(); // a file read by an earlier test would never arrive in this one
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size ?? (text == 1 ? const Size(393, 852) : const Size(320, 568));
     tester.platformDispatcher.textScaleFactorTestValue = text;
@@ -177,6 +236,7 @@ void main() {
       router.go(path);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
+      if (LegalText.values.any((text) => text.path == path)) await reading(tester);
     }
     return router;
   }
@@ -246,6 +306,206 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('the first screen leads to a new account, to signing in and straight into the app', (tester) async {
+    final router = await open(tester, const MolyState(phase: Phase.signedOut), null);
+    final tap = tapper(tester);
+    bool typing() => tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus;
+    await tap(find.text('Create account'), settle: false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(typing(), isFalse, reason: 'the keyboard waits for the page');
+    await tester.pumpAndSettle();
+    expect(typing(), isTrue);
+    expect(router.state.uri.toString(), '/sign-in?new=1');
+    router.pop();
+    await tester.pumpAndSettle();
+    await tap(find.textContaining('Already have an account?'));
+    expect(router.state.uri.toString(), '/sign-in');
+    router.pop();
+    await tester.pumpAndSettle();
+    await tap(find.text('Continue as guest'));
+    expect((_container.read(molyProvider.notifier) as _Fixed).enteredPreview, isTrue);
+    await close(tester);
+  });
+
+  testWidgets('a page that leaves stays as it was until it is gone', (tester) async {
+    final looking = MolyState(
+      phase: Phase.guest,
+      profile: me,
+      pair: pair(theirs: statusJson('AWAKE')),
+    );
+    final router = await open(tester, looking, null);
+    unawaited(router.push('/settings'));
+    await tester.pumpAndSettle();
+    await tapper(tester)(find.byKey(const ValueKey('exit-preview')), settle: false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final leaving = find.byType(SettingsScreen);
+    expect(find.descendant(of: leaving, matching: find.text('Exit preview')), findsOneWidget);
+    expect(find.descendant(of: leaving, matching: find.byTooltip('Back')), findsOneWidget);
+    expect(find.text('Log out'), findsNothing);
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/welcome');
+    expect(leaving, findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('a new account needs the box ticked, which is never ticked in advance', (tester) async {
+    final router = await open(tester, const MolyState(phase: Phase.signedOut), '/sign-in?new=1');
+    await tester.pumpAndSettle();
+    final moly = _container.read(molyProvider.notifier) as _Fixed;
+    final tap = tapper(tester);
+    final box = find.byKey(const ValueKey('agree'));
+    bool ticked() => tester.widget<Checkbox>(box).value!;
+    final send = find.widgetWithText(MolyButton, 'Send code');
+    final reminder = find.text('Please tick the box to go on.');
+    bool locked() => find.descendant(of: send, matching: find.byIcon(Icons.lock_outline_rounded)).evaluate().isNotEmpty;
+    expect(ticked(), isFalse);
+    expect(locked(), isTrue);
+    await tester.enterText(find.byKey(const ValueKey('email')), 'robin@example.com');
+    expect(reminder, findsNothing);
+    await tap(send);
+    expect(reminder, findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(reminder, findsNothing, reason: 'it goes by itself');
+    // The keyboard's own key is no way around it.
+    await tester.testTextInput.receiveAction(TextInputAction.go);
+    await tester.pumpAndSettle();
+    expect(reminder, findsOneWidget);
+    await tap(reminder);
+    expect(moly.codes, 0);
+
+    // Both texts can be read first, and nothing that was typed is lost.
+    for (final (link, path, words) in [
+      ('Terms\u00A0of\u00A0Use', '/terms', 'Who can use Moly'),
+      ('Privacy Policy', '/privacy', 'Your rights'),
+    ]) {
+      await tester.tapOnText(find.textRange.ofSubstring(link));
+      await tester.pumpAndSettle();
+      await reading(tester);
+      expect(router.state.uri.path, path);
+      expect(find.text(words), findsOneWidget);
+      expect(find.text('Save or share a copy'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(ticked(), isFalse, reason: 'reading is not agreeing');
+    }
+    expect(find.text('robin@example.com'), findsOneWidget);
+
+    // The words belong to the box.
+    await tester.tapOnText(find.textRange.ofSubstring('years old'));
+    await tester.pumpAndSettle();
+    expect(ticked(), isTrue);
+    expect(locked(), isFalse);
+    await tap(send);
+    expect(moly.codes, 1);
+    await tester.enterText(find.byKey(const ValueKey('code')), '123456');
+    await tester.pumpAndSettle();
+    expect(moly.verifiedAgreed, isTrue);
+    await close(tester);
+  });
+
+  testWidgets('the texts are in settings, and a draft says that it is one', (tester) async {
+    final router = await open(tester, paired(pair()), '/settings');
+    for (final document in LegalText.values) {
+      await tapper(tester)(find.byKey(ValueKey(document)));
+      await reading(tester);
+      expect(router.state.uri.path, document.path);
+      final gaps = find.textContaining('[[').evaluate().isNotEmpty;
+      expect(find.textContaining('This is a draft'), gaps ? findsOneWidget : findsNothing);
+      expect(find.textContaining('Version of December 30, 2026'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+    }
+    await close(tester);
+  });
+
+  testWidgets('signing up leaves room for the keyboard', (tester) async {
+    await open(tester, const MolyState(phase: Phase.signedOut), '/sign-in?new=1');
+    await tester.pumpAndSettle();
+    final send = find.widgetWithText(MolyButton, 'Send code');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 336);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(tester.getBottomLeft(send).dy, lessThan(852 - 336), reason: 'still in sight while typing');
+    await close(tester);
+  });
+
+  testWidgets('signing in asks too, because an unknown address becomes a new account', (tester) async {
+    await open(tester, const MolyState(phase: Phase.signedOut), '/sign-in');
+    final moly = _container.read(molyProvider.notifier) as _Fixed;
+    final tap = tapper(tester);
+    final send = find.widgetWithText(MolyButton, 'Send code');
+    expect(find.text('Privacy Policy'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('email')), 'robin@example.com');
+    await tap(send);
+    expect(moly.codes, 0);
+    await tap(find.byKey(const ValueKey('agree')));
+    await tap(send);
+    expect(moly.codes, 1);
+    await tester.enterText(find.byKey(const ValueKey('code')), '123456');
+    await tester.pumpAndSettle();
+    expect(moly.verifiedAgreed, isTrue);
+    await close(tester);
+  });
+
+  testWidgets('the email field can be emptied, and says what it is to a screen reader', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await open(tester, const MolyState(phase: Phase.signedOut), '/sign-in');
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Clear'), findsNothing);
+    await tester.enterText(find.byKey(const ValueKey('email')), 'robin@example.com');
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel(RegExp('Email address')), findsOneWidget);
+    await tapper(tester)(find.byTooltip('Clear'));
+    expect(find.text('robin@example.com'), findsNothing);
+    expect(tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus, isTrue);
+    semantics.dispose();
+    await close(tester);
+  });
+
+  testWidgets('someone new who came in by signing in is asked before their character is saved', (tester) async {
+    await open(tester, const MolyState(phase: Phase.needsCharacter), null);
+    final moly = _container.read(molyProvider.notifier) as _Fixed;
+    final tap = tapper(tester);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'Robin');
+    await tester.pumpAndSettle();
+    final save = find.widgetWithText(MolyButton, 'That’s me');
+    await tap(save);
+    expect(find.text('Please tick the box to go on.'), findsOneWidget);
+    expect(moly.done, isEmpty);
+    expect(find.text('Log out'), findsOneWidget);
+    expect(find.text('Delete my account'), findsOneWidget);
+    await tap(find.byKey(const ValueKey('agree')));
+    expect(find.text('Please tick the box to go on.'), findsNothing);
+    await tap(save, settle: false);
+    await tester.pump();
+    expect(moly.done, ['agree', 'save']);
+    await close(tester);
+
+    await open(tester, const MolyState(phase: Phase.needsCharacter, agreed: true), null);
+    expect(find.byKey(const ValueKey('agree')), findsNothing);
+    expect(find.text('Log out'), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('email and code are one page that fades from step to step', (tester) async {
+    await open(tester, const MolyState(phase: Phase.signedOut), '/sign-in');
+    await tester.enterText(find.byKey(const ValueKey('email')), 'robin@example.com');
+    await tapper(tester)(find.byKey(const ValueKey('agree')));
+    await tapper(tester)(find.text('Send code'), settle: false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Check your email'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back'), findsNothing);
+    expect(find.text('Check your email'), findsOneWidget);
+    await close(tester);
+  });
+
   testWidgets('exploring without a partner: everything can be tried, and real actions ask for one', (tester) async {
     final semantics = tester.ensureSemantics();
     final router = await open(tester, MolyState(phase: Phase.unpaired, profile: me), null);
@@ -255,11 +515,11 @@ void main() {
 
     await tap(find.text('Look around first'));
     expect(router.state.uri.path, '/home');
-    expect(find.text('Preview · Sample partner'), findsOneWidget);
+    expect(find.text('Preview with Juno'), findsOneWidget);
 
-    await tap(find.byKey(const ValueKey('share-AWAKE')));
+    await tap(find.byKey(const ValueKey('share-MISSING_YOU')));
     expect(find.text('Preview only · Nothing sent'), findsOneWidget);
-    await tap(find.text('Try another moment'));
+    await tap(find.text('Try another'));
     expect(find.text('Juno sent you a hug'), findsOneWidget);
     await tap(find.text('Reply to Juno'));
     expect(router.state.uri.path, '/home/partner');
@@ -318,19 +578,162 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('pages, dialogs and notes keep their place while they fade in', (tester) async {
+  testWidgets('words are in the phone’s own font, the name, the buttons and the widgets are not', (tester) async {
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/widgets');
+    String? font(Finder text) => tester
+        .widget<RichText>(find.descendant(of: text.first, matching: find.byType(RichText)))
+        .text
+        .style!
+        .fontFamily;
+    final phone = debugDefaultTargetPlatformOverride == TargetPlatform.iOS ? startsWith('CupertinoSystem') : 'Roboto';
+    expect(font(find.text('Color')), phone);
+    expect(font(find.text('Show nickname')), phone);
+    expect(font(find.text('Add widget')), MolyTokens.fontFamily);
+    expect(font(find.descendant(of: find.byType(MolyWordmark), matching: find.text('Moly'))), MolyTokens.fontFamily);
+    expect(
+      font(find.descendant(of: find.byKey(const ValueKey('widget-preview')), matching: find.text('Awake'))),
+      MolyTokens.fontFamily,
+    );
+    await close(tester);
+
+    await open(tester, const MolyState(phase: Phase.signedOut), null);
+    for (final button in ['Continue as guest', 'Create account']) {
+      expect(font(find.text(button)), MolyTokens.fontFamily);
+    }
+    expect(font(find.textContaining('A little closer')), phone);
+    await close(tester);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS}));
+
+  testWidgets('home offers two rows of moments, one on a server that knows few', (tester) async {
+    Future<List<Offset>> tiles(List<String>? kinds) async {
+      await open(tester, paired(pair(theirs: statusJson('AWAKE'), kinds: kinds)), null);
+      final found = find.byType(MomentTile).evaluate().map((tile) => tester.getTopLeft(find.byWidget(tile.widget)));
+      return found.toList();
+    }
+
+    final many = await tiles(all);
+    expect(many, hasLength(8));
+    expect(many.map((at) => at.dy).toSet(), hasLength(2), reason: 'four next to each other');
+    expect(find.byKey(const ValueKey('share-SLEEPING')), findsOneWidget);
+    await close(tester);
+    expect(await tiles(null), hasLength(4));
+    await close(tester);
+  });
+
+  testWidgets('the highlight slides to a chosen tab, and can be drawn there', (tester) async {
+    final router = await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null);
+    final bar = find.byType(SlidingTabs);
+    double at() => tester.getCenter(find.byKey(const ValueKey('highlight'))).dx;
+    double middle(String tab) => tester.getCenter(find.descendant(of: bar, matching: find.text(tab))).dx;
+    expect(at(), moreOrLessEquals(middle('Home'), epsilon: 1));
+
+    await tester.tap(find.descendant(of: bar, matching: find.text('Personalize')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(at(), inExclusiveRange(middle('Home') + 5, middle('Personalize') - 5), reason: 'on its way');
+    await tester.pumpAndSettle();
+    expect(at(), moreOrLessEquals(middle('Personalize'), epsilon: 1));
+    expect(router.state.uri.path, '/personalize');
+
+    await tester.timedDragFrom(
+      Offset(middle('Personalize'), tester.getCenter(bar).dy),
+      Offset(middle('Widgets') - middle('Personalize') - 12, 0),
+      const Duration(milliseconds: 300),
+    );
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/widgets');
+    expect(at(), moreOrLessEquals(middle('Widgets'), epsilon: 1));
+    await close(tester);
+  });
+
+  testWidgets('pulling the home page down stretches the room and brings the two closer', (tester) async {
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null);
+    Rect room() => tester.getRect(find.byType(CoupleScene));
+    double apart() {
+      final people = find.descendant(of: find.byType(CoupleScene), matching: find.byType(MolyCharacter));
+      return tester.getCenter(people.last).dx - tester.getCenter(people.first).dx;
+    }
+
+    final (before, distance) = (room(), apart());
+    final people = tester.elementList(find.byType(MolyCharacter)).toList();
+    final finger = await tester.startGesture(tester.getCenter(find.byType(CustomScrollView)));
+    for (var i = 0; i < 10; i++) {
+      await finger.moveBy(const Offset(0, 40));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(room().top, 0, reason: 'no gap above the room');
+    expect(room().height, greaterThan(before.height + 80));
+    expect(apart(), lessThan(distance - 20));
+    expect(tester.elementList(find.byType(MolyCharacter)), people, reason: 'a person built anew would flicker');
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(room(), before);
+    expect(apart(), distance);
+    await close(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('pulling the home page up past its end brings two hearts together', (tester) async {
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null);
+    final page = find.byType(CustomScrollView);
+    final position = tester
+        .state<ScrollableState>(find.descendant(of: page, matching: find.byType(Scrollable)))
+        .position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    final hearts = find.byKey(const ValueKey('end-heart'));
+    expect(hearts, findsNothing);
+
+    double apart() => tester.getCenter(hearts.last).dx - tester.getCenter(hearts.first).dx;
+    final finger = await tester.startGesture(tester.getCenter(page));
+    Future<void> pullUp(int steps) async {
+      for (var i = 0; i < steps; i++) {
+        await finger.moveBy(const Offset(0, -20));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    await pullUp(4);
+    final first = apart();
+    expect(first, greaterThan(20));
+    await pullUp(16);
+    expect(apart(), lessThan(first / 2));
+    expect(tester.getRect(page).contains(tester.getCenter(hearts.first)), isTrue, reason: 'in view, not below the bar');
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(hearts, findsNothing);
+    expect(position.pixels, position.maxScrollExtent);
+    await close(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('pages come closer without sliding, dialogs keep their place', (tester) async {
     final router = await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null);
     unawaited(router.push('/settings'));
     await tester.pump();
-    final places = <Offset>{};
+    final page = find.byType(SettingsScreen);
+    final middle = tester.view.physicalSize.center(Offset.zero);
+    final sizes = <double>{};
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 40));
-      places.add(tester.getTopLeft(find.text('Settings').last));
+      expect(tester.getCenter(page), offsetMoreOrLessEquals(middle, epsilon: 0.01));
+      sizes.add(tester.getRect(page).width);
     }
-    expect(places, hasLength(1));
+    expect(sizes.length, greaterThan(3), reason: 'it moves smoothly, not in one jump');
+    await tester.pumpAndSettle();
+    expect(tester.getRect(page).width, tester.view.physicalSize.width);
+    final places = <Offset>{};
+    router.pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(
+      find.descendant(of: page, matching: find.byTooltip('Back')),
+      findsOneWidget,
+      reason: 'until it is gone',
+    );
+    await tester.pumpAndSettle();
+    unawaited(router.push('/settings'));
+    await tester.pumpAndSettle();
     await tapper(tester)(find.byKey(const ValueKey('disconnect')), settle: false);
     await tester.pump();
-    places.clear();
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 40));
       places.add(tester.getTopLeft(find.text('Disconnect from Juno?')));
@@ -345,7 +748,8 @@ void main() {
     final state = paired(Pair.fromJson(pairJson(mine: statusJson('AWAKE'), kinds: kinds)));
     final router = await open(tester, state, null, onShare: (kind, time) => sent.add((kind, time)));
     final tap = tapper(tester);
-    await tap(find.byKey(const ValueKey('share-IN_MEETING')));
+    unawaited(router.push('/moments?kind=IN_MEETING'));
+    await tester.pumpAndSettle();
     expect(router.state.uri.path, '/moments');
     expect(sent, isEmpty);
     await tap(find.byKey(const ValueKey('minutes-45')));
@@ -372,8 +776,15 @@ void main() {
     final tap = tapper(tester);
     String theme() => Theme.of(tester.element(find.text('Make it yours').last)).extension<MolyStyle>()!.palette.id;
     await tap(find.byKey(const ValueKey('theme-sage')));
-    expect(theme(), 'blush', reason: 'only the preview changes before Apply');
+    expect(theme(), 'sage', reason: 'the app wears what is being tried');
+    expect(_container.read(appearanceProvider).style, const Style(), reason: 'but keeps nothing before Apply');
+    final tabs = find.byType(SlidingTabs);
+    await tap(find.descendant(of: tabs, matching: find.text('Home')));
+    expect(Theme.of(tester.element(tabs)).extension<MolyStyle>()!.palette.id, 'blush', reason: 'not on other pages');
+    await tap(find.descendant(of: tabs, matching: find.text('Personalize')));
+    expect(theme(), 'sage', reason: 'still being tried');
     await tap(find.byKey(const ValueKey('cancel')));
+    expect(theme(), 'blush');
     expect(find.byKey(const ValueKey('apply')), findsNothing);
     await tap(find.byKey(const ValueKey('theme-midnight')));
     await tap(find.byKey(const ValueKey('apply')));
@@ -388,6 +799,83 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('shortcuts are drawn into another order by their six dots', (tester) async {
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'), kinds: all)), '/personalize');
+    tester.view.physicalSize = const Size(393, 3000);
+    await tester.pumpAndSettle();
+    List<String> order() {
+      final rows = {
+        for (final kind in Appearance.standardFavorites)
+          kind.wire: tester.getTopLeft(find.byKey(ValueKey('shortcut-${kind.wire}'))).dy,
+      };
+      return rows.keys.toList()..sort((a, b) => rows[a]!.compareTo(rows[b]!));
+    }
+
+    expect(order(), ['MISSING_YOU', 'NEED_HUG', 'FREE_FOR_CALL', 'SLEEPING']);
+    final row = tester.getSize(find.byKey(const ValueKey('shortcut-SLEEPING'))).height;
+    final finger = await tester.startGesture(tester.getCenter(find.byKey(const ValueKey('drag-SLEEPING'))));
+    await tester.pump(const Duration(milliseconds: 20));
+    for (var i = 0; i < 10; i++) {
+      await finger.moveBy(Offset(0, -row * 0.24));
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(order(), ['MISSING_YOU', 'SLEEPING', 'NEED_HUG', 'FREE_FOR_CALL']);
+    await tapper(tester)(find.byKey(const ValueKey('apply')));
+    expect(_container.read(appearanceProvider).favorites[1], StatusKind.sleeping);
+    await close(tester);
+  });
+
+  testWidgets('any moment can become a shortcut, and be taken away again', (tester) async {
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'), kinds: all)), '/personalize');
+    tester.view.physicalSize = const Size(393, 3000);
+    await tester.pumpAndSettle();
+    final tap = tapper(tester);
+    Finder row(StatusKind kind) => find.byKey(ValueKey('shortcut-${kind.wire}'));
+    Finder pick(StatusKind kind) => find.byKey(ValueKey('pick-${kind.wire}'));
+    bool free(StatusKind kind) => tester.widget<MomentTile>(pick(kind)).onTap != null;
+
+    expect(row(StatusKind.inMeeting), findsNothing);
+    await tap(find.byKey(const ValueKey('add-shortcut')));
+    expect(find.text('4 of 8 places on Home'), findsOneWidget);
+    await tap(pick(StatusKind.inMeeting));
+    await tap(pick(StatusKind.sleeping));
+    expect(find.text('4 of 8 places on Home'), findsOneWidget);
+    await tap(find.byKey(const ValueKey('picked')));
+    expect(row(StatusKind.inMeeting), findsOneWidget);
+    expect(row(StatusKind.sleeping), findsNothing);
+
+    // Swiped away.
+    await tester.drag(row(StatusKind.needHug), const Offset(-350, 0));
+    await tester.pumpAndSettle();
+    expect(row(StatusKind.needHug), findsNothing);
+    await tap(find.byKey(const ValueKey('apply')));
+    expect(_container.read(appearanceProvider).favorites, [
+      StatusKind.missingYou,
+      StatusKind.freeForCall,
+      StatusKind.inMeeting,
+    ]);
+
+    // As many as there are places, and never none.
+    await tap(find.byKey(const ValueKey('add-shortcut')));
+    for (final kind in StatusKind.values) {
+      if (free(kind) && !_container.read(appearanceProvider).favorites.contains(kind)) await tap(pick(kind));
+    }
+    expect(find.text('8 of 8 places on Home'), findsOneWidget);
+    expect(StatusKind.values.where(free), hasLength(8));
+    for (final kind in StatusKind.values.where(free).toList()) {
+      if (free(kind)) await tap(pick(kind));
+    }
+    expect(find.text('1 of 8 places on Home'), findsOneWidget);
+    await tap(find.byKey(const ValueKey('picked')));
+    expect(find.byType(Dismissible), findsOneWidget);
+    await tester.drag(find.byType(Dismissible), const Offset(-350, 0), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.byType(Dismissible), findsOneWidget);
+    await close(tester);
+  });
+
   testWidgets('chips can be read, chosen or not', (tester) async {
     await open(tester, paired(pair(theirs: statusJson('AWAKE'), kinds: all)), '/moments');
     tester.view.physicalSize = const Size(393, 1600);
@@ -398,7 +886,7 @@ void main() {
       final text = tester.widget<RichText>(find.descendant(of: chip, matching: find.byType(RichText)));
       final colors = Theme.of(tester.element(chip)).colorScheme;
       expect(contrast(text.text.style!.color!, chosen ? colors.primary : colors.secondary), greaterThan(4.5));
-      expect(text.text.style!.fontFamily, MolyTokens.body.fontFamily);
+      expect(text.text.style!.fontFamily, phoneFont(MolyTokens.body).fontFamily);
     }
     await close(tester);
   });

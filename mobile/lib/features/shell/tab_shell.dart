@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,11 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/localization/strings.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/theme/tokens.g.dart';
-import '../../shared/components/moly_page.dart';
-import '../../shared/components/needs_partner.dart';
+import 'tab_sign.dart';
 
-/// The three places of a paired or curious person. While the partner is made up, that is said on every one of them.
+/// The three places of a paired or curious person.
 class TabShell extends ConsumerWidget {
   const TabShell(this.tabs, {super.key});
 
@@ -27,68 +27,190 @@ class TabShell extends ConsumerWidget {
         here == 0 ? ref.read(molyProvider.notifier).leavePreview() : tabs.goBranch(0);
       },
       child: Scaffold(
+        extendBody: true, // pages pass behind the floating bar
         body: tabs,
-        bottomNavigationBar: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (previewing) const _PreviewStrip(),
-            NavigationBar(
-              animationDuration: Duration.zero, // the highlight would otherwise grow
-              selectedIndex: here,
-              onDestinationSelected: (tab) => tabs.goBranch(tab, initialLocation: tab == here),
-              destinations: [
-                NavigationDestination(
-                  icon: const Icon(Icons.home_outlined),
-                  selectedIcon: const Icon(Icons.home_rounded),
-                  label: s.tabHome,
-                ),
-                NavigationDestination(
-                  icon: const Icon(Icons.widgets_outlined),
-                  selectedIcon: const Icon(Icons.widgets_rounded),
-                  label: s.tabWidgets,
-                ),
-                NavigationDestination(
-                  icon: const Icon(Icons.palette_outlined),
-                  selectedIcon: const Icon(Icons.palette_rounded),
-                  label: s.tabPersonalize,
-                ),
-              ],
-            ),
-          ],
+        bottomNavigationBar: SlidingTabs(
+          here: here,
+          onChoose: (tab) => tabs.goBranch(tab, initialLocation: tab == here),
+          tabs: [(TabSign.home, s.tabHome), (TabSign.widgets, s.tabWidgets), (TabSign.personalize, s.tabPersonalize)],
         ),
       ),
     );
   }
 }
 
-class _PreviewStrip extends ConsumerWidget {
-  const _PreviewStrip();
+/// A floating bar. Its highlight slides to the chosen tab, and follows a finger that is drawn along the bar.
+class SlidingTabs extends StatefulWidget {
+  const SlidingTabs({required this.here, required this.tabs, required this.onChoose, super.key});
+
+  final int here;
+  final List<(TabSign, String)> tabs;
+  final ValueChanged<int> onChoose;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = Strings.of(context);
-    return Container(
-      width: double.infinity,
-      color: context.colors.secondary,
+  State<SlidingTabs> createState() => _SlidingTabsState();
+}
+
+class _SlidingTabsState extends State<SlidingTabs> {
+  static const _height = 68.0, _inset = 5.0;
+
+  /// Where the finger holds the highlight, counted in tabs. After letting go it waits there for the page to change.
+  double? _held;
+  bool _dragging = false;
+
+  @override
+  void didUpdateWidget(SlidingTabs old) {
+    super.didUpdateWidget(old);
+    if (!_dragging) _held = null;
+  }
+
+  void _letGo() {
+    final tab = _held!.round();
+    setState(() {
+      _dragging = false;
+      _held = tab == widget.here ? null : tab.toDouble();
+    });
+    if (tab != widget.here) widget.onChoose(tab);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final dark = context.moly.palette.dark;
+    final at = _held ?? widget.here.toDouble();
+    final slide = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : _dragging
+        ? const Duration(milliseconds: 90)
+        : const Duration(milliseconds: 380);
+    final below = max(12.0, MediaQuery.viewPaddingOf(context).bottom - 6);
+    return DecoratedBox(
+      // Words that pass behind the bar fade out instead of showing below it.
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0, 0.2],
+          colors: [colors.surface.withValues(alpha: 0), colors.surface],
+        ),
+      ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd, vertical: 2),
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: MolyTokens.spaceSm,
-          children: [
-            Text(s.previewLabel, style: context.text.bodySmall),
-            TextButton(
-              key: const ValueKey('connect'),
-              style: flushText,
-              onPressed: () => connect(context, ref),
-              child: Text(s.previewConnect),
+        padding: EdgeInsets.fromLTRB(18, 8, 18, below),
+        child: Center(
+          heightFactor: 1,
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 480),
+            height: _height,
+            decoration: ShapeDecoration(
+              color: dark ? colors.secondary : Color.lerp(colors.secondary, Colors.white, 0.6),
+              shape: const StadiumBorder(),
+              shadows: [
+                BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 18, offset: const Offset(0, 6)),
+              ],
             ),
-          ],
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final width = (box.maxWidth - 2 * _inset) / widget.tabs.length;
+                double under(double x) => ((x - _inset) / width - 0.5).clamp(0.0, widget.tabs.length - 1.0);
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  excludeFromSemantics: true,
+                  onHorizontalDragUpdate: (drag) => setState(() {
+                    _dragging = true;
+                    _held = under(drag.localPosition.dx);
+                  }),
+                  onHorizontalDragEnd: (_) => _dragging ? _letGo() : null,
+                  onHorizontalDragCancel: () => _dragging ? _letGo() : null,
+                  child: Stack(
+                    children: [
+                      AnimatedPositioned(
+                        key: const ValueKey('highlight'),
+                        duration: slide,
+                        curve: Curves.easeOutCubic,
+                        left: _inset + at * width,
+                        width: width,
+                        top: _inset,
+                        bottom: _inset,
+                        child: DecoratedBox(
+                          decoration: ShapeDecoration(
+                            color: dark
+                                ? colors.primary.withValues(alpha: 0.18)
+                                : Color.lerp(colors.secondary, context.moly.glow, 0.5),
+                            shape: const StadiumBorder(),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: _inset),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final (i, (sign, label)) in widget.tabs.indexed)
+                              Expanded(
+                                child: _Tab(sign, label, chosen: i == at.round(), onTap: () => widget.onChoose(i)),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
         ),
       ),
     );
   }
+}
+
+class _Tab extends StatelessWidget {
+  const _Tab(this.sign, this.label, {required this.chosen, required this.onTap});
+
+  final TabSign sign;
+  final String label;
+  final bool chosen;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: chosen,
+    label: label,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: TweenAnimationBuilder(
+        tween: Tween<double>(end: chosen ? 1 : 0),
+        duration: context.feedback,
+        builder: (context, now, _) {
+          final color = Color.lerp(context.colors.onSurface, context.colors.primary, now)!;
+          return MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3, // the bar keeps its height
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // Grows for a moment while it changes.
+                Transform.scale(
+                  scale: 1 + 0.12 * sin(pi * now),
+                  child: TabPicture(sign, chosen: now, color: color),
+                ),
+                const SizedBox(height: 2),
+                FittedBox(
+                  child: Text(
+                    label,
+                    style: context.text.labelSmall!.copyWith(color: color, fontSize: 11.5, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    ),
+  );
 }
 
 /// All tabs stay as they were left. Changing between them only fades.
@@ -105,7 +227,8 @@ class FadingTabs extends StatelessWidget {
       for (final (i, child) in children.indexed)
         AnimatedOpacity(
           opacity: i == index ? 1 : 0,
-          duration: context.feedback,
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : PageFade.back,
+          curve: Curves.easeInOut,
           child: IgnorePointer(
             ignoring: i != index,
             child: ExcludeFocus(

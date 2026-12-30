@@ -31,19 +31,25 @@ class StringsEn extends Strings {
   String get settings => 'Settings';
 
   @override
-  String get welcomePromise => 'You choose what to share. Updates appear when your phones refresh.';
-
-  @override
   String get signUpTitle => 'Let’s get started';
 
   @override
   String get signInTitle => 'Welcome back';
 
   @override
-  String get emailLabel => 'Email';
+  String get emailLabel => 'Email address';
 
   @override
-  String get emailHelp => 'We’ll send you a 6-digit code. No password needed.';
+  String get emailHint => 'you@example.com';
+
+  @override
+  String get emailHelp => 'We’ll email you a 6-digit sign-in code.';
+
+  @override
+  String get emailHelpMore => 'No password needed.';
+
+  @override
+  String get clear => 'Clear';
 
   @override
   String get emailInvalid => 'That doesn’t look like an email address.';
@@ -56,7 +62,7 @@ class StringsEn extends Strings {
 
   @override
   String codeSentTo(String email) {
-    return 'We sent a code to $email.';
+    return 'We sent a code to\n$email';
   }
 
   @override
@@ -432,16 +438,19 @@ class StringsEn extends Strings {
   String get errorOther => 'Something went wrong. Please try again.';
 
   @override
-  String get welcomeTitle => 'A little closer, even apart.';
+  String get welcomeTitle => 'A little closer,\neven apart.';
 
   @override
-  String get welcomeBody => 'Leave a quiet sign on each other’s home screen.';
+  String get welcomeBody => 'Send a quiet “I miss you” straight to your partner’s Home Screen.';
 
   @override
-  String get welcomeGuest => 'Continue without signing in';
+  String get welcomeGuest => 'Continue as guest';
 
   @override
   String get welcomeStart => 'Create account';
+
+  @override
+  String get welcomeHaveAccount => 'Already have an account?';
 
   @override
   String get welcomeSignIn => 'Sign in';
@@ -456,15 +465,15 @@ class StringsEn extends Strings {
   String get tabPersonalize => 'Personalize';
 
   @override
-  String get previewLabel => 'Preview · Sample partner';
-
-  @override
-  String previewNote(String name) {
-    return '$name isn’t real. Try anything, nothing is sent.';
+  String previewWith(String name) {
+    return 'Preview with $name';
   }
 
   @override
-  String get previewNext => 'Try another moment';
+  String get previewNote => 'Nothing is sent.';
+
+  @override
+  String get previewNext => 'Try another';
 
   @override
   String get previewConnect => 'Connect with my partner';
@@ -603,7 +612,19 @@ class StringsEn extends Strings {
   String get firstMoment => 'Share your first moment';
 
   @override
-  String get allMoments => 'All moments';
+  String get seeAll => 'See all';
+
+  @override
+  String get shareMissingYou => 'Miss you';
+
+  @override
+  String get shareFreeForCall => 'Free to call?';
+
+  @override
+  String get shareSleeping => 'Good night';
+
+  @override
+  String get nothingYet => 'No moment yet';
 
   @override
   String get howLong => 'For how long?';
@@ -732,7 +753,7 @@ class StringsEn extends Strings {
   String get widgetCalm => 'Less decoration';
 
   @override
-  String get widgetHideBody => 'Every Moly widget shows two hearts instead of your partner. You keep sharing as usual.';
+  String get widgetHideBody => 'Every Moly widget shows a heart instead of your partner. You keep sharing as usual.';
 
   @override
   String widgetHint(String name) {
@@ -887,16 +908,23 @@ class StringsEn extends Strings {
   String get shortcuts => 'Shortcuts';
 
   @override
-  String get shortcutsBody => 'Three moments on Home, in this order.';
+  String get shortcutsBody => 'These come first on Home. Drag to reorder, swipe left to remove.';
 
   @override
-  String shortcutNumber(int number) {
-    return 'Shortcut $number';
-  }
+  String get shortcutAdd => 'Add shortcut';
 
   @override
-  String moveUp(String name) {
-    return 'Move $name up';
+  String get shortcutChange => 'Change shortcuts';
+
+  @override
+  String get shortcutRemove => 'Remove';
+
+  @override
+  String get shortcutPick => 'Pick your favorites';
+
+  @override
+  String shortcutPickBody(int count, int most) {
+    return '$count of $most places on Home';
   }
 
   @override
@@ -1151,6 +1179,31 @@ class StringsEn extends Strings {
 
   @override
   String get settingsLicences => 'Licences';
+
+  @override
+  String get legalTerms => 'Terms of Use';
+
+  @override
+  String get legalPrivacy => 'Privacy Policy';
+
+  @override
+  String legalVersion(String date) {
+    return 'Version of $date';
+  }
+
+  @override
+  String get legalKeep => 'Save or share a copy';
+
+  @override
+  String get legalDraft => 'This is a draft. The details in double brackets are still missing.';
+
+  @override
+  String agreeTerms(int age, String terms) {
+    return 'I’m at least $age years old and agree to the $terms.';
+  }
+
+  @override
+  String get agreeMissing => 'Please tick the box to go on.';
 
   @override
   String get settingsAbout => 'About';

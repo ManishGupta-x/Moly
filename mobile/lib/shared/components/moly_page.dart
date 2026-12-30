@@ -29,16 +29,25 @@ class MolyPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
+      bottom: false, // words may pass behind the tabs and the phone's own bar
       child: Column(
         children: [
           MolyTopBar(canGoBack: canGoBack, showSettings: showSettings),
           Expanded(
             child: LayoutBuilder(
               builder: (context, box) => SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceGutter),
+                padding: EdgeInsets.fromLTRB(
+                  MolyTokens.spaceGutter,
+                  MolyTokens.spaceSm,
+                  MolyTokens.spaceGutter,
+                  MediaQuery.paddingOf(context).bottom,
+                ),
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: box.maxHeight, maxWidth: 480),
+                    constraints: BoxConstraints(
+                      minHeight: max(0, box.maxHeight - MolyTokens.spaceSm - MediaQuery.paddingOf(context).bottom),
+                      maxWidth: 480,
+                    ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -74,38 +83,118 @@ class MolyPage extends StatelessWidget {
   );
 }
 
-/// `Moly ♡` on main pages, a back arrow elsewhere, settings when wanted.
-class MolyTopBar extends StatelessWidget {
-  const MolyTopBar({this.canGoBack = true, this.showSettings = false, super.key});
+/// The name with its heart.
+class MolyWordmark extends StatelessWidget {
+  const MolyWordmark({this.size = 30, this.color, this.heart, super.key});
+
+  final double size;
+
+  /// The theme's own colours when left out.
+  final Color? color;
+  final Color? heart;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.3, // it is a picture more than a word
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          Strings.of(context).appName,
+          style: MolyTokens.heading.copyWith(
+            fontSize: size,
+            height: 1.4,
+            fontWeight: FontWeight.w700,
+            letterSpacing: size * -0.055,
+            color: color ?? context.colors.onSurface,
+          ),
+        ),
+        SizedBox(width: size * 0.15),
+        Padding(
+          padding: EdgeInsets.only(bottom: size * 0.26),
+          child: Transform.rotate(
+            angle: 0.17,
+            child: Icon(Icons.favorite_rounded, size: size * 0.7, color: heart ?? context.moly.heart),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A small round button that stays readable on a picture.
+class RoundButton extends StatelessWidget {
+  const RoundButton(this.icon, {required this.tooltip, required this.onPressed, this.size = 24, super.key});
+
+  final IconData icon;
+  final double size;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    onPressed: onPressed,
+    tooltip: tooltip,
+    iconSize: size,
+    style: IconButton.styleFrom(
+      foregroundColor: context.colors.onSurface,
+      backgroundColor: context.colors.secondary.withValues(alpha: 0.78),
+      fixedSize: const Size.square(44),
+    ),
+    icon: Icon(icon),
+  );
+}
+
+/// The name in the middle on main pages, a back arrow elsewhere, settings when wanted.
+class MolyTopBar extends StatefulWidget {
+  const MolyTopBar({this.canGoBack = true, this.showSettings = false, this.named = false, this.leading, super.key});
 
   final bool canGoBack;
   final bool showSettings;
 
+  /// Shows the name beside an arrow too.
+  final bool named;
+
+  /// Stands on the left where there is no arrow.
+  final Widget? leading;
+
+  @override
+  State<MolyTopBar> createState() => _MolyTopBarState();
+}
+
+class _MolyTopBarState extends State<MolyTopBar> {
+  /// Decided once. A page that fades away has nothing below it any more, but keeps its arrow to the end.
+  late final bool _arrow = widget.canGoBack && (ModalRoute.of(context)?.canPop ?? false);
+
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceSm),
+    padding: const EdgeInsets.symmetric(horizontal: 18 - 2), // the round buttons are smaller than what can be tapped
     child: SizedBox(
-      height: 56,
-      child: Row(
+      height: 50,
+      child: Stack(
+        alignment: Alignment.center,
         children: [
-          if (canGoBack && context.canPop())
-            IconButton(
-              onPressed: context.pop,
-              tooltip: Strings.of(context).back,
-              icon: const Icon(Icons.arrow_back_rounded),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.only(left: MolyTokens.spaceSm + MolyTokens.spaceXs),
-              child: Text('${Strings.of(context).appName} ♡', style: context.text.titleMedium),
-            ),
-          const Spacer(),
-          if (showSettings)
-            IconButton(
-              onPressed: () => context.push('/settings'),
-              tooltip: Strings.of(context).settings,
-              icon: const Icon(Icons.settings_outlined),
-            ),
+          if (!_arrow || widget.named) const MolyWordmark(),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              if (_arrow)
+                RoundButton(
+                  Icons.arrow_back_ios_new_rounded,
+                  size: 20,
+                  tooltip: Strings.of(context).back,
+                  onPressed: () => context.canPop() ? context.pop() : null,
+                )
+              else
+                widget.leading ?? const SizedBox.shrink(),
+              if (widget.showSettings)
+                RoundButton(
+                  Icons.settings_outlined,
+                  tooltip: Strings.of(context).settings,
+                  onPressed: () => context.push('/settings'),
+                ),
+            ],
+          ),
         ],
       ),
     ),
@@ -117,13 +206,18 @@ final flushText = TextButton.styleFrom(padding: EdgeInsets.zero);
 
 /// A button that shows it is working and can't be tapped twice.
 class MolyButton extends StatefulWidget {
-  const MolyButton(this.label, {required this.onPressed, this.icon, super.key}) : _primary = true;
+  const MolyButton(this.label, {required this.onPressed, this.icon, this.onLocked, super.key}) : _primary = true;
 
-  const MolyButton.soft(this.label, {required this.onPressed, this.icon, super.key}) : _primary = false;
+  const MolyButton.soft(this.label, {required this.onPressed, this.icon, super.key})
+    : _primary = false,
+      onLocked = null;
 
   final String label;
   final Widget? icon;
   final Future<void> Function()? onPressed;
+
+  /// While this is set the button is locked, and a tap only explains why.
+  final VoidCallback? onLocked;
   final bool _primary;
 
   @override
@@ -144,7 +238,8 @@ class _MolyButtonState extends State<MolyButton> {
 
   @override
   Widget build(BuildContext context) {
-    final onPressed = widget.onPressed == null || _busy ? null : _run;
+    final locked = widget.onLocked != null;
+    final onPressed = widget.onPressed == null || _busy || locked ? null : _run;
     final child = Row(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -153,14 +248,37 @@ class _MolyButtonState extends State<MolyButton> {
         // Not behind a question that is still open.
         if (_busy && (ModalRoute.isCurrentOf(context) ?? true))
           const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.5))
+        else if (locked)
+          const Icon(Icons.lock_outline_rounded, size: 18)
         else
           ?widget.icon,
         Flexible(child: Text(widget.label, textAlign: TextAlign.center)),
       ],
     );
-    return widget._primary
-        ? FilledButton(onPressed: onPressed, child: child)
-        : ElevatedButton(onPressed: onPressed, child: child);
+    if (!widget._primary) return ElevatedButton(onPressed: onPressed, child: child);
+    final button = FilledButton(onPressed: onPressed, child: child);
+    return AnimatedSwitcher(
+      duration: context.feedback,
+      layoutBuilder: (now, before) => Stack(fit: StackFit.passthrough, children: [...before, ?now]),
+      child: KeyedSubtree(
+        key: ValueKey(locked),
+        child: !locked
+            ? button
+            : Semantics(
+                container: true,
+                button: true,
+                enabled: false,
+                label: widget.label,
+                onTap: widget.onLocked,
+                excludeSemantics: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: widget.onLocked,
+                  child: AbsorbPointer(child: button),
+                ),
+              ),
+      ),
+    );
   }
 }
 
@@ -184,7 +302,10 @@ class MolyPanel extends StatelessWidget {
 OverlayEntry? _note;
 
 /// A short message above the bottom edge. It only fades, takes no space and closes by itself or with a tap.
-void showNote(BuildContext context, String text) => showNoteIn(Overlay.of(context, rootOverlay: true), text);
+///
+/// [low] where there are no tabs to stay clear of.
+void showNote(BuildContext context, String text, {bool low = false}) =>
+    showNoteIn(Overlay.of(context, rootOverlay: true), text, low: low);
 
 /// Takes the message away when what it covers is needed.
 void hideNote() {
@@ -193,12 +314,13 @@ void hideNote() {
 }
 
 /// For messages that outlive the page they come from.
-void showNoteIn(OverlayState overlay, String text) {
+void showNoteIn(OverlayState overlay, String text, {bool low = false}) {
   hideNote();
   late final OverlayEntry entry;
   entry = OverlayEntry(
     builder: (_) => _Note(
       text,
+      low: low,
       onDone: () {
         if (_note != entry) return;
         entry.remove();
@@ -211,9 +333,10 @@ void showNoteIn(OverlayState overlay, String text) {
 }
 
 class _Note extends StatefulWidget {
-  const _Note(this.text, {required this.onDone});
+  const _Note(this.text, {required this.low, required this.onDone});
 
   final String text;
+  final bool low;
   final VoidCallback onDone;
 
   @override
@@ -250,7 +373,9 @@ class _NoteState extends State<_Note> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => Positioned(
     left: MolyTokens.spaceGutter,
     right: MolyTokens.spaceGutter,
-    bottom: max(MediaQuery.viewInsetsOf(context).bottom, MediaQuery.viewPaddingOf(context).bottom + 72) + 12,
+    bottom: widget.low
+        ? max(MediaQuery.viewInsetsOf(context).bottom + 4, MediaQuery.viewPaddingOf(context).bottom)
+        : max(MediaQuery.viewInsetsOf(context).bottom, MediaQuery.viewPaddingOf(context).bottom + 72) + 12,
     child: FadeTransition(
       opacity: _fade,
       child: Center(

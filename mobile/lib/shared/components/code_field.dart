@@ -14,16 +14,19 @@ class CodeField extends StatelessWidget {
   final VoidCallback? onComplete;
 
   @override
-  Widget build(BuildContext context) => TextField(
-    key: const ValueKey('code'),
-    controller: controller,
-    autofocus: true,
-    keyboardType: TextInputType.number,
-    autofillHints: const [AutofillHints.oneTimeCode],
-    inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-    onChanged: (code) {
-      if (code.length == 6) onComplete?.call();
-    },
-    decoration: InputDecoration(labelText: Strings.of(context).codeLabel, errorText: error),
-  );
+  Widget build(BuildContext context) {
+    final decoration = InputDecoration(labelText: Strings.of(context).codeLabel, hintText: '123456', errorText: error);
+    return TextField(
+      key: const ValueKey('code'),
+      controller: controller,
+      autofocus: true,
+      keyboardType: TextInputType.number,
+      autofillHints: const [AutofillHints.oneTimeCode],
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+      onChanged: (code) {
+        if (code.length == 6) onComplete?.call();
+      },
+      decoration: decoration,
+    );
+  }
 }

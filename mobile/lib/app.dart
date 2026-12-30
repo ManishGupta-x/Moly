@@ -14,7 +14,7 @@ class MolyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(widgetDisplayProvider);
-    final style = ref.watch(styleProvider);
+    final Style style = ref.watch(triedStyleProvider) ?? ref.watch(styleProvider);
     final still = WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
     return MaterialApp.router(
       onGenerateTitle: (context) => Strings.of(context).appName,

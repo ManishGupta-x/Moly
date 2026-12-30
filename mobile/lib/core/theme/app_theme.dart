@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'tokens.g.dart';
@@ -7,20 +9,37 @@ import 'tokens.g.dart';
 /// Moly-specific roles that Material has no slot for. Screens read them with `context.moly`.
 @immutable
 class MolyStyle extends ThemeExtension<MolyStyle> {
-  const MolyStyle({required this.palette, required this.postcard, required this.onPostcard, required this.signature});
+  const MolyStyle({
+    required this.palette,
+    required this.postcard,
+    required this.onPostcard,
+    required this.signature,
+    required this.glow,
+  });
 
   final MolyPalette palette;
+
+  /// The strong end of the gradient behind every page. The other end is the surface.
+  final Color glow;
   final Color postcard;
   final Color onPostcard;
   final TextStyle signature;
 
+  /// The main colour, a little brighter. For signs, not for words.
+  Color get heart {
+    final color = HSLColor.fromColor(palette.primary);
+    return palette.dark ? palette.primary : color.withLightness(min(1, color.lightness + 0.14)).toColor();
+  }
+
   @override
-  MolyStyle copyWith({MolyPalette? palette, Color? postcard, Color? onPostcard, TextStyle? signature}) => MolyStyle(
-    palette: palette ?? this.palette,
-    postcard: postcard ?? this.postcard,
-    onPostcard: onPostcard ?? this.onPostcard,
-    signature: signature ?? this.signature,
-  );
+  MolyStyle copyWith({MolyPalette? palette, Color? postcard, Color? onPostcard, TextStyle? signature, Color? glow}) =>
+      MolyStyle(
+        palette: palette ?? this.palette,
+        postcard: postcard ?? this.postcard,
+        onPostcard: onPostcard ?? this.onPostcard,
+        signature: signature ?? this.signature,
+        glow: glow ?? this.glow,
+      );
 
   @override
   MolyStyle lerp(MolyStyle? other, double t) => other == null
@@ -30,6 +49,7 @@ class MolyStyle extends ThemeExtension<MolyStyle> {
           postcard: Color.lerp(postcard, other.postcard, t)!,
           onPostcard: Color.lerp(onPostcard, other.onPostcard, t)!,
           signature: TextStyle.lerp(signature, other.signature, t)!,
+          glow: Color.lerp(glow, other.glow, t)!,
         );
 }
 
@@ -51,6 +71,48 @@ double contrast(Color a, Color b) {
 bool accentFits(MolyPalette palette, Color accent) =>
     contrast(accent, palette.surface) >= 4.5 && contrast(accent, palette.secondary) >= 4.5;
 
+/// The rounded font of the name Moly, for everything that is a button. Its letters are small for their size and sit high
+/// in their line. So this is set a little larger, to look like [size] in the phone's font, and in the middle.
+TextStyle buttonFont([double size = 17]) => MolyTokens.button.copyWith(
+  fontSize: size * 1.12,
+  height: MolyTokens.button.height! / 1.12,
+  letterSpacing: 0,
+  leadingDistribution: TextLeadingDistribution.even,
+);
+
+/// The same words in the phone's own font. Only the name Moly, the buttons and the widgets keep the rounded one from
+/// the tokens.
+TextStyle phoneFont(TextStyle style) {
+  if (defaultTargetPlatform != TargetPlatform.iOS) return style.copyWith(fontFamily: 'Roboto', letterSpacing: 0);
+  final size = style.fontSize!;
+  // Apple has two cuts of its font. The one for up to 20 points is made to be set a little tighter.
+  return style.copyWith(
+    fontFamily: size < 20 ? 'CupertinoSystemText' : 'CupertinoSystemDisplay',
+    letterSpacing: switch (size) {
+      >= 20 => 0,
+      >= 16 => -0.43,
+      _ => -0.15,
+    },
+  );
+}
+
+/// The palette's panel colour, only livelier. In the dark it is calm enough as it is.
+Color molyGlow(MolyPalette palette) {
+  if (palette.dark) return palette.secondary;
+  final color = HSLColor.fromColor(palette.secondary);
+  return color.withSaturation(min(1, color.saturation * 1.4)).withLightness(color.lightness - 0.01).toColor();
+}
+
+/// The top of a main button: as much lighter than its bottom as its words allow.
+Color _lifted(Color color, Color words) {
+  final from = HSLColor.fromColor(color);
+  for (final step in const [0.1, 0.07, 0.04]) {
+    final lighter = from.withLightness(min(1, from.lightness + step)).toColor();
+    if (contrast(lighter, words) >= 4.5) return lighter;
+  }
+  return color;
+}
+
 /// The theme for one palette. Blush is the approved look, all others follow the same rules.
 ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
   final own = accent != null && accentFits(palette, accent) ? accent : null;
@@ -60,43 +122,56 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
       : contrast(own, Colors.white) >= 4.5
       ? Colors.white
       : palette.surface;
+  // Panels, fields and quiet buttons lie on a gradient. They are lighter than all of it, by day almost white.
+  final soft = palette.dark
+      ? Color.lerp(palette.secondary, Colors.white, 0.1)!
+      : Color.lerp(palette.surface, Colors.white, 0.7)!;
+  final glow = molyGlow(palette);
   final scheme = ColorScheme(
     brightness: palette.dark ? Brightness.dark : Brightness.light,
     primary: primary,
     onPrimary: onPrimary,
-    secondary: palette.secondary,
+    secondary: soft,
     onSecondary: palette.onSecondary,
-    secondaryContainer: palette.secondary,
+    secondaryContainer: soft,
     onSecondaryContainer: palette.onSecondary,
     error: palette.error,
     onError: palette.dark ? palette.surface : Colors.white,
     surface: palette.surface,
     onSurface: palette.onSurface,
     onSurfaceVariant: palette.onSurface,
-    surfaceContainerHighest: palette.secondary,
+    surfaceContainerHighest: soft,
     outline: palette.onSurface,
     outlineVariant: palette.secondary,
     surfaceTint: Colors.transparent,
     scrim: const Color(0xFF1A0F16),
   );
-  final text = const TextTheme(
-    headlineMedium: MolyTokens.heading,
-    titleMedium: MolyTokens.signature,
-    bodyLarge: MolyTokens.body,
-    bodyMedium: MolyTokens.body,
-    labelLarge: MolyTokens.button,
-    bodySmall: MolyTokens.metadata,
-    labelMedium: MolyTokens.metadata,
+  // It is lighter than the rounded font, so titles are a step bolder.
+  final heading = phoneFont(MolyTokens.heading).copyWith(fontWeight: FontWeight.w700);
+  final signature = phoneFont(MolyTokens.signature).copyWith(fontWeight: FontWeight.w700);
+  final body = phoneFont(MolyTokens.body);
+  final label = phoneFont(MolyTokens.button);
+  final metadata = phoneFont(MolyTokens.metadata);
+  final text = TextTheme(
+    headlineMedium: heading,
+    titleMedium: signature,
+    bodyLarge: body,
+    bodyMedium: body,
+    labelLarge: label,
+    bodySmall: metadata.copyWith(fontWeight: FontWeight.w400),
+    labelMedium: metadata,
+    // Names under pictures, and other words that should stay in the background.
+    labelSmall: metadata.copyWith(fontSize: 13, height: 17 / 13),
   ).apply(bodyColor: palette.onSurface, displayColor: palette.onSurface);
-  final pill = RoundedRectangleBorder(borderRadius: BorderRadius.circular(MolyTokens.radiusButton));
+  const pill = StadiumBorder();
   ButtonStyle button({required Color back, required Color front}) => ButtonStyle(
-    minimumSize: const WidgetStatePropertyAll(Size(MolyTokens.minTapSize, MolyTokens.minTapSize)),
+    minimumSize: const WidgetStatePropertyAll(Size(MolyTokens.minTapSize, 52)),
     padding: const WidgetStatePropertyAll(
       EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd, vertical: MolyTokens.spaceSm),
     ),
-    shape: WidgetStatePropertyAll(pill),
+    shape: const WidgetStatePropertyAll(StadiumBorder()),
     elevation: const WidgetStatePropertyAll(0),
-    textStyle: const WidgetStatePropertyAll(MolyTokens.button),
+    textStyle: WidgetStatePropertyAll(buttonFont()),
     backgroundColor: WidgetStateProperty.resolveWith(
       (s) => s.contains(WidgetState.disabled) ? back.withValues(alpha: 0.45) : back,
     ),
@@ -112,12 +187,26 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
   );
   return ThemeData(
     colorScheme: scheme,
-    fontFamily: MolyTokens.fontFamily,
+    fontFamily: body.fontFamily,
     textTheme: text,
-    scaffoldBackgroundColor: scheme.surface,
+    scaffoldBackgroundColor: Colors.transparent, // the gradient lies behind, see MolyBackdrop
     splashFactory: InkSparkle.splashFactory,
     filledButtonTheme: FilledButtonThemeData(
-      style: button(back: scheme.primary, front: scheme.onPrimary),
+      style: button(back: scheme.primary, front: scheme.onPrimary).copyWith(
+        backgroundBuilder: (context, states, child) => DecoratedBox(
+          decoration: ShapeDecoration(
+            shape: const StadiumBorder(),
+            gradient: states.contains(WidgetState.disabled)
+                ? null
+                : LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [_lifted(scheme.primary, scheme.onPrimary), scheme.primary],
+                  ),
+          ),
+          child: child,
+        ),
+      ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: button(back: scheme.secondary, front: scheme.onSecondary),
@@ -131,8 +220,9 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
       fillColor: scheme.secondary,
       contentPadding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceGutter, vertical: MolyTokens.spaceMd),
       floatingLabelBehavior: FloatingLabelBehavior.always, // it would slide up otherwise
-      labelStyle: MolyTokens.body.copyWith(color: scheme.onSecondary),
-      errorStyle: MolyTokens.metadata.copyWith(color: scheme.error),
+      labelStyle: body.copyWith(color: scheme.onSecondary),
+      hintStyle: body.copyWith(color: scheme.onSecondary.withValues(alpha: 0.42)),
+      errorStyle: metadata.copyWith(color: scheme.error),
       errorMaxLines: 3,
       border: field(),
       enabledBorder: field(),
@@ -149,16 +239,6 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
         TargetPlatform.linux: FadePages(),
       },
     ),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: scheme.surface,
-      indicatorColor: scheme.secondary,
-      elevation: 0,
-      height: 68,
-      labelTextStyle: WidgetStatePropertyAll(MolyTokens.metadata.copyWith(color: scheme.onSurface)),
-      iconTheme: WidgetStateProperty.resolveWith(
-        (s) => IconThemeData(color: s.contains(WidgetState.selected) ? scheme.primary : scheme.onSurface),
-      ),
-    ),
     // The usual check mark would push the label aside.
     chipTheme: ChipThemeData(
       showCheckmark: false,
@@ -166,7 +246,7 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
         (s) => s.contains(WidgetState.selected) ? scheme.primary : scheme.secondary,
       ),
       // Chips look at the state of the colour only, not of the whole style.
-      labelStyle: MolyTokens.body.copyWith(
+      labelStyle: body.copyWith(
         color: WidgetStateColor.resolveWith(
           (s) => s.contains(WidgetState.selected) ? scheme.onPrimary : scheme.onSecondary,
         ),
@@ -175,11 +255,11 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
       shape: pill,
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
     ),
-    dividerTheme: DividerThemeData(color: scheme.secondary, thickness: 1, space: 1),
+    dividerTheme: DividerThemeData(color: scheme.onSurface.withValues(alpha: 0.12), thickness: 1, space: 1),
     dialogTheme: DialogThemeData(
-      backgroundColor: scheme.surface,
-      titleTextStyle: MolyTokens.signature.copyWith(color: scheme.onSurface),
-      contentTextStyle: MolyTokens.body.copyWith(color: scheme.onSurface),
+      backgroundColor: Color.lerp(glow, scheme.surface, 0.6),
+      titleTextStyle: signature.copyWith(color: scheme.onSurface),
+      contentTextStyle: body.copyWith(color: scheme.onSurface),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MolyTokens.radiusPanel)),
     ),
     extensions: [
@@ -187,21 +267,109 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
         palette: palette,
         postcard: palette.postcard,
         onPostcard: palette.onPostcard,
-        signature: MolyTokens.signature.copyWith(color: palette.onPostcard, fontStyle: FontStyle.italic),
+        signature: signature.copyWith(color: palette.onPostcard, fontStyle: FontStyle.italic),
+        glow: glow,
       ),
     ],
   );
 }
 
-/// Pages, back and all, only fade. On iPhone a swipe from the left edge still goes back.
+/// What lies behind every page: the palette's glow down to the middle of the screen, then fading into its surface.
+class MolyBackdrop extends StatelessWidget {
+  const MolyBackdrop({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _Gradient(context.moly.glow, context.colors.surface, MediaQuery.sizeOf(context).height),
+    child: child,
+  );
+}
+
+class _Gradient extends CustomPainter {
+  const _Gradient(this.from, this.to, this.height);
+
+  final Color from;
+  final Color to;
+
+  /// Of the whole screen. The keyboard makes a page shorter, but must not squeeze the colours.
+  final double height;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRect(
+    Offset.zero & size,
+    Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        stops: const [0, 0.42, 1],
+        colors: [from, from, to],
+      ).createShader(Rect.fromLTWH(0, 0, size.width, height)),
+  );
+
+  @override
+  bool shouldRepaint(_Gradient old) => old.from != from || old.to != to || old.height != height;
+}
+
+/// How one page gives way to another: the new one fades in and comes a little closer, the old one moves on the same way.
+/// Nothing slides.
+class PageFade extends StatelessWidget {
+  const PageFade({required this.animation, required this.child, this.next, super.key});
+
+  static const duration = Duration(milliseconds: 380);
+  static const back = Duration(milliseconds: 300);
+
+  final Animation<double> animation;
+
+  /// Runs while another page covers this one.
+  final Animation<double>? next;
+  final Widget child;
+
+  static final _fade = CurveTween(curve: const Interval(0, 0.85, curve: Curves.easeInOut));
+  static final _arrive = Tween<double>(begin: 0.95, end: 1).chain(CurveTween(curve: Curves.easeOutCubic));
+  static final _leave = Tween<double>(begin: 1, end: 1.04).chain(CurveTween(curve: Curves.easeInOutCubic));
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return MolyBackdrop(child: child);
+    var page = child;
+    if (next != null) page = ScaleTransition(scale: next!.drive(_leave), child: page);
+    return FadeTransition(
+      opacity: animation.drive(_fade),
+      // Stays where it is. Only what is on the page moves.
+      child: MolyBackdrop(
+        child: ScaleTransition(scale: animation.drive(_arrive), child: page),
+      ),
+    );
+  }
+}
+
+/// Steps that share one page, like the email and then its code. They change the way pages do.
+class PageSteps extends StatelessWidget {
+  const PageSteps({required this.step, required this.child, super.key});
+
+  /// Something different for every step.
+  final Object step;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : PageFade.duration,
+    transitionBuilder: (child, animation) => PageFade(animation: animation, child: child),
+    child: KeyedSubtree(key: ValueKey(step), child: child),
+  );
+}
+
+/// Every page, back and all, uses [PageFade]. On iPhone a swipe from the left edge still goes back.
 class FadePages extends PageTransitionsBuilder {
   const FadePages();
 
   @override
-  Duration get transitionDuration => MolyTokens.feedback;
+  Duration get transitionDuration => PageFade.duration;
 
   @override
-  Duration get reverseTransitionDuration => MolyTokens.feedback;
+  Duration get reverseTransitionDuration => PageFade.back;
 
   @override
   Widget buildTransitions<T>(
@@ -211,7 +379,7 @@ class FadePages extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final page = MediaQuery.disableAnimationsOf(context) ? child : FadeTransition(opacity: animation, child: child);
+    final page = PageFade(animation: animation, next: secondaryAnimation, child: child);
     if (Theme.of(context).platform != TargetPlatform.iOS || route.isFirst) return page;
     return Stack(
       children: [

@@ -74,7 +74,11 @@ class ScenePainter(private val context: Context, private val design: Design, wid
     /** Keeps how light every spot is and gives it the hue of [color]. The same numbers as _Recoloured in Dart. */
     private fun recolour(color: Color): ColorMatrixColorFilter {
         val light = 0.3f * color.red + 0.59f * color.green + 0.11f * color.blue
-        fun row(channel: Float) = floatArrayOf(0.3f, 0.59f, 0.11f, 0f, (channel - light) * 255)
+        val lively = 1 + LIVELIER / maxOf(
+            0.05f,
+            maxOf(color.red, color.green, color.blue) - minOf(color.red, color.green, color.blue),
+        )
+        fun row(channel: Float) = floatArrayOf(0.3f, 0.59f, 0.11f, 0f, (channel - light) * lively * 255)
         return ColorMatrixColorFilter(
             ColorMatrix(row(color.red) + row(color.green) + row(color.blue) + floatArrayOf(0f, 0f, 0f, 1f, 0f)),
         )
@@ -86,6 +90,9 @@ class ScenePainter(private val context: Context, private val design: Design, wid
 
         /** Where the feet are in every character picture, from the top. */
         private const val FEET = 960 / 1024f
+
+        /** Most widget colours are so pale that a painting would turn grey without this. */
+        private const val LIVELIER = 0.1f
         private val SMOOTH = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     }
 }

@@ -14,15 +14,36 @@ import 'moly_character.dart';
 /// The shared room: partner on the left, you on the right. Fills the height it gets and shows less of the room
 /// when that is little. The rug and both people always stay in the picture.
 class CoupleScene extends ConsumerWidget {
-  const CoupleScene({required this.pair, this.bubbles = true, this.room, this.onPartner, this.onMe, super.key});
+  const CoupleScene({
+    required this.pair,
+    this.bubbles = true,
+    this.room,
+    this.closeness = 0,
+    this.behind,
+    this.onPartner,
+    this.onMe,
+    super.key,
+  });
 
   final Pair pair;
   final bool bubbles;
 
   /// Null for the room this phone chose.
   final String? room;
+
+  /// From 0, where each has their own half of the room, to 1, where they sit side by side.
+  final double closeness;
+
+  /// Drawn in the room, but behind the two and what they say.
+  final Widget? behind;
   final VoidCallback? onPartner;
   final VoidCallback? onMe;
+
+  /// Whether a scene of this size has room for what the two say. Where it hasn't, the words belong next to it.
+  static bool speaks(BuildContext context, Size size) =>
+      size.height - _person(size) > 110 && MediaQuery.textScalerOf(context).scale(1) < 1.3;
+
+  static double _person(Size size) => min(size.width * 0.5, size.height * 0.8);
 
   /// All room pictures share this size, and the line where the feet stand.
   static const _width = 1290.0, _height = 1500.0, _feet = 1345.0;
@@ -35,8 +56,9 @@ class CoupleScene extends ConsumerWidget {
         final scale = max(box.maxWidth / _width, box.maxHeight / _height);
         // A little floor below the feet, the rest of the room above.
         final feet = max(box.maxHeight * 0.93, box.maxHeight - (_height - _feet) * scale);
-        final size = min(box.maxWidth * 0.5, box.maxHeight * 0.8);
-        final gap = max(0.0, box.maxWidth / 2 - size) * 0.35;
+        final size = _person(box.biggest);
+        final speaks = bubbles && CoupleScene.speaks(context, box.biggest);
+        final gap = max(0.0, box.maxWidth / 2 - size) * (0.35 + 0.65 * closeness) + size * 0.15 * closeness;
         return ClipRect(
           child: Stack(
             children: [
@@ -57,17 +79,19 @@ class CoupleScene extends ConsumerWidget {
                   ),
                 ),
               ),
+              // Always there, even when empty. A place that comes and goes would make both people start anew.
+              Positioned.fill(child: IgnorePointer(child: behind)),
               Positioned(
                 left: gap,
                 width: size,
                 bottom: box.maxHeight - feet - size * 0.06,
-                child: _person(context, pair.partner, box.maxHeight - size, partner: true),
+                child: _figure(context, pair.partner, speaks, partner: true),
               ),
               Positioned(
                 right: gap,
                 width: size,
                 bottom: box.maxHeight - feet - size * 0.06,
-                child: _person(context, pair.me, box.maxHeight - size, partner: false),
+                child: _figure(context, pair.me, speaks, partner: false),
               ),
             ],
           ),
@@ -76,15 +100,13 @@ class CoupleScene extends ConsumerWidget {
     );
   }
 
-  Widget _person(BuildContext context, Person person, double above, {required bool partner}) {
+  Widget _figure(BuildContext context, Person person, bool speaks, {required bool partner}) {
     final s = Strings.of(context);
     final label = '${partner ? person.nickname : s.you}. ${statusText(s, person.status)}';
-    // The words below the picture say the same, so a bubble that doesn't fit is simply left out.
-    final fits = above > 110 && MediaQuery.textScalerOf(context).scale(1) < 1.3;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (bubbles && fits && person.status != null) _Bubble(statusText(s, person.status)),
+        if (speaks && person.status != null) _Bubble(person.status!),
         Semantics(
           label: label,
           button: (partner ? onPartner : onMe) != null,
@@ -102,26 +124,74 @@ class CoupleScene extends ConsumerWidget {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble(this.text);
+  const _Bubble(this.status);
 
-  final String text;
+  final Status status;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: context.moly.postcard.withValues(alpha: 0.94),
-      borderRadius: BorderRadius.circular(MolyTokens.radiusButton),
-      boxShadow: const [MolyTokens.postcardShadow],
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd, vertical: 6),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: context.text.bodySmall!.copyWith(color: context.moly.onPostcard, fontWeight: FontWeight.w600),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 6), // the tip reaches into it
+    child: DecoratedBox(
+      decoration: ShapeDecoration(
+        color: Color.lerp(context.moly.postcard, Colors.white, 0.6),
+        shape: const _Speech(),
+        shadows: const [MolyTokens.postcardShadow],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd, vertical: 7),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 7,
+          children: [
+            // By day and by night the bubble is light, so the sign keeps its own colour.
+            Icon(
+              (status.kind ?? StatusKind.missingYou).sign.$1,
+              size: 17,
+              color: (status.kind ?? StatusKind.missingYou).sign.$2,
+            ),
+            Flexible(
+              child: Text(
+                statusText(Strings.of(context), status),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.text.labelSmall!.copyWith(color: context.moly.onPostcard, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
+}
+
+/// A pill with a small tip towards the one who speaks.
+class _Speech extends ShapeBorder {
+  const _Speech();
+
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.zero;
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) {
+    final (x, y) = (rect.center.dx - 6, rect.bottom);
+    final tip = Path()
+      ..moveTo(x - 8, y - 2)
+      ..quadraticBezierTo(x - 2, y + 2, x + 1, y + 7)
+      ..quadraticBezierTo(x + 3, y + 2, x + 8, y - 2)
+      ..close();
+    return Path.combine(
+      PathOperation.union,
+      Path()..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2))),
+      tip,
+    );
+  }
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) => getOuterPath(rect);
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {}
+
+  @override
+  ShapeBorder scale(double t) => this;
 }

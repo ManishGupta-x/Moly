@@ -85,8 +85,12 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
+  Widget build(BuildContext context) => PageSteps(
+    step: _closed ? 'closed' : (_invite == null, _invite?.partner == null),
+    child: _step(Strings.of(context)),
+  );
+
+  Widget _step(Strings s) {
     final invite = _invite;
     if (_closed) {
       return MolyPage(
@@ -96,7 +100,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
         children: [
           Text(s.inviteClosedBody),
           const SizedBox(height: MolyTokens.spaceXl),
-          const Center(child: MomentIcon('misstoo', size: 120)),
+          const Center(child: MomentIcon('moly', size: 120)),
         ],
       );
     }

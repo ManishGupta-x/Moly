@@ -17,11 +17,15 @@ import '../../shared/components/moly_page.dart';
 import '../../shared/components/moly_postcard.dart';
 import '../../shared/components/moments.dart';
 import '../../shared/components/names.dart';
+import '../../shared/components/room_header.dart';
+import '../../shared/components/sections.dart';
+import '../../shared/components/sliding_choice.dart';
 import '../../shared/components/widget_picture.dart';
+import 'shortcuts.dart';
 
 enum _Show { home, postcard, widget }
 
-/// Everything about how Moly looks on this phone. Nothing changes until Apply, only the preview does.
+/// Everything about how Moly looks on this phone. The app wears what is being tried, and nothing is kept until Apply.
 class PersonalizeScreen extends ConsumerStatefulWidget {
   const PersonalizeScreen({super.key});
 
@@ -44,6 +48,21 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
   }
 
   void _style(Style style) => _edit(_now.copyWith(style: style));
+
+  late final _tried = ref.read(triedStyleProvider.notifier);
+  Style? _worn;
+
+  void _wear(Style? style) {
+    if (style == _worn) return;
+    _worn = style;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _tried.wear(_worn));
+  }
+
+  @override
+  void dispose() {
+    _wear(null);
+    super.dispose();
+  }
 
   /// Presets and the timetable are kept straight away. A draft on screen keeps its other changes.
   Future<void> _keep(Appearance Function(Appearance) change) async {
@@ -126,6 +145,8 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
     final s = Strings.of(context);
     final pair = ref.watch(molyProvider).pair;
     final saved = ref.watch(appearanceProvider);
+    // Only while this page is the one on screen. Another tab, or a page on top of this one, shows what is saved.
+    _wear(TickerMode.valuesOf(context).enabled ? _draft?.style : null);
     if (pair == null) return const Scaffold();
     final access = ref.watch(accessProvider);
     final phone = MediaQuery.platformBrightnessOf(context);
@@ -137,42 +158,57 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
     // A look from an earlier plan may stay as it is. Only a new choice needs the plan.
     final blocked = style != saved.style ? lock(style.level) : null;
     final limit = Catalog.presets[access.level]!;
-    final tall = MediaQuery.sizeOf(context).height > 620 && MediaQuery.textScalerOf(context).scale(1) < 1.5;
-    final preview = _Preview(
-      show: _show,
-      style: style,
-      favorites: now.favorites,
-      pair: pair,
-      onShow: (show) => setState(() => _show = show),
-    );
+    final small = context.text.labelSmall!.copyWith(fontWeight: FontWeight.w400);
+
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            const MolyTopBar(canGoBack: false, showSettings: true),
-            // Stays in view while choosing when there is room for both.
-            if (tall) preview,
-            Expanded(
-              child: SingleChildScrollView(
-                key: const PageStorageKey('personalize'),
-                padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceGutter),
+      body: Stack(
+        children: [
+          CustomScrollView(
+            key: const PageStorageKey('personalize'),
+            slivers: [
+              RoomHeader(
+                builder: (context, pull) => _Preview(show: _show, style: style, pair: pair, closeness: pull),
+              ),
+              SliverToBoxAdapter(
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 520),
+                    constraints: const BoxConstraints(maxWidth: 560),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (!tall) preview,
-                        const SizedBox(height: MolyTokens.spaceMd),
-                        Semantics(header: true, child: Text(s.personalizeTitle, style: context.text.headlineMedium)),
-                        Text(s.personalizeBody),
-                        if (saved.schedule.isNotEmpty && lock(Catalog.schedule) == null) ...[
-                          const SizedBox(height: MolyTokens.spaceSm),
-                          MolyPanel(child: Text(s.scheduleActive, style: context.text.bodySmall)),
-                        ],
-                        MolyHeading(s.themes),
-                        TileGrid(
+                        Inset(
+                          child: SlidingChoice(
+                            name: 'preview',
+                            selected: _show,
+                            options: {
+                              _Show.home: s.previewHome,
+                              _Show.postcard: s.previewPostcard,
+                              _Show.widget: s.previewWidget,
+                            },
+                            onChoose: (show) => setState(() => _show = show),
+                          ),
+                        ),
+                        const SizedBox(height: MolyTokens.spaceLg),
+                        Inset(
+                          child: Semantics(
+                            header: true,
+                            child: Text(s.personalizeTitle, style: context.text.headlineMedium),
+                          ),
+                        ),
+                        const SizedBox(height: MolyTokens.spaceXs),
+                        Inset(child: Text(s.personalizeBody, style: context.text.bodySmall)),
+                        if (saved.schedule.isNotEmpty && lock(Catalog.schedule) == null)
+                          Inset(
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: MolyTokens.spaceMd),
+                              child: MolyPanel(child: Text(s.scheduleActive, style: context.text.bodySmall)),
+                            ),
+                          ),
+
+                        Inset(child: MolyHeading(s.themes)),
+                        Shelf(
+                          name: 'themes',
+                          selected: Catalog.themes.keys.toList().indexOf(theme),
                           children: [
                             for (final MapEntry(key: id, value: needs) in Catalog.themes.entries)
                               PictureChoice(
@@ -180,37 +216,36 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                                 label: themeName(s, id),
                                 selected: id == theme,
                                 locked: lock(needs),
+                                namesPlan: false,
                                 onTap: () => _style(style.withTheme(id, phone)),
-                                picture: _Swatch(molyPalettes[id]!),
+                                picture: ThemeSwatch(molyPalettes[id]!),
                               ),
                           ],
                         ),
-                        MolyHeading(s.brightness),
-                        Wrap(
-                          spacing: MolyTokens.spaceSm,
-                          runSpacing: MolyTokens.spaceSm,
-                          children: [
-                            for (final (mode, label) in [
-                              (BrightnessMode.system, s.brightnessSystem),
-                              (BrightnessMode.light, s.brightnessLight),
-                              (BrightnessMode.dark, s.brightnessDark),
-                            ])
-                              ChoiceChip(
-                                key: ValueKey('mode-${mode.name}'),
-                                label: Text(label),
-                                selected: mode == style.mode,
-                                onSelected: (_) => _style(style.copyWith(mode: mode)),
-                              ),
-                          ],
+                        const SizedBox(height: MolyTokens.spaceMd),
+                        Inset(
+                          child: SlidingChoice(
+                            name: 'mode',
+                            selected: style.mode,
+                            options: {
+                              BrightnessMode.system: s.brightnessSystem,
+                              BrightnessMode.light: s.brightnessLight,
+                              BrightnessMode.dark: s.brightnessDark,
+                            },
+                            onChoose: (mode) => _style(style.copyWith(mode: mode)),
+                          ),
                         ),
-                        MolyHeading(s.rooms),
-                        TileGrid(
+
+                        Inset(child: MolyHeading(s.rooms)),
+                        Shelf(
+                          name: 'rooms',
+                          selected: style.room == null ? 0 : Catalog.rooms.keys.toList().indexOf(style.room!) + 1,
                           children: [
                             PictureChoice(
                               key: const ValueKey('room-theme'),
                               label: s.roomTheme,
                               selected: style.room == null,
-                              onTap: () => _style(style.copyWith(room: () => null)),
+                              onTap: () => _room(style, null),
                               picture: _RoomThumb(theme),
                             ),
                             for (final MapEntry(key: id, value: needs) in Catalog.rooms.entries)
@@ -219,22 +254,28 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                                 label: themeName(s, id),
                                 selected: style.room == id,
                                 locked: lock(needs),
-                                onTap: () => _style(style.copyWith(room: () => id)),
+                                namesPlan: false,
+                                onTap: () => _room(style, id),
                                 picture: _RoomThumb(id),
                               ),
                           ],
                         ),
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(s.roomDay, style: context.text.labelLarge),
-                          subtitle: Text(s.roomDayBody, style: context.text.bodySmall),
-                          value: style.followDay,
-                          onChanged: (on) => _style(style.copyWith(followDay: on)),
+                        const SizedBox(height: MolyTokens.spaceMd),
+                        CardList(
+                          children: [
+                            SwitchListTile(
+                              title: Text(s.roomDay, style: context.text.labelLarge),
+                              subtitle: Text(s.roomDayBody, style: small),
+                              value: style.followDay,
+                              onChanged: (on) => _style(style.copyWith(followDay: on)),
+                            ),
+                          ],
                         ),
-                        MolyHeading(s.characters, body: s.charactersBody),
-                        MolyButton.soft(s.editCharacter, onPressed: () => context.push('/character')),
-                        MolyHeading(s.frames),
-                        TileGrid(
+
+                        Inset(child: MolyHeading(s.frames)),
+                        Shelf(
+                          name: 'frames',
+                          selected: Catalog.frames.keys.toList().indexOf(style.frame),
                           children: [
                             for (final MapEntry(key: id, value: needs) in Catalog.frames.entries)
                               PictureChoice(
@@ -242,8 +283,12 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                                 label: frameName(s, id),
                                 selected: id == style.frame,
                                 locked: lock(needs),
+                                namesPlan: false,
                                 aspectRatio: 0.9,
-                                onTap: () => _style(style.copyWith(frame: id)),
+                                onTap: () {
+                                  _show = _Show.postcard;
+                                  _style(style.copyWith(frame: id));
+                                },
                                 picture: FittedBox(
                                   child: SizedBox(
                                     width: 120,
@@ -253,194 +298,223 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                               ),
                           ],
                         ),
-                        _Accent(
-                          palette: palette,
-                          accent: style.accent,
-                          locked: lock(Catalog.customAccent),
-                          onChanged: (accent) => _style(style.copyWith(accent: () => accent)),
-                        ),
-                        MolyHeading(s.shortcuts, body: s.shortcutsBody),
-                        for (final (i, kind) in now.favorites.indexed) _shortcut(s, now, i, kind),
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(s.favoriteReply),
-                          subtitle: Text(now.reply?.label(s) ?? s.favoriteReplyNone),
-                          trailing: const Icon(Icons.expand_more_rounded),
-                          onTap: () async {
-                            final reply = await pickOne(
-                              context,
-                              title: s.favoriteReply,
-                              selected: now.reply?.wire ?? '',
-                              options: {
-                                '': s.favoriteReplyNone,
-                                for (final k in GestureKind.values) k.wire: k.label(s),
-                              },
-                            );
-                            if (reply == null) return;
-                            final kind = GestureKind.values.where((k) => k.wire == reply).firstOrNull;
-                            _edit(_now.copyWith(reply: () => kind));
-                          },
-                        ),
-                        MolyHeading(s.presets, body: s.presetsBody(saved.presets.length, limit)),
-                        for (final (i, preset) in saved.presets.indexed)
-                          ListTile(
-                            key: ValueKey('preset-${preset.name}'),
-                            contentPadding: EdgeInsets.zero,
-                            leading: SizedBox.square(
-                              dimension: 44,
-                              child: ClipOval(child: _Swatch(molyPalettes[preset.style.theme(phone)]!)),
-                            ),
-                            title: Text(preset.name),
-                            subtitle: i < limit ? null : Text(s.presetReadOnly, style: context.text.bodySmall),
-                            trailing: IconButton(
-                              tooltip: s.presetOptions(preset.name),
-                              icon: const Icon(Icons.more_horiz_rounded),
-                              onPressed: () => _presetOptions(preset, readOnly: i >= limit),
-                            ),
-                            onTap: () => _style(preset.style),
+
+                        Inset(
+                          child: MolyHeading(
+                            s.accent,
+                            body: switch (lock(Catalog.customAccent)) {
+                              final needed? => s.includedIn(planName(s, needed.name)),
+                              null => null,
+                            },
                           ),
-                        if (saved.presets.length < limit)
-                          MolyButton.soft(s.presetSave, key: const ValueKey('save-preset'), onPressed: _savePreset)
-                        else ...[
-                          Text(s.presetLimit(saved.presets.length), style: context.text.bodySmall),
-                          if (access.level != PlanLevel.devoted) const _SeePlans(),
-                        ],
-                        MolyHeading(s.schedule, body: s.scheduleBody(Catalog.scheduledLooks)),
-                        if (lock(Catalog.schedule) case final needed?) ...[
-                          Text(s.includedIn(planName(s, needed.name)), style: context.text.bodySmall),
-                          const _SeePlans(),
-                        ] else ...[
-                          for (final minute in saved.schedule.keys.toList()..sort())
-                            ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(TimeOfDay(hour: minute ~/ 60, minute: minute % 60).format(context)),
-                              subtitle: Text(saved.schedule[minute]!),
-                              trailing: IconButton(
-                                tooltip: s.presetDelete,
-                                icon: const Icon(Icons.close_rounded),
-                                onPressed: () => _keep((a) => a.copyWith(schedule: {...a.schedule}..remove(minute))),
-                              ),
+                        ),
+                        CardList(
+                          children: [
+                            _Accent(
+                              palette: palette,
+                              accent: style.accent,
+                              onChanged: (accent) => _style(style.copyWith(accent: () => accent)),
                             ),
-                          if (saved.schedule.length < Catalog.scheduledLooks)
-                            MolyButton.soft(s.scheduleAdd, key: const ValueKey('add-time'), onPressed: _addTime),
-                        ],
+                          ],
+                        ),
+
+                        Inset(child: MolyHeading(s.characters)),
+                        CardList(
+                          children: [
+                            ListTile(
+                              leading: MolyAvatar(look: pair.me.look, size: 48),
+                              title: Text(s.editCharacter, style: context.text.labelLarge),
+                              subtitle: Text(s.charactersBody, style: small),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () => context.push('/character'),
+                            ),
+                          ],
+                        ),
+
+                        Inset(child: MolyHeading(s.shortcuts, body: s.shortcutsBody)),
+                        CardList(
+                          children: [
+                            ShortcutRows(
+                              now: now,
+                              offered: ref.watch(molyProvider).pair?.kinds.toList() ?? StatusKind.values,
+                              onChoose: (kinds) => _edit(_now.copyWith(favorites: kinds)),
+                              onLength: (kind, minutes) =>
+                                  _edit(_now.copyWith(minutes: {..._now.minutes, kind: minutes})),
+                            ),
+                            ListTile(
+                              title: Text(s.favoriteReply, style: context.text.labelLarge),
+                              subtitle: Text(now.reply?.label(s) ?? s.favoriteReplyNone, style: small),
+                              trailing: const Icon(Icons.expand_more_rounded),
+                              onTap: _chooseReply,
+                            ),
+                          ],
+                        ),
+
+                        Inset(child: MolyHeading(s.presets, body: s.presetsBody(saved.presets.length, limit))),
+                        CardList(
+                          children: [
+                            for (final (i, preset) in saved.presets.indexed)
+                              ListTile(
+                                key: ValueKey('preset-${preset.name}'),
+                                leading: SizedBox.square(
+                                  dimension: 40,
+                                  child: ClipOval(child: ThemeSwatch(molyPalettes[preset.style.theme(phone)]!)),
+                                ),
+                                title: Text(preset.name, style: context.text.labelLarge),
+                                subtitle: i < limit ? null : Text(s.presetReadOnly, style: small),
+                                trailing: IconButton(
+                                  tooltip: s.presetOptions(preset.name),
+                                  icon: const Icon(Icons.more_horiz_rounded),
+                                  onPressed: () => _presetOptions(preset, readOnly: i >= limit),
+                                ),
+                                onTap: () => _style(preset.style),
+                              ),
+                            if (saved.presets.length < limit)
+                              AddRow(s.presetSave, key: const ValueKey('save-preset'), onTap: _savePreset)
+                            else
+                              ListTile(
+                                title: Text(s.presetLimit(saved.presets.length), style: small),
+                                subtitle: access.level == PlanLevel.devoted ? null : const _SeePlans(),
+                              ),
+                          ],
+                        ),
+
+                        Inset(child: MolyHeading(s.schedule, body: s.scheduleBody(Catalog.scheduledLooks))),
+                        CardList(
+                          children: [
+                            if (lock(Catalog.schedule) case final needed?)
+                              ListTile(
+                                leading: Icon(Icons.lock_outline_rounded, color: context.colors.primary),
+                                title: Text(s.includedIn(planName(s, needed.name)), style: context.text.labelLarge),
+                                subtitle: const _SeePlans(),
+                              )
+                            else ...[
+                              for (final minute in saved.schedule.keys.toList()..sort())
+                                ListTile(
+                                  title: Text(
+                                    TimeOfDay(hour: minute ~/ 60, minute: minute % 60).format(context),
+                                    style: context.text.labelLarge,
+                                  ),
+                                  subtitle: Text(saved.schedule[minute]!, style: small),
+                                  trailing: IconButton(
+                                    tooltip: s.presetDelete,
+                                    icon: const Icon(Icons.close_rounded),
+                                    onPressed: () =>
+                                        _keep((a) => a.copyWith(schedule: {...a.schedule}..remove(minute))),
+                                  ),
+                                ),
+                              if (saved.schedule.length < Catalog.scheduledLooks)
+                                AddRow(s.scheduleAdd, key: const ValueKey('add-time'), onTap: _addTime),
+                            ],
+                          ],
+                        ),
                         const SizedBox(height: MolyTokens.spaceLg),
-                        TextButton(key: const ValueKey('reset'), onPressed: _reset, child: Text(s.reset)),
-                        const SizedBox(height: MolyTokens.spaceLg),
+                        Center(
+                          child: TextButton(key: const ValueKey('reset'), onPressed: _reset, child: Text(s.reset)),
+                        ),
+                        // Room for the tabs, and for Apply above them.
+                        SizedBox(
+                          height: MediaQuery.paddingOf(context).bottom + (_draft == null ? MolyTokens.spaceLg : 110),
+                        ),
                       ],
                     ),
                   ),
                 ),
               ),
+            ],
+          ),
+          const ClockFade(),
+          Positioned(
+            left: 18,
+            right: 18,
+            bottom: MediaQuery.paddingOf(context).bottom + MolyTokens.spaceXs,
+            child: AnimatedSwitcher(
+              duration: context.feedback,
+              child: _draft == null
+                  ? const SizedBox(width: double.infinity)
+                  : _Decide(
+                      hint: blocked == null ? null : s.lockedApply(planName(s, blocked.name)),
+                      onCancel: () => setState(() => _draft = null),
+                      onApply: blocked == null ? _apply : null,
+                    ),
             ),
-            if (_draft != null)
-              ColoredBox(
-                color: context.colors.secondary,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceGutter, vertical: MolyTokens.spaceSm),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: MolyTokens.spaceXs,
-                    children: [
-                      if (blocked != null)
-                        Text(s.lockedApply(planName(s, blocked.name)), style: context.text.bodySmall),
-                      Row(
-                        spacing: MolyTokens.spaceSm,
-                        children: [
-                          Expanded(
-                            child: TextButton(
-                              key: const ValueKey('cancel'),
-                              onPressed: () => setState(() => _draft = null),
-                              child: Text(s.cancel),
-                            ),
-                          ),
-                          Expanded(
-                            child: blocked == null
-                                ? MolyButton(s.apply, key: const ValueKey('apply'), onPressed: _apply)
-                                : MolyButton(s.seePlans, onPressed: () => context.push('/plans')),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _room(Style style, String? room) {
+    _show = _Show.home;
+    _style(style.copyWith(room: () => room));
+  }
+
+  Future<void> _chooseReply() async {
+    final s = Strings.of(context);
+    final reply = await pickOne(
+      context,
+      title: s.favoriteReply,
+      selected: _now.reply?.wire ?? '',
+      options: {'': s.favoriteReplyNone, for (final k in GestureKind.values) k.wire: k.label(s)},
+    );
+    if (reply == null) return;
+    final kind = GestureKind.values.where((k) => k.wire == reply).firstOrNull;
+    _edit(_now.copyWith(reply: () => kind));
+  }
+}
+
+/// Keep what is being tried, or not. Floats above the tabs.
+class _Decide extends StatelessWidget {
+  const _Decide({required this.hint, required this.onCancel, required this.onApply});
+
+  /// Why it can't be kept.
+  final String? hint;
+  final VoidCallback onCancel;
+
+  /// Null when it belongs to a plan. Then the plans are offered instead.
+  final Future<void> Function()? onApply;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return Center(
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 480),
+        padding: const EdgeInsets.all(MolyTokens.spaceSm),
+        decoration: BoxDecoration(
+          color: context.colors.secondary,
+          borderRadius: BorderRadius.circular(34),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 18, offset: const Offset(0, 6)),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (hint != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(MolyTokens.spaceSm, MolyTokens.spaceXs, MolyTokens.spaceSm, 8),
+                child: Text(hint!, textAlign: TextAlign.center, style: context.text.labelSmall),
               ),
+            Row(
+              spacing: MolyTokens.spaceSm,
+              children: [
+                Expanded(
+                  child: TextButton(key: const ValueKey('cancel'), onPressed: onCancel, child: Text(s.cancel)),
+                ),
+                Expanded(
+                  child: onApply == null
+                      ? MolyButton(s.seePlans, onPressed: () => context.push('/plans'))
+                      : MolyButton(s.apply, key: const ValueKey('apply'), onPressed: onApply),
+                ),
+              ],
+            ),
           ],
         ),
       ),
     );
   }
-
-  Widget _shortcut(Strings s, Appearance now, int i, StatusKind kind) => Padding(
-    key: ValueKey('shortcut-$i'),
-    padding: const EdgeInsets.only(bottom: MolyTokens.spaceSm),
-    child: MolyPanel(
-      padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceSm, vertical: MolyTokens.spaceXs),
-      child: Row(
-        spacing: MolyTokens.spaceSm,
-        children: [
-          MomentIcon(kind.icon, size: 36),
-          Expanded(
-            child: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                TextButton(
-                  onPressed: () async {
-                    final next = await pickOne(
-                      context,
-                      title: s.shortcutNumber(i + 1),
-                      selected: kind,
-                      options: {for (final k in StatusKind.values) k: k.label(s)},
-                    );
-                    if (next == null) return;
-                    // The same moment twice would waste a place, so the two change places instead.
-                    _edit(
-                      _now.copyWith(
-                        favorites: [
-                          for (final (at, old) in _now.favorites.indexed)
-                            at == i
-                                ? next
-                                : old == next
-                                ? kind
-                                : old,
-                        ],
-                      ),
-                    );
-                  },
-                  child: Text(kind.label(s)),
-                ),
-                TextButton(
-                  onPressed: () async {
-                    final minutes = await pickOne(
-                      context,
-                      title: s.usualLength,
-                      selected: now.usual(kind).inMinutes,
-                      options: {
-                        for (final m in const [15, 30, 45, 60, 90, 120, 240, 480])
-                          m: durationName(s, Duration(minutes: m)),
-                      },
-                    );
-                    if (minutes != null) _edit(_now.copyWith(minutes: {..._now.minutes, kind: minutes}));
-                  },
-                  child: Text(durationName(s, now.usual(kind))),
-                ),
-              ],
-            ),
-          ),
-          if (i > 0)
-            IconButton(
-              tooltip: s.moveUp(kind.label(s)),
-              icon: const Icon(Icons.arrow_upward_rounded),
-              onPressed: () {
-                final order = [...now.favorites];
-                order.insert(i - 1, order.removeAt(i));
-                _edit(now.copyWith(favorites: order));
-              },
-            ),
-        ],
-      ),
-    ),
-  );
 }
 
 class _SeePlans extends StatelessWidget {
@@ -450,183 +524,55 @@ class _SeePlans extends StatelessWidget {
   Widget build(BuildContext context) => Align(
     alignment: AlignmentDirectional.centerStart,
     child: TextButton(
-      style: flushText,
+      style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(MolyTokens.minTapSize, 36)),
       onPressed: () => context.push('/plans'),
       child: Text(Strings.of(context).seePlans),
     ),
   );
 }
 
-/// Home, postcard and widget in the colours being tried, drawn with the same parts as the real ones.
+/// Home, postcard or widget as they would look, drawn with the same parts as the real ones. All three are in the room.
 class _Preview extends StatelessWidget {
-  const _Preview({
-    required this.show,
-    required this.style,
-    required this.favorites,
-    required this.pair,
-    required this.onShow,
-  });
+  const _Preview({required this.show, required this.style, required this.pair, required this.closeness});
 
   final _Show show;
-  final List<StatusKind> favorites;
   final Style style;
   final Pair pair;
-  final ValueChanged<_Show> onShow;
+  final double closeness;
 
   @override
   Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final phone = MediaQuery.platformBrightnessOf(context);
-    final palette = molyPalettes[style.theme(phone)]!;
-    final height = (MediaQuery.sizeOf(context).height * 0.27).clamp(170.0, 260.0);
-    return Column(
-      children: [
-        Theme(
-          data: molyTheme(palette, accent: style.accent),
-          child: Builder(
-            builder: (context) => Container(
-              height: height,
-              width: double.infinity,
-              margin: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceGutter),
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: context.colors.surface,
-                borderRadius: BorderRadius.circular(MolyTokens.radiusPanel),
-              ),
-              foregroundDecoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(MolyTokens.radiusPanel),
-                border: Border.all(color: context.colors.onSurface.withValues(alpha: 0.12)),
-              ),
-              child: AnimatedSwitcher(
-                duration: context.feedback,
-                child: KeyedSubtree(key: ValueKey(show), child: _picture(context, phone)),
-              ),
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(top: MolyTokens.spaceSm),
-          child: Wrap(
-            spacing: MolyTokens.spaceSm,
-            children: [
-              for (final (value, label) in [
-                (_Show.home, s.previewHome),
-                (_Show.postcard, s.previewPostcard),
-                (_Show.widget, s.previewWidget),
-              ])
-                ChoiceChip(
-                  key: ValueKey('preview-${value.name}'),
-                  label: Text(label),
-                  selected: value == show,
-                  onSelected: (_) => onShow(value),
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _picture(BuildContext context, Brightness phone) {
-    final s = Strings.of(context);
     final partner = pair.partner;
-    const app = WidgetLook(color: WidgetLook.matchApp);
-    return switch (show) {
-      _Show.home => Row(
-        children: [
-          Expanded(
-            flex: 3,
-            child: CoupleScene(pair: pair, bubbles: false, room: style.roomAt(phone, DateTime.now())),
-          ),
-          Expanded(
-            flex: 2,
-            child: Padding(
-              padding: const EdgeInsets.all(MolyTokens.spaceSm),
-              child: FittedBox(
-                child: SizedBox(
-                  width: 170,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: MolyTokens.spaceSm,
-                    children: [
-                      Text(partner.nickname, style: context.text.titleMedium),
-                      Text(statusText(s, partner.status), style: context.text.labelLarge),
-                      IgnorePointer(
-                        child: ExcludeSemantics(
-                          child: FilledButton(onPressed: () {}, child: Text(s.gestureHug)),
-                        ),
-                      ),
-                      MolyPanel(
-                        padding: const EdgeInsets.all(MolyTokens.spaceSm),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [for (final kind in favorites) MomentIcon(kind.icon, size: 30)],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+    final room = style.roomAt(MediaQuery.platformBrightnessOf(context), DateTime.now());
+    Widget framed(Widget thing) => InRoom(room: room, child: thing);
+    return AnimatedSwitcher(
+      duration: context.feedback,
+      layoutBuilder: (child, before) => Stack(fit: StackFit.expand, children: [...before, ?child]),
+      child: KeyedSubtree(
+        key: ValueKey(show),
+        child: switch (show) {
+          _Show.home => CoupleScene(pair: pair, room: room, closeness: closeness),
+          _Show.postcard => framed(
+            MolyPostcard(
+              frame: style.frame,
+              signature: Strings.of(context).fromPartner(partner.nickname),
+              child: MolyCharacter(look: partner.look, pose: Pose.of(partner.status)),
             ),
           ),
-        ],
-      ),
-      _Show.postcard => Padding(
-        padding: const EdgeInsets.all(MolyTokens.spaceMd),
-        child: Center(
-          child: MolyPostcard(
-            frame: style.frame,
-            signature: s.fromPartner(partner.nickname),
-            child: MolyCharacter(look: partner.look, pose: Pose.of(partner.status)),
-          ),
-        ),
-      ),
-      _Show.widget => Padding(
-        padding: const EdgeInsets.all(MolyTokens.spaceMd),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          spacing: MolyTokens.spaceMd,
-          children: [
-            Flexible(
-              flex: 2,
-              child: WidgetPicture(partner: partner, look: app),
-            ),
-            Flexible(
+          _Show.widget => framed(
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 340),
               child: WidgetPicture(
                 partner: partner,
-                look: app.copyWith(design: 'moonlight'),
-                size: WidgetSize.small,
+                // The design that shows a theme's colour best. A painting in another colour looks paler.
+                look: const WidgetLook(design: 'simple', color: WidgetLook.matchApp),
               ),
             ),
-          ],
-        ),
+          ),
+        },
       ),
-    };
+    );
   }
-}
-
-/// Page, panel and accent of a palette in one small picture.
-class _Swatch extends StatelessWidget {
-  const _Swatch(this.palette);
-
-  final MolyPalette palette;
-
-  @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: palette.surface,
-    child: Column(
-      children: [
-        const Spacer(),
-        Expanded(
-          child: FittedBox(child: CircleAvatar(backgroundColor: palette.primary)),
-        ),
-        const SizedBox(height: 4),
-        Expanded(
-          child: ColoredBox(color: palette.widget, child: const SizedBox.expand()),
-        ),
-      ],
-    ),
-  );
 }
 
 class _RoomThumb extends StatelessWidget {
@@ -645,11 +591,10 @@ class _RoomThumb extends StatelessWidget {
 
 /// One hue, in whatever brightness stays readable on the chosen theme.
 class _Accent extends StatelessWidget {
-  const _Accent({required this.palette, required this.accent, required this.locked, required this.onChanged});
+  const _Accent({required this.palette, required this.accent, required this.onChanged});
 
   final MolyPalette palette;
   final Color? accent;
-  final PlanLevel? locked;
   final ValueChanged<Color?> onChanged;
 
   Color _readable(double hue) {
@@ -665,32 +610,34 @@ class _Accent extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final color = accent;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        MolyHeading(s.accent, body: locked == null ? null : s.includedIn(planName(s, locked!.name))),
-        Row(
-          spacing: MolyTokens.spaceSm,
-          children: [
-            CircleAvatar(backgroundColor: color ?? palette.primary),
-            Expanded(
-              child: Slider(
-                key: const ValueKey('accent'),
-                max: 359,
-                value: HSLColor.fromColor(color ?? palette.primary).hue.clamp(0, 359),
-                semanticFormatterCallback: (hue) => '${hue.round()}°',
-                onChanged: (hue) => onChanged(_readable(hue)),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd, vertical: MolyTokens.spaceXs),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            spacing: MolyTokens.spaceSm,
+            children: [
+              CircleAvatar(radius: 16, backgroundColor: color ?? palette.primary),
+              Expanded(
+                child: Slider(
+                  key: const ValueKey('accent'),
+                  max: 359,
+                  value: HSLColor.fromColor(color ?? palette.primary).hue.clamp(0, 359),
+                  semanticFormatterCallback: (hue) => '${hue.round()}°',
+                  onChanged: (hue) => onChanged(_readable(hue)),
+                ),
               ),
-            ),
-          ],
-        ),
-        if (color != null && !accentFits(palette, color)) Text(s.accentUnfit, style: context.text.bodySmall),
-        if (color != null)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(onPressed: () => onChanged(null), child: Text(s.accentNone)),
+            ],
           ),
-      ],
+          if (color != null && !accentFits(palette, color)) Text(s.accentUnfit, style: context.text.bodySmall),
+          if (color != null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(style: flushText, onPressed: () => onChanged(null), child: Text(s.accentNone)),
+            ),
+        ],
+      ),
     );
   }
 }

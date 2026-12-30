@@ -65,7 +65,7 @@ class MyMoment extends ConsumerWidget {
           Row(
             spacing: MolyTokens.spaceSm,
             children: [
-              MomentIcon(status.kind?.icon ?? 'missing', size: 44),
+              MomentPicture(status.kind, size: 52),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -123,6 +123,7 @@ class _SmallState extends State<_Small> {
   @override
   Widget build(BuildContext context) => OutlinedButton(
     style: OutlinedButton.styleFrom(
+      textStyle: buttonFont(),
       foregroundColor: context.colors.onSurface,
       side: BorderSide(color: context.colors.onSurface.withValues(alpha: 0.4)),
       padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd),

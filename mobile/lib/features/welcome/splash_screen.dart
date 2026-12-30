@@ -24,7 +24,7 @@ class SplashScreen extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: MolyTokens.spaceMd,
             children: [
-              const MomentIcon('misstoo', size: 96),
+              const MomentIcon('moly', size: 96),
               Text(s.appName, style: context.text.headlineMedium),
               Text(offline ? s.errorOffline : s.tagline, textAlign: TextAlign.center),
               if (offline) MolyButton(s.retry, onPressed: ref.read(molyProvider.notifier).refresh),

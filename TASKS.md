@@ -36,6 +36,61 @@ Built and tested on the development computer. Not on the test server, not in a s
 - [ ] Two phones: timers, replies and plans from both sides
 - [ ] Google Play and App Store: products, receipt check on the server, "Manage subscription"
 
+## Ideas for the next version
+
+Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already in it.
+
+### Decide first
+
+- [ ] Hearts: how people get them (bought, earned or both), and whether outfits move from the plans to hearts. The idea: items cost hearts, plans cover everything else
+- [ ] Shop, gifts and "N days together" were left out on purpose (D15). Confirm that this changes
+- [ ] Sleeping that ends by itself: the spec rules out guessing sleep from phone use (§9.1, §10). Gentler: Moly asks "Are you awake?" when it is opened
+- [ ] Guests without a "Preview" label: how they still know that Juno isn't a real person (D18)
+- [ ] Photos: where they are stored, how to report or block one, and that a saved photo outlives its 24 hours
+- [ ] Rooms: who can see what, and whom the widget shows
+
+### Look and feel
+
+- [ ] Sign-in: three bars at the top that show the progress (email, code, character)
+- [ ] The full app instead of a preview: the strip above the tabs is gone, the "Nothing sent" notes are left. Tapping something that needs an account opens sign-in at once, then continues there. Today a dialog comes first
+- [x] More gradient colors: behind every page and on the main buttons, in all twelve themes
+- [ ] More scrolling. Home and most pages scroll already, so first name the screens that feel too fixed
+- [ ] Smooth animations for characters and moment pictures. Today things only fade
+- [x] New app icon: the Blush heart, also on the opening screens and on widgets without a partner. Seen on a simulated iPhone, not yet on an Android phone
+- [ ] More colorful widgets. 0.2 has ten designs and twelve themes: look at them on a real phone and note what is still too plain
+
+### New features
+
+- [ ] Traveling, as a new moment with its own picture and poses
+- [ ] Anniversary: enter the date, then see how many days together in the app and on the widget
+- [ ] Share a photo that disappears after 24 hours, shows on the widget and can be saved to the phone
+- [ ] Sleeping ends when the phone has been used for a minute. Check first what Android and iPhone allow
+- [ ] Rooms for three partners or for friends. The largest item: the database allows two people per couple and one couple per person
+
+### Plans, hearts and gifts
+
+- [ ] Paid plans: Smitten, Devoted and Evermore are built, with a test shop only. Real buying is missing
+- [ ] RevenueCat handles the subscriptions, instead of our own receipt checks with Google and Apple
+- [ ] Hearts as the currency in the app
+- [ ] Buy with hearts: clothes, new avatars, new phones. Clothes are only colors today, a new shape needs all fourteen poses
+- [ ] Jewelry and other gifts for the partner, bought with hearts
+- [ ] Gift a membership to the partner or to friends. A plan already covers the partner while paired. Check what the stores allow
+
+### Advanced
+
+- [ ] Togglz, to switch features on and off while the server runs. Today `MOLY_NEW_MOMENTS` is the only switch and needs a restart. Check that it supports Spring Boot 4.2
+
+### Already in 0.2
+
+- [x] Add a widget straight from the app (Android). iOS allows no app to do this, so Moly explains the steps
+- [x] Instructions for adding the widget to the home screen
+- [x] Continue without signing in and explore the app
+- [x] In a meeting, with a timer
+- [x] More moments: studying, deep focus, on my way, taking a break, need a hug
+- [x] Pages and tabs fade, nothing slides
+- [x] Own pictures for the sun and every other moment, no emojis
+- [x] "10s ago" and "2 mins ago" instead of 21:09. The widget counts in minutes. Moments with an end also say until when
+
 ## Server on AWS Lightsail (decision D17)
 
 - [x] Production setup with HTTPS, firewall, health checks, secrets, encrypted backups and restore. Tried locally, see [docs/deployment](docs/deployment/README.md)
@@ -56,7 +111,13 @@ Built and tested on the development computer. Not on the test server, not in a s
 - [ ] Confirmation email after an account deletion
 - [ ] Data export
 - [x] A way in without an account, and a widget hint on home after pairing
-- [ ] App settings: language, about, licences, privacy text
+- [ ] App settings: language, about
+- [x] Terms of use and privacy policy in the app. New accounts have to tick the terms (D26)
+- [ ] **Before anyone outside the test signs up:** fill in everything in double brackets in `mobile/assets/legal`, and have a lawyer read both texts. Until then both pages say that they are a draft
+- [ ] Keep on the server which terms an account agreed to, and when. So far only the phone knows
+- [ ] Ask again when `Legal.version` changes, and ask accounts from before it existed
+- [ ] Erase accounts that never got a character
+- [ ] Privacy policy at a public address, for the App Store and Google Play
 - [ ] Finish an offline disconnection in the background, without waiting for the app to be opened
 - [ ] List of signed-in devices, with "log out everywhere"
 - [ ] FCM sender behind `PushSender`, token registration in the app, stale-token cleanup
