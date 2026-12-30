@@ -495,6 +495,11 @@ class StringsEn extends Strings {
   String get tabPersonalize => 'Personalize';
 
   @override
+  String previewPartner(String name) {
+    return '$name, your partner in this preview';
+  }
+
+  @override
   String previewWith(String name) {
     return 'Preview with $name';
   }

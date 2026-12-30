@@ -179,6 +179,8 @@
   "tabWidgets": "Widgets",
   "tabPersonalize": "Personalize",
 
+  "previewPartner": "{name}, your partner in this preview",
+  "@previewPartner": { "placeholders": { "name": { "type": "String" } } },
   "previewWith": "Preview with {name}",
   "@previewWith": { "placeholders": { "name": { "type": "String" } } },
   "previewNote": "Nothing is sent.",

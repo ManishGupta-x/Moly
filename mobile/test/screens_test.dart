@@ -76,6 +76,9 @@ class _Fixed extends MolyController {
   @override
   Future<void> logOut() async => done.add('log out');
 
+  @override
+  void chooseSample(String base) => done.add('sample $base');
+
   bool enteredPreview = false;
 
   @override
@@ -1094,7 +1097,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('someone who only looks around needs no nickname', (tester) async {
+  testWidgets('looking around: a nickname is needed there too, and the partner is chosen, not guessed', (tester) async {
     final looking = MolyState(
       phase: Phase.guest,
       profile: Profile(nickname: '', look: me!.look),
@@ -1103,10 +1106,25 @@ void main() {
     final router = await open(tester, looking, null, size: const Size(402, 874));
     unawaited(router.push('/character'));
     await tester.pumpAndSettle();
+    final moly = _container.read(molyProvider.notifier) as _Fixed;
     await tester.tap(find.text('That’s me'));
     await tester.pumpAndSettle();
-    expect((_container.read(molyProvider.notifier) as _Fixed).done, ['save ']);
+    expect(moly.done, isEmpty);
+    expect(find.text('What does your partner call you?'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('nickname')), 'Robin');
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel(RegExp('^Juno, your partner in this preview 2 of')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('That’s me'));
+    await tester.pumpAndSettle();
+    expect(moly.done, ['sample kit', 'save Robin']);
     expect(router.state.uri.path, '/home');
+    await close(tester);
+
+    // A real partner chooses for themselves.
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/character');
+    expect(find.textContaining('your partner in this preview'), findsNothing);
     await close(tester);
   });
 

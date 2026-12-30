@@ -339,6 +339,44 @@ void main() {
       expect((await moly.guestCharacter)!.nickname, 'Preview me');
     });
 
+    test('the sample partner is never worked out from who someone is', () async {
+      final (guest, _) = await phone(server, signedIn: false);
+      final moly = guest.read(molyProvider.notifier);
+      await moly.enterPreview();
+      (String?, String?) who() {
+        final pair = guest.read(molyProvider).pair!;
+        return (pair.me.look.choices['base'], pair.partner.look.choices['base']);
+      }
+
+      for (final theirs in ['bun', 'kit']) {
+        moly.chooseSample(theirs);
+        for (final mine in ['bun', 'kit']) {
+          await moly.saveCharacter('Kim', Look({...look, 'base': mine}));
+          expect(who(), (mine, theirs));
+          moly.nextSample();
+          expect(who(), (mine, theirs));
+        }
+      }
+      // It is kept for the next time.
+      moly.chooseSample('bun');
+      await moly.saveCharacter('Kim', Look(look));
+      expect((await guest.read(vaultProvider).guest)!['partner'], 'bun');
+    });
+
+    test('a real partner looks the way they chose, whoever both are', () async {
+      for (final mine in ['bun', 'kit']) {
+        for (final theirs in ['bun', 'kit']) {
+          final json = pairJson();
+          (json['me'] as Map)['look'] = {...look, 'base': mine};
+          (json['partner'] as Map)['look'] = {...look, 'base': theirs};
+          server.routes['GET /pair'] = (_) => (200, json);
+          final (phone1, _) = await phone(server);
+          final pair = phone1.read(molyProvider).pair!;
+          expect((pair.me.look.choices['base'], pair.partner.look.choices['base']), (mine, theirs));
+        }
+      }
+    });
+
     test('continues where someone stopped looking around', () async {
       final guest = jsonEncode({'nickname': 'Kim', 'look': look, 'inside': true});
       final (phone1, _) = await phone(server, signedIn: false, stored: {'guest': guest});

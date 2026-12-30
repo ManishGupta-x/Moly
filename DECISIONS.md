@@ -2,6 +2,8 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D29 · Moly never guesses who someone's partner is (2026-12-30).** Any two characters can be a couple. A real partner looks the way they chose, and neither the app nor the server knows a gender. The preview used to give everyone the character they hadn't picked. Now its partner stays the same whoever someone is, and can be chosen on the page for characters. *Still open: the picture of the couple on the first screen and while signing up shows one pair only.*
+
 **D28 · Signing up has three steps: address, code, name (2026-12-30).** The owner's design, with a heart on a line that goes from step to step. The server creates an account from a name and a character together, so the name is saved with a character to start from: the one from the preview, or the standard one. The page for characters opens right after, once. Whoever has an account is in after two steps. The arrow on the last step logs out, because the code is used up.
 
 **D27 · Rosy buttons instead of red (2026-12-30).** The owner's design. It holds for the themes that were red by day: Blush, Rose Garden and Cherry Blossom. All others keep their color, and so does an own accent.

@@ -37,6 +37,12 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
   late Look? _look = _profile?.look;
   String? _error;
 
+  /// The made-up partner, while looking around. A real one chooses for themselves.
+  late Look? _sample = switch (ref.read(molyProvider)) {
+    MolyState(previewing: true, :final pair?) => pair.partner.look,
+    _ => null,
+  };
+
   /// Right after the account was created there is nothing to go back to. Decided once, so that nothing changes while
   /// the page leaves.
   late final bool _canGoBack = ModalRoute.of(context)?.canPop ?? false;
@@ -51,16 +57,16 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
   Future<void> _save(Look look) async {
     final s = Strings.of(context);
     final name = _nickname.text.trim();
-    // Someone who only looks around is "You" without a name.
-    final needed = ref.read(molyProvider).phase != Phase.guest;
-    setState(() => _error = needed && name.isEmpty ? s.nicknameMissing : null);
+    setState(() => _error = name.isEmpty ? s.nicknameMissing : null);
     if (_error != null) {
       // The field may have scrolled away, and the button would seem to do nothing.
       if (_nameField.context case final field?) await Scrollable.ensureVisible(field, alignment: 0.3);
       return _nameField.requestFocus();
     }
+    final moly = ref.read(molyProvider.notifier);
     try {
-      await ref.read(molyProvider.notifier).saveCharacter(name, look);
+      if (_sample case final sample?) moly.chooseSample(sample.choices['base']!);
+      await moly.saveCharacter(name, look);
       // The first time there is nothing to go back to. The router picks the right place.
       if (mounted) context.canPop() ? context.pop() : context.go('/');
     } on ApiFailure catch (failure) {
@@ -147,6 +153,15 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
                                 color: (choice) => manifest.tint(option, choice),
                                 preview: (choice) => look.with_(option, choice),
                                 onChoose: (choice) => setState(() => _look = look.with_(option, choice)),
+                              ),
+                            if (_sample case final sample?)
+                              _Option(
+                                name: s.previewPartner('Juno'),
+                                choices: manifest.options['base']!,
+                                selected: sample.choices['base'],
+                                color: (_) => null,
+                                preview: (choice) => sample.with_('base', choice),
+                                onChoose: (choice) => setState(() => _sample = sample.with_('base', choice)),
                               ),
                           ],
                         ),

@@ -958,6 +958,12 @@ abstract class Strings {
   /// **'Personalize'**
   String get tabPersonalize;
 
+  /// No description provided for @previewPartner.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, your partner in this preview'**
+  String previewPartner(String name);
+
   /// No description provided for @previewWith.
   ///
   /// In en, this message translates to:

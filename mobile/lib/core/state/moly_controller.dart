@@ -413,12 +413,14 @@ class MolyController extends Notifier<MolyState> {
 
   /// Straight into a sample home, also without a connection. Continues with the character tried last time.
   Future<void> enterPreview() async {
-    final draft = Profile.fromJson(await _vault.guest ?? const {});
-    // You start as Kit, so that Bun is the one who misses you.
+    final kept = await _vault.guest ?? const {};
+    final draft = Profile.fromJson(kept);
+    // You and the sample partner start as different characters, only to tell them apart. Both can be changed.
     final kit = {...(await CharacterManifest.instance).defaults.choices, 'base': 'kit', 'outfitColor': 'charcoal'};
     if (state.phase != Phase.signedOut || await _vault.refreshToken != null) return;
     _generation++;
     _sample = 0;
+    _sampleBase = kept['partner'] as String? ?? _firstBase;
     state = MolyState(
       phase: Phase.guest,
       profile: draft ?? Profile(nickname: '', look: Look(kit)),
@@ -436,7 +438,12 @@ class MolyController extends Notifier<MolyState> {
 
   Future<void> _saveGuest({required bool inside}) {
     final me = state.profile!;
-    return _vault.saveGuest({'nickname': me.nickname, 'look': me.look.choices, 'inside': inside});
+    return _vault.saveGuest({
+      'nickname': me.nickname,
+      'look': me.look.choices,
+      'partner': _sampleBase,
+      'inside': inside,
+    });
   }
 
   /// The character from the preview, as a suggestion for a new account.
@@ -474,6 +481,16 @@ class MolyController extends Notifier<MolyState> {
     return Status(kind: kind, createdAt: now, expiresAt: now.add(duration ?? kind.usual), version: 0);
   }
 
+  /// Who the sample partner is. Never worked out from who you are: that would be a guess about whom people love.
+  String _sampleBase = _firstBase;
+  static const _firstBase = 'bun';
+
+  void chooseSample(String base) {
+    if (!state.previewing || base == _sampleBase) return;
+    _sampleBase = base;
+    _showSample();
+  }
+
   void _showSample({Status? mine, bool clearMine = false}) {
     final me = state.profile!;
     final (theirs, gesture) = _samples[_sample];
@@ -492,13 +509,7 @@ class MolyController extends Notifier<MolyState> {
         me: Person(nickname: me.nickname, look: me.look, status: clearMine ? null : mine ?? state.pair?.me.status),
         partner: Person(
           nickname: 'Juno',
-          look: Look({
-            // The character you didn't pick.
-            'base': me.look.choices['base'] == 'bun' ? 'kit' : 'bun',
-            'skin': 'honey',
-            'hairColor': 'chestnut',
-            'outfitColor': 'pink',
-          }),
+          look: Look({'base': _sampleBase, 'skin': 'honey', 'hairColor': 'chestnut', 'outfitColor': 'pink'}),
           // Shared a moment ago, as it would be with a real partner.
           status: before != null
               ? before.partner.status
