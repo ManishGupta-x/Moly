@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/localization/strings.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
+import 'tab_sign.dart';
 
 /// The three places of a paired or curious person.
 class TabShell extends ConsumerWidget {
@@ -31,11 +32,7 @@ class TabShell extends ConsumerWidget {
         bottomNavigationBar: SlidingTabs(
           here: here,
           onChoose: (tab) => tabs.goBranch(tab, initialLocation: tab == here),
-          tabs: [
-            (Icons.home_rounded, s.tabHome),
-            (Icons.grid_view_rounded, s.tabWidgets),
-            (Icons.palette_rounded, s.tabPersonalize),
-          ],
+          tabs: [(TabSign.home, s.tabHome), (TabSign.widgets, s.tabWidgets), (TabSign.personalize, s.tabPersonalize)],
         ),
       ),
     );
@@ -47,7 +44,7 @@ class SlidingTabs extends StatefulWidget {
   const SlidingTabs({required this.here, required this.tabs, required this.onChoose, super.key});
 
   final int here;
-  final List<(IconData, String)> tabs;
+  final List<(TabSign, String)> tabs;
   final ValueChanged<int> onChoose;
 
   @override
@@ -148,9 +145,9 @@ class _SlidingTabsState extends State<SlidingTabs> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            for (final (i, (icon, label)) in widget.tabs.indexed)
+                            for (final (i, (sign, label)) in widget.tabs.indexed)
                               Expanded(
-                                child: _Tab(icon, label, chosen: i == at.round(), onTap: () => widget.onChoose(i)),
+                                child: _Tab(sign, label, chosen: i == at.round(), onTap: () => widget.onChoose(i)),
                               ),
                           ],
                         ),
@@ -168,9 +165,9 @@ class _SlidingTabsState extends State<SlidingTabs> {
 }
 
 class _Tab extends StatelessWidget {
-  const _Tab(this.icon, this.label, {required this.chosen, required this.onTap});
+  const _Tab(this.sign, this.label, {required this.chosen, required this.onTap});
 
-  final IconData icon;
+  final TabSign sign;
   final String label;
   final bool chosen;
   final VoidCallback onTap;
@@ -186,24 +183,31 @@ class _Tab extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: TweenAnimationBuilder(
-        tween: ColorTween(end: chosen ? context.colors.primary : context.colors.onSurface),
+        tween: Tween<double>(end: chosen ? 1 : 0),
         duration: context.feedback,
-        builder: (context, color, _) => MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.3, // the bar keeps its height
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 24, color: color),
-              const SizedBox(height: 2),
-              FittedBox(
-                child: Text(
-                  label,
-                  style: context.text.labelSmall!.copyWith(color: color, fontSize: 11.5, fontWeight: FontWeight.w600),
+        builder: (context, now, _) {
+          final color = Color.lerp(context.colors.onSurface, context.colors.primary, now)!;
+          return MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3, // the bar keeps its height
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // Grows for a moment while it changes.
+                Transform.scale(
+                  scale: 1 + 0.12 * sin(pi * now),
+                  child: TabPicture(sign, chosen: now, color: color),
                 ),
-              ),
-            ],
-          ),
-        ),
+                const SizedBox(height: 2),
+                FittedBox(
+                  child: Text(
+                    label,
+                    style: context.text.labelSmall!.copyWith(color: color, fontSize: 11.5, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     ),
   );

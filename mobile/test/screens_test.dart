@@ -643,6 +643,55 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('any moment can become a shortcut, and be taken away again', (tester) async {
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'), kinds: all)), '/personalize');
+    tester.view.physicalSize = const Size(393, 3000);
+    await tester.pumpAndSettle();
+    final tap = tapper(tester);
+    Finder row(StatusKind kind) => find.byKey(ValueKey('shortcut-${kind.wire}'));
+    Finder pick(StatusKind kind) => find.byKey(ValueKey('pick-${kind.wire}'));
+    bool free(StatusKind kind) => tester.widget<MomentTile>(pick(kind)).onTap != null;
+
+    expect(row(StatusKind.inMeeting), findsNothing);
+    await tap(find.byKey(const ValueKey('add-shortcut')));
+    expect(find.text('4 of 8 places on Home'), findsOneWidget);
+    await tap(pick(StatusKind.inMeeting));
+    await tap(pick(StatusKind.sleeping));
+    expect(find.text('4 of 8 places on Home'), findsOneWidget);
+    await tap(find.byKey(const ValueKey('picked')));
+    expect(row(StatusKind.inMeeting), findsOneWidget);
+    expect(row(StatusKind.sleeping), findsNothing);
+
+    // Swiped away.
+    await tester.drag(row(StatusKind.needHug), const Offset(-350, 0));
+    await tester.pumpAndSettle();
+    expect(row(StatusKind.needHug), findsNothing);
+    await tap(find.byKey(const ValueKey('apply')));
+    expect(_container.read(appearanceProvider).favorites, [
+      StatusKind.missingYou,
+      StatusKind.freeForCall,
+      StatusKind.inMeeting,
+    ]);
+
+    // As many as there are places, and never none.
+    await tap(find.byKey(const ValueKey('add-shortcut')));
+    for (final kind in StatusKind.values) {
+      if (free(kind) && !_container.read(appearanceProvider).favorites.contains(kind)) await tap(pick(kind));
+    }
+    expect(find.text('8 of 8 places on Home'), findsOneWidget);
+    expect(StatusKind.values.where(free), hasLength(8));
+    for (final kind in StatusKind.values.where(free).toList()) {
+      if (free(kind)) await tap(pick(kind));
+    }
+    expect(find.text('1 of 8 places on Home'), findsOneWidget);
+    await tap(find.byKey(const ValueKey('picked')));
+    expect(find.byType(Dismissible), findsOneWidget);
+    await tester.drag(find.byType(Dismissible), const Offset(-350, 0), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.byType(Dismissible), findsOneWidget);
+    await close(tester);
+  });
+
   testWidgets('chips can be read, chosen or not', (tester) async {
     await open(tester, paired(pair(theirs: statusJson('AWAKE'), kinds: all)), '/moments');
     tester.view.physicalSize = const Size(393, 1600);

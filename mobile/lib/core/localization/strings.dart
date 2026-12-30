@@ -1681,14 +1681,38 @@ abstract class Strings {
   /// No description provided for @shortcutsBody.
   ///
   /// In en, this message translates to:
-  /// **'The first row of moments on Home. Drag to change the order.'**
+  /// **'These come first on Home. Drag to reorder, swipe left to remove.'**
   String get shortcutsBody;
 
-  /// No description provided for @shortcutNumber.
+  /// No description provided for @shortcutAdd.
   ///
   /// In en, this message translates to:
-  /// **'Shortcut {number}'**
-  String shortcutNumber(int number);
+  /// **'Add shortcut'**
+  String get shortcutAdd;
+
+  /// No description provided for @shortcutChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change shortcuts'**
+  String get shortcutChange;
+
+  /// No description provided for @shortcutRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get shortcutRemove;
+
+  /// No description provided for @shortcutPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick your favorites'**
+  String get shortcutPick;
+
+  /// No description provided for @shortcutPickBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {most} places on Home'**
+  String shortcutPickBody(int count, int most);
 
   /// No description provided for @usualLength.
   ///

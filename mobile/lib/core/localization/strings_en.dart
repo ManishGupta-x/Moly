@@ -899,11 +899,23 @@ class StringsEn extends Strings {
   String get shortcuts => 'Shortcuts';
 
   @override
-  String get shortcutsBody => 'The first row of moments on Home. Drag to change the order.';
+  String get shortcutsBody => 'These come first on Home. Drag to reorder, swipe left to remove.';
 
   @override
-  String shortcutNumber(int number) {
-    return 'Shortcut $number';
+  String get shortcutAdd => 'Add shortcut';
+
+  @override
+  String get shortcutChange => 'Change shortcuts';
+
+  @override
+  String get shortcutRemove => 'Remove';
+
+  @override
+  String get shortcutPick => 'Pick your favorites';
+
+  @override
+  String shortcutPickBody(int count, int most) {
+    return '$count of $most places on Home';
   }
 
   @override

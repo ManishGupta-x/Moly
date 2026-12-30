@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,6 +21,7 @@ import '../../shared/components/room_header.dart';
 import '../../shared/components/sections.dart';
 import '../../shared/components/sliding_choice.dart';
 import '../../shared/components/widget_picture.dart';
+import 'shortcuts.dart';
 
 enum _Show { home, postcard, widget }
 
@@ -334,20 +334,12 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                         Inset(child: MolyHeading(s.shortcuts, body: s.shortcutsBody)),
                         CardList(
                           children: [
-                            ReorderableListView.builder(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(), // the page scrolls
-                              padding: EdgeInsets.zero,
-                              buildDefaultDragHandles: false,
-                              itemCount: now.favorites.length,
-                              itemBuilder: (context, i) => _shortcut(s, now, i, now.favorites[i]),
-                              proxyDecorator: (row, _, lift) => _Lifted(lift, row),
-                              onReorderStart: (_) => HapticFeedback.selectionClick(),
-                              onReorderItem: (from, to) {
-                                final order = [..._now.favorites];
-                                order.insert(to, order.removeAt(from));
-                                _edit(_now.copyWith(favorites: order));
-                              },
+                            ShortcutRows(
+                              now: now,
+                              offered: ref.watch(molyProvider).pair?.kinds.toList() ?? StatusKind.values,
+                              onChoose: (kinds) => _edit(_now.copyWith(favorites: kinds)),
+                              onLength: (kind, minutes) =>
+                                  _edit(_now.copyWith(minutes: {..._now.minutes, kind: minutes})),
                             ),
                             ListTile(
                               title: Text(s.favoriteReply, style: context.text.labelLarge),
@@ -469,108 +461,6 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
     final kind = GestureKind.values.where((k) => k.wire == reply).firstOrNull;
     _edit(_now.copyWith(reply: () => kind));
   }
-
-  Widget _shortcut(Strings s, Appearance now, int i, StatusKind kind) => Padding(
-    key: ValueKey('shortcut-${kind.wire}'),
-    padding: const EdgeInsets.fromLTRB(MolyTokens.spaceMd, MolyTokens.spaceXs, MolyTokens.spaceXs, MolyTokens.spaceXs),
-    child: Row(
-      children: [
-        MomentPicture(kind, size: 36),
-        Expanded(
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              TextButton(
-                style: TextButton.styleFrom(
-                  foregroundColor: context.colors.onSecondary,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                ),
-                onPressed: () async {
-                  final next = await pickOne(
-                    context,
-                    title: s.shortcutNumber(i + 1),
-                    selected: kind,
-                    options: {for (final k in StatusKind.values) k: k.label(s)},
-                  );
-                  if (next == null) return;
-                  // The same moment twice would waste a place, so the two change places instead.
-                  _edit(
-                    _now.copyWith(
-                      favorites: [
-                        for (final (at, old) in _now.favorites.indexed)
-                          at == i
-                              ? next
-                              : old == next
-                              ? kind
-                              : old,
-                      ],
-                    ),
-                  );
-                },
-                child: Text(kind.label(s)),
-              ),
-              TextButton(
-                style: TextButton.styleFrom(
-                  textStyle: context.text.labelMedium,
-                  padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceSm),
-                ),
-                onPressed: () async {
-                  final minutes = await pickOne(
-                    context,
-                    title: s.usualLength,
-                    selected: now.usual(kind).inMinutes,
-                    options: {
-                      for (final m in const [15, 30, 45, 60, 90, 120, 240, 480])
-                        m: durationName(s, Duration(minutes: m)),
-                    },
-                  );
-                  if (minutes != null) _edit(_now.copyWith(minutes: {..._now.minutes, kind: minutes}));
-                },
-                child: Text(durationName(s, now.usual(kind))),
-              ),
-            ],
-          ),
-        ),
-        // Screen readers move a row with their own actions.
-        ReorderableDragStartListener(
-          index: i,
-          child: SizedBox.square(
-            key: ValueKey('drag-${kind.wire}'),
-            dimension: MolyTokens.minTapSize,
-            child: Icon(Icons.drag_indicator_rounded, color: context.colors.onSecondary.withValues(alpha: 0.45)),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-/// A row while a finger holds it: a little larger, and above the others.
-class _Lifted extends StatelessWidget {
-  const _Lifted(this.lift, this.row);
-
-  final Animation<double> lift;
-  final Widget row;
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: lift,
-    builder: (context, row) {
-      final up = Curves.easeOut.transform(lift.value);
-      return Transform.scale(
-        scale: MediaQuery.disableAnimationsOf(context) ? 1 : 1 + 0.03 * up,
-        child: Material(
-          color: context.colors.secondary,
-          borderRadius: BorderRadius.circular(MolyTokens.radiusButton),
-          elevation: 8 * up,
-          shadowColor: Colors.black.withValues(alpha: 0.35),
-          child: row,
-        ),
-      );
-    },
-    child: row,
-  );
 }
 
 /// Keep what is being tried, or not. Floats above the tabs.

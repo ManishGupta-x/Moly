@@ -410,7 +410,7 @@ class _GestureNote extends StatelessWidget {
   );
 }
 
-/// Two rows of moments. The first is this person's own choice, the second continues with the others.
+/// Two rows of moments. This person's own choice comes first, others fill the places that are left.
 class _Favorites extends ConsumerStatefulWidget {
   const _Favorites(this.pair);
 
@@ -442,7 +442,10 @@ class _FavoritesState extends ConsumerState<_Favorites> {
     final offered = widget.pair.kinds;
     final chosen = ref.watch(appearanceProvider.select((a) => a.favorites)).where(offered.contains);
     // An older server knows too few moments for a second row. A single one there would look lost.
-    final kinds = {...chosen, ...offered}.take(offered.length < 8 ? 4 : 8);
+    final kinds = {
+      ...chosen,
+      ...offered,
+    }.take(offered.length < Appearance.mostFavorites ? 4 : Appearance.mostFavorites);
     return TileGrid(
       children: [
         for (final kind in kinds)

@@ -77,6 +77,21 @@ void main() {
     ]);
   });
 
+  test('any number of shortcuts is kept, as long as Home has places for them', () {
+    List<StatusKind> kept(List<StatusKind> kinds) =>
+        Appearance.fromJson(Appearance(favorites: kinds).toJson()).favorites;
+    for (final kinds in [
+      [StatusKind.inMeeting],
+      [StatusKind.busy, StatusKind.awake, StatusKind.missingYou],
+      StatusKind.values.take(Appearance.mostFavorites).toList(),
+    ]) {
+      expect(kept(kinds), kinds);
+    }
+    expect(kept(StatusKind.values), hasLength(Appearance.mostFavorites));
+    expect(kept([]), Appearance.standardFavorites);
+    expect(kept([StatusKind.busy, StatusKind.busy]), [StatusKind.busy]);
+  });
+
   test('choosing a theme always shows it', () {
     const style = Style();
     expect(style.withTheme('midnight', Brightness.light).theme(Brightness.light), 'midnight');
