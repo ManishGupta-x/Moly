@@ -31,7 +31,7 @@ class StringsEn extends Strings {
   String get settings => 'Settings';
 
   @override
-  String get signUpTitle => 'Let’s get started';
+  String get signUpTitle => 'Join Moly';
 
   @override
   String get signInTitle => 'Welcome back';
@@ -43,7 +43,7 @@ class StringsEn extends Strings {
   String get emailHint => 'you@example.com';
 
   @override
-  String get emailHelp => 'We’ll email you a 6-digit sign-in code.';
+  String get emailHelp => 'We’ll email you a 6-digit code.';
 
   @override
   String get emailHelpMore => 'No password needed.';
@@ -61,15 +61,45 @@ class StringsEn extends Strings {
   String get codeTitle => 'Check your email';
 
   @override
-  String codeSentTo(String email) {
-    return 'We sent a code to\n$email';
+  String get codeHelp => 'Enter the 6-digit code we sent to';
+
+  @override
+  String get codeMissing => 'Didn’t get a code?';
+
+  @override
+  String get codeResend => 'Resend code';
+
+  @override
+  String get codeChangeEmail => 'Change email address';
+
+  @override
+  String get nameTitle => 'What’s your name?';
+
+  @override
+  String get nameHelp => 'Choose the name your partner\nwill see on Moly.';
+
+  @override
+  String get nameLabel => 'First name or nickname';
+
+  @override
+  String get nameHint => 'Alex';
+
+  @override
+  String get nameLater => 'You can change this later.';
+
+  @override
+  String get nameSubmit => 'Create account';
+
+  @override
+  String stepOf(int step, int count) {
+    return '$step of $count';
   }
 
   @override
-  String get codeLabel => '6-digit code';
+  String get codeLabel => 'Verification code';
 
   @override
-  String get codeSubmit => 'Continue';
+  String get codeSubmit => 'Verify email';
 
   @override
   String get codeAgain => 'Send a new code';

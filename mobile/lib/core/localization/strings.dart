@@ -133,7 +133,7 @@ abstract class Strings {
   /// No description provided for @signUpTitle.
   ///
   /// In en, this message translates to:
-  /// **'Let’s get started'**
+  /// **'Join Moly'**
   String get signUpTitle;
 
   /// No description provided for @signInTitle.
@@ -157,7 +157,7 @@ abstract class Strings {
   /// No description provided for @emailHelp.
   ///
   /// In en, this message translates to:
-  /// **'We’ll email you a 6-digit sign-in code.'**
+  /// **'We’ll email you a 6-digit code.'**
   String get emailHelp;
 
   /// No description provided for @emailHelpMore.
@@ -190,22 +190,82 @@ abstract class Strings {
   /// **'Check your email'**
   String get codeTitle;
 
-  /// No description provided for @codeSentTo.
+  /// No description provided for @codeHelp.
   ///
   /// In en, this message translates to:
-  /// **'We sent a code to\n{email}'**
-  String codeSentTo(String email);
+  /// **'Enter the 6-digit code we sent to'**
+  String get codeHelp;
+
+  /// No description provided for @codeMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Didn’t get a code?'**
+  String get codeMissing;
+
+  /// No description provided for @codeResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code'**
+  String get codeResend;
+
+  /// No description provided for @codeChangeEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Change email address'**
+  String get codeChangeEmail;
+
+  /// No description provided for @nameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What’s your name?'**
+  String get nameTitle;
+
+  /// No description provided for @nameHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the name your partner\nwill see on Moly.'**
+  String get nameHelp;
+
+  /// No description provided for @nameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'First name or nickname'**
+  String get nameLabel;
+
+  /// No description provided for @nameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Alex'**
+  String get nameHint;
+
+  /// No description provided for @nameLater.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change this later.'**
+  String get nameLater;
+
+  /// No description provided for @nameSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get nameSubmit;
+
+  /// No description provided for @stepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{step} of {count}'**
+  String stepOf(int step, int count);
 
   /// No description provided for @codeLabel.
   ///
   /// In en, this message translates to:
-  /// **'6-digit code'**
+  /// **'Verification code'**
   String get codeLabel;
 
   /// No description provided for @codeSubmit.
   ///
   /// In en, this message translates to:
-  /// **'Continue'**
+  /// **'Verify email'**
   String get codeSubmit;
 
   /// No description provided for @codeAgain.

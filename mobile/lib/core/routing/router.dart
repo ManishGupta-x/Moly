@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/auth/name_screen.dart';
 import '../../features/auth/sign_in_screen.dart';
 import '../../features/character/character_screen.dart';
 import '../../features/home/home_screen.dart';
@@ -31,7 +32,7 @@ const _allowed = {
   Phase.loading: ['/splash'],
   Phase.signedOut: ['/welcome', '/sign-in', ..._legal],
   Phase.guest: [..._tabs, '/moments', '/plans', '/character', '/settings', '/sign-in', ..._legal],
-  Phase.needsCharacter: ['/character', '/delete-account', ..._legal],
+  Phase.needsCharacter: ['/name', '/delete-account', ..._legal],
   Phase.unpaired: ['/pair', '/invite', '/plans', '/character', '/settings', '/delete-account', ..._legal],
   Phase.exploring: [..._tabs, '/moments', '/plans', '/character', '/settings', '/delete-account', ..._legal],
   Phase.paired: [..._tabs, '/moments', '/plans', '/character', '/settings', '/delete-account', ..._legal],
@@ -63,13 +64,13 @@ class EarlyLink with WidgetsBindingObserver {
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final stage = ValueNotifier<(Phase, bool, bool)>((Phase.loading, false, false));
+  final stage = ValueNotifier<(Phase, bool, bool, bool)>((Phase.loading, false, false, false));
   void update() {
     final moly = ref.read(molyProvider);
-    stage.value = (moly.phase, moly.justPaired, ref.read(introProvider));
+    stage.value = (moly.phase, moly.justPaired, moly.fresh, ref.read(introProvider));
   }
 
-  ref.listen(molyProvider.select((s) => (s.phase, s.justPaired)), (_, _) => update());
+  ref.listen(molyProvider.select((s) => (s.phase, s.justPaired, s.fresh)), (_, _) => update());
   ref.listen(introProvider, (_, _) => update());
   update();
 
@@ -83,7 +84,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/splash',
     refreshListenable: stage,
     redirect: (context, state) {
-      final (phase, justPaired, opening) = stage.value;
+      final (phase, justPaired, fresh, opening) = stage.value;
       final here = state.uri.path;
       if (phase == Phase.loading || opening && !direct) {
         if (here != '/splash' && here != '/') {
@@ -99,6 +100,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         wanted = top.matches.uri.queryParameters['next'];
       }
       if (justPaired) return here == '/together' ? null : '/together';
+      if (fresh) return const ['/character', '/plans'].contains(here) ? null : '/character';
       final allowed = _allowed[phase]!;
       if (allowed.contains(here)) return null;
       final next = allowed.contains(wanted) ? wanted! : allowed.first;
@@ -113,6 +115,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/sign-in',
         builder: (_, state) => SignInScreen(isNew: state.uri.queryParameters['new'] == '1'),
       ),
+      GoRoute(path: '/name', builder: (_, _) => const NameScreen()),
       GoRoute(path: '/character', builder: (_, _) => const CharacterScreen()),
       GoRoute(path: '/pair', builder: (_, _) => const PairScreen()),
       GoRoute(

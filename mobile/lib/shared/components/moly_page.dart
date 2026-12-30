@@ -147,13 +147,10 @@ class RoundButton extends StatelessWidget {
 
 /// The name in the middle on main pages, a back arrow elsewhere, settings when wanted.
 class MolyTopBar extends StatefulWidget {
-  const MolyTopBar({this.canGoBack = true, this.showSettings = false, this.named = false, this.leading, super.key});
+  const MolyTopBar({this.canGoBack = true, this.showSettings = false, this.leading, super.key});
 
   final bool canGoBack;
   final bool showSettings;
-
-  /// Shows the name beside an arrow too.
-  final bool named;
 
   /// Stands on the left where there is no arrow.
   final Widget? leading;
@@ -174,7 +171,7 @@ class _MolyTopBarState extends State<MolyTopBar> {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          if (!_arrow || widget.named) const MolyWordmark(),
+          if (!_arrow) const MolyWordmark(),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [

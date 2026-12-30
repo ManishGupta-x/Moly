@@ -35,6 +35,7 @@ class MolyState {
     this.justPaired = false,
     this.disconnectPending = false,
     this.agreed = false,
+    this.fresh = false,
     this.serverAhead = Duration.zero,
   });
 
@@ -53,6 +54,9 @@ class MolyState {
   /// Whether a new account has agreed to the terms. Only looked up while its character is missing.
   final bool agreed;
 
+  /// The account was created a moment ago. Before anything else comes the page for its character.
+  final bool fresh;
+
   /// How far the server's clock is ahead of this phone's.
   final Duration serverAhead;
 
@@ -69,6 +73,7 @@ class MolyState {
     DateTime? syncedAt,
     bool? offline,
     bool? justPaired,
+    bool? fresh,
     Duration? serverAhead,
   }) => MolyState(
     phase: phase ?? this.phase,
@@ -79,6 +84,7 @@ class MolyState {
     justPaired: justPaired ?? this.justPaired,
     disconnectPending: disconnectPending,
     agreed: agreed,
+    fresh: fresh ?? this.fresh,
     serverAhead: serverAhead ?? this.serverAhead,
   );
 }
@@ -202,7 +208,11 @@ class MolyController extends Notifier<MolyState> {
     }
     final json = await _api.call('PUT', '/me/character', body: {'nickname': nickname, 'look': look.choices});
     await _vault.cacheProfile(json);
-    state = state.copyWith(profile: Profile.fromJson(json), phase: state.pair == null ? Phase.unpaired : null);
+    state = state.copyWith(
+      profile: Profile.fromJson(json),
+      phase: state.pair == null ? Phase.unpaired : null,
+      fresh: state.phase == Phase.needsCharacter,
+    );
     if (state.phase == Phase.exploring) _showSample();
     await refresh();
   }
@@ -576,6 +586,7 @@ class MolyController extends Notifier<MolyState> {
       profile: state.profile,
       syncedAt: DateTime.now(),
       disconnectPending: pending,
+      fresh: state.fresh,
     );
     await _vault.cachePair(null);
     // Without a token the widget can't fetch the partner again while the server still has the pair.

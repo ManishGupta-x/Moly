@@ -363,6 +363,16 @@ void main() {
     expect(kept['version'], Legal.version);
     expect(DateTime.now().difference(DateTime.parse(kept['at'] as String)).inMinutes, 0);
 
+    // With a name the account is complete. Once, the page for its character comes next.
+    server.routes['PUT /me/character'] = (request) =>
+        (200, {'id': 'u1', 'nickname': request.data['nickname'], 'look': request.data['look'], 'lookRevision': 1});
+    server.routes['GET /pair'] = (_) => (404, {'code': 'NOT_PAIRED'});
+    await moly.saveCharacter('Robin', Look(look));
+    expect(phone1.read(molyProvider).phase, Phase.unpaired);
+    expect(phone1.read(molyProvider).fresh, isTrue);
+    await moly.saveCharacter('Robin', Look({...look, 'base': 'kit'}));
+    expect(phone1.read(molyProvider).fresh, isFalse);
+
     await moly.logOut();
     expect(await vault.agreement, isNull);
     await moly.requestCode('kim@example.com');

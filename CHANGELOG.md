@@ -11,6 +11,7 @@
 - Saved looks and a timetable for them
 - Plans: Fond (free), Smitten, Devoted and Evermore. Nothing is on sale yet
 - Moly opens with a beating heart, its name and small rising hearts. A tap skips it, and so does coming from the widget
+- Signing up in three steps, with a heart that shows how far you are
 - Terms of use and a privacy policy, still drafts. New accounts agree to the terms first
 - Try the whole app without an account, also offline
 - Artwork for every new moment and design

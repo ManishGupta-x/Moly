@@ -20,6 +20,7 @@ import 'package:moly/core/state/intro.dart';
 import 'package:moly/core/state/moly_controller.dart';
 import 'package:moly/core/theme/app_theme.dart';
 import 'package:moly/core/theme/tokens.g.dart';
+import 'package:moly/features/auth/progress_track.dart';
 import 'package:moly/features/settings/settings_screen.dart';
 import 'package:moly/features/shell/tab_shell.dart';
 import 'package:moly/shared/components/couple_scene.dart';
@@ -65,7 +66,13 @@ class _Fixed extends MolyController {
   Future<void> agree() async => done.add('agree');
 
   @override
-  Future<void> saveCharacter(String nickname, Look look) async => done.add('save');
+  Future<void> saveCharacter(String nickname, Look look) async {
+    done.add('save $nickname');
+    if (state.fresh) state = state.copyWith(fresh: false);
+  }
+
+  @override
+  Future<void> logOut() async => done.add('log out');
 
   bool enteredPreview = false;
 
@@ -158,8 +165,9 @@ void main() {
     'sign up': (const MolyState(phase: Phase.signedOut), '/sign-in?new=1'),
     'terms': (const MolyState(phase: Phase.signedOut), '/terms'),
     'privacy': (const MolyState(phase: Phase.signedOut), '/privacy'),
-    'create character': (const MolyState(phase: Phase.needsCharacter, agreed: true), null),
-    'create character, not asked yet': (const MolyState(phase: Phase.needsCharacter), null),
+    'name': (const MolyState(phase: Phase.needsCharacter, agreed: true), null),
+    'name, not asked yet': (const MolyState(phase: Phase.needsCharacter), null),
+    'create character': (MolyState(phase: Phase.unpaired, profile: me, fresh: true), null),
     'pair': (MolyState(phase: Phase.unpaired, profile: me, disconnectPending: true), null),
     'pair, ready to explore': (MolyState(phase: Phase.unpaired, profile: me), null),
     'home, exploring': (
@@ -543,29 +551,100 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('someone new who came in by signing in is asked before their character is saved', (tester) async {
+  testWidgets('an unfinished account is asked about the terms before its name is saved', (tester) async {
     await open(tester, const MolyState(phase: Phase.needsCharacter), null);
+    await tester.pumpAndSettle();
     final moly = _container.read(molyProvider.notifier) as _Fixed;
     final tap = tapper(tester);
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(EditableText), 'Robin');
-    await tester.pumpAndSettle();
-    final save = find.widgetWithText(MolyButton, 'That’s me');
-    await tap(save);
+    final create = find.widgetWithText(MolyButton, 'Create account');
+    await tester.enterText(find.byKey(const ValueKey('name')), ' Robin ');
+    await tap(create);
     expect(find.text('Please tick the box to go on.'), findsOneWidget);
     expect(moly.done, isEmpty);
-    expect(find.text('Log out'), findsOneWidget);
     expect(find.text('Delete my account'), findsOneWidget);
     await tap(find.byKey(const ValueKey('agree')));
-    expect(find.text('Please tick the box to go on.'), findsNothing);
-    await tap(save, settle: false);
-    await tester.pump();
-    expect(moly.done, ['agree', 'save']);
+    await tap(create);
+    expect(moly.done, ['agree', 'save Robin']);
     await close(tester);
+  });
 
+  testWidgets('the last step asks for a name, and leads back to the beginning', (tester) async {
     await open(tester, const MolyState(phase: Phase.needsCharacter, agreed: true), null);
+    await tester.pumpAndSettle();
+    final moly = _container.read(molyProvider.notifier) as _Fixed;
+    final tap = tapper(tester);
+    expect(find.text('3 of 3'), findsOneWidget);
+    expect(tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus, isTrue);
     expect(find.byKey(const ValueKey('agree')), findsNothing);
-    expect(find.text('Log out'), findsNothing);
+    await tap(find.widgetWithText(MolyButton, 'Create account'));
+    expect(find.text('What does your partner call you?'), findsOneWidget);
+    expect(moly.done, isEmpty);
+    await tester.enterText(find.byKey(const ValueKey('name')), 'Robin');
+    await tap(find.widgetWithText(MolyButton, 'Create account'));
+    expect(moly.done, ['save Robin']);
+    await tap(find.byTooltip('Back'));
+    expect(moly.done.last, 'log out');
+    await close(tester);
+  });
+
+  testWidgets('a new account sees the page for its character once', (tester) async {
+    final router = await open(tester, MolyState(phase: Phase.unpaired, profile: me, fresh: true), '/pair');
+    expect(router.state.uri.path, '/character');
+    expect(find.byTooltip('Back'), findsNothing);
+    await tapper(tester)(find.text('That’s me'));
+    expect(router.state.uri.path, '/pair');
+    expect((_container.read(molyProvider.notifier) as _Fixed).done, ['save Robin']);
+    await close(tester);
+  });
+
+  testWidgets('the heart goes from step to step, and the address can be changed', (tester) async {
+    final router = await open(tester, const MolyState(phase: Phase.signedOut), null);
+    final tap = tapper(tester);
+    await tap(find.text('Create account'));
+    final track = find.byType(ProgressTrack);
+    double heart() {
+      final way = tester.getRect(find.descendant(of: track, matching: find.byType(LayoutBuilder)));
+      final icon = find.descendant(of: track, matching: find.byIcon(Icons.favorite_rounded));
+      return (tester.getCenter(icon).dx - way.left) / way.width;
+    }
+
+    expect(find.text('1 of 3'), findsOneWidget);
+    expect(heart(), closeTo(1 / 3, 0.01));
+    await tester.enterText(find.byKey(const ValueKey('email')), 'robin@example.com');
+    await tap(find.byKey(const ValueKey('agree')));
+    await tap(find.text('Send code'));
+    expect(find.text('2 of 3'), findsOneWidget);
+    expect(find.text('robin@example.com'), findsOneWidget);
+    expect(heart(), closeTo(2 / 3, 0.01));
+
+    // The keyboard is there without another tap.
+    bool typing() => tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus;
+    expect(typing(), isTrue);
+
+    // Each digit has its own box. Nothing but digits, and no more than six.
+    await tester.enterText(find.byKey(const ValueKey('code')), '24a18');
+    await tester.pump(const Duration(milliseconds: 300));
+    for (final digit in ['2', '4', '1', '8']) {
+      expect(find.text(digit), findsOneWidget);
+    }
+    expect((_container.read(molyProvider.notifier) as _Fixed).verifiedAgreed, isNull);
+
+    // The phone's own way back leads to the address too, not out of the page.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/sign-in');
+    expect(find.text('Join Moly'), findsOneWidget);
+    expect(find.text('robin@example.com'), findsOneWidget);
+    expect(heart(), closeTo(1 / 3, 0.01));
+    await tap(find.text('Send code'));
+    await tap(find.text('Change email address'));
+    expect(find.text('1 of 3'), findsOneWidget);
+    await tap(find.byTooltip('Back'));
+    expect(router.state.uri.path, '/welcome');
+
+    // Whoever has an account needs no name.
+    await tap(find.textContaining('Already have an account?'));
+    expect(find.text('1 of 2'), findsOneWidget);
     await close(tester);
   });
 
