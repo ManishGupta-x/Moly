@@ -176,31 +176,31 @@ struct CardView: View {
         let k = min(max(size.width / (small ? 164 : 344), 0.85), 1.25)
         // Cutting off the sides moves the words towards the edge. They keep their distance.
         let area = card.look.calm ? design.text : design.roomy
-        let left = small ? 8 : max(place.x(area.minX), 18)
-        let right = small ? size.width - 8 : min(place.x(area.maxX), size.width - 14)
+        let left = small ? 10 : max(place.x(area.minX), 18)
+        let right = small ? size.width - 10 : min(place.x(area.maxX), size.width - 14)
         return ZStack(alignment: .topLeading) {
             Image(uiImage: autoreleasepool { // one timeline draws several cards, and iOS gives a widget little memory
                 place.paint(design, figure: figure(partner, design), tint: tint, plain: plain ? (bare ? Color.clear : palette.widget) : nil)
             })
                 .keepingColors
             if design.flat, !bare, !card.look.calm { Hearts(color: ink.isLight ? .white : MolyTokens.heart).frame(width: size.width, height: size.height) }
-            if small && (captioned && words.name != nil || words.short != nil) || !small && design.centered && !card.look.calm && words.together != nil {
+            if small && (captioned && words.name != nil || words.short != nil) || !small && design.centered && !card.look.calm && words.short != nil {
                 tag(words, k, named: captioned, bare ? .white : palette.onWidget)
                     .foregroundStyle(bare ? Color.white : palette.onWidget)
                     .padding(.horizontal, 9).padding(.vertical, 4).background(palette.widget.opacity(bare ? 0 : 0.85), in: Capsule())
-                    .padding(9).frame(width: size.width, height: size.height, alignment: .topLeading)
+                    .padding(10).frame(width: size.width, height: size.height, alignment: .topLeading)
             }
             if captioned {
-                caption(words, k).padding(.horizontal, 9).padding(.vertical, 7).frame(maxWidth: .infinity, alignment: .leading)
+                caption(words, k, ink).padding(8 * k).frame(maxWidth: .infinity, alignment: .leading)
                     .background(palette.widget.opacity(bare ? 0 : 0.93), in: RoundedRectangle(cornerRadius: 18))
-                    .padding(8).frame(width: size.width, height: size.height, alignment: .bottom)
+                    .padding(10).frame(width: size.width, height: size.height, alignment: .bottom)
             } else {
                 Group {
                     if design.centered { centred(words, k) }
                     else if card.look.calm { beside(words, k, divider: false, ink) }
-                    else { full(words, k, design, ink) }
+                    else { full(words, k, design, ink, room: right - left) }
                 }
-                .frame(width: right - left, height: area.height * place.sy, alignment: design.centered ? .center : design.divider ? .topLeading : .leading)
+                .frame(width: right - left, height: area.height * place.sy, alignment: design.centered ? .center : .leading)
                 .offset(x: left, y: area.minY * place.sy)
             }
         }
@@ -218,6 +218,9 @@ struct CardView: View {
             .fixedSize(horizontal: false, vertical: true).frame(height: size * height * reading)
     }
 
+    /// For the quieter lines.
+    private func soft(_ ink: Color) -> Color { ink.opacity(0.85) }
+
     /// The heart from the name Moly. Baloo has none, and the one a phone borrows for it is thin and too large.
     private func heart(_ size: CGFloat, _ ink: Color) -> some View {
         Image(systemName: "heart.fill").resizable().scaledToFit().rotationEffect(.degrees(10))
@@ -225,23 +228,23 @@ struct CardView: View {
             .frame(width: size * 0.74 * reading, height: size * 0.74 * reading)
     }
 
-    /// Whose widget this is, and with `counting` how long it has been. A long name makes room for the rest.
-    private func title(_ w: Words, _ size: CGFloat, _ ink: Color, counting: Bool = false) -> some View {
-        HStack(spacing: size * 0.24) {
+    /// Whose widget this is, and how long it has been. A long name makes room for the rest.
+    private func title(_ w: Words, _ size: CGFloat, _ ink: Color, time: CGFloat? = nil) -> some View {
+        HStack(spacing: size * 0.2 + 1.5) {
             line(Text(verbatim: w.name ?? "Moly"), size, .bold, height: 1)
             heart(size, ink)
-            if counting, let short = w.short { line(short, size, .semibold, height: 1).padding(.leading, size * 0.1).layoutPriority(1) }
+            if let short = w.short { line(short, time ?? size, .semibold, height: 1).layoutPriority(1) }
         }
     }
 
     /// In the corner, where a widget has no other place for it.
     @ViewBuilder private func tag(_ w: Words, _ k: CGFloat, named: Bool, _ ink: Color) -> some View {
         if named, w.name != nil {
-            title(w, 12.5 * k, ink, counting: true)
+            title(w, 12.5 * k, ink)
         } else {
             HStack(spacing: 5 * k) {
                 heart(12.5 * k, ink)
-                if let time = small ? w.short : w.together { line(time, 12.5 * k, .semibold, height: 1) }
+                if let time = w.short { line(time, 12.5 * k, .semibold, height: 1) }
             }
         }
     }
@@ -249,7 +252,7 @@ struct CardView: View {
     private func beside(_ w: Words, _ k: CGFloat, divider: Bool, _ ink: Color) -> some View {
         func lines(name: Bool, divider: Bool) -> some View {
             VStack(alignment: .leading, spacing: 4) {
-                if name { title(w, 13 * k, ink, counting: true) }
+                if name { title(w, 13 * k, ink) }
                 if divider { ink.opacity(0.35).frame(height: 1) }
                 w.what.font(baloo(19 * k, .bold)).lineLimit(2)
                 w.until?.font(baloo(13 * k, .medium)).lineLimit(1)
@@ -266,84 +269,56 @@ struct CardView: View {
         }
     }
 
-    /// Who, what they say with its drawing, and since when. Everything on it is true: there is no dot for being online.
-    /// It all stands on two lines: the drawing and every sign share one middle, and all words begin at the same place.
-    private func full(_ w: Words, _ k: CGFloat, _ design: Design, _ ink: Color) -> some View {
+    /// Whose widget it is, and below it one box with what they say and since when, all words in one column. Everything on it
+    /// is true: there is no dot for being online.
+    private func full(_ w: Words, _ k: CGFloat, _ design: Design, _ ink: Color, room: CGFloat) -> some View {
         let light = ink.isLight
-        let paper = design.onPaper && !bare
-        let panel = paper ? Color.clear : light ? Color.white.opacity(0.14) : Color.white.opacity(0.5)
-        let column = (design.divider ? 26 : paper ? 32 : 36) * k
-        let gap = 8 * k
-        let (before, after) = paper ? (0, 0) : (8 * k, 13 * k)
+        let panel = light ? Color.white.opacity(0.14) : design.onPaper ? ink.opacity(0.07) : Color.white.opacity(0.5)
+        let wide = room > 155 * k
+        let side = (wide ? 46 : 34) * k, gap = (wide ? 9 : 7) * k, edge = (wide ? 10 : 8) * k
+        let (loud, quiet) = wide ? (17 * k, 12.5 * k) : (15 * k, 11.5 * k)
         var drawing: some View {
-            Image(w.picture, bundle: Words.bundle).keepingColors.scaledToFit().frame(width: column, height: column)
+            Image(w.picture, bundle: Words.bundle).keepingColors.scaledToFit()
         }
-        func sign(_ name: String, _ size: CGFloat, _ color: Color) -> some View {
-            Image(systemName: name).font(.system(size: size * k, weight: .bold)).foregroundStyle(color).frame(width: column)
-        }
-        @ViewBuilder var bubble: some View {
+        let heading = title(w, (wide ? 22 : 19) * k, ink, time: (wide ? 14 : 13) * k)
+        var box: some View {
             HStack(spacing: gap) {
-                drawing
-                VStack(alignment: .leading, spacing: 1 * k) {
-                    line(w.says, 15.5 * k, .bold)
-                    if let more = w.more { line(more, 12 * k, .medium).opacity(0.85) }
+                drawing.frame(width: side, height: side)
+                VStack(alignment: .leading, spacing: 2 * k) {
+                    line(w.says, loud, .bold)
+                    if let second = w.until ?? (w.shared == nil ? w.more : nil) { line(second, quiet, .medium).foregroundStyle(soft(ink)) }
+                    if let shared = w.shared { line(Words.ago(shared), quiet, .medium).foregroundStyle(soft(ink)) }
                 }
             }
-            .padding(.leading, before).padding(.trailing, after).padding(.vertical, paper ? 0 : 7 * k)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(panel, in: RoundedRectangle(cornerRadius: 17 * k))
-        }
-        @ViewBuilder var since: some View {
-            if let shared = w.shared {
-                HStack(spacing: gap) {
-                    sign("clock", 11, ink)
-                    line(Words.steadyAgo(shared), 12 * k, .semibold)
-                }
-                .padding(.leading, before).padding(.trailing, paper ? 10 * k : after).padding(.vertical, 5 * k)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(paper ? ink.opacity(0.08) : panel, in: Capsule())
-            }
-        }
-        /// Both as wide as the wider one, and never wider than there is room.
-        var boxes: some View {
-            let both = VStack(alignment: .leading, spacing: 6 * k) { bubble; since }
-            return ViewThatFits(in: .horizontal) {
-                both.fixedSize(horizontal: true, vertical: false)
-                both
-            }
+            .padding(edge).frame(maxWidth: .infinity, alignment: .leading)
+            .background(panel, in: RoundedRectangle(cornerRadius: (wide ? 18 : 14) * k))
         }
         /// A list next to a line, like in a diary.
         var list: some View {
             let accent = light ? MolyTokens.paleHeart : MolyTokens.heart
+            func row(_ name: String, _ text: some View) -> some View {
+                HStack(spacing: gap) {
+                    Image(systemName: name).font(.system(size: 12 * k, weight: .bold)).foregroundStyle(accent).frame(width: 28 * k)
+                    line(text, 13 * k, .medium)
+                }
+            }
             return HStack(spacing: gap) {
                 Capsule().fill(ink.opacity(0.4)).frame(width: 1.5)
                 VStack(alignment: .leading, spacing: 6 * k) {
-                    HStack(spacing: gap) { drawing; line(w.says, 15.5 * k, .bold) }
-                    if let more = w.more {
-                        HStack(spacing: gap) { sign(w.until == nil ? "heart.fill" : "hourglass", 12, accent); line(more, 13 * k, .medium) }
-                    }
-                    if let shared = w.shared {
-                        HStack(spacing: gap) { sign("clock", 12, accent); line(Words.steadyAgo(shared), 13 * k, .medium) }
-                    }
+                    HStack(spacing: gap) { drawing.frame(width: 28 * k, height: 28 * k); line(w.says, 17 * k, .bold) }
+                    if let until = w.until { row("hourglass", until) }
+                    if let shared = w.shared { row("clock", Words.ago(shared)) } else if let more = w.more { row("heart.fill", more) }
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
         }
-        @ViewBuilder var rest: some View { if design.divider { list } else { boxes } }
-        let size = (paper ? 17 : 20) * k
         return ViewThatFits(in: .vertical) {
-            VStack(alignment: .leading, spacing: 8 * k) {
-                VStack(alignment: .leading, spacing: 2 * k) {
-                    title(w, size, ink)
-                    if let together = w.together { line(together, 12.5 * k, .semibold).opacity(0.85) }
-                }
-                rest
-            }
-            if w.short != nil {
-                VStack(alignment: .leading, spacing: 8 * k) { title(w, size * 0.85, ink, counting: true); rest }
+            VStack(alignment: .leading, spacing: 12 * k) {
+                heading
+                if design.divider { list } else { box }
             }
             // Large text first drops the name. How old a moment is always stays.
-            boxes
+            box
             beside(w, k, divider: false, ink)
         }
     }
@@ -368,13 +343,13 @@ struct CardView: View {
         return Words.ago(shared) + Text(verbatim: " · ") + until
     }
 
-    private func caption(_ w: Words, _ k: CGFloat) -> some View {
+    private func caption(_ w: Words, _ k: CGFloat, _ ink: Color) -> some View {
         HStack(spacing: 8 * k) {
             if !card.look.calm { Image(w.picture, bundle: Words.bundle).keepingColors.scaledToFit().frame(width: 32 * k, height: 32 * k) }
             VStack(alignment: .leading, spacing: 1 * k) {
                 line(w.says, 14 * k, .bold)
-                if let second = w.until ?? (w.shared == nil ? w.more : nil) { line(second, 11 * k, .medium).opacity(0.85) }
-                if let shared = w.shared { line(Words.ago(shared), 11 * k, .medium).opacity(0.85) }
+                if let second = w.until ?? (w.shared == nil ? w.more : nil) { line(second, 11 * k, .medium).foregroundStyle(soft(ink)) }
+                if let shared = w.shared { line(Words.ago(shared), 11 * k, .medium).foregroundStyle(soft(ink)) }
             }
         }
     }
@@ -437,14 +412,19 @@ private extension Design {
     /// The nearly black ink is only used where the words stand on painted paper.
     var onPaper: Bool { ink == Color(red: 0.1608, green: 0.1451, blue: 0.0980) }
 
-    /// Where a full widget puts its words. Paper goes on a little above and below them, an open scene all around. The
-    /// locket's frame leaves no room, and in the moonlight a cat sleeps below.
+    /// Where a full widget puts its words: as far from the edge of the scene, or of the paper, on every side. On the
+    /// postcard they are as high as the stamp, and in the moonlight they end above the cat.
     var roomy: CGRect {
-        if centered { return text.insetBy(dx: 0, dy: -10) }
-        if onPaper { return text.insetBy(dx: 0, dy: -20) }
-        if divider { return CGRect(x: text.minX - 30, y: 48, width: text.width + 40, height: 600) }
-        if front { return text.insetBy(dx: 0, dy: -24) }
-        return CGRect(x: text.minX - 45, y: text.minY - 30, width: text.width + 155, height: text.height + 60)
+        switch id {
+        case "pink_heart", "simple": return CGRect(x: 100, y: 84, width: 780, height: 632)
+        case "moonlight": return CGRect(x: 900, y: 84, width: 600, height: 520)
+        case "postcard": return CGRect(x: 778, y: 113, width: 669, height: 595)
+        case "window_seat": return CGRect(x: 149, y: 172, width: 607, height: 474)
+        case "love_letter": return CGRect(x: 150, y: 150, width: 612, height: 500)
+        case "storybook": return CGRect(x: 862, y: 130, width: 606, height: 540)
+        case "heart_locket": return CGRect(x: 900, y: 100, width: 600, height: 600)
+        default: return text.insetBy(dx: 0, dy: -10)
+        }
     }
 }
 

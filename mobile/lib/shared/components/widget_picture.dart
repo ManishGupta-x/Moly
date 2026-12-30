@@ -111,7 +111,7 @@ class WidgetPicture extends ConsumerWidget {
         ? null
         : small
         ? (name: look.showName && !design.centered ? partner.nickname : null, time: short)
-        : (name: null, time: design.centered && together != null ? togetherLine(s, together) : null);
+        : (name: null, time: design.centered && full ? short : null);
     final area = full ? _roomy(design) : design.text;
     return Stack(
       children: [
@@ -133,7 +133,7 @@ class WidgetPicture extends ConsumerWidget {
           Align(
             alignment: Alignment.topLeft,
             child: Container(
-              margin: const EdgeInsets.all(9),
+              margin: const EdgeInsets.all(10),
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
               decoration: BoxDecoration(
                 color: palette.widget.withValues(alpha: 0.85),
@@ -150,15 +150,15 @@ class WidgetPicture extends ConsumerWidget {
         else
           Positioned.fromRect(
             rect: Rect.fromLTRB(
-              small ? 8 : max(area.left * scale, full ? 18 : 0),
+              small ? 10 : max(area.left * scale, full ? 18 : 0),
               area.top * scale,
-              small ? box(small).width - 8 : min(area.right * scale, box(small).width - (full ? 14 : 0)),
+              small ? box(small).width - 10 : min(area.right * scale, box(small).width - (full ? 14 : 0)),
               area.bottom * scale,
             ),
             child: switch ((design.centered, full)) {
               (true, true) => _fullCentered(context, ink),
               (true, false) => _centered(context, ink),
-              (false, true) => _full(context, design, ink, plain, together),
+              (false, true) => _full(context, design, ink, short),
               (false, false) => _beside(context, design, ink, short, iPhone: iPhone),
             },
           ),
@@ -201,30 +201,31 @@ class WidgetPicture extends ConsumerWidget {
     );
   }
 
-  /// Paper has edges. An open scene has more room, a locket none, and in the moonlight a cat sleeps below. Same as
-  /// `roomy` in WidgetCard.swift.
-  static Rect _roomy(WidgetDesign design) {
-    final text = design.text;
-    if (design.centered) return Rect.fromLTRB(text.left, text.top - 10, text.right, text.bottom + 10);
-    if (design.ink == _onPaper) return Rect.fromLTRB(text.left, text.top - 20, text.right, text.bottom + 20);
-    if (design.divider) return Rect.fromLTWH(text.left - 30, 48, text.width + 40, 600);
-    if (design.front) return Rect.fromLTRB(text.left, text.top - 24, text.right, text.bottom + 24);
-    return Rect.fromLTRB(text.left - 45, text.top - 30, text.right + 110, text.bottom + 30);
-  }
+  /// As far from the edge of the scene, or of the paper, on every side. Same as `roomy` in WidgetCard.swift.
+  static Rect _roomy(WidgetDesign design) => switch (design.id) {
+    'pink_heart' || 'simple' => const Rect.fromLTWH(100, 84, 780, 632),
+    'moonlight' => const Rect.fromLTWH(900, 84, 600, 520),
+    'postcard' => const Rect.fromLTWH(778, 113, 669, 595),
+    'window_seat' => const Rect.fromLTWH(149, 172, 607, 474),
+    'love_letter' => const Rect.fromLTWH(150, 150, 612, 500),
+    'storybook' => const Rect.fromLTWH(862, 130, 606, 540),
+    'heart_locket' => const Rect.fromLTWH(900, 100, 600, 600),
+    _ => Rect.fromLTRB(design.text.left, design.text.top - 10, design.text.right, design.text.bottom + 10),
+  };
 
   /// This nearly black ink is only used where the words stand on painted paper.
   static const _onPaper = Color(0xFF292519);
 
   /// Whose widget this is, Moly's heart, and with [time] how long it has been. A long name makes room for the rest.
-  Widget _title(String? name, double size, Color ink, {String? time}) => Row(
+  Widget _title(String? name, double size, Color ink, {String? time, double? timeSize}) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      if (name != null) ...[Flexible(child: _line(name, size, 700, ink, height: 1)), SizedBox(width: size * 0.24)],
+      if (name != null) ...[Flexible(child: _line(name, size, 700, ink, height: 1)), SizedBox(width: size * 0.2 + 1.5)],
       Transform.rotate(
         angle: 0.17,
         child: Icon(Icons.favorite_rounded, size: size * 0.92, color: _Hearts.on(ink)),
       ),
-      if (time != null) ...[SizedBox(width: size * 0.32), _line(time, size, 600, ink, height: 1)],
+      if (time != null) ...[SizedBox(width: size * 0.2 + 1.5), _line(time, timeSize ?? size, 600, ink, height: 1)],
     ],
   );
 
@@ -240,74 +241,53 @@ class WidgetPicture extends ConsumerWidget {
   TextStyle _even(Color ink, double size, int weight, {double height = 1.2}) =>
       _text(ink, size, weight).copyWith(height: height, leadingDistribution: TextLeadingDistribution.even);
 
-  /// Who, what they say with its drawing, and since when. It all stands on two lines: the drawing and every sign share
-  /// one middle, and all words begin at the same place. Same numbers as in WidgetCard.swift.
-  Widget _full(BuildContext context, WidgetDesign design, Color ink, bool plain, Together? together) {
+  /// Whose widget it is, and below it one box with what they say and since when, all words in one column. Same numbers as
+  /// in WidgetCard.swift.
+  Widget _full(BuildContext context, WidgetDesign design, Color ink, String? together) {
     final s = Strings.of(context);
     final status = partner.status;
     final light = ink.computeLuminance() > 0.5;
     final soft = ink.withValues(alpha: 0.85);
-    final paper = !plain && design.ink == _onPaper;
-    final panel = paper ? Colors.transparent : Colors.white.withValues(alpha: light ? 0.14 : 0.5);
+    final wide = design.id == 'pink_heart' || design.id == 'simple';
+    final quiet = wide ? 12.5 : 11.5;
+    final gap = wide ? 9.0 : 7.0;
     final until = _until(context);
-    final more = until ?? statusMore(s, status);
-    final name = look.showName ? partner.nickname : s.appName;
-    final title = paper ? 17.0 : 20.0;
-    // The iPhone tries what fits. Only the smallest paper has no room for a line of its own.
-    final below = status == null || _roomy(design).height >= 530;
-    final column = design.divider
-        ? 26.0
-        : paper
-        ? 32.0
-        : 36.0;
-    final (before, after) = paper ? (0.0, 0.0) : (8.0, 13.0);
     Widget row(Widget sign, Widget words) => Row(
-      spacing: 8,
+      spacing: gap,
       children: [
-        SizedBox(
-          width: column,
-          child: Center(child: sign),
-        ),
+        SizedBox(width: 28, child: Center(child: sign)),
         Flexible(child: words),
       ],
     );
-    Widget drawing() => MomentPicture(status?.kind, size: column);
-    Widget says() => _line(statusSays(s, status), 15.5, 700, ink);
-    Widget sign(IconData icon) => Icon(icon, size: 15, color: _Hearts.on(ink));
+    Widget sign(IconData icon) => Icon(icon, size: 16, color: _Hearts.on(ink));
     return Column(
-      mainAxisAlignment: design.divider ? MainAxisAlignment.start : MainAxisAlignment.center,
+      mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 8,
+      spacing: 12,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 2,
-          children: [
-            if (together == null || below)
-              _title(name, title, ink)
-            else
-              _title(name, title * 0.85, ink, time: togetherShort(s, together)),
-            if (together != null && below) _line(togetherLine(s, together), 12.5, 600, soft),
-          ],
+        _title(
+          look.showName ? partner.nickname : s.appName,
+          wide ? 22 : 19,
+          ink,
+          time: together,
+          timeSize: wide ? 14 : 13,
         ),
         if (design.divider)
           IntrinsicHeight(
             child: Row(
-              spacing: 8,
+              spacing: gap,
               children: [
                 Container(width: 1.5, color: ink.withValues(alpha: 0.4)),
                 Expanded(
                   child: Column(
                     spacing: 6,
                     children: [
-                      row(drawing(), says()),
-                      if (more != null)
-                        row(
-                          sign(until == null ? Icons.favorite_rounded : Icons.hourglass_bottom_rounded),
-                          _line(more, 13, 500, ink),
-                        ),
+                      row(MomentPicture(status?.kind, size: 28), _line(statusSays(s, status), 17, 700, ink)),
+                      if (until != null) row(sign(Icons.hourglass_bottom_rounded), _line(until, 13, 500, ink)),
                       if (status != null)
-                        row(sign(Icons.schedule_rounded), LiveLabel.ago(status.createdAt, style: _even(ink, 13, 500))),
+                        row(sign(Icons.schedule_rounded), LiveLabel.ago(status.createdAt, style: _even(ink, 13, 500)))
+                      else
+                        row(sign(Icons.favorite_rounded), _line(s.moreNone, 13, 500, ink)),
                     ],
                   ),
                 ),
@@ -315,38 +295,32 @@ class WidgetPicture extends ConsumerWidget {
             ),
           )
         else
-          // Both as wide as the wider one.
-          IntrinsicWidth(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 6,
+          Container(
+            key: const ValueKey('widget-says'),
+            padding: EdgeInsets.all(wide ? 10 : 8),
+            decoration: BoxDecoration(
+              color: light
+                  ? Colors.white.withValues(alpha: 0.14)
+                  : design.ink == _onPaper
+                  ? ink.withValues(alpha: 0.07)
+                  : Colors.white.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(wide ? 18 : 14),
+            ),
+            child: Row(
+              spacing: gap,
               children: [
-                Container(
-                  key: const ValueKey('widget-says'),
-                  padding: EdgeInsets.fromLTRB(before, paper ? 0 : 7, after, paper ? 0 : 7),
-                  decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(17)),
-                  child: row(
-                    drawing(),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 1,
-                      children: [says(), if (more != null) _line(more, 12, 500, soft)],
-                    ),
+                MomentPicture(status?.kind, size: wide ? 46 : 34),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      _line(statusSays(s, status), wide ? 17 : 15, 700, ink),
+                      if (until != null || status == null) _line(until ?? s.moreNone, quiet, 500, soft),
+                      if (status != null) LiveLabel.ago(status.createdAt, style: _even(soft, quiet, 500)),
+                    ],
                   ),
                 ),
-                if (status != null)
-                  Container(
-                    key: const ValueKey('widget-since'),
-                    padding: EdgeInsets.fromLTRB(before, 5, paper ? 10 : after, 5),
-                    decoration: BoxDecoration(
-                      color: paper ? ink.withValues(alpha: 0.08) : panel,
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                    child: row(
-                      Icon(Icons.schedule_rounded, size: 14, color: ink),
-                      LiveLabel.ago(status.createdAt, style: _even(ink, 12, 600)),
-                    ),
-                  ),
               ],
             ),
           ),
@@ -399,8 +373,8 @@ class WidgetPicture extends ConsumerWidget {
     final second = _until(context) ?? (status == null ? s.moreNone : null);
     final style = _even(palette.onWidget.withValues(alpha: 0.85), 11, 500);
     return Container(
-      margin: const EdgeInsets.all(8),
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+      margin: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(8),
       width: double.infinity,
       decoration: BoxDecoration(color: palette.widget.withValues(alpha: 0.93), borderRadius: BorderRadius.circular(18)),
       child: Row(

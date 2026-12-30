@@ -9,12 +9,13 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 - *A calendar day without a time zone,* so both mean the same one. Each phone counts by its own midnight, and the iPhone widget has the next day ready before it begins.
 - *Never a streak.* It counts from a day, not from what people do in Moly, so nothing can be missed or broken.
 - *Older servers* don't mention the day, and then the app doesn't offer it. Older apps ignore it. The database only gets one more column (V9).
+- *A sign, not a sentence.* The owner found "Together for" and "Add your anniversary" too much text. Home shows a small heart with "2y 2d" across from the settings, or a heart with a plus. On the day itself it is a cake. People who listen still hear whole sentences. A preview has no such button, because the way to a real partner stands there.
 - *Android's* widget doesn't show it yet, and neither does its preview in the app.
 
 **D32 · A full widget, without inventing anything (2026-12-30).** After the owner's picture. Every design shows a large name, a bubble with the drawing of the moment and what the partner says ("I miss you…"), a second line, and how long ago it was. Moonlight has the picture's list next to a line.
 
 - *Left out:* the "Online" dot of the picture (D15: no last seen). The time stands there instead.
-- *The second line* is the end of the moment, or a few words to the reader such as "Send one?". It never claims anything about the partner.
+- *Later the same day:* one box instead of a bubble and a pill, and no second line such as "Send one?" any more. Only "No moment yet" still has one.
 - *"Less decoration"* keeps the old, quiet widget.
 - *Android* still draws the old one, and so does its preview in the app: its code can't be built on the owner's Mac yet.
 

@@ -23,7 +23,7 @@ An Apple ID without the paid programme signs for 7 days. Then use other ids than
 Then check on a real iPhone:
 
 - [ ] The app builds, signs in and pairs with an Android phone
-- [ ] Small, medium and lock-screen widgets show the partner's pose, name and age, and the age keeps counting
+- [ ] Small, medium and lock-screen widgets show the partner's pose, name and age, and the age keeps counting on each of them while the Home Screen stays open (on the simulator the small one stops)
 - [ ] A new widget has the look chosen in the app. *Edit Widget* gives one its own
 - [ ] Tinted and clear Home Screens (long press, Edit, Customize) keep it readable
 - [ ] A moment ends by itself in flight mode

@@ -2500,23 +2500,11 @@ abstract class Strings {
   /// **'Together for'**
   String get togetherFor;
 
-  /// No description provided for @togetherSince.
-  ///
-  /// In en, this message translates to:
-  /// **'Together since'**
-  String get togetherSince;
-
   /// No description provided for @togetherSinceToday.
   ///
   /// In en, this message translates to:
   /// **'Together since today'**
   String get togetherSinceToday;
-
-  /// No description provided for @togetherTime.
-  ///
-  /// In en, this message translates to:
-  /// **'{time} together'**
-  String togetherTime(String time);
 
   /// No description provided for @today.
   ///
@@ -2577,12 +2565,6 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Your anniversary'**
   String get anniversaryTitle;
-
-  /// No description provided for @anniversaryBody.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} sees it too.'**
-  String anniversaryBody(String name);
 
   /// No description provided for @anniversarySaved.
   ///

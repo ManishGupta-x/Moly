@@ -1377,15 +1377,7 @@ class StringsEn extends Strings {
   String get togetherFor => 'Together for';
 
   @override
-  String get togetherSince => 'Together since';
-
-  @override
   String get togetherSinceToday => 'Together since today';
-
-  @override
-  String togetherTime(String time) {
-    return '$time together';
-  }
 
   @override
   String get today => 'today';
@@ -1428,11 +1420,6 @@ class StringsEn extends Strings {
 
   @override
   String get anniversaryTitle => 'Your anniversary';
-
-  @override
-  String anniversaryBody(String name) {
-    return '$name sees it too.';
-  }
 
   @override
   String anniversarySaved(String name) {

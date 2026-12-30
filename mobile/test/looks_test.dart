@@ -36,20 +36,20 @@ void main() {
   test('time together is counted in full years and days, like on the iPhone widget', () {
     Together time(String since, String today) => Together(DateTime.parse(since), DateTime.parse('$today 12:00'));
     // The same list as in RunnerTests.swift.
-    for (final (since, today, years, days, line) in [
-      ('2026-12-30', '2026-12-30', 0, 0, 'Together since today'),
-      ('2026-12-31', '2026-12-30', 0, 0, 'Together since today'),
-      ('2026-04-06', '2026-12-30', 0, 268, '268d together'),
-      ('2025-12-31', '2026-12-30', 0, 364, '364d together'),
-      ('2025-12-30', '2026-12-30', 1, 0, '1y together'),
-      ('2024-12-28', '2026-12-30', 2, 2, '2y 2d together'),
-      ('2024-02-29', '2025-02-28', 0, 365, '365d together'),
-      ('2024-02-29', '2025-03-01', 1, 0, '1y together'),
-      ('2024-02-29', '2028-02-29', 4, 0, '4y together'),
+    for (final (since, today, years, days, short) in [
+      ('2026-12-30', '2026-12-30', 0, 0, null),
+      ('2026-12-31', '2026-12-30', 0, 0, null),
+      ('2026-04-06', '2026-12-30', 0, 268, '268d'),
+      ('2025-12-31', '2026-12-30', 0, 364, '364d'),
+      ('2025-12-30', '2026-12-30', 1, 0, '1y'),
+      ('2024-12-28', '2026-12-30', 2, 2, '2y 2d'),
+      ('2024-02-29', '2025-02-28', 0, 365, '365d'),
+      ('2024-02-29', '2025-03-01', 1, 0, '1y'),
+      ('2024-02-29', '2028-02-29', 4, 0, '4y'),
     ]) {
       final together = time(since, today);
       expect((together.years, together.days), (years, days), reason: '$since to $today');
-      expect(togetherLine(s, together), line);
+      expect(togetherShort(s, together), short);
     }
     // Every day adds exactly one, also where clocks change and across leap days.
     for (
@@ -61,11 +61,11 @@ void main() {
       expect(now.days, now.days == 0 ? 0 : before + 1, reason: '$day');
       before = now.days;
     }
-    expect(togetherLines(s, time('2026-04-06', '2026-12-30')), ('Together for', '268 days'));
-    expect(togetherLines(s, time('2026-12-29', '2026-12-30')), ('Together for', '1 day'));
-    expect(togetherLines(s, time('2024-12-28', '2026-12-30')), ('Together for', '2y 2d'));
-    expect(togetherLines(s, time('2024-12-30', '2026-12-30')), ('Happy anniversary', '2 years'));
+    // The screen only shows a heart and the short form. Whoever listens hears whole words.
+    expect(togetherSpoken(s, time('2026-12-30', '2026-12-30')), 'Together since today');
+    expect(togetherSpoken(s, time('2026-12-29', '2026-12-30')), 'Together for 1 day');
     expect(togetherSpoken(s, time('2024-12-28', '2026-12-30')), 'Together for 2 years, 2 days');
+    expect(togetherSpoken(s, time('2024-12-30', '2026-12-30')), 'Happy anniversary. Together for 2 years');
   });
 
   test('a label wakes up exactly when its words change', () {

@@ -259,8 +259,7 @@ void main() {
     expect(longer.expiresAt.difference(busy.expiresAt), const Duration(minutes: 15));
     expect(longer.createdAt, busy.createdAt);
     expect(phone1.read(molyProvider).pair!.togetherSince, isNotNull, reason: 'shows what it looks like');
-    await moly.setAnniversary(DateTime.utc(2025, 5, 5));
-    expect(phone1.read(molyProvider).pair!.togetherSince, DateTime.utc(2025, 5, 5));
+    await expectLater(moly.setAnniversary(DateTime.utc(2025, 5, 5)), failsWith('NEEDS_PARTNER'));
     await moly.send(GestureKind.hug);
     await expectLater(moly.setPaused(true), failsWith('NEEDS_PARTNER'));
     await moly.clearStatus();

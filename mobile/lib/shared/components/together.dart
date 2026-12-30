@@ -21,20 +21,6 @@ String? togetherShort(Strings s, Together time) => switch ((time.years, time.day
   (final years, final days) => s.yearsDaysShort(years, days),
 };
 
-/// One line for a widget: `268d together`.
-String togetherLine(Strings s, Together time) => switch (togetherShort(s, time)) {
-  null => s.togetherSinceToday,
-  final short => s.togetherTime(short),
-};
-
-/// Two lines for the app, the second one larger: `Together for`, `268 days`.
-(String, String) togetherLines(Strings s, Together time) => switch ((time.years, time.days)) {
-  (0, 0) => (s.togetherSince, s.today),
-  (0, final days) => (s.togetherFor, s.days(days)),
-  (final years, 0) => (s.anniversaryToday, s.years(years)),
-  (final years, final days) => (s.togetherFor, s.yearsDaysShort(years, days)),
-};
-
 /// The same in whole words, for people who listen.
 String togetherSpoken(Strings s, Together time) => switch ((time.years, time.days)) {
   (0, 0) => s.togetherSinceToday,
@@ -43,106 +29,93 @@ String togetherSpoken(Strings s, Together time) => switch ((time.years, time.day
   (final years, final days) => '${s.togetherFor} ${s.years(years)}, ${s.days(days)}',
 };
 
-/// Both faces and how long they have been together. Before anyone has entered the day, it asks for it.
-class TogetherPill extends ConsumerWidget {
-  const TogetherPill(this.pair, {super.key});
+/// A small heart and how long the two have been together, as high as the round button across from it. Before anyone has
+/// entered the day it is only a heart with a plus.
+class TogetherButton extends ConsumerWidget {
+  const TogetherButton(this.pair, {super.key});
 
   final Pair pair;
-
-  /// What it needs above the two, with some air.
-  static const height = 66.0;
-
-  /// Whether it has a place in the room. With large text it belongs on the page below.
-  static bool inRoom(BuildContext context) => MediaQuery.textScalerOf(context).scale(1) < 1.3;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
     final since = pair.togetherSince;
-    // By day and by night it is light, like the bubbles below it.
-    final ink = context.moly.onPostcard;
-    Together time(DateTime now) => Together(since!, now.toLocal());
-    Duration untilMidnight(DateTime now) {
-      final today = now.toLocal();
-      return DateTime(today.year, today.month, today.day + 1).difference(today);
-    }
-
-    final words = since == null
-        ? Text(
-            s.anniversaryAdd,
-            style: context.text.labelLarge!.copyWith(color: ink, fontWeight: FontWeight.w600),
-          )
-        : Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+    void open() => changeAnniversary(context, ref);
+    final style = IconButton.styleFrom(
+      foregroundColor: context.colors.onSurface,
+      backgroundColor: context.colors.secondary.withValues(alpha: 0.78),
+      fixedSize: const Size.square(44),
+    );
+    if (since == null) {
+      return IconButton(
+        key: const ValueKey('together'),
+        onPressed: open,
+        tooltip: s.anniversaryAdd,
+        style: style,
+        icon: SizedBox.square(
+          dimension: 26,
+          child: Stack(
+            clipBehavior: Clip.none,
             children: [
-              LiveLabel(
-                (_, now) => togetherLines(s, time(now)).$1,
-                lasts: untilMidnight,
-                style: context.text.bodySmall!.copyWith(color: ink, height: 1.2),
-              ),
-              LiveLabel(
-                (_, now) => '${togetherLines(s, time(now)).$2} ♡',
-                lasts: untilMidnight,
-                style: context.text.titleMedium!.copyWith(color: ink, fontWeight: FontWeight.w700, height: 1.2),
+              Positioned(left: 0, top: 2, child: Icon(Icons.favorite_rounded, size: 23, color: context.moly.heart)),
+              Positioned(
+                right: -3,
+                bottom: -1,
+                child: Icon(Icons.add_circle_rounded, size: 14, color: context.colors.onSurface),
               ),
             ],
-          );
-    void open() => changeAnniversary(context, ref);
+          ),
+        ),
+      );
+    }
+    Together time(DateTime now) => Together(since, now.toLocal());
+    final today = time(ref.read(molyProvider).now);
     return Semantics(
       button: true,
-      label: since == null ? s.anniversaryAdd : togetherSpoken(s, time(ref.read(molyProvider).now)),
-      hint: since == null ? null : s.anniversaryChange,
+      label: togetherSpoken(s, today),
+      hint: s.anniversaryChange,
       excludeSemantics: true,
       onTap: open,
-      child: Material(
-        color: Color.lerp(context.moly.postcard, Colors.white, 0.6)!.withValues(alpha: 0.94),
-        elevation: 0,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3, // like the name next to it
         child: InkWell(
           key: const ValueKey('together'),
           onTap: open,
+          customBorder: const StadiumBorder(),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(5, 5, 10, 5),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _Faces(pair, size: 40),
-                const SizedBox(width: 10),
-                Flexible(child: words),
-                const SizedBox(width: 4),
-                Icon(
-                  since == null ? Icons.add_rounded : Icons.chevron_right_rounded,
-                  size: 22,
-                  color: context.colors.primary,
-                ),
-              ],
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+            child: Container(
+              height: 44,
+              padding: const EdgeInsets.only(left: 11, right: 14),
+              decoration: ShapeDecoration(
+                color: context.colors.secondary.withValues(alpha: 0.78),
+                shape: const StadiumBorder(),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 5,
+                children: [
+                  Icon(
+                    today.years > 0 && today.days == 0 ? Icons.cake_rounded : Icons.favorite_rounded,
+                    size: 19,
+                    color: context.moly.heart,
+                  ),
+                  LiveLabel(
+                    (_, now) => togetherShort(s, time(now)) ?? s.today,
+                    lasts: (now) {
+                      final day = now.toLocal();
+                      return DateTime(day.year, day.month, day.day + 1).difference(day);
+                    },
+                    style: context.text.labelLarge!.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
-}
-
-/// The partner, a heart and me, in the order in which the two sit in their room.
-class _Faces extends StatelessWidget {
-  const _Faces(this.pair, {required this.size});
-
-  final Pair pair;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: size * 0.08,
-    children: [
-      MolyAvatar(look: pair.partner.look, size: size, close: true),
-      MomentIcon('moly', size: size * 0.5),
-      MolyAvatar(look: pair.me.look, size: size, close: true),
-    ],
-  );
 }
 
 /// Asks for the day, and tells both phones.
@@ -183,21 +156,28 @@ class _AnniversaryDialogState extends State<_AnniversaryDialog> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final (first, second) = togetherLines(s, Together(_day, widget.today));
+    final time = Together(_day, widget.today);
     DateTime local(DateTime day) => DateTime(day.year, day.month, day.day);
     return AlertDialog(
       scrollable: true,
       title: Column(
         spacing: MolyTokens.spaceSm,
         children: [
-          _Faces(widget.pair, size: 56),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 5,
+            children: [
+              MolyAvatar(look: widget.pair.partner.look, size: 56, close: true),
+              const MomentIcon('moly', size: 28),
+              MolyAvatar(look: widget.pair.me.look, size: 56, close: true),
+            ],
+          ),
           Text(s.anniversaryTitle, textAlign: TextAlign.center),
         ],
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(s.anniversaryBody(widget.pair.partner.nickname), textAlign: TextAlign.center),
           SizedBox(
             width: 320,
             height: 168,
@@ -226,23 +206,41 @@ class _AnniversaryDialogState extends State<_AnniversaryDialog> {
               ),
             ),
           ),
-          Text(
-            '$first $second ♡',
-            key: const ValueKey('anniversary-preview'),
-            textAlign: TextAlign.center,
-            style: context.text.titleMedium!.copyWith(color: context.colors.primary, fontWeight: FontWeight.w700),
+          Semantics(
+            label: togetherSpoken(s, time),
+            excludeSemantics: true,
+            child: Row(
+              key: const ValueKey('anniversary-preview'),
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 6,
+              children: [
+                Icon(Icons.favorite_rounded, size: 20, color: context.moly.heart),
+                Text(
+                  togetherShort(s, time) ?? s.today,
+                  style: context.text.titleMedium!.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
           ),
         ],
       ),
+      actionsAlignment: _before == null ? MainAxisAlignment.end : MainAxisAlignment.spaceBetween,
       actions: [
         if (_before != null)
-          TextButton(
-            key: const ValueKey('anniversary-remove'),
+          IconButton(
             onPressed: () => Navigator.pop(context, (day: null)),
-            child: Text(s.remove),
+            tooltip: s.remove,
+            icon: const Icon(Icons.delete_outline_rounded),
           ),
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(s.cancel)),
-        FilledButton(onPressed: () => Navigator.pop(context, (day: _day)), child: Text(s.save)),
+        // Side by side, and below each other only for very large text.
+        OverflowBar(
+          spacing: MolyTokens.spaceXs,
+          overflowAlignment: OverflowBarAlignment.end,
+          children: [
+            TextButton(onPressed: () => Navigator.pop(context), child: Text(s.cancel)),
+            FilledButton(onPressed: () => Navigator.pop(context, (day: _day)), child: Text(s.save)),
+          ],
+        ),
       ],
     );
   }

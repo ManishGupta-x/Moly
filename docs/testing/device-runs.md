@@ -48,6 +48,7 @@ Two simulated iPhones (17 and 18 Pro, iOS 27.0), debug build, paired with each o
 | Session no longer valid | The app returns to the first page. After signing in, both widgets are back, each with its own design |
 | Moly started about 20 times | **Miss, rare:** twice a widget was refused (401), because Moly renews its key at that moment. Once this wiped the widget, as if signed out. It came back within seconds. Fixed, with native tests. Too rare to be seen on the phones again |
 | Look | The pill behind the age was wider than its words. Fixed |
+| The age on two widgets while the Home Screen stays open | The wide one counts on. **The small one stops** at the age it had when the news came, and is right again as soon as the page is shown anew. Not caused by Moly's drawing: five other ways to write the time stopped too, and so did a small widget with nothing in it but Apple's own timer. Look at it on a real iPhone |
 
 The same evening, **with quiet pushes** (`simctl push` instead of Apple). The server waits one second on purpose, so that several changes become one push:
 

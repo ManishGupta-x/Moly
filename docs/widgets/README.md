@@ -21,9 +21,10 @@ Ten designs, defined once in [contracts/catalog.json](../../contracts/catalog.js
 - Colors: as painted, like the app (also its timetable and dark mode), by moment, or one theme. The painting is recolored by code, the character never.
 - When a plan ends, the widget stays, in the closest free design.
 - With large text the ornament goes first, then the name, and only then the text gets smaller. The moment, its end and its age always stay.
-- On an iPhone a widget is fuller: a large name, a bubble with the drawing of the moment and what the partner says, and a pill with its age (D32). The words are in `Localizable.strings` and, for the preview in the app, in `app_en.arb`. The places are in `roomy`, in `WidgetCard.swift` and `widget_picture.dart`.
-- Everything on it stands on two lines: the drawing and all signs share one middle, and all words begin at the same place. Both boxes are as wide as the wider one. Text goes through `line`, which gives it the height of its letters: Baloo asks for more room above and below, unevenly, and gaps then never look the same. Baloo has no heart either, so never write ♡ on a widget. `heart` draws the one from the name Moly.
-- How long the two have been together (D33) stands below the name, next to it where a design has less room (Window Seat), and in the corner on small widgets and around a centered character. `Together` counts it, once in Swift and once in Dart. At midnight it changes by itself.
+- On an iPhone a widget is fuller: the name, and below it one box with the drawing of the moment, what the partner says, its end if it has one, and its age (D32). The words are in `Localizable.strings` and, for the preview in the app, in `app_en.arb`. The places are in `roomy`, in `WidgetCard.swift` and `widget_picture.dart`.
+- One box, one column of words. The name and the box begin at the same place, all words in the box at another, and the two together stand in the middle of the scene or of the paper. The box is as wide as there is room, whatever it says. Every design has it, also on paper: the drawings have see-through edges of different widths, and without a box they never look flush. More boxes, signs or lines were tried and looked scattered.
+- Text goes through `line`, which gives it the height of its letters: Baloo asks for more room above and below, unevenly, and gaps then never look the same. Baloo has no heart either, so never write ♡ on a widget. `heart` draws the one from the name Moly.
+- How long the two have been together (D33) is only a heart and a number ("2y 2d"), next to the name, or in the corner around a centered character. `Together` counts it, once in Swift and once in Dart. At midnight it changes by itself.
 
 | | Android | iPhone |
 |---|---|---|

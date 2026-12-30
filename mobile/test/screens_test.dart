@@ -34,7 +34,6 @@ import 'package:moly/shared/components/moments.dart';
 import 'package:moly/shared/components/names.dart';
 import 'package:moly/shared/components/room_header.dart';
 import 'package:moly/shared/components/sections.dart';
-import 'package:moly/shared/components/together.dart';
 import 'package:moly/shared/components/widget_picture.dart';
 
 import 'fakes.dart';
@@ -1600,29 +1599,28 @@ void main() {
     await close(tester);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  testWidgets('the day they count from is added, changed and removed at the top of home', (tester) async {
+  testWidgets('the day they count from is a small heart across from the settings', (tester) async {
+    final heart = find.byKey(const ValueKey('together'));
     await open(tester, paired(pair()), null);
-    expect(find.byType(TogetherPill), findsNothing, reason: 'an older server');
+    expect(heart, findsNothing, reason: 'an older server');
     await close(tester);
 
-    await open(
-      tester,
-      paired(pair(theirs: statusJson('AWAKE'), mine: statusJson('BUSY'), counts: true)),
-      null,
-      size: const Size(393, 932), // high enough for bubbles
-    );
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'), counts: true)), null);
     final moly = _container.read(molyProvider.notifier) as _Fixed;
-    // Below the bar, and never over what the two say.
-    final pill = tester.getRect(find.byKey(const ValueKey('together')));
-    expect(pill.top, greaterThanOrEqualTo(tester.getRect(find.byType(MolyWordmark)).bottom));
-    for (final bubble in ['Awake', 'Busy']) {
-      final words = find.descendant(of: find.byType(CoupleScene), matching: find.text(bubble));
-      expect(tester.getRect(words).top - 7, greaterThanOrEqualTo(pill.bottom), reason: bubble);
+    final settings = tester.getRect(find.byTooltip('Settings'));
+    void acrossFromSettings() {
+      final place = tester.getRect(heart);
+      expect(place.center.dy, moreOrLessEquals(settings.center.dy, epsilon: 0.1));
+      expect(place.left, moreOrLessEquals(393 - settings.right, epsilon: 2.1), reason: 'as far from the edge');
+      expect(place.right, lessThan(tester.getRect(find.byType(MolyWordmark)).left));
     }
-    await tester.tap(find.text('Add your anniversary'));
+
+    acrossFromSettings();
+    expect(find.textContaining('nniversary'), findsNothing, reason: 'only the sign');
+    await tester.tap(find.byTooltip('Add your anniversary'));
     await tester.pumpAndSettle();
-    expect(find.text('Together since today ♡'), findsOneWidget);
-    expect(find.text('Remove'), findsNothing);
+    expect(find.text('today'), findsOneWidget);
+    expect(find.byTooltip('Remove'), findsNothing);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(moly.days, isEmpty);
@@ -1630,8 +1628,9 @@ void main() {
 
     await open(tester, paired(pair(since: ago(268))), null);
     final counting = _container.read(molyProvider.notifier) as _Fixed;
-    expect(find.text('Together for'), findsOneWidget);
-    await tester.tap(find.text('268 days ♡'));
+    acrossFromSettings();
+    expect(find.textContaining('ogether'), findsNothing, reason: 'the heart says that');
+    await tester.tap(find.text('268d'));
     await tester.pumpAndSettle();
     // One year back on the wheel, on whichever side the year stands.
     final wheels = find.descendant(
@@ -1640,7 +1639,7 @@ void main() {
     );
     await tester.drag(wheels.last, const Offset(0, 32), warnIfMissed: false);
     await tester.pumpAndSettle();
-    expect(find.textContaining(RegExp(r'^Together for 1y 26\dd ♡$')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^1y 26\dd$')), findsOneWidget);
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     final before = DateTime.parse('${ago(268)}T00:00:00Z');
@@ -1650,39 +1649,54 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('together')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Remove'));
+    final (bin, cancel, save) = (
+      tester.getRect(find.byTooltip('Remove')),
+      tester.getRect(find.text('Cancel')),
+      tester.getRect(find.text('Save')),
+    );
+    expect(cancel.center.dy, moreOrLessEquals(bin.center.dy, epsilon: 1), reason: 'all in one row');
+    expect(save.center.dy, moreOrLessEquals(bin.center.dy, epsilon: 1));
+    expect(bin.right, lessThan(cancel.left));
+    await tester.tap(find.byTooltip('Remove'));
     await tester.pumpAndSettle();
     expect(counting.days.last, isNull);
     await tester.pump(const Duration(seconds: 5));
     await close(tester);
+
+    await open(tester, paired(pair(since: ago(1000))), null, text: 2);
+    await tester.tap(find.byKey(const ValueKey('together')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: 'small phone, 200% text');
+    await close(tester);
   });
 
-  testWidgets('on an iPhone widget all signs share one middle, all words one edge, and both boxes one width', (
+  testWidgets('on an iPhone widget the name and the box begin at one place, and all words in the box at another', (
     tester,
   ) async {
-    await open(tester, paired(pair(theirs: statusJson('NEED_HUG'), since: ago(1000))), '/widgets');
-    final preview = find.byKey(const ValueKey('widget-preview'));
-    Rect at(Finder what) => tester.getRect(find.descendant(of: preview, matching: what).first);
-    final (says, since) = (
-      at(find.byKey(const ValueKey('widget-says'))),
-      at(find.byKey(const ValueKey('widget-since'))),
-    );
-    expect(says.left, moreOrLessEquals(since.left, epsilon: 0.1));
-    expect(says.right, moreOrLessEquals(since.right, epsilon: 0.1));
-    for (final above in [find.text('Juno'), find.textContaining(RegExp(r'^\dy \d+d together$'))]) {
-      expect(at(above).left, moreOrLessEquals(says.left, epsilon: 0.1));
+    for (final kind in ['NEED_HUG', 'IN_MEETING']) {
+      await open(tester, paired(pair(theirs: statusJson(kind), since: ago(1000))), '/widgets');
+      final preview = find.byKey(const ValueKey('widget-preview'));
+      Rect at(Finder what) => tester.getRect(find.descendant(of: preview, matching: what).first);
+      final box = at(find.byKey(const ValueKey('widget-says')));
+      final name = at(find.text('Juno'));
+      expect(name.left, moreOrLessEquals(box.left, epsilon: 0.1));
+      final days = at(find.textContaining(RegExp(r'^\dy \d+d$')));
+      expect(days.center.dy, moreOrLessEquals(name.center.dy, epsilon: 0.6), reason: 'next to the name');
+      final words = at(find.text(kind == 'NEED_HUG' ? 'I need a hug' : 'In a meeting')).left;
+      expect(at(find.textContaining('ago')).left, moreOrLessEquals(words, epsilon: 0.1));
+      if (kind == 'IN_MEETING') {
+        expect(at(find.textContaining('Until')).left, moreOrLessEquals(words, epsilon: 0.1));
+      }
+      // As much room above the two as below them.
+      final all = tester.getRect(preview);
+      expect(name.top - all.top, moreOrLessEquals(all.bottom - box.bottom, epsilon: 1));
+      expect(
+        find.descendant(of: preview, matching: find.textContaining('♡')),
+        findsNothing,
+        reason: 'the font has none',
+      );
+      await close(tester);
     }
-    final words = at(find.text('I need a hug')).left;
-    expect(at(find.text('Send one?')).left, moreOrLessEquals(words, epsilon: 0.1));
-    expect(at(find.textContaining('ago')).left, moreOrLessEquals(words, epsilon: 0.1));
-    final drawing = at(find.byType(MomentPicture)).center.dx;
-    expect(at(find.byIcon(Icons.schedule_rounded)).center.dx, moreOrLessEquals(drawing, epsilon: 0.1));
-    expect(
-      find.descendant(of: preview, matching: find.textContaining('♡')),
-      findsNothing,
-      reason: 'the font has none',
-    );
-    await close(tester);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('a full widget on an iPhone fits every design, moment and long name, and always says how old it is', (
