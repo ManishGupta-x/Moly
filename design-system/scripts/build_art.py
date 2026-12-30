@@ -166,14 +166,8 @@ def shared_art():
         Image.open(path).convert("RGBA").resize((160, 160), Image.LANCZOS).save(images / f"{path.stem.replace('-', '_')}.webp", quality=90)
 
     widget_scenes()
-    icon = Image.open(SRC / "app-icon.png").convert("RGB")
+    launcher_icons()
     res = ROOT / "mobile/android/app/src/main/res"
-    for density, px in {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}.items():
-        folder = res / f"mipmap-{density}"
-        folder.mkdir(parents=True, exist_ok=True)
-        icon.crop((112, 112, 912, 912)).resize((px, px), Image.LANCZOS).save(folder / "ic_launcher.png")
-        # Adaptive icons show the middle 72 of 108 units, so the full picture is the foreground.
-        icon.resize((px * 9 // 4, px * 9 // 4), Image.LANCZOS).save(folder / "ic_launcher_foreground.png")
     (res / "drawable-nodpi").mkdir(exist_ok=True)
     # The two pictures in Android's own list of widgets: nobody in particular, and no words that would need translating.
     designs = {w["id"]: w for w in json.loads((ROOT / "contracts/catalog.json").read_text(encoding="utf8"))["widgets"]}
@@ -189,6 +183,18 @@ def shared_art():
         ImageDraw.Draw(mask).rounded_rectangle((0, 0, picture.width - 1, 799), 110, fill=255)
         picture.putalpha(mask)
         picture.resize((picture.width * 9 // 20, 360), Image.LANCZOS).save(res / f"drawable-nodpi/widget_{name}.webp", quality=88)
+
+
+def launcher_icons():
+    """The app's own icon, from app-icon.png (drawn as app-icon.svg)."""
+    icon = Image.open(SRC / "app-icon.png").convert("RGB")
+    # Adaptive icons show the middle 72 of 108 units. The border continues the edges, so that the whole picture is in the middle.
+    wide = Image.fromarray(np.pad(np.asarray(icon), ((icon.height // 4,) * 2, (icon.width // 4,) * 2, (0, 0)), "edge"))
+    for density, px in {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}.items():
+        folder = ROOT / f"mobile/android/app/src/main/res/mipmap-{density}"
+        folder.mkdir(parents=True, exist_ok=True)
+        icon.resize((px, px), Image.LANCZOS).save(folder / "ic_launcher.png")
+        wide.resize((px * 9 // 4, px * 9 // 4), Image.LANCZOS).save(folder / "ic_launcher_foreground.png")
 
     icons = ROOT / "mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset"
     for entry in json.loads((icons / "Contents.json").read_text())["images"]:

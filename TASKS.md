@@ -56,7 +56,7 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [ ] More gradient colors on backgrounds, buttons and cards. Today gradients only soften the edges of pictures
 - [ ] More scrolling. Home and most pages scroll already, so first name the screens that feel too fixed
 - [ ] Smooth animations for characters and moment pictures. Today things only fade
-- [ ] New app icon. Today: two hearts on pale pink
+- [x] New app icon: the Blush heart. Seen on a simulated iPhone, not yet on an Android phone
 - [ ] More colorful widgets. 0.2 has ten designs and twelve themes: look at them on a real phone and note what is still too plain
 
 ### New features
