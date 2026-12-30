@@ -124,9 +124,10 @@ class MolyWordmark extends StatelessWidget {
 
 /// A small round button that stays readable on a picture.
 class RoundButton extends StatelessWidget {
-  const RoundButton(this.icon, {required this.tooltip, required this.onPressed, super.key});
+  const RoundButton(this.icon, {required this.tooltip, required this.onPressed, this.size = 24, super.key});
 
   final IconData icon;
+  final double size;
   final String tooltip;
   final VoidCallback onPressed;
 
@@ -134,7 +135,7 @@ class RoundButton extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
     onPressed: onPressed,
     tooltip: tooltip,
-    iconSize: 24,
+    iconSize: size,
     style: IconButton.styleFrom(
       foregroundColor: context.colors.onSurface,
       backgroundColor: context.colors.secondary.withValues(alpha: 0.78),
@@ -179,7 +180,8 @@ class _MolyTopBarState extends State<MolyTopBar> {
             children: [
               if (_arrow)
                 RoundButton(
-                  Icons.arrow_back_rounded,
+                  Icons.arrow_back_ios_new_rounded,
+                  size: 20,
                   tooltip: Strings.of(context).back,
                   onPressed: () => context.canPop() ? context.pop() : null,
                 )

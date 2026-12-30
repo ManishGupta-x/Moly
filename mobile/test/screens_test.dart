@@ -370,7 +370,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(reminder, findsNothing, reason: 'it goes by itself');
     // The keyboard's own key is no way around it.
-    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.testTextInput.receiveAction(TextInputAction.go);
     await tester.pumpAndSettle();
     expect(reminder, findsOneWidget);
     await tap(reminder);
@@ -378,7 +378,7 @@ void main() {
 
     // Both texts can be read first, and nothing that was typed is lost.
     for (final (link, path, words) in [
-      ('Terms of Use', '/terms', 'Who can use Moly'),
+      ('Terms\u00A0of\u00A0Use', '/terms', 'Who can use Moly'),
       ('Privacy Policy', '/privacy', 'Your rights'),
     ]) {
       await tester.tapOnText(find.textRange.ofSubstring(link));
@@ -432,17 +432,36 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('returning people are not asked, but told about their data', (tester) async {
+  testWidgets('signing in asks too, because an unknown address becomes a new account', (tester) async {
     await open(tester, const MolyState(phase: Phase.signedOut), '/sign-in');
     final moly = _container.read(molyProvider.notifier) as _Fixed;
-    expect(find.byKey(const ValueKey('agree')), findsNothing);
-    expect(find.textContaining('Privacy Policy', findRichText: true), findsOneWidget);
+    final tap = tapper(tester);
+    final send = find.widgetWithText(MolyButton, 'Send code');
+    expect(find.text('Privacy Policy'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('email')), 'robin@example.com');
-    await tapper(tester)(find.text('Send code'));
+    await tap(send);
+    expect(moly.codes, 0);
+    await tap(find.byKey(const ValueKey('agree')));
+    await tap(send);
     expect(moly.codes, 1);
     await tester.enterText(find.byKey(const ValueKey('code')), '123456');
     await tester.pumpAndSettle();
-    expect(moly.verifiedAgreed, isFalse);
+    expect(moly.verifiedAgreed, isTrue);
+    await close(tester);
+  });
+
+  testWidgets('the email field can be emptied, and says what it is to a screen reader', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await open(tester, const MolyState(phase: Phase.signedOut), '/sign-in');
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Clear'), findsNothing);
+    await tester.enterText(find.byKey(const ValueKey('email')), 'robin@example.com');
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel(RegExp('Email address')), findsOneWidget);
+    await tapper(tester)(find.byTooltip('Clear'));
+    expect(find.text('robin@example.com'), findsNothing);
+    expect(tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus, isTrue);
+    semantics.dispose();
     await close(tester);
   });
 
@@ -475,6 +494,7 @@ void main() {
   testWidgets('email and code are one page that fades from step to step', (tester) async {
     await open(tester, const MolyState(phase: Phase.signedOut), '/sign-in');
     await tester.enterText(find.byKey(const ValueKey('email')), 'robin@example.com');
+    await tapper(tester)(find.byKey(const ValueKey('agree')));
     await tapper(tester)(find.text('Send code'), settle: false);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));

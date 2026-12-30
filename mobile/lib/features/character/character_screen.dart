@@ -111,7 +111,7 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
       actions: [
         if (_asks) ...[
           MolyPanel(
-            padding: const EdgeInsets.symmetric(vertical: MolyTokens.spaceXs),
+            padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd, vertical: MolyTokens.spaceSm),
             child: AgreeBox(
               agreed: _agreed,
               reminders: _reminders,

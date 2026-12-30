@@ -37,13 +37,19 @@ class StringsEn extends Strings {
   String get signInTitle => 'Welcome back';
 
   @override
-  String get emailLabel => 'Email';
+  String get emailLabel => 'Email address';
 
   @override
   String get emailHint => 'you@example.com';
 
   @override
-  String get emailHelp => 'We’ll send you a 6-digit code.\nNo password needed.';
+  String get emailHelp => 'We’ll email you a 6-digit sign-in code.';
+
+  @override
+  String get emailHelpMore => 'No password needed.';
+
+  @override
+  String get clear => 'Clear';
 
   @override
   String get emailInvalid => 'That doesn’t look like an email address.';
@@ -56,7 +62,7 @@ class StringsEn extends Strings {
 
   @override
   String codeSentTo(String email) {
-    return 'We sent a code to $email.';
+    return 'We sent a code to\n$email';
   }
 
   @override
@@ -1198,11 +1204,6 @@ class StringsEn extends Strings {
 
   @override
   String get agreeMissing => 'Please tick the box to go on.';
-
-  @override
-  String privacyLine(String privacy) {
-    return 'Our $privacy explains what we store and why.';
-  }
 
   @override
   String get settingsAbout => 'About';

@@ -22,56 +22,80 @@ class AgreeBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final row = Row(
-      children: [
-        SizedBox.square(
-          dimension: MolyTokens.minTapSize,
-          child: Transform.scale(
-            scale: 1.25,
-            child: Checkbox(
-              key: const ValueKey('agree'),
-              semanticLabel: s.agreeTerms(Legal.age, s.legalTerms),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-              value: agreed,
-              isError: reminders > 0 && !agreed,
-              onChanged: (on) => onChanged(on!),
-            ),
-          ),
-        ),
-        Expanded(
-          child: GestureDetector(
+    final colors = context.colors;
+    final missing = reminders > 0 && !agreed;
+    final row = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: MolyTokens.minTapSize),
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: AlignmentDirectional.centerStart,
+        children: [
+          GestureDetector(
             excludeFromSemantics: true, // the box says it
             behavior: HitTestBehavior.opaque,
             onTap: () => onChanged(!agreed),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
+              padding: const EdgeInsetsDirectional.only(start: 35),
               child: _Linked((link) => s.agreeTerms(Legal.age, link), LegalText.terms, s.legalTerms),
             ),
           ),
-        ),
-      ],
-    );
-    return Padding(
-      padding: const EdgeInsets.only(left: 6, right: MolyTokens.spaceMd),
-      child: TweenAnimationBuilder(
-        key: ValueKey(reminders),
-        tween: Tween<double>(begin: reminders == 0 ? 1 : 0, end: 1),
-        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 420),
-        builder: (context, t, row) => Transform.translate(offset: Offset(sin(t * pi * 5) * 6 * (1 - t), 0), child: row),
-        child: row,
+          // What is seen of it starts at the edge. Around it there is room for a finger.
+          PositionedDirectional(
+            start: -12.5,
+            child: SizedBox.square(
+              dimension: MolyTokens.minTapSize,
+              child: Transform.scale(
+                scale: 1.28,
+                child: Checkbox(
+                  key: const ValueKey('agree'),
+                  semanticLabel: s.agreeTerms(Legal.age, s.legalTerms),
+                  shape: const CircleBorder(),
+                  side: BorderSide(
+                    color: missing ? colors.error : colors.onSecondary.withValues(alpha: 0.5),
+                    width: missing ? 1.8 : 1.2,
+                  ),
+                  fillColor: WidgetStateProperty.resolveWith(
+                    (states) => states.contains(WidgetState.selected) ? colors.primary : colors.secondary,
+                  ),
+                  value: agreed,
+                  onChanged: (on) => onChanged(on!),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
+    );
+    return TweenAnimationBuilder(
+      key: ValueKey(reminders),
+      tween: Tween<double>(begin: reminders == 0 ? 1 : 0, end: 1),
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 420),
+      builder: (context, t, row) => Transform.translate(offset: Offset(sin(t * pi * 5) * 6 * (1 - t), 0), child: row),
+      child: row,
     );
   }
 }
 
-/// Tells about the privacy policy where data is asked for. People are informed of it, they don't have to agree to it.
+/// Leads to the privacy policy from where data is asked for. People are informed of it, they don't have to agree to it.
 class PrivacyLine extends StatelessWidget {
   const PrivacyLine({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    return _Linked(s.privacyLine, LegalText.privacy, s.legalPrivacy, align: TextAlign.center);
+    final color = context.colors.primary;
+    return TextButton.icon(
+      onPressed: () => context.push(LegalText.privacy.path),
+      icon: Icon(Icons.lock_rounded, size: 15, color: context.colors.onSurface.withValues(alpha: 0.65)),
+      label: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: color.withValues(alpha: 0.6))),
+        ),
+        child: Text(
+          Strings.of(context).legalPrivacy,
+          style: context.text.bodySmall!.copyWith(color: color, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
   }
 }
 
@@ -94,12 +118,11 @@ class LegalLinks extends StatelessWidget {
 
 /// A sentence with one link in it.
 class _Linked extends StatefulWidget {
-  const _Linked(this.sentence, this.text, this.label, {this.align});
+  const _Linked(this.sentence, this.text, this.label);
 
   final String Function(String link) sentence;
   final LegalText text;
   final String label;
-  final TextAlign? align;
 
   @override
   State<_Linked> createState() => _LinkedState();
@@ -124,7 +147,7 @@ class _LinkedState extends State<_Linked> {
         children: [
           TextSpan(text: around.first),
           TextSpan(
-            text: widget.label,
+            text: widget.label.replaceAll(' ', '\u00A0'), // stays together on one line
             recognizer: _open,
             style: TextStyle(
               color: context.colors.primary,
@@ -137,7 +160,6 @@ class _LinkedState extends State<_Linked> {
         ],
       ),
       style: context.text.bodySmall,
-      textAlign: widget.align,
     );
   }
 }

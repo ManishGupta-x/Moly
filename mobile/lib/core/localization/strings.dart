@@ -145,7 +145,7 @@ abstract class Strings {
   /// No description provided for @emailLabel.
   ///
   /// In en, this message translates to:
-  /// **'Email'**
+  /// **'Email address'**
   String get emailLabel;
 
   /// No description provided for @emailHint.
@@ -157,8 +157,20 @@ abstract class Strings {
   /// No description provided for @emailHelp.
   ///
   /// In en, this message translates to:
-  /// **'We’ll send you a 6-digit code.\nNo password needed.'**
+  /// **'We’ll email you a 6-digit sign-in code.'**
   String get emailHelp;
+
+  /// No description provided for @emailHelpMore.
+  ///
+  /// In en, this message translates to:
+  /// **'No password needed.'**
+  String get emailHelpMore;
+
+  /// No description provided for @clear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clear;
 
   /// No description provided for @emailInvalid.
   ///
@@ -181,7 +193,7 @@ abstract class Strings {
   /// No description provided for @codeSentTo.
   ///
   /// In en, this message translates to:
-  /// **'We sent a code to {email}.'**
+  /// **'We sent a code to\n{email}'**
   String codeSentTo(String email);
 
   /// No description provided for @codeLabel.
@@ -2181,12 +2193,6 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Please tick the box to go on.'**
   String get agreeMissing;
-
-  /// No description provided for @privacyLine.
-  ///
-  /// In en, this message translates to:
-  /// **'Our {privacy} explains what we store and why.'**
-  String privacyLine(String privacy);
 
   /// No description provided for @settingsAbout.
   ///

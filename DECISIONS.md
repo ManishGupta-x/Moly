@@ -4,7 +4,7 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 
 **D26 · One tick for the terms, none for the privacy policy (2026-12-30).** Asked for by the owner, by the rules of the EU and of Apple.
 
-- *The box* is never ticked in advance (GDPR, recital 32) and covers only the terms and the age. No code is sent before it is ticked. Signing in creates an account for an unknown address too, so whoever comes in that way is asked before their character is saved, and can log out or delete the account instead.
+- *The box* is never ticked in advance (GDPR, recital 32) and covers only the terms and the age. No code is sent before it is ticked. Signing in creates an account for an unknown address too, so the box is on that page as well. An unfinished account from before is asked when its character is saved, and can log out or be deleted instead.
 - *The privacy policy* is linked where the email address is asked for. People have to be told (Article 13), but what Moly stores is needed for the service or its safety, so there is no consent to ask for. A tick for it would suggest a choice that doesn't exist.
 - *16 years* is the age at which someone can decide alone in every EU country (Article 8). *Revisit with a lawyer: other countries, such as India, may ask for more.*
 - *Both texts* are in the app, in Settings and on the plans page, and can be saved. The terms contain Apple's minimum terms for an own licence agreement. The privacy policy follows what the server really does, so a change to `Housekeeping` or the backups means a change there.
