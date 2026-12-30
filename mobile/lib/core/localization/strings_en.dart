@@ -1172,6 +1172,36 @@ class StringsEn extends Strings {
   String get settingsLicences => 'Licences';
 
   @override
+  String get legalTerms => 'Terms of Use';
+
+  @override
+  String get legalPrivacy => 'Privacy Policy';
+
+  @override
+  String legalVersion(String date) {
+    return 'Version of $date';
+  }
+
+  @override
+  String get legalKeep => 'Save or share a copy';
+
+  @override
+  String get legalDraft => 'This is a draft. The details in double brackets are still missing.';
+
+  @override
+  String agreeTerms(int age, String terms) {
+    return 'I’m at least $age years old and agree to the $terms.';
+  }
+
+  @override
+  String get agreeMissing => 'Please tick the box to go on.';
+
+  @override
+  String privacyLine(String privacy) {
+    return 'Our $privacy explains what we store and why.';
+  }
+
+  @override
   String get settingsAbout => 'About';
 
   @override

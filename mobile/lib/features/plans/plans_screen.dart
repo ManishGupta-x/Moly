@@ -11,6 +11,7 @@ import '../../core/state/access.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../shared/components/legal.dart';
 import '../../shared/components/moly_page.dart';
 import '../../shared/components/moments.dart';
 import '../../shared/components/names.dart';
@@ -106,6 +107,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
         Text(s.planLifetimeNote, style: context.text.bodySmall),
         const SizedBox(height: MolyTokens.spaceSm),
         Text(s.planPrivacy, style: context.text.bodySmall),
+        const LegalLinks(),
       ],
     );
   }

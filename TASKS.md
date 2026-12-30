@@ -111,7 +111,13 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [ ] Confirmation email after an account deletion
 - [ ] Data export
 - [x] A way in without an account, and a widget hint on home after pairing
-- [ ] App settings: language, about, licences, privacy text
+- [ ] App settings: language, about
+- [x] Terms of use and privacy policy in the app. New accounts have to tick the terms (D26)
+- [ ] **Before anyone outside the test signs up:** fill in everything in double brackets in `mobile/assets/legal`, and have a lawyer read both texts. Until then both pages say that they are a draft
+- [ ] Keep on the server which terms an account agreed to, and when. So far only the phone knows
+- [ ] Ask again when `Legal.version` changes, and ask accounts from before it existed
+- [ ] Erase accounts that never got a character
+- [ ] Privacy policy at a public address, for the App Store and Google Play
 - [ ] Finish an offline disconnection in the background, without waiting for the app to be opened
 - [ ] List of signed-in devices, with "log out everywhere"
 - [ ] FCM sender behind `PushSender`, token registration in the app, stale-token cleanup

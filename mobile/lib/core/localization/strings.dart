@@ -2134,6 +2134,54 @@ abstract class Strings {
   /// **'Licences'**
   String get settingsLicences;
 
+  /// No description provided for @legalTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Use'**
+  String get legalTerms;
+
+  /// No description provided for @legalPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get legalPrivacy;
+
+  /// No description provided for @legalVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version of {date}'**
+  String legalVersion(String date);
+
+  /// No description provided for @legalKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Save or share a copy'**
+  String get legalKeep;
+
+  /// No description provided for @legalDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a draft. The details in double brackets are still missing.'**
+  String get legalDraft;
+
+  /// No description provided for @agreeTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m at least {age} years old and agree to the {terms}.'**
+  String agreeTerms(int age, String terms);
+
+  /// No description provided for @agreeMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Please tick the box to go on.'**
+  String get agreeMissing;
+
+  /// No description provided for @privacyLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Our {privacy} explains what we store and why.'**
+  String privacyLine(String privacy);
+
   /// No description provided for @settingsAbout.
   ///
   /// In en, this message translates to:

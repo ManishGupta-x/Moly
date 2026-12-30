@@ -38,6 +38,11 @@ class Vault {
   Future<Json?> get appearances => _json('appearance');
   Future<void> saveAppearances(Json all) => _write('appearance', all);
 
+  /// Which terms this account agreed to on this phone, and when.
+  Future<Json?> get agreement => _json('agreement');
+  Future<void> saveAgreement(String version, DateTime at) =>
+      _write('agreement', {'version': version, 'at': at.toUtc().toIso8601String()});
+
   /// The last answer about the plan, so a paid look survives a start without a connection.
   Future<Json?> get cachedAccess => _json('access-level');
   Future<void> cacheAccess(Json? access) => _write('access-level', access);
@@ -48,7 +53,7 @@ class Vault {
 
   /// Forgets the account. A pending disconnection survives, so that it is finished after the next sign-in.
   Future<void> clear() async {
-    for (final key in ['access', 'refresh', 'pair', 'profile', 'access-level']) {
+    for (final key in ['access', 'refresh', 'pair', 'profile', 'access-level', 'agreement']) {
       await _storage.delete(key: key);
     }
   }

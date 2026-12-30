@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moly/core/catalog.g.dart';
+import 'package:moly/core/legal.dart';
 import 'package:moly/core/model/models.dart';
 import 'package:moly/core/network/api_client.dart';
 import 'package:moly/core/state/access.dart';
@@ -344,6 +345,30 @@ void main() {
       expect(phone1.read(molyProvider).phase, Phase.guest);
       expect(phone1.read(molyProvider).profile!.nickname, 'Kim');
     });
+  });
+
+  test('which terms a new account agreed to is kept with its date, until it leaves this phone', () async {
+    final (phone1, _) = await phone(server, signedIn: false);
+    final moly = phone1.read(molyProvider.notifier);
+    final vault = phone1.read(vaultProvider);
+    server.routes['POST /auth/code'] = (_) => (202, null);
+    server.routes['POST /auth/verify'] = (_) => (200, {'accessToken': 'a', 'refreshToken': 'r'});
+    server.routes['GET /me'] = (_) => (200, {'id': 'u1', 'nickname': null, 'look': null, 'lookRevision': 0});
+    server.routes['POST /auth/logout'] = (_) => (204, null);
+
+    await moly.verify('robin@example.com', '123456', agreed: true);
+    expect(phone1.read(molyProvider).phase, Phase.needsCharacter);
+    expect(phone1.read(molyProvider).agreed, isTrue);
+    final kept = (await vault.agreement)!;
+    expect(kept['version'], Legal.version);
+    expect(DateTime.now().difference(DateTime.parse(kept['at'] as String)).inMinutes, 0);
+
+    await moly.logOut();
+    expect(await vault.agreement, isNull);
+    await moly.requestCode('kim@example.com');
+    await moly.verify('kim@example.com', '123456');
+    expect(phone1.read(molyProvider).phase, Phase.needsCharacter);
+    expect(phone1.read(molyProvider).agreed, isFalse, reason: 'someone else agreed, not Kim');
   });
 
   test('deleting the account clears this phone, a wrong code changes nothing', () async {

@@ -1,0 +1,63 @@
+Moly is for two people, and what you share stays between the two of you. This page says what we store, why, for how long, and what you can do about it. There are no ads, no tracking and no analytics in Moly, and we never sell your data.
+
+# Who is responsible
+[[NAME OF THE PERSON OR COMPANY BEHIND MOLY]]
+[[STREET, CITY, COUNTRY]]
+Email for privacy questions: [[PRIVACY EMAIL]]
+Our representative in the European Union: [[NAME, ADDRESS AND EMAIL, NEEDED IF WE ARE OUTSIDE THE EU]]
+
+# What we store and for how long
+- Your email address, to send you codes and to know that it is you. Until your account is erased.
+- Your nickname and your character, to show them to your partner. Until your account is erased.
+- Who you are paired with, and since when. After you disconnect, a note that the pairing existed and when it ended stays until one of the two accounts is erased.
+- The moment you are sharing, with its start and end. Until it ends, at most 24 hours. A list of recent changes is deleted after 24 hours. Disconnecting deletes both at once.
+- Hugs, kisses and other replies. At most 4 hours.
+- Codes for signing in, only in a scrambled form. 10 minutes.
+- Invites, only in a scrambled form. Up to a day after they run out.
+- That a phone is signed in. Up to 60 days after you last used it.
+- Your internet address in a scrambled form, to stop attacks. At most an hour.
+- A security note when you sign in, pair, disconnect or ask to delete your account, without any content. 30 days.
+- Technical error messages, without names, codes or moments. They are overwritten when their space is full.
+- When plans are on sale: a reference to your purchase and its end date, never payment details. Until your account is erased.
+
+Moly doesn’t ask for your location, your contacts, your photos or your microphone.
+
+# What stays on your phone
+How Moly looks, your shortcuts, when you agreed to the terms, and a copy of your last moments for the widget. Your widget can be seen by anyone who sees your phone. You can hide your partner there.
+
+# Why we are allowed to
+- To do what you signed up for (Article 6(1)(b) of the GDPR): your account, your character, pairing, moments, replies and purchases.
+- To keep Moly safe (Article 6(1)(f)): scrambled internet addresses, security notes and error messages. Our interest is to protect accounts from attacks and to find faults.
+
+We need your email address to give you an account. Without it you can still look around as a guest.
+
+# Who sees it
+- Your partner sees your nickname, your character, your moments and your replies.
+- Amazon Web Services runs our server and keeps our encrypted backups, in Mumbai, India.
+- Google delivers the emails with your codes.
+- Nobody else, unless a law forces us to.
+
+# Where it is
+Your data is stored in India, outside the European Union. The European Commission has not decided that India protects data as well as the EU does. We protect it with [[SAFEGUARD, FOR EXAMPLE THE EU’S STANDARD CONTRACTUAL CLAUSES]]. Write to us if you want a copy.
+
+# How long after you delete your account
+Your pairing ends at once. After 7 days your email address, your character and everything else are erased from our server. Encrypted backups are overwritten about 15 days after that. Security notes stay until their 30 days are over, without your email address.
+
+# Your rights
+- See what we store about you and get a copy, also in a form another service can read.
+- Have wrong data corrected. You can change your nickname and your character yourself.
+- Have your data erased: Settings, Delete my account.
+- Have us store your data without using it.
+- Object to what we do to keep Moly safe, for reasons in your situation.
+- Complain to a data protection authority, for example the one where you live.
+
+Write to [[PRIVACY EMAIL]]. We answer within a month, and it costs nothing.
+
+# No decisions by computers
+Moly makes no automated decisions about you and builds no profile of you.
+
+# Age
+Moly is for people of 16 and older. If you know of someone younger with an account, please tell us and we will delete it.
+
+# Changes
+If we change this page, we tell you in the app before the change counts.

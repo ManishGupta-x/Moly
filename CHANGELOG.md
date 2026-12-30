@@ -10,6 +10,7 @@
 - Twelve themes with matching rooms, postcards and patterned outfits, light and dark
 - Saved looks and a timetable for them
 - Plans: Fond (free), Smitten, Devoted and Evermore. Nothing is on sale yet
+- Terms of use and a privacy policy, still drafts. New accounts agree to the terms first
 - Try the whole app without an account, also offline
 - Artwork for every new moment and design
 

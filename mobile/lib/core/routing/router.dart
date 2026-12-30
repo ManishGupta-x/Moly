@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/sign_in_screen.dart';
 import '../../features/character/character_screen.dart';
 import '../../features/home/home_screen.dart';
+import '../../features/legal/legal_screen.dart';
 import '../../features/moments/moments_screen.dart';
 import '../../features/pairing/invite_screen.dart';
 import '../../features/pairing/pair_screen.dart';
@@ -18,19 +19,21 @@ import '../../features/shell/tab_shell.dart';
 import '../../features/welcome/splash_screen.dart';
 import '../../features/welcome/welcome_screen.dart';
 import '../../features/widgets/widgets_screen.dart';
+import '../legal.dart';
 import '../model/models.dart';
 import '../state/moly_controller.dart';
 
 /// Where each stage starts, and what else it may open. The stage decides, never the screen.
 const _tabs = ['/home', '/home/partner', '/widgets', '/personalize'];
+const _legal = ['/terms', '/privacy'];
 const _allowed = {
   Phase.loading: ['/splash'],
-  Phase.signedOut: ['/welcome', '/sign-in'],
-  Phase.guest: [..._tabs, '/moments', '/plans', '/character', '/settings', '/sign-in'],
-  Phase.needsCharacter: ['/character'],
-  Phase.unpaired: ['/pair', '/invite', '/plans', '/character', '/settings', '/delete-account'],
-  Phase.exploring: [..._tabs, '/moments', '/plans', '/character', '/settings', '/delete-account'],
-  Phase.paired: [..._tabs, '/moments', '/plans', '/character', '/settings', '/delete-account'],
+  Phase.signedOut: ['/welcome', '/sign-in', ..._legal],
+  Phase.guest: [..._tabs, '/moments', '/plans', '/character', '/settings', '/sign-in', ..._legal],
+  Phase.needsCharacter: ['/character', '/delete-account', ..._legal],
+  Phase.unpaired: ['/pair', '/invite', '/plans', '/character', '/settings', '/delete-account', ..._legal],
+  Phase.exploring: [..._tabs, '/moments', '/plans', '/character', '/settings', '/delete-account', ..._legal],
+  Phase.paired: [..._tabs, '/moments', '/plans', '/character', '/settings', '/delete-account', ..._legal],
 };
 
 /// Keeps an address that arrives before the first screen exists. Android does that when someone taps the widget and
@@ -137,6 +140,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/plans', builder: (_, _) => const PlansScreen()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/delete-account', builder: (_, _) => const DeleteAccountScreen()),
+      for (final text in LegalText.values) GoRoute(path: text.path, builder: (_, _) => LegalScreen(text)),
     ],
   );
   ref.onDispose(() {

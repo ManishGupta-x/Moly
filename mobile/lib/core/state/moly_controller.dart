@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../legal.dart';
 import '../character_art.dart';
 import '../model/models.dart';
 import '../network/api_client.dart';
@@ -33,6 +34,7 @@ class MolyState {
     this.offline = false,
     this.justPaired = false,
     this.disconnectPending = false,
+    this.agreed = false,
     this.serverAhead = Duration.zero,
   });
 
@@ -47,6 +49,9 @@ class MolyState {
   final bool offline;
   final bool justPaired;
   final bool disconnectPending;
+
+  /// Whether a new account has agreed to the terms. Only looked up while its character is missing.
+  final bool agreed;
 
   /// How far the server's clock is ahead of this phone's.
   final Duration serverAhead;
@@ -73,6 +78,7 @@ class MolyState {
     offline: offline ?? this.offline,
     justPaired: justPaired ?? this.justPaired,
     disconnectPending: disconnectPending,
+    agreed: agreed,
     serverAhead: serverAhead ?? this.serverAhead,
   );
 }
@@ -155,8 +161,11 @@ class MolyController extends Notifier<MolyState> {
     await _api.call('POST', '/auth/code', body: {'email': email}, signedIn: false);
   }
 
-  /// True when this sign-in kept an account that was about to be erased.
-  Future<bool> verify(String email, String code) async {
+  /// Keeps which terms were agreed to, and when.
+  Future<void> agree() => _vault.saveAgreement(Legal.version, DateTime.now());
+
+  /// True when this sign-in kept an account that was about to be erased. [agreed] when the terms were ticked before.
+  Future<bool> verify(String email, String code, {bool agreed = false}) async {
     var kept = false;
     // A code works once. After a lost connection the second try only has to ask who this is.
     if (await _vault.refreshToken == null) {
@@ -164,6 +173,7 @@ class MolyController extends Notifier<MolyState> {
       await _vault.saveTokens(tokens);
       kept = tokens['deletionCancelled'] == true;
     }
+    if (agreed) await agree();
     // A preview ends here. Its made-up partner must not pass for a real account.
     final before = state;
     _generation++;
@@ -236,7 +246,9 @@ class MolyController extends Notifier<MolyState> {
         if (generation != _generation) return;
         final profile = Profile.fromJson(json);
         if (profile == null) {
-          state = MolyState(phase: Phase.needsCharacter, syncedAt: DateTime.now());
+          final agreed = (await _vault.agreement)?['version'] == Legal.version;
+          if (generation != _generation) return;
+          state = MolyState(phase: Phase.needsCharacter, syncedAt: DateTime.now(), agreed: agreed);
           return;
         }
         await _vault.cacheProfile(json);

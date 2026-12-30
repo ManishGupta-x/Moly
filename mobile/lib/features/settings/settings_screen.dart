@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/legal.dart';
 import '../../core/localization/strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/state/appearance.dart';
@@ -107,6 +108,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         ],
         MolyHeading(s.settingsAbout),
+        for (final (text, label) in [(LegalText.terms, s.legalTerms), (LegalText.privacy, s.legalPrivacy)]) ...[
+          MolyButton.soft(label, key: ValueKey(text), onPressed: () => context.push(text.path)),
+          const SizedBox(height: MolyTokens.spaceSm),
+        ],
         MolyButton.soft(
           s.settingsLicences,
           onPressed: () async => showLicensePage(context: context, applicationName: s.appName),

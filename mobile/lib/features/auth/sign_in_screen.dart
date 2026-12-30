@@ -7,6 +7,7 @@ import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../shared/components/code_field.dart';
+import '../../shared/components/legal.dart';
 import '../../shared/components/moments.dart';
 import '../../shared/components/moly_page.dart';
 
@@ -26,7 +27,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _emailField = FocusNode();
   Animation<double>? _arriving;
   bool _codeSent = false;
+  bool _agreed = false;
   String? _error;
+  String? _agreeError;
 
   MolyController get _moly => ref.read(molyProvider.notifier);
 
@@ -66,12 +69,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   }
 
   Future<void> _sendCode() async {
+    final s = Strings.of(context);
     final email = _email.text.trim();
     // Only catches slips. The server and the inbox decide.
-    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-      setState(() => _error = Strings.of(context).emailInvalid);
-      return;
-    }
+    final readable = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
+    final agreed = _agreed || !widget.isNew;
+    setState(() {
+      _error = readable ? null : s.emailInvalid;
+      _agreeError = agreed ? null : s.agreeMissing;
+    });
+    if (!readable || !agreed) return;
     await _attempt(() async {
       await _moly.requestCode(email);
       if (mounted) setState(() => _codeSent = true);
@@ -81,7 +88,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   Future<void> _verify() => _attempt(() async {
     final overlay = Overlay.of(context, rootOverlay: true); // outlives this page
     final kept = Strings.of(context).deleteCancelled;
-    if (await _moly.verify(_email.text.trim(), _code.text)) showNoteIn(overlay, kept);
+    if (await _moly.verify(_email.text.trim(), _code.text, agreed: _agreed)) showNoteIn(overlay, kept);
   });
 
   @override
@@ -106,6 +113,19 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             onSubmitted: (_) => _sendCode(),
             decoration: InputDecoration(labelText: s.emailLabel, errorText: _error),
           ),
+          const SizedBox(height: MolyTokens.spaceMd),
+          if (widget.isNew) ...[
+            AgreeBox(
+              agreed: _agreed,
+              error: _agreeError,
+              onChanged: (on) => setState(() {
+                _agreed = on;
+                _agreeError = null;
+              }),
+            ),
+            const SizedBox(height: MolyTokens.spaceMd),
+          ],
+          const PrivacyLine(),
         ],
       );
     }

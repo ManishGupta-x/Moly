@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:moly/app.dart';
 import 'package:moly/core/character_art.dart';
+import 'package:moly/core/legal.dart';
 import 'package:moly/core/model/models.dart';
 import 'package:moly/core/platform/widget_bridge.dart';
 import 'package:moly/core/routing/router.dart';
@@ -42,8 +43,26 @@ class _Fixed extends MolyController {
   @override
   Future<void> requestDeletionCode() async {}
 
+  int codes = 0;
+
   @override
-  Future<void> requestCode(String email) async {}
+  Future<void> requestCode(String email) async => codes++;
+
+  bool? verifiedAgreed;
+
+  @override
+  Future<bool> verify(String email, String code, {bool agreed = false}) async {
+    verifiedAgreed = agreed;
+    return false;
+  }
+
+  final done = <String>[];
+
+  @override
+  Future<void> agree() async => done.add('agree');
+
+  @override
+  Future<void> saveCharacter(String nickname, Look look) async => done.add('save');
 
   bool enteredPreview = false;
 
@@ -66,6 +85,15 @@ class _NoShop extends AccessController {
 }
 
 late ProviderContainer _container;
+
+/// Lets a page with a legal text read its file, which needs real time.
+Future<void> reading(WidgetTester tester) async {
+  for (var i = 0; i < 50 && find.text('Save or share a copy').evaluate().isEmpty; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+}
 
 /// Also ends the timers behind the app, which the test would otherwise find running.
 Future<void> close(WidgetTester tester) async {
@@ -124,7 +152,11 @@ void main() {
     'splash offline': (const MolyState(offline: true), null),
     'welcome': (const MolyState(phase: Phase.signedOut), null),
     'sign in': (const MolyState(phase: Phase.signedOut), '/sign-in'),
-    'create character': (const MolyState(phase: Phase.needsCharacter), null),
+    'sign up': (const MolyState(phase: Phase.signedOut), '/sign-in?new=1'),
+    'terms': (const MolyState(phase: Phase.signedOut), '/terms'),
+    'privacy': (const MolyState(phase: Phase.signedOut), '/privacy'),
+    'create character': (const MolyState(phase: Phase.needsCharacter, agreed: true), null),
+    'create character, not asked yet': (const MolyState(phase: Phase.needsCharacter), null),
     'pair': (MolyState(phase: Phase.unpaired, profile: me, disconnectPending: true), null),
     'pair, ready to explore': (MolyState(phase: Phase.unpaired, profile: me), null),
     'home, exploring': (
@@ -182,6 +214,7 @@ void main() {
     void Function(StatusKind kind, Duration? duration)? onShare,
   }) async {
     FlutterSecureStorage.setMockInitialValues({});
+    rootBundle.clear(); // a file read by an earlier test would never arrive in this one
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size ?? (text == 1 ? const Size(393, 852) : const Size(320, 568));
     tester.platformDispatcher.textScaleFactorTestValue = text;
@@ -203,6 +236,7 @@ void main() {
       router.go(path);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
+      if (LegalText.values.any((text) => text.path == path)) await reading(tester);
     }
     return router;
   }
@@ -313,6 +347,102 @@ void main() {
     await tester.pumpAndSettle();
     expect(router.state.uri.path, '/welcome');
     expect(leaving, findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('a new account needs the box ticked, which is never ticked in advance', (tester) async {
+    final router = await open(tester, const MolyState(phase: Phase.signedOut), '/sign-in?new=1');
+    await tester.pumpAndSettle();
+    final moly = _container.read(molyProvider.notifier) as _Fixed;
+    final tap = tapper(tester);
+    final box = find.byKey(const ValueKey('agree'));
+    bool ticked() => tester.widget<Checkbox>(box).value!;
+    expect(ticked(), isFalse);
+    await tester.enterText(find.byKey(const ValueKey('email')), 'robin@example.com');
+    await tap(find.text('Send code'));
+    expect(find.text('Please tick the box to go on.'), findsOneWidget);
+    expect(moly.codes, 0);
+
+    // Both texts can be read first, and nothing that was typed is lost.
+    for (final (link, path, words) in [
+      ('Terms of Use', '/terms', 'Who can use Moly'),
+      ('Privacy Policy', '/privacy', 'Your rights'),
+    ]) {
+      await tester.tapOnText(find.textRange.ofSubstring(link));
+      await tester.pumpAndSettle();
+      await reading(tester);
+      expect(router.state.uri.path, path);
+      expect(find.text(words), findsOneWidget);
+      expect(find.text('Save or share a copy'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(ticked(), isFalse, reason: 'reading is not agreeing');
+    }
+    expect(find.text('robin@example.com'), findsOneWidget);
+
+    // The words belong to the box.
+    await tester.tapOnText(find.textRange.ofSubstring('years old'));
+    await tester.pumpAndSettle();
+    expect(ticked(), isTrue);
+    expect(find.text('Please tick the box to go on.'), findsNothing);
+    await tap(find.text('Send code'));
+    expect(moly.codes, 1);
+    await tester.enterText(find.byKey(const ValueKey('code')), '123456');
+    await tester.pumpAndSettle();
+    expect(moly.verifiedAgreed, isTrue);
+    await close(tester);
+  });
+
+  testWidgets('the texts are in settings, and a draft says that it is one', (tester) async {
+    final router = await open(tester, paired(pair()), '/settings');
+    for (final document in LegalText.values) {
+      await tapper(tester)(find.byKey(ValueKey(document)));
+      await reading(tester);
+      expect(router.state.uri.path, document.path);
+      final gaps = find.textContaining('[[').evaluate().isNotEmpty;
+      expect(find.textContaining('This is a draft'), gaps ? findsOneWidget : findsNothing);
+      expect(find.textContaining('Version of December 30, 2026'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+    }
+    await close(tester);
+  });
+
+  testWidgets('returning people are not asked, but told about their data', (tester) async {
+    await open(tester, const MolyState(phase: Phase.signedOut), '/sign-in');
+    final moly = _container.read(molyProvider.notifier) as _Fixed;
+    expect(find.byKey(const ValueKey('agree')), findsNothing);
+    expect(find.textContaining('Privacy Policy', findRichText: true), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('email')), 'robin@example.com');
+    await tapper(tester)(find.text('Send code'));
+    expect(moly.codes, 1);
+    await tester.enterText(find.byKey(const ValueKey('code')), '123456');
+    await tester.pumpAndSettle();
+    expect(moly.verifiedAgreed, isFalse);
+    await close(tester);
+  });
+
+  testWidgets('someone new who came in by signing in is asked before their character is saved', (tester) async {
+    await open(tester, const MolyState(phase: Phase.needsCharacter), null);
+    final moly = _container.read(molyProvider.notifier) as _Fixed;
+    final tap = tapper(tester);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'Robin');
+    await tester.pumpAndSettle();
+    await tap(find.text('That’s me'));
+    expect(find.text('Please tick the box to go on.'), findsOneWidget);
+    expect(moly.done, isEmpty);
+    expect(find.text('Log out'), findsOneWidget);
+    expect(find.text('Delete my account'), findsOneWidget);
+    await tap(find.byKey(const ValueKey('agree')));
+    await tap(find.text('That’s me'), settle: false);
+    await tester.pump();
+    expect(moly.done, ['agree', 'save']);
+    await close(tester);
+
+    await open(tester, const MolyState(phase: Phase.needsCharacter, agreed: true), null);
+    expect(find.byKey(const ValueKey('agree')), findsNothing);
+    expect(find.text('Log out'), findsNothing);
     await close(tester);
   });
 
