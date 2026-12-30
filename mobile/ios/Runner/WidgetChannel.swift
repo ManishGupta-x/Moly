@@ -5,7 +5,9 @@ import WidgetKit
 enum WidgetChannel {
     static func register(with messenger: FlutterBinaryMessenger) {
         let store = WidgetStore()
-        FlutterMethodChannel(name: "moly/widget", binaryMessenger: messenger).setMethodCallHandler { call, result in
+        let channel = FlutterMethodChannel(name: "moly/widget", binaryMessenger: messenger)
+        Push.use(channel)
+        channel.setMethodCallHandler { call, result in
             let arguments = call.arguments as? [String: Any] ?? [:]
             switch call.method {
             case "show":
@@ -20,6 +22,8 @@ enum WidgetChannel {
                 store.hidden = arguments["hidden"] as? Bool ?? false
             case "artDirectory":
                 return result(store.artDirectory.path)
+            case "addresses":
+                return result(Push.addresses())
             case "look":
                 let look = store.look
                 return result(["design": look.design, "color": look.color, "showName": look.showName, "calm": look.calm])

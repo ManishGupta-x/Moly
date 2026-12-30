@@ -10,12 +10,23 @@ struct MolyWidgets: WidgetBundle {
 /// The partner on the Home Screen. It never claims to be live: there is always an age next to a moment.
 struct MolyWidget: Widget {
     var body: some WidgetConfiguration {
+        if #available(iOS 26, *) { return card.pushHandler(NewsHandler.self) } else { return card }
+    }
+
+    private var card: some WidgetConfiguration {
         AppIntentConfiguration(kind: "MolyWidget", intent: LookIntent.self, provider: Provider()) { WidgetView(card: $0) }
             .configurationDisplayName("Moly")
             .description("widget_description")
             .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
             .contentMarginsDisabled()
     }
+}
+
+/// Lets the server tell the widget itself that there is news. iOS then asks for a new timeline, which fetches it.
+/// Moly passes the address on when it is opened, because the widget's own key can only read.
+@available(iOS 26, *)
+struct NewsHandler: WidgetPushHandler {
+    func pushTokenDidChange(_ pushInfo: WidgetPushInfo, widgets: [WidgetInfo]) {}
 }
 
 /// What "Edit Widget" offers. Every widget keeps its own answers.

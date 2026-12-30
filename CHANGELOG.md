@@ -13,6 +13,7 @@
 - Moly opens with a beating heart, its name and small rising hearts. A tap skips it, and so does coming from the widget
 - Signing up in three steps, with a heart that shows how far you are
 - The plans page shows one plan at a time, tries its themes on the two of you, and compares all of them
+- iPhone: quiet pushes can refresh the widget and the open app, once the server sends them
 - Terms of use and a privacy policy, still drafts. New accounts agree to the terms first
 - Try the whole app without an account, also offline
 - Artwork for every new moment and design

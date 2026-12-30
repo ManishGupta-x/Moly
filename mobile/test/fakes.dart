@@ -52,6 +52,19 @@ class FakeWidget extends WidgetBridge {
   @override
   Future<void> saveToken(String token) async => this.token = token;
 
+  /// Null is a phone without pushes.
+  Json? reachedAt;
+  void Function()? news, moved;
+
+  @override
+  Future<Json?> get addresses async => reachedAt;
+
+  @override
+  void listen({required void Function() onNews, required void Function() onAddresses}) {
+    news = onNews;
+    moved = onAddresses;
+  }
+
   @override
   Future<void> clear() async {
     shown = null;

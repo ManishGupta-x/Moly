@@ -52,15 +52,31 @@ RefreshWorker / TimelineProvider ──GET /v1/widget/snapshot with a read-only 
 | Sizes | 2×2 and 4×2, both resizable | small, medium, lock-screen rectangle |
 | Font | System font. Glance can't use custom fonts | Baloo 2 |
 | Needs | Android 7 | iOS 17 (D24) |
-| Status | Seen on an Android 16 emulator, see [device-runs](../testing/device-runs.md) | Not seen on an iPhone yet, see [ios-setup.md](ios-setup.md) |
+| Status | Seen on an Android 16 emulator, see [device-runs](../testing/device-runs.md) | Seen on two simulated iPhones, see [device-runs](../testing/device-runs.md). Not on a real one yet, see [ios-setup.md](ios-setup.md) |
 
 ## Push
 
-There is no Firebase or Apple push account yet. The backend queues a hint for each change and marks it `PUSH_NOT_CONFIGURED`. Until then the app asks every 20 seconds while it is open, and widgets refresh about every 30 to 60 minutes. Push would make updates faster but not instant: normal-priority messages wait during Doze, and high priority is reserved for visible notifications, which Moly doesn't send for moments.
+**iPhone, built on 2026-12-30:** the app tells the server its addresses (`PUT /v1/me/device`, with a `widgetToken` from iOS 26 on). A push says only "there is news". `Push.swift` then fetches the snapshot and redraws every widget, or tells the open app. Nothing is shown and nobody is asked for permission (D31). `PracticePush.swift` exists only in simulators.
+
+**Still missing:** a sender on the server, and a paid Apple Developer account for its key. There is no Firebase account for Android either. The backend queues a hint for each change and marks it `PUSH_NOT_CONFIGURED`. Until then the app asks every 20 seconds while it is open, and widgets refresh about every 30 to 60 minutes. Push would make updates faster but not instant: normal-priority messages wait during Doze, and high priority is reserved for visible notifications, which Moly doesn't send for moments.
+
+What Apple offers, read on 2026-12-30:
+
+| | From | What Apple says about it |
+|---|---|---|
+| Timeline (used today, every 30 min) | iOS 14 | About 40 to 70 refreshes a day for a widget people look at often |
+| Widget push: the server tells the widget to refresh, with Moly closed | iOS 26 | Has a budget too, arrives when iOS sees fit, and doesn't replace the timeline |
+| Background push: wakes the app, which redraws the widget | iOS 7 | Not guaranteed, no more than two or three an hour, and one that is still waiting is thrown away when the app is killed |
+| Live Activity on the lock screen and in the Dynamic Island | iOS 16.1 | Made for live news, ends after 8 hours |
+
+None of them makes a widget real time. All pushes need a paid Apple Developer account.
 
 ## Sources
 
 - [WidgetKit: keeping a widget up to date](https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date)
+- [WidgetKit: push notifications for widgets](https://developer.apple.com/documentation/widgetkit/updating-widgets-with-widgetkit-push-notifications)
+- [Background pushes on iOS](https://developer.apple.com/documentation/usernotifications/pushing-background-updates-to-your-app)
+- [Live Activities](https://developer.apple.com/documentation/activitykit/displaying-live-data-with-live-activities)
 - [Glance: manage and update](https://developer.android.com/develop/ui/compose/glance/glance-app-widget)
 - [Android: advanced widgets](https://developer.android.com/develop/ui/views/appwidgets/advanced)
 - [FCM message priority](https://firebase.google.com/docs/cloud-messaging/customize-messages/setting-message-priority)

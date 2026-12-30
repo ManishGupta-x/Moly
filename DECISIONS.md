@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D31 · Pushes are quiet (2026-12-30).** Asked for by the owner: the widget should hear about news soon.
+
+- *No banner, no sound, no question for permission.* The plan wants no visible alerts. A push says "there is news" and nothing about whom or what, so Apple learns nothing either. *Still open: whether some moments, like "Missing you", should be allowed to show a notification. Only that is meant to arrive at once.*
+- *Two addresses on an iPhone:* the app's, and from iOS 26 on the widget's own, which also works after Moly was swiped away. Both go to the server with the app's key, because the widget's key can only read (D7).
+- *Never real time.* Apple limits both kinds and promises no time. The refresh every 30 minutes stays, and so does asking every 20 seconds in the open app.
+- *Not done:* the sender on the server, which needs a paid Apple Developer account, and Android, which needs Firebase.
+
 **D30 · Plans are called Free, Plus, Pro and Lifetime (2026-12-30).** Asked for by the owner, in place of Fond, Smitten, Devoted and Evermore: these say by themselves which one holds more, and which one is paid once.
 
 - *The ids stay* `fond`, `smitten`, `devoted` and `evermore`. The server, its database and the offers go by them, and nobody sees them.

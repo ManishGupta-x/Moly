@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -105,7 +106,11 @@ class MolyController extends Notifier<MolyState> {
   /// The pair whose widget token this run of the app has already renewed.
   String? _widgetTokenFor;
 
-  /// Without a push provider an open app has to ask. Stops as soon as the app leaves the foreground.
+  /// The addresses for pushes that the server has. Apple may change them, so they are compared whenever the app returns.
+  String? _toldAddresses;
+
+  /// Pushes are a bonus: Apple drops some, and there may be none at all. So an open app also asks. Stops as soon as the
+  /// app leaves the foreground.
   static const _pollEvery = Duration(seconds: 20);
 
   @override
@@ -115,8 +120,15 @@ class MolyController extends Notifier<MolyState> {
         _watchExpiry();
         _startPolling();
         unawaited(refresh());
+        if (state.phase == Phase.paired) unawaited(_tellAddresses());
       },
       onPause: () => _poll?.cancel(),
+    );
+    _widget.listen(
+      onNews: () => unawaited(refresh()),
+      onAddresses: () {
+        if (state.phase == Phase.paired) unawaited(_tellAddresses());
+      },
     );
     ref.onDispose(() {
       lifecycle.dispose();
@@ -545,7 +557,10 @@ class MolyController extends Notifier<MolyState> {
     if (fresh) {
       unawaited(_vault.cachePair(pair.raw));
       if (before?.id != pair.id || before?.revision != pair.revision) unawaited(_widget.show(pair));
-      if (_widgetTokenFor != pair.id) unawaited(_renewWidgetToken(pair.id));
+      if (_widgetTokenFor != pair.id) {
+        unawaited(_renewWidgetToken(pair.id));
+        unawaited(_tellAddresses());
+      }
     }
     state = state.copyWith(
       phase: Phase.paired,
@@ -610,6 +625,7 @@ class MolyController extends Notifier<MolyState> {
     _widgetTokenFor = null;
     _expiry?.cancel();
     _poll?.cancel();
+    _toldAddresses = null; // they went with the session
     state = const MolyState(phase: Phase.signedOut);
     await _vault.clear();
     await _widget.clear();
@@ -624,6 +640,20 @@ class MolyController extends Notifier<MolyState> {
     } on ApiFailure {
       // The next refresh tries again. Until then the widget keeps its old token.
       if (generation == _generation) _widgetTokenFor = null;
+    }
+  }
+
+  /// Best effort. Without it the widget still refreshes by itself, only later.
+  Future<void> _tellAddresses() async {
+    final generation = _generation;
+    final addresses = await _widget.addresses;
+    final told = jsonEncode(addresses);
+    if (addresses == null || generation != _generation || told == _toldAddresses) return;
+    _toldAddresses = told;
+    try {
+      await _api.call('PUT', '/me/device', body: addresses);
+    } on ApiFailure {
+      if (_toldAddresses == told) _toldAddresses = null; // tried again when the app returns
     }
   }
 

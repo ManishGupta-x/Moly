@@ -29,6 +29,33 @@ void main() {
     expect(widget.shown!.revision, 5);
   });
 
+  test('the server hears where a phone can be reached, and a push brings the news at once', () async {
+    server.routes['GET /pair'] = (_) => (200, pairJson(revision: 1));
+    server.routes['PUT /me/device'] = (_) => (204, null);
+    final (phone1, widget) = await phone(server);
+    expect(server.to('PUT /me/device'), isEmpty, reason: 'nothing to tell on a phone without pushes');
+
+    widget.reachedAt = {'platform': 'IOS', 'token': 'a1', 'widgetToken': 'b2'};
+    server.routes['GET /pair'] = (_) => (200, {...pairJson(), 'pairId': 'pair-2'});
+    widget.news!();
+    await settle();
+    expect(phone1.read(molyProvider).pair!.id, 'pair-2');
+    expect(server.to('PUT /me/device').single.data, widget.reachedAt);
+
+    server.routes['GET /pair'] = (_) =>
+        (200, {...pairJson(revision: 2, theirs: statusJson('AWAKE')), 'pairId': 'pair-2'});
+    widget.news!();
+    await settle();
+    expect(phone1.read(molyProvider).pair!.partner.status!.kind, StatusKind.awake);
+    expect(server.to('PUT /me/device'), hasLength(1), reason: 'told once');
+
+    // Apple may answer late, or give a new address.
+    widget.reachedAt = {...?widget.reachedAt, 'widgetToken': 'c3'};
+    widget.moved!();
+    await settle();
+    expect(server.to('PUT /me/device').last.data, widget.reachedAt);
+  });
+
   test('a moment disappears by itself when its time is up', () async {
     server.routes['GET /pair'] = (_) =>
         (200, pairJson(theirs: statusJson('AWAKE', left: const Duration(milliseconds: 400))));

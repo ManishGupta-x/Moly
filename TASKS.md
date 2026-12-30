@@ -31,6 +31,9 @@ Built and tested on the development computer. Not on the test server, not in a s
 - [x] iPhone widget: build and native tests on a Mac
 - [x] iPhone widget: look at the pictures of the free designs
 - [ ] iPhone widget: look at the pictures of the paid designs, which the first run replaced with free ones
+- [x] iPhone widget: on the Home Screen of two simulated iPhones, with every kind of refresh ([device-runs](docs/testing/device-runs.md))
+- [x] iPhone widget: a refusal while Moly renews its key doesn't wipe it, all widgets forget a partner together, a chosen design needs one tap, the pill fits its words
+- [ ] Android widget: the same change for a refusal (`RefreshWorker.kt`) was written on a Mac that can't build Android. Build it and try it
 - [ ] Android: moment ends while the app is killed, with the new widget
 - [ ] Android: update from the old version, the placed widget keeps the postcard look
 - [ ] Android: resized widgets, 200% text, hidden, timetable at its time
@@ -121,7 +124,9 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [ ] Privacy policy at a public address, for the App Store and Google Play
 - [ ] Finish an offline disconnection in the background, without waiting for the app to be opened
 - [ ] List of signed-in devices, with "log out everywhere"
-- [ ] FCM sender behind `PushSender`, token registration in the app, stale-token cleanup
+- [x] iPhone: quiet pushes that refresh the widget and the open app, tried between two simulators (D31)
+- [ ] Server: APNs sender behind `PushSender`, a column for the widget's own address, no more than about three background pushes an hour
+- [ ] Android: FCM sender behind `PushSender`, token registration in the app, stale-token cleanup
 - [ ] More hairstyles (each one is a new set of fourteen poses)
 - [ ] Android widget: instrumented tests for `WidgetStore` and drawing. So far only checked by hand
 - [x] Release signing for Android reads `android/key.properties`

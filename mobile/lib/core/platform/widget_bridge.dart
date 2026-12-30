@@ -95,6 +95,17 @@ class WidgetBridge {
   Future<void> saveToken(String token) =>
       _inOrder(() => _invoke<void>('saveToken', {'token': token, 'baseUrl': apiBaseUrl}));
 
+  /// Where Apple can reach this phone and its widget, for a quiet "there is news", as far as Apple has told. Null where
+  /// that isn't possible, like on Android so far.
+  Future<Json?> get addresses async => (await _invoke<Map<dynamic, dynamic>>('addresses'))?.cast<String, dynamic>();
+
+  /// Calls [onNews] when a push arrives while the app is open. When it isn't, the widget's side handles it alone.
+  void listen({required void Function() onNews, required void Function() onAddresses}) =>
+      _channel.setMethodCallHandler((call) async {
+        if (call.method == 'news') onNews();
+        if (call.method == 'addresses') onAddresses();
+      });
+
   /// Removes the partner from every widget and ends its background access.
   Future<void> clear() => _inOrder(() => _invoke<void>('clear'));
 

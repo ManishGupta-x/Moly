@@ -15,6 +15,7 @@ Our representative in the European Union: [[NAME, ADDRESS AND EMAIL, NEEDED IF W
 - Codes for signing in, only in a scrambled form. 10 minutes.
 - Invites, only in a scrambled form. Up to a day after they run out.
 - That a phone is signed in. Up to 60 days after you last used it.
+- On an iPhone, the address at which Apple can reach the app and its widget, encrypted, to tell them that there is news. Until you log out.
 - Your internet address in a scrambled form, to stop attacks. At most an hour.
 - A security note when you sign in, pair, disconnect or ask to delete your account, without any content. 30 days.
 - Technical error messages, without names, codes or moments. They are overwritten when their space is full.
@@ -33,6 +34,7 @@ We need your email address to give you an account. Without it you can still look
 
 # Who sees it
 - Your partner sees your nickname, your character, your moments and your replies.
+- Apple passes on the message that there is news. It doesn’t say what, or from whom.
 - Amazon Web Services runs our server and keeps our encrypted backups, in Mumbai, India.
 - Google delivers the emails with your codes.
 - Nobody else, unless a law forces us to.

@@ -24,6 +24,41 @@ One row per run, misses included. A requested redraw is not a visible one: write
 | 2026-12-29 | expansion, debug | Age about 1, 2 and 3 min later, process killed for the last | "now", "2m ago", "3m". **Miss:** the small one said "now ago", because the launcher reuses the old view. Fixed, not run again yet |
 | 2026-12-29 | expansion, debug | Moment ends, process killed, new widget | **Not seen:** the emulator was closed before. The alarm was set. While checking, a second alarm turned out to hold back this one, fixed |
 
-All other runs: emulator, Android 16 (API 36), Pixel launcher. The app's colors, text and layout on an iPhone: only the welcome screen, on a simulated iPhone 17.
+All runs above: emulator, Android 16 (API 36), Pixel launcher, unless they say otherwise.
 
-Not measured yet: how long an ordinary, unforced background refresh takes on a real phone.
+## iPhone, 2026-12-30
+
+Two simulated iPhones (17 and 18 Pro, iOS 27.0), debug build, paired with each other through a small practice server on the same Mac that follows the rules of `backend/`. Times come from that server's log, from photos of the Home Screen about twice a second, and from the log of iOS (`chronod`). **A simulator is not a phone:** a real one has a battery, a bad connection and a stricter daily budget.
+
+| Situation | Result |
+|---|---|
+| Add the small and the wide widget by hand | Moly is in iOS's list, and the preview already shows the real partner |
+| Partner shares, Moly open | In the app after 15 to 20 s (it asks every 20 s, so 0 to 20 s) |
+| The widget while Moly is open | iOS puts redraws on hold, because nobody can see the widget. Redrawn 0.3 s after leaving Moly |
+| Partner adds 15 min, changes name, hair and outfit, or pauses | Right on both widgets after leaving Moly. Paused looks like "No moment shared" |
+| Moment ends, Moly closed | Gone 2 s after its end, without asking the server |
+| Partner shares, Moly closed, no push | Both widgets asked by themselves 30.8 min later, 1 min after the time that iOS had planned |
+| Tap on the widget, Moly closed | Opens the partner's postcard with fresh news, twice. The widget catches up too |
+| Server can't be reached | The widget keeps its last picture, and the age goes on counting. The app says "Offline" and when it was last updated |
+| Server is back, Moly open | The app noticed after 16 s |
+| Another design chosen in Moly | **Miss:** nothing happened until "Add widget" was tapped, also for someone who had one already. Fixed: one tap on the design, seen on the widget |
+| *Edit Widget* | Changes only that one. The names of the plans are in the list |
+| *Hide on this phone* | Both show a heart at once, and come back at once |
+| Partner disconnects, Moly closed | The widget that asked next deleted the partner within a second. **Miss:** the other widget kept showing the partner until Moly was opened. Fixed: both cleared, 4.0 and 4.5 s after the partner left, with a push |
+| Session no longer valid | The app returns to the first page. After signing in, both widgets are back, each with its own design |
+| Moly started about 20 times | **Miss, rare:** twice a widget was refused (401), because Moly renews its key at that moment. Once this wiped the widget, as if signed out. It came back within seconds. Fixed, with native tests. Too rare to be seen on the phones again |
+| Look | The pill behind the age was wider than its words. Fixed |
+
+The same evening, **with quiet pushes** (`simctl push` instead of Apple). The server waits one second on purpose, so that several changes become one push:
+
+| Situation | Without push | With push |
+|---|---|---|
+| Moly open | up to 20 s | 1.8 to 1.9 s, four times |
+| Moly in the background | about 30 min | 2.1 s, four times |
+| Moly fully closed | about 30 min | 4.6 s, because Moly has to start |
+
+This shows that the way through the app works. It says nothing about Apple: on a real iPhone Apple decides when a push arrives, holds some back, and allows a few an hour. The simulator can't deliver a push to the widget itself (iOS 26 and later), but it did get an address for that from Apple.
+
+Not tried: the lock-screen widget, tinted and clear Home Screens, a restart of the phone, a real iPhone.
+
+Not measured yet: how long an ordinary, unforced background refresh takes on a **real** phone, Android or iPhone.
