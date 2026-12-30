@@ -50,7 +50,7 @@ class WidgetPicture extends ConsumerWidget {
                 color: molyPalettes['blush']!.widget,
                 boxShadow: const [MolyTokens.postcardShadow],
               ),
-              child: hidden ? const Center(child: MomentIcon('misstoo', size: 84)) : _open(context, design, small),
+              child: hidden ? const Center(child: MomentIcon('moly', size: 84)) : _open(context, design, small),
             ),
           ),
         ),

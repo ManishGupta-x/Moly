@@ -186,7 +186,7 @@ def shared_art():
 
 
 def launcher_icons():
-    """The app's own icon, from app-icon.png (drawn as app-icon.svg)."""
+    """The app's own icon, from app-icon.png, and its heart alone, from moly-heart.png. Both are drawn as .svg next to them."""
     icon = Image.open(SRC / "app-icon.png").convert("RGB")
     # Adaptive icons show the middle 72 of 108 units. The border continues the edges, so that the whole picture is in the middle.
     wide = Image.fromarray(np.pad(np.asarray(icon), ((icon.height // 4,) * 2, (icon.width // 4,) * 2, (0, 0)), "edge"))
@@ -201,6 +201,12 @@ def launcher_icons():
         if "filename" in entry:
             px = round(float(entry["size"].split("x")[0]) * float(entry.get("scale", "1x")[:-1]))
             icon.resize((px, px), Image.LANCZOS).save(icons / entry["filename"])
+
+    heart = Image.open(SRC / "moly-heart.png").convert("RGBA")
+    launch = "mobile/ios/Runner/Assets.xcassets/LaunchHeart.imageset/LaunchHeart"  # 96 points, like the heart on the splash screen
+    for target, px in {"mobile/assets/images/icon_moly.webp": 360, "mobile/ios/MolyWidget/Assets.xcassets/widget_neutral.imageset/widget_neutral.png": 252,
+                       f"{launch}.png": 96, f"{launch}@2x.png": 192, f"{launch}@3x.png": 288}.items():
+        heart.resize((px, px), Image.LANCZOS).save(ROOT / target, quality=90)
 
 
 def widget_scenes():

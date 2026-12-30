@@ -265,7 +265,7 @@
   "widgetManualTitle": "Add it yourself",
   "widgetName": "Show nickname",
   "widgetCalm": "Less decoration",
-  "widgetHideBody": "Every Moly widget shows two hearts instead of your partner. You keep sharing as usual.",
+  "widgetHideBody": "Every Moly widget shows a heart instead of your partner. You keep sharing as usual.",
   "widgetHint": "See {name} without opening Moly.",
   "@widgetHint": { "placeholders": { "name": { "type": "String" } } },
   "designPinkHeart": "Pink Heart",

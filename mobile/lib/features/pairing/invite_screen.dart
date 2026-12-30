@@ -96,7 +96,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
         children: [
           Text(s.inviteClosedBody),
           const SizedBox(height: MolyTokens.spaceXl),
-          const Center(child: MomentIcon('misstoo', size: 120)),
+          const Center(child: MomentIcon('moly', size: 120)),
         ],
       );
     }

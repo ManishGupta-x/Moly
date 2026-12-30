@@ -1351,7 +1351,7 @@ abstract class Strings {
   /// No description provided for @widgetHideBody.
   ///
   /// In en, this message translates to:
-  /// **'Every Moly widget shows two hearts instead of your partner. You keep sharing as usual.'**
+  /// **'Every Moly widget shows a heart instead of your partner. You keep sharing as usual.'**
   String get widgetHideBody;
 
   /// No description provided for @widgetHint.

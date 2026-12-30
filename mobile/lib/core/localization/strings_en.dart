@@ -732,7 +732,7 @@ class StringsEn extends Strings {
   String get widgetCalm => 'Less decoration';
 
   @override
-  String get widgetHideBody => 'Every Moly widget shows two hearts instead of your partner. You keep sharing as usual.';
+  String get widgetHideBody => 'Every Moly widget shows a heart instead of your partner. You keep sharing as usual.';
 
   @override
   String widgetHint(String name) {
