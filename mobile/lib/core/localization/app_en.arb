@@ -390,6 +390,8 @@
   "planFreeBody": "All 11 moments, timers, replies, pairing and privacy. Both picture widgets.",
   "planMonthly": "Monthly",
   "planYearly": "Yearly",
+  "planInstead": "{price}, instead of {before} for twelve single months",
+  "@planInstead": { "placeholders": { "price": { "type": "String" }, "before": { "type": "String" } } },
   "planSave": "Save {percent}%",
   "@planSave": { "placeholders": { "percent": { "type": "int" } } },
   "planOnce": "Pay once, keep it",

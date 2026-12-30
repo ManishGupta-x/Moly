@@ -2026,6 +2026,12 @@ abstract class Strings {
   /// **'Yearly'**
   String get planYearly;
 
+  /// No description provided for @planInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'{price}, instead of {before} for twelve single months'**
+  String planInstead(String price, String before);
+
   /// No description provided for @planSave.
   ///
   /// In en, this message translates to:

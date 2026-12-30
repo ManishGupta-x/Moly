@@ -1093,6 +1093,11 @@ class StringsEn extends Strings {
   String get planYearly => 'Yearly';
 
   @override
+  String planInstead(String price, String before) {
+    return '$price, instead of $before for twelve single months';
+  }
+
+  @override
   String planSave(int percent) {
     return 'Save $percent%';
   }

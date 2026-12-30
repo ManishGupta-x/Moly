@@ -30,11 +30,33 @@ int? savedByYear(Map<String, String> prices, String plan) {
   return saved >= 5 && saved < 100 ? saved : null;
 }
 
+/// What twelve single months cost, written the way the shop writes its prices. Null unless a year is cheaper.
+String? twelveMonths(Map<String, String> prices, String plan) {
+  if (savedByYear(prices, plan) == null) return null;
+  final month = prices['${plan}_monthly']!;
+  final found = _number.firstMatch(month)!;
+  final number = found.group(0)!;
+  final cents = _cents.firstMatch(number)?.group(1) ?? '';
+  final digits = '${int.parse(number.replaceAll(RegExp(r'\D'), '')) * 12}'.padLeft(cents.length + 1, '0');
+  final mark = cents.isEmpty ? '' : number[number.length - cents.length - 1];
+  // Thousands are set apart like in one of the two prices, if either is that large.
+  final thousands =
+      RegExp(r'\d([.,\s’])\d{3}(?!\d)').firstMatch('$month ${prices['${plan}_yearly']}')?.group(1) ??
+      (mark == ',' ? '.' : ',');
+  final whole = digits
+      .substring(0, digits.length - cents.length)
+      .replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => thousands);
+  return month.replaceRange(found.start, found.end, '$whole$mark${digits.substring(digits.length - cents.length)}');
+}
+
+final _number = RegExp(r'\d(?:[\d.,\s’]*\d)?');
+final _cents = RegExp(r'[.,](\d{1,2})$');
+
 /// The number in a price such as `₹1,499`, `€14.99` or `14,99 €`. Up to two digits after the last mark are cents.
 double? _amount(String price) {
-  final number = RegExp(r'\d(?:[\d.,\s’]*\d)?').firstMatch(price)?.group(0);
+  final number = _number.firstMatch(price)?.group(0);
   if (number == null) return null;
-  final cents = RegExp(r'[.,](\d{1,2})$').firstMatch(number)?.group(1);
+  final cents = _cents.firstMatch(number)?.group(1);
   final digits = number.replaceAll(RegExp(r'\D'), '');
   return cents == null
       ? double.parse(digits)

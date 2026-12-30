@@ -209,6 +209,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                           name: name,
                           price: _price(s, access, offer),
                           amount: access.shownPrices[offer?.id],
+                          before: offer?.period == 'year' ? twelveMonths(access.shownPrices, _plan.name) : null,
                           current: access.plan == _plan.name,
                           periods: offers.length > 1 && access.shownPrices.isNotEmpty
                               ? SlidingChoice(
@@ -372,6 +373,7 @@ class _Details extends StatelessWidget {
     required this.name,
     required this.price,
     required this.amount,
+    required this.before,
     required this.current,
     required this.periods,
     required this.lines,
@@ -382,6 +384,9 @@ class _Details extends StatelessWidget {
 
   /// The part of [price] that is larger.
   final String? amount;
+
+  /// What the same time costs without the discount.
+  final String? before;
   final bool current;
   final Widget? periods;
   final List<String> lines;
@@ -408,7 +413,13 @@ class _Details extends StatelessWidget {
                     if (current) const _Yours(),
                   ],
                 ),
-                if (price case final price?) _Price(price, amount: amount),
+                if (price case final price?)
+                  AnimatedSwitcher(
+                    duration: context.feedback,
+                    layoutBuilder: (shown, leaving) =>
+                        Stack(alignment: AlignmentDirectional.centerEnd, children: [...leaving, ?shown]),
+                    child: _Price(price, amount: amount, before: before, key: ValueKey(price)),
+                  ),
               ],
             ),
             if (periods != null) ...[const SizedBox(height: MolyTokens.spaceSm), periods!],
@@ -451,12 +462,14 @@ class _Yours extends StatelessWidget {
   );
 }
 
-/// A price in words, with a larger [amount]. Languages put the amount in different places.
+/// A price in words, with a larger [amount]. Languages put the amount in different places. [before] is crossed out in
+/// front of it, which nobody can hear, so it is also said.
 class _Price extends StatelessWidget {
-  const _Price(this.words, {required this.amount});
+  const _Price(this.words, {required this.amount, required this.before, super.key});
 
   final String words;
   final String? amount;
+  final String? before;
 
   @override
   Widget build(BuildContext context) {
@@ -464,17 +477,32 @@ class _Price extends StatelessWidget {
     return Text.rich(
       TextSpan(
         style: context.text.labelLarge!.copyWith(color: context.colors.primary),
-        children: at < 0
-            ? [TextSpan(text: words)]
-            : [
-                TextSpan(text: words.substring(0, at)),
-                TextSpan(
-                  text: amount,
-                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
-                ),
-                TextSpan(text: words.substring(at + amount!.length)),
-              ],
+        children: [
+          if (before != null) ...[
+            TextSpan(
+              text: before,
+              style: TextStyle(
+                color: context.colors.onSecondary.withValues(alpha: 0.7),
+                fontWeight: FontWeight.w400,
+                decoration: TextDecoration.lineThrough,
+                decorationThickness: 1.5,
+              ),
+            ),
+            const TextSpan(text: '  '),
+          ],
+          if (at < 0)
+            TextSpan(text: words)
+          else ...[
+            TextSpan(text: words.substring(0, at)),
+            TextSpan(
+              text: amount,
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+            ),
+            TextSpan(text: words.substring(at + amount!.length)),
+          ],
+        ],
       ),
+      semanticsLabel: before == null ? null : Strings.of(context).planInstead(words, before!),
     );
   }
 }

@@ -1112,8 +1112,9 @@ void main() {
       );
       expect(find.text('Not on sale yet. Prices may change.'), findsOneWidget);
       expect(find.text('Save 20%'), findsOneWidget);
+      expect(find.textContaining('₹1,188'), findsNothing, reason: 'a month has no discount');
       await tap(find.byKey(const ValueKey('period-year')));
-      expect(find.text('₹949 a year'), findsOneWidget);
+      expect(find.text('₹1,188  ₹949 a year'), findsOneWidget);
       expect(find.text('Everything in Free'), findsOneWidget);
       expect(find.textContaining('Get '), findsNothing);
       expect(theme(tester), 'rose');
@@ -1151,11 +1152,11 @@ void main() {
       expect(find.text('€1.99 a month'), findsOneWidget);
       expect(find.byKey(const ValueKey('buy-smitten_monthly')).hitTestable(), findsOneWidget);
       await tap(find.byKey(const ValueKey('period-year')));
-      expect(find.text('€14.99 a year'), findsOneWidget);
+      expect(find.text('€23.88  €14.99 a year'), findsOneWidget);
       expect(find.text('Save 37%'), findsOneWidget, reason: 'worked out from what the shop asks for');
       expect(find.byKey(const ValueKey('buy-smitten_yearly')).hitTestable(), findsOneWidget);
       await tap(find.byKey(const ValueKey('plan-devoted')));
-      expect(find.text('€24.99 a year'), findsOneWidget, reason: 'the choice of a year stays');
+      expect(find.text('€35.88  €24.99 a year'), findsOneWidget, reason: 'the choice of a year stays');
       await tap(find.byKey(const ValueKey('plan-evermore')));
       expect(find.text('€49.99 once'), findsOneWidget);
       expect(find.byKey(const ValueKey('period-year')), findsNothing);
@@ -1185,6 +1186,22 @@ void main() {
       expect(saved('₹99', '₹1,188'), isNull, reason: 'nothing saved');
       expect(saved('₹99', '₹1,499'), isNull, reason: 'more than twelve months');
       expect(saved('', '₹949'), isNull);
+
+      // The crossed-out price is twelve times the month, in the shop's own way of writing.
+      String? before(String month, String year) =>
+          twelveMonths({'smitten_monthly': month, 'smitten_yearly': year}, 'smitten');
+      expect(
+        [
+          for (final plan in ['smitten', 'devoted', 'evermore']) twelveMonths(plannedPrices, plan),
+        ],
+        ['₹1,188', '₹2,148', null],
+      );
+      expect(before('1,99 €', '14,99 €'), '23,88 €');
+      expect(before('99,99 €', '959,90 €'), '1.199,88 €');
+      expect(before(r'US$1,099.99', r'US$10,559.90'), r'US$13,199.88');
+      expect(before('¥300', '¥2,880'), '¥3,600');
+      expect(before(r'$0.08', r'$0.50'), r'$0.96');
+      expect(before('₹99', '₹1,188'), isNull, reason: 'nothing to cross out');
     });
 
     testWidgets('never sell what someone already has', (tester) async {
