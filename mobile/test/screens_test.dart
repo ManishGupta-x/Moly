@@ -16,6 +16,7 @@ import 'package:moly/core/platform/widget_bridge.dart';
 import 'package:moly/core/routing/router.dart';
 import 'package:moly/core/state/access.dart';
 import 'package:moly/core/state/appearance.dart';
+import 'package:moly/core/state/intro.dart';
 import 'package:moly/core/state/moly_controller.dart';
 import 'package:moly/core/theme/app_theme.dart';
 import 'package:moly/core/theme/tokens.g.dart';
@@ -42,6 +43,8 @@ class _Fixed extends MolyController {
 
   @override
   Future<void> requestDeletionCode() async {}
+
+  void show(MolyState next) => state = next;
 
   int codes = 0;
 
@@ -212,6 +215,7 @@ void main() {
     Size? size,
     FakeWidget? widgets,
     void Function(StatusKind kind, Duration? duration)? onShare,
+    bool intro = false,
   }) async {
     FlutterSecureStorage.setMockInitialValues({});
     rootBundle.clear(); // a file read by an earlier test would never arrive in this one
@@ -225,6 +229,7 @@ void main() {
         molyProvider.overrideWith(() => _Fixed(state)..onShare = onShare),
         accessProvider.overrideWith(_NoShop.new),
         manifestProvider.overrideWith((ref) => manifest),
+        introProvider.overrideWith(() => Intro(plays: intro)),
         widgetBridgeProvider.overrideWithValue(widgets ?? FakeWidget()),
       ],
     );
@@ -326,6 +331,79 @@ void main() {
     await tap(find.text('Continue as guest'));
     expect((_container.read(molyProvider.notifier) as _Fixed).enteredPreview, isTrue);
     await close(tester);
+  });
+
+  group('the opening', () {
+    testWidgets('plays to its end, with the name and a few words, and then gives way', (tester) async {
+      final router = await open(tester, const MolyState(phase: Phase.signedOut), null, intro: true);
+      expect(router.state.uri.path, '/splash');
+      expect(tester.takeException(), isNull);
+      double shown(String text) =>
+          tester.widget<Opacity>(find.ancestor(of: find.text(text), matching: find.byType(Opacity)).first).opacity;
+      expect(shown('y'), lessThan(0.1), reason: 'the letters come one after the other');
+      await tester.pump(const Duration(milliseconds: 1300));
+      for (final text in ['M', 'o', 'l', 'y', 'Little moments of love.']) {
+        expect(shown(text), 1, reason: text);
+      }
+      expect(router.state.uri.path, '/splash');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/welcome');
+      await close(tester);
+    });
+
+    testWidgets('ends at a tap', (tester) async {
+      final router = await open(tester, const MolyState(phase: Phase.signedOut), null, intro: true);
+      await tester.tapAt(const Offset(200, 600));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/welcome');
+      await close(tester);
+    });
+
+    testWidgets('is left out for someone who comes from the widget', (tester) async {
+      EarlyLink.listen();
+      const message = MethodCall('pushRouteInformation', {'location': 'moly://app/home/partner'});
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        'flutter/navigation',
+        const JSONMethodCodec().encodeMethodCall(message),
+        null,
+      );
+      final router = await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null, intro: true);
+      expect(router.state.uri.path, '/home/partner');
+      await close(tester);
+
+      // The same while the opening is already playing.
+      final playing = await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null, intro: true);
+      expect(playing.state.uri.path, '/splash');
+      playing.go('/home/partner');
+      await tester.pumpAndSettle();
+      expect(playing.state.uri.path, '/home/partner');
+      playing.pop();
+      await tester.pumpAndSettle();
+      expect(playing.state.uri.path, '/home');
+      await close(tester);
+    });
+
+    testWidgets('fits with 200% text and on its side', (tester) async {
+      for (final size in const [Size(320, 568), Size(740, 340)]) {
+        await open(tester, const MolyState(phase: Phase.signedOut), null, intro: true, text: 2, size: size);
+        await tester.pump(const Duration(milliseconds: 1500));
+        expect(tester.takeException(), isNull);
+        await close(tester);
+      }
+    });
+
+    testWidgets('keeps beating while the phone waits, and says when there is no connection', (tester) async {
+      await open(tester, const MolyState(), null, intro: true);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.hasRunningAnimations, isTrue);
+      expect(find.text('Try again'), findsNothing);
+      (_container.read(molyProvider.notifier) as _Fixed).show(const MolyState(offline: true));
+      await tester.pumpAndSettle();
+      expect(find.text('Try again'), findsOneWidget);
+      await close(tester);
+    });
   });
 
   testWidgets('a page that leaves stays as it was until it is gone', (tester) async {

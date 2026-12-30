@@ -21,6 +21,7 @@ import '../../features/welcome/welcome_screen.dart';
 import '../../features/widgets/widgets_screen.dart';
 import '../legal.dart';
 import '../model/models.dart';
+import '../state/intro.dart';
 import '../state/moly_controller.dart';
 
 /// Where each stage starts, and what else it may open. The stage decides, never the screen.
@@ -62,14 +63,19 @@ class EarlyLink with WidgetsBindingObserver {
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final stage = ValueNotifier<(Phase, bool)>((Phase.loading, false));
-  ref.listen(
-    molyProvider.select((s) => (s.phase, s.justPaired)),
-    (_, next) => stage.value = next,
-    fireImmediately: true,
-  );
+  final stage = ValueNotifier<(Phase, bool, bool)>((Phase.loading, false, false));
+  void update() {
+    final moly = ref.read(molyProvider);
+    stage.value = (moly.phase, moly.justPaired, ref.read(introProvider));
+  }
+
+  ref.listen(molyProvider.select((s) => (s.phase, s.justPaired)), (_, _) => update());
+  ref.listen(introProvider, (_, _) => update());
+  update();
 
   var wanted = EarlyLink.take(); // opened from the widget before the app had finished loading
+  // Someone who tapped the widget wants to see their partner, not the opening.
+  var direct = wanted != null;
   final root = GlobalKey<NavigatorState>();
   late final GoRouter router;
   router = GoRouter(
@@ -77,10 +83,13 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/splash',
     refreshListenable: stage,
     redirect: (context, state) {
-      final (phase, justPaired) = stage.value;
+      final (phase, justPaired, opening) = stage.value;
       final here = state.uri.path;
-      if (phase == Phase.loading) {
-        if (here != '/splash') wanted = here;
+      if (phase == Phase.loading || opening && !direct) {
+        if (here != '/splash' && here != '/') {
+          wanted = here;
+          direct = true;
+        }
         return here == '/splash' ? null : '/splash';
       }
       // Signing in happens on top of a preview. It stays open until the server has answered, and knows what to do next.
