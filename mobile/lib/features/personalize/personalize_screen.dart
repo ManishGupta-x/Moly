@@ -152,6 +152,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
         child: Column(
           children: [
             const MolyTopBar(canGoBack: false, showSettings: true, leading: ConnectButton()),
+            const SizedBox(height: MolyTokens.spaceSm),
             // Stays in view while choosing when there is room for both.
             if (tall) preview,
             Expanded(

@@ -5,11 +5,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/strings.dart';
 import '../../core/state/moly_controller.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../shared/components/moly_page.dart';
 
-/// The first screen, after the owner's design. It keeps its own colours and the phone's own font, whatever theme was
-/// used last on this phone.
+/// The first screen, after the owner's design. It keeps its own colours, whatever theme was used last on
+/// this phone.
 class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
 
@@ -22,16 +23,9 @@ class WelcomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
     final theme = Theme.of(context);
-    final iPhone = theme.platform == TargetPlatform.iOS;
-    // Apple draws its font differently from 20 points on.
-    TextStyle font(double size, double height, FontWeight weight, Color color, {double spacing = 0}) => TextStyle(
-      fontFamily: iPhone ? (size < 20 ? 'CupertinoSystemText' : 'CupertinoSystemDisplay') : 'Roboto',
-      fontSize: size,
-      height: height / size,
-      fontWeight: weight,
-      color: color,
-      letterSpacing: spacing,
-    );
+    TextStyle font(double size, double height, FontWeight weight, Color color, {double spacing = 0}) =>
+        phoneFont(TextStyle(fontSize: size, height: height / size, fontWeight: weight, color: color))
+            .copyWith(letterSpacing: spacing);
     ButtonStyle pill(ButtonStyle style, Color back, Color front) => style.copyWith(
       minimumSize: const WidgetStatePropertyAll(Size(MolyTokens.minTapSize, 54)),
       shape: const WidgetStatePropertyAll(StadiumBorder()),

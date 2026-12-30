@@ -205,6 +205,7 @@ class WidgetPicture extends ConsumerWidget {
     fontSize: size,
     height: 1.2,
     fontWeight: FontWeight.values[weight ~/ 100 - 1],
+    letterSpacing: 0, // not the one that belongs to the app's font
   );
 }
 

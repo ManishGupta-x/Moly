@@ -235,7 +235,7 @@ class MomentTile extends StatelessWidget {
                 ],
               ),
             ),
-            Text(label, textAlign: TextAlign.center, style: context.text.bodySmall!.copyWith(height: 1.15)),
+            Text(label, textAlign: TextAlign.center, style: context.text.labelMedium!.copyWith(height: 1.15)),
           ],
         ),
       ),

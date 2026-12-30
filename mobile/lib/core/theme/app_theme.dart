@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'tokens.g.dart';
@@ -70,6 +71,21 @@ double contrast(Color a, Color b) {
 bool accentFits(MolyPalette palette, Color accent) =>
     contrast(accent, palette.surface) >= 4.5 && contrast(accent, palette.secondary) >= 4.5;
 
+/// The same words in the phone's own font. Only the name Moly and the widgets keep the rounded one from the tokens.
+TextStyle phoneFont(TextStyle style) {
+  if (defaultTargetPlatform != TargetPlatform.iOS) return style.copyWith(fontFamily: 'Roboto', letterSpacing: 0);
+  final size = style.fontSize!;
+  // Apple has two cuts of its font. The one for up to 20 points is made to be set a little tighter.
+  return style.copyWith(
+    fontFamily: size < 20 ? 'CupertinoSystemText' : 'CupertinoSystemDisplay',
+    letterSpacing: switch (size) {
+      >= 20 => 0,
+      >= 16 => -0.43,
+      _ => -0.15,
+    },
+  );
+}
+
 /// The palette's panel colour, only livelier. In the dark it is calm enough as it is.
 Color molyGlow(MolyPalette palette) {
   if (palette.dark) return palette.secondary;
@@ -120,14 +136,20 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
     surfaceTint: Colors.transparent,
     scrim: const Color(0xFF1A0F16),
   );
-  final text = const TextTheme(
-    headlineMedium: MolyTokens.heading,
-    titleMedium: MolyTokens.signature,
-    bodyLarge: MolyTokens.body,
-    bodyMedium: MolyTokens.body,
-    labelLarge: MolyTokens.button,
-    bodySmall: MolyTokens.metadata,
-    labelMedium: MolyTokens.metadata,
+  // It is lighter than the rounded font, so titles are a step bolder.
+  final heading = phoneFont(MolyTokens.heading).copyWith(fontWeight: FontWeight.w700);
+  final signature = phoneFont(MolyTokens.signature).copyWith(fontWeight: FontWeight.w700);
+  final body = phoneFont(MolyTokens.body);
+  final label = phoneFont(MolyTokens.button);
+  final metadata = phoneFont(MolyTokens.metadata);
+  final text = TextTheme(
+    headlineMedium: heading,
+    titleMedium: signature,
+    bodyLarge: body,
+    bodyMedium: body,
+    labelLarge: label,
+    bodySmall: metadata.copyWith(fontWeight: FontWeight.w400),
+    labelMedium: metadata,
   ).apply(bodyColor: palette.onSurface, displayColor: palette.onSurface);
   const pill = StadiumBorder();
   ButtonStyle button({required Color back, required Color front}) => ButtonStyle(
@@ -137,7 +159,7 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
     ),
     shape: const WidgetStatePropertyAll(StadiumBorder()),
     elevation: const WidgetStatePropertyAll(0),
-    textStyle: const WidgetStatePropertyAll(MolyTokens.button),
+    textStyle: WidgetStatePropertyAll(label),
     backgroundColor: WidgetStateProperty.resolveWith(
       (s) => s.contains(WidgetState.disabled) ? back.withValues(alpha: 0.45) : back,
     ),
@@ -153,7 +175,7 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
   );
   return ThemeData(
     colorScheme: scheme,
-    fontFamily: MolyTokens.fontFamily,
+    fontFamily: body.fontFamily,
     textTheme: text,
     scaffoldBackgroundColor: Colors.transparent, // the gradient lies behind, see MolyBackdrop
     splashFactory: InkSparkle.splashFactory,
@@ -186,8 +208,8 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
       fillColor: scheme.secondary,
       contentPadding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceGutter, vertical: MolyTokens.spaceMd),
       floatingLabelBehavior: FloatingLabelBehavior.always, // it would slide up otherwise
-      labelStyle: MolyTokens.body.copyWith(color: scheme.onSecondary),
-      errorStyle: MolyTokens.metadata.copyWith(color: scheme.error),
+      labelStyle: body.copyWith(color: scheme.onSecondary),
+      errorStyle: metadata.copyWith(color: scheme.error),
       errorMaxLines: 3,
       border: field(),
       enabledBorder: field(),
@@ -211,7 +233,7 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
         (s) => s.contains(WidgetState.selected) ? scheme.primary : scheme.secondary,
       ),
       // Chips look at the state of the colour only, not of the whole style.
-      labelStyle: MolyTokens.body.copyWith(
+      labelStyle: body.copyWith(
         color: WidgetStateColor.resolveWith(
           (s) => s.contains(WidgetState.selected) ? scheme.onPrimary : scheme.onSecondary,
         ),
@@ -223,8 +245,8 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
     dividerTheme: DividerThemeData(color: scheme.onSurface.withValues(alpha: 0.12), thickness: 1, space: 1),
     dialogTheme: DialogThemeData(
       backgroundColor: Color.lerp(glow, scheme.surface, 0.6),
-      titleTextStyle: MolyTokens.signature.copyWith(color: scheme.onSurface),
-      contentTextStyle: MolyTokens.body.copyWith(color: scheme.onSurface),
+      titleTextStyle: signature.copyWith(color: scheme.onSurface),
+      contentTextStyle: body.copyWith(color: scheme.onSurface),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MolyTokens.radiusPanel)),
     ),
     extensions: [
@@ -232,7 +254,7 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
         palette: palette,
         postcard: palette.postcard,
         onPostcard: palette.onPostcard,
-        signature: MolyTokens.signature.copyWith(color: palette.onPostcard, fontStyle: FontStyle.italic),
+        signature: signature.copyWith(color: palette.onPostcard, fontStyle: FontStyle.italic),
         glow: glow,
       ),
     ],

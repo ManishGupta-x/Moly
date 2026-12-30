@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -19,6 +21,7 @@ import 'package:moly/features/settings/settings_screen.dart';
 import 'package:moly/features/shell/tab_shell.dart';
 import 'package:moly/shared/components/couple_scene.dart';
 import 'package:moly/shared/components/moly_character.dart';
+import 'package:moly/shared/components/moly_page.dart';
 
 import 'fakes.dart';
 
@@ -82,6 +85,15 @@ void main() {
     manifest = await CharacterManifest.instance;
     // Real letter widths. The default test font would hide or invent overflows.
     await (FontLoader('Baloo 2')..addFont(rootBundle.load('assets/fonts/Baloo2.ttf'))).load();
+    // Comes with Flutter. Apple's own font can't be loaded here, and is about as wide.
+    final fonts = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
+    for (final name in const ['Roboto', 'CupertinoSystemText', 'CupertinoSystemDisplay']) {
+      final loader = FontLoader(name);
+      for (final weight in const ['Regular', 'Medium', 'Bold']) {
+        loader.addFont(File('$fonts/Roboto-$weight.ttf').readAsBytes().then(ByteData.sublistView));
+      }
+      await loader.load();
+    }
   });
 
   final me = Profile.fromJson(profileJson);
@@ -388,6 +400,24 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('words are in the phone’s own font, the name and the widgets are not', (tester) async {
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/widgets');
+    String? font(Finder text) => tester
+        .widget<RichText>(find.descendant(of: text.first, matching: find.byType(RichText)))
+        .text
+        .style!
+        .fontFamily;
+    final phone = debugDefaultTargetPlatformOverride == TargetPlatform.iOS ? startsWith('CupertinoSystem') : 'Roboto';
+    expect(font(find.text('Size')), phone);
+    expect(font(find.text('Add widget')), phone);
+    expect(font(find.descendant(of: find.byType(MolyWordmark), matching: find.text('Moly'))), MolyTokens.fontFamily);
+    expect(
+      font(find.descendant(of: find.byKey(const ValueKey('widget-preview')), matching: find.text('Awake'))),
+      MolyTokens.fontFamily,
+    );
+    await close(tester);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS}));
+
   testWidgets('the highlight slides to a chosen tab, and can be drawn there', (tester) async {
     final router = await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null);
     final bar = find.byType(SlidingTabs);
@@ -570,7 +600,7 @@ void main() {
       final text = tester.widget<RichText>(find.descendant(of: chip, matching: find.byType(RichText)));
       final colors = Theme.of(tester.element(chip)).colorScheme;
       expect(contrast(text.text.style!.color!, chosen ? colors.primary : colors.secondary), greaterThan(4.5));
-      expect(text.text.style!.fontFamily, MolyTokens.body.fontFamily);
+      expect(text.text.style!.fontFamily, phoneFont(MolyTokens.body).fontFamily);
     }
     await close(tester);
   });

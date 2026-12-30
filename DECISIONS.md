@@ -2,6 +2,8 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D25 · The app uses the phone's own font, and Home follows a new design (2026-12-30).** The owner's designs for the first screen and for Home use Apple's font. Only the name Moly and the widgets keep Baloo 2, which replaces "Baloo 2 throughout the app" in Plan.md. On Android the font is Roboto. The same designs brought the gradient behind every page, the name in the middle, the floating tabs and four shortcuts. Where D15 describes the look of Home, this is newer. D18 still holds: Home says that Juno is a preview and that nothing is sent, now in one line there instead of on every tab.
+
 **D24 · The iPhone widget needs iOS 17, the app still runs on iOS 15 (2026-12-29).** From iOS 17 on, every widget can have its own look under *Edit Widget*. Supporting older versions would mean a second widget with other rules. *Revisit if people with iOS 15 or 16 ask for it.*
 
 **D23 · New kinds of moments stay switched off on a server until every phone knows them (2026-12-29).** `MOLY_NEW_MOMENTS` is off by default. The app offers only what the server's answer lists, and an older app or widget shows an unknown kind as "Sharing a moment". The database accepts the new kinds before the switch is on, so going back stays possible. See "Going back" in [docs/deployment](docs/deployment/README.md#going-back).
