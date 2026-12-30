@@ -264,6 +264,45 @@ class StringsEn extends Strings {
   String get statusNone => 'No moment shared';
 
   @override
+  String get sayAwake => 'I’m awake!';
+
+  @override
+  String get saySleeping => 'Good night…';
+
+  @override
+  String get sayBusy => 'Busy right now';
+
+  @override
+  String get sayMissingYou => 'I miss you…';
+
+  @override
+  String get sayFreeForCall => 'Free for a call?';
+
+  @override
+  String get sayOnMyWay => 'On my way!';
+
+  @override
+  String get sayNeedHug => 'I need a hug';
+
+  @override
+  String get sayNone => 'No moment yet';
+
+  @override
+  String get moreAwake => 'Say hello?';
+
+  @override
+  String get moreSleeping => 'Sweet dreams';
+
+  @override
+  String get moreMissingYou => 'Miss you too?';
+
+  @override
+  String get moreNeedHug => 'Send one?';
+
+  @override
+  String get moreNone => 'Say hi first?';
+
+  @override
   String get gestureMissYouToo => 'Miss you too';
 
   @override

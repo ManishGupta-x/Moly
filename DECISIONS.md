@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D32 · A full widget, without inventing anything (2026-12-30).** After the owner's picture. Every design shows a large name, a bubble with the drawing of the moment and what the partner says ("I miss you…"), a second line, and how long ago it was. Moonlight has the picture's list next to a line.
+
+- *Left out:* the "Online" dot of the picture (D15: no last seen). The time stands there instead.
+- *The second line* is the end of the moment, or a few words to the reader such as "Send one?". It never claims anything about the partner.
+- *"Less decoration"* keeps the old, quiet widget.
+- *Android* still draws the old one, and so does its preview in the app: its code can't be built on the owner's Mac yet.
+
 **D31 · Pushes are quiet (2026-12-30).** Asked for by the owner: the widget should hear about news soon.
 
 - *No banner, no sound, no question for permission.* The plan wants no visible alerts. A push says "there is news" and nothing about whom or what, so Apple learns nothing either. *Still open: whether some moments, like "Missing you", should be allowed to show a notification. Only that is meant to arrive at once.*

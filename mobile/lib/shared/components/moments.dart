@@ -109,6 +109,29 @@ List<GestureKind> _fitting(StatusKind? status) => switch (status) {
   _ => const [GestureKind.hug, GestureKind.kiss, GestureKind.missYouToo, GestureKind.busyNow],
 };
 
+/// What the partner would say, for a widget. The same words as in the iPhone's own files.
+String statusSays(Strings s, Status? status) => switch (status?.kind) {
+  _ when status == null => s.sayNone,
+  StatusKind.awake => s.sayAwake,
+  StatusKind.sleeping => s.saySleeping,
+  StatusKind.busy => s.sayBusy,
+  StatusKind.missingYou => s.sayMissingYou,
+  StatusKind.freeForCall => s.sayFreeForCall,
+  StatusKind.onMyWay => s.sayOnMyWay,
+  StatusKind.needHug => s.sayNeedHug,
+  _ => statusText(s, status),
+};
+
+/// A line for the reader below it, for moments whose end doesn't matter.
+String? statusMore(Strings s, Status? status) => switch (status?.kind) {
+  _ when status == null => s.moreNone,
+  StatusKind.awake => s.moreAwake,
+  StatusKind.sleeping => s.moreSleeping,
+  StatusKind.missingYou => s.moreMissingYou,
+  StatusKind.needHug => s.moreNeedHug,
+  _ => null,
+};
+
 String statusText(Strings s, Status? status) =>
     status == null ? s.statusNone : status.kind?.label(s) ?? s.statusUnknown;
 

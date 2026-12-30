@@ -568,6 +568,84 @@ abstract class Strings {
   /// **'No moment shared'**
   String get statusNone;
 
+  /// No description provided for @sayAwake.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m awake!'**
+  String get sayAwake;
+
+  /// No description provided for @saySleeping.
+  ///
+  /// In en, this message translates to:
+  /// **'Good night…'**
+  String get saySleeping;
+
+  /// No description provided for @sayBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Busy right now'**
+  String get sayBusy;
+
+  /// No description provided for @sayMissingYou.
+  ///
+  /// In en, this message translates to:
+  /// **'I miss you…'**
+  String get sayMissingYou;
+
+  /// No description provided for @sayFreeForCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Free for a call?'**
+  String get sayFreeForCall;
+
+  /// No description provided for @sayOnMyWay.
+  ///
+  /// In en, this message translates to:
+  /// **'On my way!'**
+  String get sayOnMyWay;
+
+  /// No description provided for @sayNeedHug.
+  ///
+  /// In en, this message translates to:
+  /// **'I need a hug'**
+  String get sayNeedHug;
+
+  /// No description provided for @sayNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No moment yet'**
+  String get sayNone;
+
+  /// No description provided for @moreAwake.
+  ///
+  /// In en, this message translates to:
+  /// **'Say hello?'**
+  String get moreAwake;
+
+  /// No description provided for @moreSleeping.
+  ///
+  /// In en, this message translates to:
+  /// **'Sweet dreams'**
+  String get moreSleeping;
+
+  /// No description provided for @moreMissingYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Miss you too?'**
+  String get moreMissingYou;
+
+  /// No description provided for @moreNeedHug.
+  ///
+  /// In en, this message translates to:
+  /// **'Send one?'**
+  String get moreNeedHug;
+
+  /// No description provided for @moreNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Say hi first?'**
+  String get moreNone;
+
   /// No description provided for @gestureMissYouToo.
   ///
   /// In en, this message translates to:

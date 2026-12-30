@@ -12,6 +12,7 @@ import 'package:moly/app.dart';
 import 'package:moly/core/catalog.g.dart';
 import 'package:moly/core/character_art.dart';
 import 'package:moly/core/legal.dart';
+import 'package:moly/core/localization/strings.dart';
 import 'package:moly/core/model/models.dart';
 import 'package:moly/core/platform/widget_bridge.dart';
 import 'package:moly/core/routing/router.dart';
@@ -776,7 +777,7 @@ void main() {
     expect(font(find.text('Add widget')), MolyTokens.fontFamily);
     expect(font(find.descendant(of: find.byType(MolyWordmark), matching: find.text('Moly'))), MolyTokens.fontFamily);
     expect(
-      font(find.descendant(of: find.byKey(const ValueKey('widget-preview')), matching: find.text('Awake'))),
+      font(find.descendant(of: find.byKey(const ValueKey('widget-preview')), matching: find.textContaining('wake'))),
       MolyTokens.fontFamily,
     );
     await close(tester);
@@ -1566,6 +1567,48 @@ void main() {
     none.changes.clear();
     await tapper(tester)(find.byKey(const ValueKey('design-bloom')));
     expect(none.changes, isEmpty);
+    await close(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('a full widget on an iPhone fits every design, moment and long name, and always says how old it is', (
+    tester,
+  ) async {
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/widgets');
+    tester.view.physicalSize = const Size(393, 2600);
+    await tester.pumpAndSettle();
+    final look = me!.look;
+    for (final kind in [...StatusKind.values, null]) {
+      final status = kind == null ? null : Status.fromJson(statusJson(kind.wire));
+      for (final design in Catalog.widgets) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: molyTheme(molyPalettes['blush']!),
+            localizationsDelegates: Strings.localizationsDelegates,
+            home: UncontrolledProviderScope(
+              container: _container,
+              child: Column(
+                children: [
+                  for (final size in WidgetSize.values)
+                    WidgetPicture(
+                      key: ValueKey(size),
+                      partner: Person(nickname: 'Maximiliana Constantina', look: look, status: status),
+                      look: WidgetLook(design: design.id),
+                      size: size,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull, reason: '${design.id}, ${kind?.wire}');
+        expect(
+          find.textContaining(RegExp(r'ago$|^now$')),
+          kind == null ? findsNothing : findsNWidgets(2),
+          reason: '${design.id}, $kind',
+        );
+      }
+    }
     await close(tester);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 }

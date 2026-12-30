@@ -9,7 +9,10 @@ import Testing
 @Suite(.serialized) struct WidgetStoreTests {
     private let store = WidgetStore()
 
-    init() { store.clear(forgetToken: true) }
+    init() {
+        store.clear(forgetToken: true)
+        store.save(display: Data()) // or the timetable of another test comes first in the evening
+    }
 
     private func snapshot(pair: String = "p1", revision: Int, kind: String = "AWAKE") -> Data {
         Data("""

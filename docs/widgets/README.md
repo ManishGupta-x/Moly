@@ -20,7 +20,8 @@ Ten designs, defined once in [contracts/catalog.json](../../contracts/catalog.js
 - Every placed widget has its own design, color, nickname on or off, and "less decoration".
 - Colors: as painted, like the app (also its timetable and dark mode), by moment, or one theme. The painting is recolored by code, the character never.
 - When a plan ends, the widget stays, in the closest free design.
-- With large text the ornament goes first, then the name, and only then the text gets smaller. The moment and its end always stay.
+- With large text the ornament goes first, then the name, and only then the text gets smaller. The moment, its end and its age always stay.
+- On an iPhone a widget is fuller: a large name, a bubble with the drawing of the moment and what the partner says, and a pill with its age (D32). The words are in `Localizable.strings` and, for the preview in the app, in `app_en.arb`. The places are in `roomy`, in `WidgetCard.swift` and `widget_picture.dart`.
 
 | | Android | iPhone |
 |---|---|---|

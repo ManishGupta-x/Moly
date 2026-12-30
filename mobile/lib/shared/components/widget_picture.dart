@@ -13,7 +13,8 @@ import 'live_time.dart';
 import 'moments.dart';
 import 'moly_character.dart';
 
-/// The home-screen widget as Android and iPhone draw it: the same picture, the same places, the same words.
+/// The home-screen widget as this kind of phone draws it: the same picture, the same places, the same words. The iPhone's
+/// is fuller, with a bubble and the drawing of the moment. Android's own code (`WidgetContent.kt`) doesn't have that yet.
 class WidgetPicture extends ConsumerWidget {
   const WidgetPicture({
     required this.partner,
@@ -28,12 +29,14 @@ class WidgetPicture extends ConsumerWidget {
   final WidgetSize size;
   final bool hidden;
 
+  static Size box(bool small) => small ? const Size(164, 164) : const Size(344, 172);
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
     final design = Catalog.widgets.firstWhere((d) => d.id == look.design, orElse: () => Catalog.widgets.first);
     final small = size == WidgetSize.small;
-    final box = small ? const Size(164, 164) : const Size(344, 172);
+    final box = WidgetPicture.box(small);
     final status = partner.status;
     final what = statusText(s, status);
     return Semantics(
@@ -88,6 +91,8 @@ class WidgetPicture extends ConsumerWidget {
       child: _Recoloured(chosen?.widget, Image.asset('assets/widgets/${design.id}_$layer.webp', fit: BoxFit.fill)),
     );
 
+    final full = Theme.of(context).platform == TargetPlatform.iOS && !look.calm;
+    final area = full ? _roomy(design) : design.text;
     return Stack(
       children: [
         if (plain) Positioned.fill(child: ColoredBox(color: palette.widget)) else scene('back'),
@@ -103,17 +108,39 @@ class WidgetPicture extends ConsumerWidget {
         ),
         // Flowers, an envelope or a frame in front of the character.
         if (design.front && !plain) scene('front'),
+        if (full && design.flat) const Positioned.fill(child: _Hearts()),
+        if (small && full && !design.centered && look.showName)
+          Align(
+            alignment: Alignment.topLeft,
+            child: Container(
+              margin: const EdgeInsets.all(9),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(
+                color: palette.widget.withValues(alpha: 0.85),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text('${partner.nickname} ♡', maxLines: 1, style: _text(palette.onWidget, 12, 700)),
+            ),
+          ),
         if (small)
-          Align(alignment: Alignment.bottomCenter, child: _caption(context, palette))
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: full ? _fullCaption(context, palette) : _caption(context, palette),
+          )
         else
           Positioned.fromRect(
             rect: Rect.fromLTWH(
-              design.text.left * scale,
-              design.text.top * scale,
-              design.text.width * scale,
-              design.text.height * scale,
+              max(area.left * scale, full ? 16 : 0),
+              area.top * scale,
+              min(area.right * scale, box(small).width - (full ? 14 : 0)) - max(area.left * scale, full ? 16 : 0),
+              area.height * scale,
             ),
-            child: design.centered ? _centered(context, ink) : _beside(context, design, ink),
+            child: switch ((design.centered, full)) {
+              (true, true) => _fullCentered(context, ink),
+              (true, false) => _centered(context, ink),
+              (false, true) => _full(context, design, ink, plain),
+              (false, false) => _beside(context, design, ink),
+            },
           ),
       ],
     );
@@ -148,6 +175,180 @@ class WidgetPicture extends ConsumerWidget {
             ),
           ),
       ],
+    );
+  }
+
+  /// Paper has edges. An open scene has more room, a locket none, and in the moonlight a cat sleeps below. Same as
+  /// `roomy` in WidgetCard.swift.
+  static Rect _roomy(WidgetDesign design) {
+    final text = design.text;
+    if (design.centered) return Rect.fromLTRB(text.left, text.top - 10, text.right, text.bottom + 10);
+    if (design.ink == _onPaper) return Rect.fromLTRB(text.left, text.top - 32, text.right, text.bottom + 32);
+    if (design.divider) return Rect.fromLTWH(text.left - 30, 48, text.width + 40, 600);
+    if (design.front) return Rect.fromLTRB(text.left, text.top - 24, text.right, text.bottom + 24);
+    return Rect.fromLTRB(text.left - 45, text.top - 30, text.right + 110, text.bottom + 30);
+  }
+
+  /// This nearly black ink is only used where the words stand on painted paper.
+  static const _onPaper = Color(0xFF292519);
+
+  /// Who, what they say with its drawing, and since when.
+  Widget _full(BuildContext context, WidgetDesign design, Color ink, bool plain) {
+    final s = Strings.of(context);
+    final status = partner.status;
+    final light = ink.computeLuminance() > 0.5;
+    final paper = !plain && design.ink == _onPaper;
+    final panel = paper ? Colors.transparent : Colors.white.withValues(alpha: light ? 0.14 : 0.5);
+    final until = _until(context);
+    final more = until ?? statusMore(s, status);
+    Widget one(String words, double size, int weight) =>
+        Text(words, maxLines: 1, overflow: TextOverflow.ellipsis, style: _text(ink, size, weight));
+    Widget row(Widget sign, Widget words) => Row(
+      spacing: 7,
+      children: [
+        SizedBox(width: 24, child: Center(child: sign)),
+        Flexible(child: words),
+      ],
+    );
+    Widget small(IconData sign) => Icon(sign, size: 14, color: light ? const Color(0xFFFFB8D1) : _Hearts.color);
+    return Column(
+      mainAxisAlignment: design.divider ? MainAxisAlignment.start : MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: design.divider ? 9 : 8,
+      children: [
+        one('${look.showName ? partner.nickname : s.appName} ♡', paper ? 16 : 20, 700),
+        if (design.divider)
+          IntrinsicHeight(
+            child: Row(
+              spacing: 8,
+              children: [
+                Container(width: 1.5, color: ink.withValues(alpha: 0.4)),
+                Expanded(
+                  child: Column(
+                    spacing: 8,
+                    children: [
+                      row(MomentPicture(status?.kind, size: 24), one(statusSays(s, status), 15.5, 700)),
+                      if (more != null)
+                        row(
+                          small(until == null ? Icons.favorite_rounded : Icons.hourglass_bottom_rounded),
+                          one(more, 13, 500),
+                        ),
+                      if (status != null)
+                        row(small(Icons.schedule_rounded), LiveLabel.ago(status.createdAt, style: _text(ink, 13, 500))),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          )
+        else ...[
+          Container(
+            padding: paper ? EdgeInsets.zero : const EdgeInsets.fromLTRB(7, 7, 11, 7),
+            decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(17)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 7,
+              children: [
+                MomentPicture(status?.kind, size: paper ? 32 : 35),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [one(statusSays(s, status), 15, 700), if (more != null) one(more, 12, 500)],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (status != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(
+                color: paper ? ink.withValues(alpha: 0.1) : panel,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 5,
+                children: [
+                  Icon(Icons.schedule_rounded, size: 11, color: ink),
+                  LiveLabel.ago(status.createdAt, style: _text(ink, 11.5, 600)),
+                ],
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+
+  Widget _fullCentered(BuildContext context, Color ink) {
+    final s = Strings.of(context);
+    final status = partner.status;
+    final until = _until(context);
+    final says = statusSays(s, status);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      spacing: 6,
+      children: [
+        MomentPicture(status?.kind, size: size == WidgetSize.small ? 22 : 30),
+        Flexible(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                look.showName && status != null && size == WidgetSize.medium ? '${partner.nickname} · $says' : says,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _text(ink, 14, 700),
+              ),
+              if (status != null)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    LiveLabel.ago(status.createdAt, style: _text(ink, 12, 500)),
+                    if (until != null) Text(' · $until', style: _text(ink, 12, 500)),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _fullCaption(BuildContext context, MolyPalette palette) {
+    final s = Strings.of(context);
+    final status = partner.status;
+    final second = _until(context) ?? (status == null ? s.moreNone : null);
+    final style = _text(palette.onWidget, 11, 500);
+    return Container(
+      margin: const EdgeInsets.all(8),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+      width: double.infinity,
+      decoration: BoxDecoration(color: palette.widget.withValues(alpha: 0.93), borderRadius: BorderRadius.circular(18)),
+      child: Row(
+        spacing: 7,
+        children: [
+          MomentPicture(status?.kind, size: 30),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  statusSays(s, status),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _text(palette.onWidget, 13.5, 700),
+                ),
+                if (second != null) Text(second, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+                if (status != null) LiveLabel.ago(status.createdAt, style: style),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -237,6 +438,36 @@ class _Recoloured extends StatelessWidget {
       child: child,
     );
   }
+}
+
+/// A few quiet hearts, so that a plain background isn't empty.
+class _Hearts extends StatelessWidget {
+  const _Hearts();
+
+  static const color = Color(0xFFD9597D);
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => Stack(
+      children: [
+        for (final (x, y, side, turn) in const [
+          (0.52, 0.17, 0.15, -14),
+          (0.60, 0.42, 0.09, 12),
+          (0.95, 0.14, 0.12, 16),
+          (0.47, 0.86, 0.10, -8),
+          (0.955, 0.84, 0.08, -16),
+        ])
+          Positioned(
+            left: (x - side * box.maxHeight / box.maxWidth / 2) * box.maxWidth,
+            top: (y - side / 2) * box.maxHeight,
+            child: Transform.rotate(
+              angle: turn * pi / 180,
+              child: Icon(Icons.favorite_rounded, size: side * box.maxHeight, color: color.withValues(alpha: 0.28)),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 /// Shows only what is above a line, where the flowers or the envelope begin.
