@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'swipe_back.dart';
 import 'tokens.g.dart';
 
 /// Moly-specific roles that Material has no slot for. Screens read them with `context.moly`.
@@ -401,7 +402,7 @@ class PageSteps extends StatelessWidget {
   );
 }
 
-/// Every page, back and all, uses [PageFade]. On iPhone a swipe from the left edge still goes back.
+/// Every page, back and all, uses [PageFade]. On iPhone a swipe goes back too, see [SwipeBack].
 class FadePages extends PageTransitionsBuilder {
   const FadePages();
 
@@ -419,26 +420,9 @@ class FadePages extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final page = PageFade(animation: animation, next: secondaryAnimation, child: child);
-    if (Theme.of(context).platform != TargetPlatform.iOS || route.isFirst) return page;
-    return Stack(
-      children: [
-        page,
-        PositionedDirectional(
-          start: 0,
-          top: 0,
-          bottom: 0,
-          width: 20,
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            excludeFromSemantics: true,
-            onHorizontalDragEnd: (drag) {
-              if (drag.velocity.pixelsPerSecond.dx > 200) unawaited(Navigator.of(context).maybePop());
-            },
-          ),
-        ),
-      ],
-    );
+    Widget page(Animation<double> animation) => PageFade(animation: animation, next: secondaryAnimation, child: child);
+    if (Theme.of(context).platform != TargetPlatform.iOS || route.isFirst) return page(animation);
+    return SwipeBack.route(route, builder: page);
   }
 }
 

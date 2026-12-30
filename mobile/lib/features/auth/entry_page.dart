@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/strings.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/swipe_back.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../shared/components/moly_page.dart';
 import 'progress_track.dart';
@@ -85,6 +86,12 @@ class EntryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final back = onBack;
+    if (back == null || Theme.of(context).platform != TargetPlatform.iOS) return _page(context);
+    return SwipeBack.to(back, child: _page(context));
+  }
+
+  Widget _page(BuildContext context) {
     final media = MediaQuery.of(context);
     final typing = media.viewInsets.bottom > 0;
     final room =

@@ -28,6 +28,7 @@ import 'package:moly/features/shell/tab_shell.dart';
 import 'package:moly/shared/components/couple_scene.dart';
 import 'package:moly/shared/components/moly_character.dart';
 import 'package:moly/shared/components/moly_page.dart';
+import 'package:moly/shared/components/legal.dart';
 import 'package:moly/shared/components/moments.dart';
 import 'package:moly/shared/components/names.dart';
 import 'package:moly/shared/components/room_header.dart';
@@ -888,6 +889,121 @@ void main() {
     expect(position.pixels, position.maxScrollExtent);
     await close(tester);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  group('a swipe to the right', () {
+    final iPhone = TargetPlatformVariant.only(TargetPlatform.iOS);
+    Future<void> swipe(WidgetTester tester, Offset from, double far, {bool letGo = true}) async {
+      final finger = await tester.startGesture(from);
+      for (var i = 0; i < 10; i++) {
+        await finger.moveBy(Offset(far / 10, 0));
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+      if (!letGo) return;
+      await tester.pump(const Duration(milliseconds: 200)); // rests, so that only the way counts
+      await finger.up();
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('goes back from every page that has an arrow', (tester) async {
+      final router = await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/home');
+      for (final path in [
+        '/settings',
+        '/plans',
+        '/character',
+        '/moments',
+        '/delete-account',
+        '/terms',
+        '/home/partner',
+      ]) {
+        unawaited(router.push(path));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+        if (path == '/terms') await reading(tester);
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, path);
+        expect(find.byTooltip('Back'), findsOneWidget, reason: path);
+        await swipe(tester, const Offset(60, 330), 200);
+        expect(router.state.uri.path, '/home', reason: path);
+        expect(find.byTooltip('Back'), findsNothing, reason: path);
+      }
+      expect(tester.state<NavigatorState>(find.byType(Navigator).first).userGestureInProgress, isFalse);
+      await close(tester);
+    }, variant: iPhone);
+
+    testWidgets('takes the page along, and lets it return', (tester) async {
+      final router = await open(tester, paired(pair()), '/home');
+      unawaited(router.push('/settings'));
+      await tester.pumpAndSettle();
+      final title = find.text('Settings');
+      final before = tester.getTopLeft(title).dx;
+      final finger = await tester.startGesture(const Offset(80, 420));
+      for (var i = 0; i < 8; i++) {
+        await finger.moveBy(const Offset(12, 0));
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+      // The first two steps only showed that it is a swipe.
+      expect(tester.getTopLeft(title).dx, moreOrLessEquals(before + 6 * 12, epsilon: 1), reason: 'with the finger');
+      expect(find.text('Share your first moment'), findsOneWidget, reason: 'home can be seen below');
+      await tester.pump(const Duration(milliseconds: 200));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/settings', reason: 'not far enough');
+      expect(tester.getTopLeft(title).dx, before);
+      // To the left, or up and down, it does nothing.
+      await swipe(tester, const Offset(300, 420), -200);
+      expect(router.state.uri.path, '/settings');
+      // The arrow still doesn't slide.
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(tester.getTopLeft(title.first).dx, lessThan(before + 20));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/home');
+      await close(tester);
+    }, variant: iPhone);
+
+    testWidgets('scrolls a row of pictures, and goes back from the edge', (tester) async {
+      final router = await open(tester, paired(pair()), '/home');
+      unawaited(router.push('/plans?plan=devoted'));
+      await tester.pumpAndSettle();
+      final row = tester.getCenter(find.byKey(const ValueKey('try-ocean')));
+      await swipe(tester, row, -150);
+      final moved = tester.getCenter(find.byKey(const ValueKey('try-ocean'))).dx;
+      expect(moved, lessThan(row.dx - 50));
+      await swipe(tester, row, 100);
+      expect(router.state.uri.path, '/plans');
+      expect(tester.getCenter(find.byKey(const ValueKey('try-ocean'))).dx, greaterThan(moved + 50));
+      await swipe(tester, Offset(6, row.dy), 200);
+      expect(router.state.uri.path, '/home');
+      await close(tester);
+    }, variant: iPhone);
+
+    testWidgets('does what the arrow does while signing in', (tester) async {
+      final router = await open(tester, const MolyState(phase: Phase.signedOut), '/welcome');
+      unawaited(router.push('/sign-in'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'a@example.com');
+      await tester.tap(find.byType(AgreeBox));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Send code'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 of 2'), findsOneWidget);
+      await swipe(tester, const Offset(60, 330), 200);
+      expect(find.text('1 of 2'), findsOneWidget, reason: 'one step back, not out');
+      await swipe(tester, const Offset(60, 330), 200);
+      expect(router.state.uri.path, '/welcome');
+      await close(tester);
+    }, variant: iPhone);
+
+    testWidgets('is left to the phone itself on Android', (tester) async {
+      final router = await open(tester, paired(pair()), '/home');
+      unawaited(router.push('/settings'));
+      await tester.pumpAndSettle();
+      await swipe(tester, const Offset(60, 420), 250);
+      expect(router.state.uri.path, '/settings');
+      await close(tester);
+    });
+  });
 
   testWidgets('pages come closer without sliding, dialogs keep their place', (tester) async {
     final router = await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null);
