@@ -130,12 +130,6 @@ abstract class Strings {
   /// **'Settings'**
   String get settings;
 
-  /// No description provided for @welcomePromise.
-  ///
-  /// In en, this message translates to:
-  /// **'You choose what to share. Updates appear when your phones refresh.'**
-  String get welcomePromise;
-
   /// No description provided for @signUpTitle.
   ///
   /// In en, this message translates to:
@@ -835,19 +829,19 @@ abstract class Strings {
   /// No description provided for @welcomeTitle.
   ///
   /// In en, this message translates to:
-  /// **'A little closer, even apart.'**
+  /// **'A little closer,\neven apart.'**
   String get welcomeTitle;
 
   /// No description provided for @welcomeBody.
   ///
   /// In en, this message translates to:
-  /// **'Leave a quiet sign on each other’s home screen.'**
+  /// **'Send a quiet “I miss you” straight to your partner’s Home Screen.'**
   String get welcomeBody;
 
   /// No description provided for @welcomeGuest.
   ///
   /// In en, this message translates to:
-  /// **'Continue without signing in'**
+  /// **'Continue as guest'**
   String get welcomeGuest;
 
   /// No description provided for @welcomeStart.
@@ -855,6 +849,12 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Create account'**
   String get welcomeStart;
+
+  /// No description provided for @welcomeHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account?'**
+  String get welcomeHaveAccount;
 
   /// No description provided for @welcomeSignIn.
   ///

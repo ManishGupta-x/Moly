@@ -31,9 +31,6 @@ class StringsEn extends Strings {
   String get settings => 'Settings';
 
   @override
-  String get welcomePromise => 'You choose what to share. Updates appear when your phones refresh.';
-
-  @override
   String get signUpTitle => 'Let’s get started';
 
   @override
@@ -432,16 +429,19 @@ class StringsEn extends Strings {
   String get errorOther => 'Something went wrong. Please try again.';
 
   @override
-  String get welcomeTitle => 'A little closer, even apart.';
+  String get welcomeTitle => 'A little closer,\neven apart.';
 
   @override
-  String get welcomeBody => 'Leave a quiet sign on each other’s home screen.';
+  String get welcomeBody => 'Send a quiet “I miss you” straight to your partner’s Home Screen.';
 
   @override
-  String get welcomeGuest => 'Continue without signing in';
+  String get welcomeGuest => 'Continue as guest';
 
   @override
   String get welcomeStart => 'Create account';
+
+  @override
+  String get welcomeHaveAccount => 'Already have an account?';
 
   @override
   String get welcomeSignIn => 'Sign in';

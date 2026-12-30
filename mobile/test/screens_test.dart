@@ -33,6 +33,11 @@ class _Fixed extends MolyController {
   @override
   Future<void> requestDeletionCode() async {}
 
+  bool enteredPreview = false;
+
+  @override
+  Future<void> enterPreview() async => enteredPreview = true;
+
   void Function(StatusKind kind, Duration? duration)? onShare;
 
   @override
@@ -243,6 +248,22 @@ void main() {
   testWidgets('the stage decides which screens open', (tester) async {
     final router = await open(tester, const MolyState(phase: Phase.signedOut), '/home');
     expect(router.state.uri.path, '/welcome');
+    await close(tester);
+  });
+
+  testWidgets('the first screen leads to a new account, to signing in and straight into the app', (tester) async {
+    final router = await open(tester, const MolyState(phase: Phase.signedOut), null);
+    final tap = tapper(tester);
+    await tap(find.text('Create account'));
+    expect(router.state.uri.toString(), '/sign-in?new=1');
+    router.pop();
+    await tester.pumpAndSettle();
+    await tap(find.textContaining('Already have an account?'));
+    expect(router.state.uri.toString(), '/sign-in');
+    router.pop();
+    await tester.pumpAndSettle();
+    await tap(find.text('Continue as guest'));
+    expect((_container.read(molyProvider.notifier) as _Fixed).enteredPreview, isTrue);
     await close(tester);
   });
 

@@ -13,7 +13,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as nd
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -151,7 +151,7 @@ def shared_art():
     """Everything that isn't a character pose."""
     images = ROOT / "mobile/assets/images"
     images.mkdir(parents=True, exist_ok=True)
-    Image.open(SRC / "welcome.png").convert("RGB").resize((1080, 1256), Image.LANCZOS).save(images / "welcome.webp", quality=86)
+    welcome_couple()
     # Rooms are named after the theme they belong to. The first two pictures came before that rule.
     names = {"room": "blush", "garden-room": "sage", "moonlit-room": "midnight", "star-room": "starglow"}
     for path in [SRC / "room.png", *SRC.glob("*-room.png")]:
@@ -183,6 +183,19 @@ def shared_art():
         ImageDraw.Draw(mask).rounded_rectangle((0, 0, picture.width - 1, 799), 110, fill=255)
         picture.putalpha(mask)
         picture.resize((picture.width * 9 // 20, 360), Image.LANCZOS).save(res / f"drawable-nodpi/widget_{name}.webp", quality=88)
+
+
+def welcome_couple():
+    """The first screen's couple on a soft shadow. couple.png is welcome.png without its background."""
+    couple = Image.open(SRC / "couple.png").convert("RGBA")
+    left = 36  # the long hair on the right would otherwise push the two faces off centre
+    wide, high = couple.width + left, couple.height + 40
+    shade = Image.new("L", (wide, high))
+    ImageDraw.Draw(shade).ellipse((left + 40, high - 150, wide - 60, high - 40), fill=20)
+    picture = Image.new("RGBA", (wide, high), "#C9809F")
+    picture.putalpha(shade.filter(ImageFilter.GaussianBlur(22)))
+    picture.alpha_composite(couple, (left, 0))
+    picture.resize((926, 926 * high // wide), Image.LANCZOS).save(ROOT / "mobile/assets/images/couple.webp", quality=90)
 
 
 def launcher_icons():
