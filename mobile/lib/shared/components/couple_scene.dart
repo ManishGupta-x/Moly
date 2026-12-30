@@ -14,13 +14,28 @@ import 'moly_character.dart';
 /// The shared room: partner on the left, you on the right. Fills the height it gets and shows less of the room
 /// when that is little. The rug and both people always stay in the picture.
 class CoupleScene extends ConsumerWidget {
-  const CoupleScene({required this.pair, this.bubbles = true, this.room, this.onPartner, this.onMe, super.key});
+  const CoupleScene({
+    required this.pair,
+    this.bubbles = true,
+    this.room,
+    this.closeness = 0,
+    this.behind,
+    this.onPartner,
+    this.onMe,
+    super.key,
+  });
 
   final Pair pair;
   final bool bubbles;
 
   /// Null for the room this phone chose.
   final String? room;
+
+  /// From 0, where each has their own half of the room, to 1, where they sit side by side.
+  final double closeness;
+
+  /// Drawn in the room, but behind the two and what they say.
+  final Widget? behind;
   final VoidCallback? onPartner;
   final VoidCallback? onMe;
 
@@ -36,7 +51,7 @@ class CoupleScene extends ConsumerWidget {
         // A little floor below the feet, the rest of the room above.
         final feet = max(box.maxHeight * 0.93, box.maxHeight - (_height - _feet) * scale);
         final size = min(box.maxWidth * 0.5, box.maxHeight * 0.8);
-        final gap = max(0.0, box.maxWidth / 2 - size) * 0.35;
+        final gap = max(0.0, box.maxWidth / 2 - size) * (0.35 + 0.65 * closeness) + size * 0.15 * closeness;
         return ClipRect(
           child: Stack(
             children: [
@@ -57,6 +72,8 @@ class CoupleScene extends ConsumerWidget {
                   ),
                 ),
               ),
+              // Always there, even when empty. A place that comes and goes would make both people start anew.
+              Positioned.fill(child: IgnorePointer(child: behind)),
               Positioned(
                 left: gap,
                 width: size,

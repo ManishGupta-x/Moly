@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -40,10 +41,10 @@ class HomeScreen extends ConsumerWidget {
       key: const PageStorageKey('home'),
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
-        SliverToBoxAdapter(
-          child: SizedBox(
+        SliverPersistentHeader(
+          delegate: _StretchingRoom(
             height: scene,
-            child: Stack(
+            builder: (context, pull) => Stack(
               children: [
                 // Fades into the page instead of ending in a hard edge.
                 Positioned.fill(
@@ -52,10 +53,20 @@ class HomeScreen extends ConsumerWidget {
                     shaderCallback: (box) => const LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      stops: [0.9, 1],
+                      stops: [0.9, 0.99],
                       colors: [Colors.black, Colors.transparent],
                     ).createShader(box),
-                    child: CoupleScene(pair: pair, onPartner: openPartner, onMe: openMoments),
+                    // The picture ends just before its fade does. Otherwise its last row of pixels shows as a thin line.
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 1),
+                      child: CoupleScene(
+                        pair: pair,
+                        closeness: pull,
+                        behind: pull > 0 ? _RisingHearts(pull) : null,
+                        onPartner: openPartner,
+                        onMe: openMoments,
+                      ),
+                    ),
                   ),
                 ),
                 // Keeps the top bar and the phone's own status icons readable over the picture.
@@ -155,6 +166,84 @@ BoxDecoration _fade(BuildContext context, double strength, {required double from
     ],
   ),
 );
+
+/// The room at the top of the page. Pulled down past the top it grows instead of leaving an empty gap.
+class _StretchingRoom extends SliverPersistentHeaderDelegate {
+  const _StretchingRoom({required this.height, required this.builder});
+
+  final double height;
+
+  /// Gets how far the room is pulled, from 0 to 1. Always 0 for people who asked their phone for less motion: for them
+  /// the room only grows.
+  final Widget Function(BuildContext context, double pull) builder;
+
+  static const _full = 140.0;
+
+  @override
+  double get minExtent => height;
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  OverScrollHeaderStretchConfiguration get stretchConfiguration => OverScrollHeaderStretchConfiguration();
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => LayoutBuilder(
+    builder: (context, box) {
+      final pull = MediaQuery.disableAnimationsOf(context) ? 0.0 : ((box.maxHeight - height) / _full).clamp(0.0, 1.0);
+      return SizedBox.expand(child: builder(context, Curves.easeOut.transform(pull)));
+    },
+  );
+
+  @override
+  bool shouldRebuild(_StretchingRoom old) => true;
+}
+
+/// Hearts that climb from behind the two while the room is pulled, and sink back when it is let go.
+class _RisingHearts extends StatelessWidget {
+  const _RisingHearts(this.pull);
+
+  final double pull;
+
+  /// Where each one ends, sideways and upwards from between the two faces, its size, and when it sets off.
+  static const _hearts = [
+    (x: 0.02, y: 0.84, size: 0.22, from: 0.05),
+    (x: -0.36, y: 0.98, size: 0.13, from: 0.15),
+    (x: 0.38, y: 1.02, size: 0.15, from: 0.22),
+    (x: -0.14, y: 1.24, size: 0.11, from: 0.32),
+    (x: 0.2, y: 1.38, size: 0.09, from: 0.42),
+  ];
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final unit = min(box.maxWidth * 0.5, 230.0); // about the size of one person
+      return Stack(
+        children: [
+          for (final heart in _hearts)
+            if (((pull - heart.from) / (1 - heart.from)).clamp(0.0, 1.0) case final way when way > 0)
+              Positioned(
+                left: box.maxWidth / 2 + unit * (heart.x * way + 0.03 * sin(way * 2 * pi) - heart.size / 2),
+                bottom: unit * (0.6 + (heart.y - 0.1) * way),
+                width: unit * heart.size,
+                child: Transform.rotate(
+                  angle: heart.x * way * 0.8,
+                  child: Transform.scale(
+                    scale: 0.4 + 0.6 * way,
+                    child: Image.asset(
+                      'assets/images/icon_moly.webp',
+                      opacity: AlwaysStoppedAnimation(min(1, way * 4)),
+                      excludeFromSemantics: true,
+                    ),
+                  ),
+                ),
+              ),
+        ],
+      );
+    },
+  );
+}
 
 /// Says that this partner isn't real and shows what one can share.
 class _SamplePanel extends ConsumerWidget {

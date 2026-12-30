@@ -15,6 +15,8 @@ import 'package:moly/core/state/access.dart';
 import 'package:moly/core/state/moly_controller.dart';
 import 'package:moly/core/theme/app_theme.dart';
 import 'package:moly/core/theme/tokens.g.dart';
+import 'package:moly/shared/components/couple_scene.dart';
+import 'package:moly/shared/components/moly_character.dart';
 
 import 'fakes.dart';
 
@@ -338,6 +340,32 @@ void main() {
     expect(tester.getTopLeft(home), left);
     await close(tester);
   });
+
+  testWidgets('pulling the home page down stretches the room and brings the two closer', (tester) async {
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null);
+    Rect room() => tester.getRect(find.byType(CoupleScene));
+    double apart() {
+      final people = find.descendant(of: find.byType(CoupleScene), matching: find.byType(MolyCharacter));
+      return tester.getCenter(people.last).dx - tester.getCenter(people.first).dx;
+    }
+
+    final (before, distance) = (room(), apart());
+    final people = tester.elementList(find.byType(MolyCharacter)).toList();
+    final finger = await tester.startGesture(tester.getCenter(find.byType(CustomScrollView)));
+    for (var i = 0; i < 10; i++) {
+      await finger.moveBy(const Offset(0, 40));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(room().top, 0, reason: 'no gap above the room');
+    expect(room().height, greaterThan(before.height + 80));
+    expect(apart(), lessThan(distance - 20));
+    expect(tester.elementList(find.byType(MolyCharacter)), people, reason: 'a person built anew would flicker');
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(room(), before);
+    expect(apart(), distance);
+    await close(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('pages, dialogs and notes keep their place while they fade in', (tester) async {
     final router = await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null);
