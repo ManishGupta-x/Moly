@@ -1,5 +1,4 @@
-import 'dart:math';
-
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,6 +19,7 @@ import '../../shared/components/moly_postcard.dart';
 import '../../shared/components/moments.dart';
 import '../../shared/components/names.dart';
 import '../../shared/components/room_header.dart';
+import '../../shared/components/sections.dart';
 import '../../shared/components/sliding_choice.dart';
 import '../../shared/components/widget_picture.dart';
 
@@ -176,7 +176,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _Inset(
+                        Inset(
                           child: SlidingChoice(
                             name: 'preview',
                             selected: _show,
@@ -189,24 +189,24 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                           ),
                         ),
                         const SizedBox(height: MolyTokens.spaceLg),
-                        _Inset(
+                        Inset(
                           child: Semantics(
                             header: true,
                             child: Text(s.personalizeTitle, style: context.text.headlineMedium),
                           ),
                         ),
                         const SizedBox(height: MolyTokens.spaceXs),
-                        _Inset(child: Text(s.personalizeBody, style: context.text.bodySmall)),
+                        Inset(child: Text(s.personalizeBody, style: context.text.bodySmall)),
                         if (saved.schedule.isNotEmpty && lock(Catalog.schedule) == null)
-                          _Inset(
+                          Inset(
                             child: Padding(
                               padding: const EdgeInsets.only(top: MolyTokens.spaceMd),
                               child: MolyPanel(child: Text(s.scheduleActive, style: context.text.bodySmall)),
                             ),
                           ),
 
-                        _Inset(child: MolyHeading(s.themes)),
-                        _Shelf(
+                        Inset(child: MolyHeading(s.themes)),
+                        Shelf(
                           name: 'themes',
                           selected: Catalog.themes.keys.toList().indexOf(theme),
                           children: [
@@ -218,12 +218,12 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                                 locked: lock(needs),
                                 namesPlan: false,
                                 onTap: () => _style(style.withTheme(id, phone)),
-                                picture: _Swatch(molyPalettes[id]!),
+                                picture: ThemeSwatch(molyPalettes[id]!),
                               ),
                           ],
                         ),
                         const SizedBox(height: MolyTokens.spaceMd),
-                        _Inset(
+                        Inset(
                           child: SlidingChoice(
                             name: 'mode',
                             selected: style.mode,
@@ -236,8 +236,8 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                           ),
                         ),
 
-                        _Inset(child: MolyHeading(s.rooms)),
-                        _Shelf(
+                        Inset(child: MolyHeading(s.rooms)),
+                        Shelf(
                           name: 'rooms',
                           selected: style.room == null ? 0 : Catalog.rooms.keys.toList().indexOf(style.room!) + 1,
                           children: [
@@ -261,7 +261,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                           ],
                         ),
                         const SizedBox(height: MolyTokens.spaceMd),
-                        _Card(
+                        CardList(
                           children: [
                             SwitchListTile(
                               title: Text(s.roomDay, style: context.text.labelLarge),
@@ -272,8 +272,8 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                           ],
                         ),
 
-                        _Inset(child: MolyHeading(s.frames)),
-                        _Shelf(
+                        Inset(child: MolyHeading(s.frames)),
+                        Shelf(
                           name: 'frames',
                           selected: Catalog.frames.keys.toList().indexOf(style.frame),
                           children: [
@@ -299,7 +299,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                           ],
                         ),
 
-                        _Inset(
+                        Inset(
                           child: MolyHeading(
                             s.accent,
                             body: switch (lock(Catalog.customAccent)) {
@@ -308,7 +308,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                             },
                           ),
                         ),
-                        _Card(
+                        CardList(
                           children: [
                             _Accent(
                               palette: palette,
@@ -318,8 +318,8 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                           ],
                         ),
 
-                        _Inset(child: MolyHeading(s.characters)),
-                        _Card(
+                        Inset(child: MolyHeading(s.characters)),
+                        CardList(
                           children: [
                             ListTile(
                               leading: MolyAvatar(look: pair.me.look, size: 48),
@@ -331,10 +331,24 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                           ],
                         ),
 
-                        _Inset(child: MolyHeading(s.shortcuts, body: s.shortcutsBody)),
-                        _Card(
+                        Inset(child: MolyHeading(s.shortcuts, body: s.shortcutsBody)),
+                        CardList(
                           children: [
-                            for (final (i, kind) in now.favorites.indexed) _shortcut(s, now, i, kind),
+                            ReorderableListView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(), // the page scrolls
+                              padding: EdgeInsets.zero,
+                              buildDefaultDragHandles: false,
+                              itemCount: now.favorites.length,
+                              itemBuilder: (context, i) => _shortcut(s, now, i, now.favorites[i]),
+                              proxyDecorator: (row, _, lift) => _Lifted(lift, row),
+                              onReorderStart: (_) => HapticFeedback.selectionClick(),
+                              onReorderItem: (from, to) {
+                                final order = [..._now.favorites];
+                                order.insert(to, order.removeAt(from));
+                                _edit(_now.copyWith(favorites: order));
+                              },
+                            ),
                             ListTile(
                               title: Text(s.favoriteReply, style: context.text.labelLarge),
                               subtitle: Text(now.reply?.label(s) ?? s.favoriteReplyNone, style: small),
@@ -344,15 +358,15 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                           ],
                         ),
 
-                        _Inset(child: MolyHeading(s.presets, body: s.presetsBody(saved.presets.length, limit))),
-                        _Card(
+                        Inset(child: MolyHeading(s.presets, body: s.presetsBody(saved.presets.length, limit))),
+                        CardList(
                           children: [
                             for (final (i, preset) in saved.presets.indexed)
                               ListTile(
                                 key: ValueKey('preset-${preset.name}'),
                                 leading: SizedBox.square(
                                   dimension: 40,
-                                  child: ClipOval(child: _Swatch(molyPalettes[preset.style.theme(phone)]!)),
+                                  child: ClipOval(child: ThemeSwatch(molyPalettes[preset.style.theme(phone)]!)),
                                 ),
                                 title: Text(preset.name, style: context.text.labelLarge),
                                 subtitle: i < limit ? null : Text(s.presetReadOnly, style: small),
@@ -364,7 +378,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                                 onTap: () => _style(preset.style),
                               ),
                             if (saved.presets.length < limit)
-                              _Add(s.presetSave, key: const ValueKey('save-preset'), onTap: _savePreset)
+                              AddRow(s.presetSave, key: const ValueKey('save-preset'), onTap: _savePreset)
                             else
                               ListTile(
                                 title: Text(s.presetLimit(saved.presets.length), style: small),
@@ -373,8 +387,8 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                           ],
                         ),
 
-                        _Inset(child: MolyHeading(s.schedule, body: s.scheduleBody(Catalog.scheduledLooks))),
-                        _Card(
+                        Inset(child: MolyHeading(s.schedule, body: s.scheduleBody(Catalog.scheduledLooks))),
+                        CardList(
                           children: [
                             if (lock(Catalog.schedule) case final needed?)
                               ListTile(
@@ -398,7 +412,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                                   ),
                                 ),
                               if (saved.schedule.length < Catalog.scheduledLooks)
-                                _Add(s.scheduleAdd, key: const ValueKey('add-time'), onTap: _addTime),
+                                AddRow(s.scheduleAdd, key: const ValueKey('add-time'), onTap: _addTime),
                             ],
                           ],
                         ),
@@ -457,7 +471,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
   }
 
   Widget _shortcut(Strings s, Appearance now, int i, StatusKind kind) => Padding(
-    key: ValueKey('shortcut-$i'),
+    key: ValueKey('shortcut-${kind.wire}'),
     padding: const EdgeInsets.fromLTRB(MolyTokens.spaceMd, MolyTokens.spaceXs, MolyTokens.spaceXs, MolyTokens.spaceXs),
     child: Row(
       children: [
@@ -518,117 +532,45 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
             ],
           ),
         ),
-        if (i == 0)
-          const SizedBox(width: MolyTokens.minTapSize)
-        else
-          IconButton(
-            tooltip: s.moveUp(kind.label(s)),
-            iconSize: 20,
-            icon: const Icon(Icons.arrow_upward_rounded),
-            onPressed: () {
-              final order = [...now.favorites];
-              order.insert(i - 1, order.removeAt(i));
-              _edit(now.copyWith(favorites: order));
-            },
+        // Screen readers move a row with their own actions.
+        ReorderableDragStartListener(
+          index: i,
+          child: SizedBox.square(
+            key: ValueKey('drag-${kind.wire}'),
+            dimension: MolyTokens.minTapSize,
+            child: Icon(Icons.drag_indicator_rounded, color: context.colors.onSecondary.withValues(alpha: 0.45)),
           ),
+        ),
       ],
     ),
   );
 }
 
-/// Everything on this page keeps the same distance from the edges, except what is swiped sideways.
-class _Inset extends StatelessWidget {
-  const _Inset({required this.child});
+/// A row while a finger holds it: a little larger, and above the others.
+class _Lifted extends StatelessWidget {
+  const _Lifted(this.lift, this.row);
 
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceGutter),
-    child: child,
-  );
-}
-
-/// Things that belong together, with fine lines between them.
-class _Card extends StatelessWidget {
-  const _Card({required this.children});
-
-  final List<Widget> children;
+  final Animation<double> lift;
+  final Widget row;
 
   @override
-  Widget build(BuildContext context) => _Inset(
-    child: Material(
-      color: context.colors.secondary,
-      borderRadius: BorderRadius.circular(MolyTokens.radiusPanel),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: MolyTokens.spaceXs),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (i, child) in children.indexed) ...[
-              if (i > 0) const Divider(indent: MolyTokens.spaceMd, endIndent: MolyTokens.spaceMd),
-              child,
-            ],
-          ],
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: lift,
+    builder: (context, row) {
+      final up = Curves.easeOut.transform(lift.value);
+      return Transform.scale(
+        scale: MediaQuery.disableAnimationsOf(context) ? 1 : 1 + 0.03 * up,
+        child: Material(
+          color: context.colors.secondary,
+          borderRadius: BorderRadius.circular(MolyTokens.radiusButton),
+          elevation: 8 * up,
+          shadowColor: Colors.black.withValues(alpha: 0.35),
+          child: row,
         ),
-      ),
-    ),
+      );
+    },
+    child: row,
   );
-}
-
-class _Add extends StatelessWidget {
-  const _Add(this.label, {required this.onTap, super.key});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    leading: Icon(Icons.add_rounded, color: context.colors.primary),
-    title: Text(label, style: context.text.labelLarge!.copyWith(color: context.colors.primary)),
-    onTap: onTap,
-  );
-}
-
-/// Pictures to choose from in one row that is swiped sideways. Opens where the chosen one is in view.
-class _Shelf extends StatefulWidget {
-  const _Shelf({required this.name, required this.selected, required this.children});
-
-  final String name;
-  final int selected;
-  final List<Widget> children;
-
-  @override
-  State<_Shelf> createState() => _ShelfState();
-}
-
-class _ShelfState extends State<_Shelf> {
-  static const _tile = 80.0, _gap = 12.0;
-
-  late final _scroll = ScrollController(initialScrollOffset: max(0, widget.selected - 1.5) * (_tile + _gap));
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final wide = _tile * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.7);
-    return SingleChildScrollView(
-      key: PageStorageKey('shelf-${widget.name}'),
-      controller: _scroll,
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceGutter),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: _gap,
-        children: [for (final child in widget.children) SizedBox(width: wide, child: child)],
-      ),
-    );
-  }
 }
 
 /// Keep what is being tried, or not. Floats above the tabs.
@@ -712,18 +654,7 @@ class _Preview extends StatelessWidget {
   Widget build(BuildContext context) {
     final partner = pair.partner;
     final room = style.roomAt(MediaQuery.platformBrightnessOf(context), DateTime.now());
-    Widget framed(Widget thing) => Stack(
-      fit: StackFit.expand,
-      children: [
-        Image.asset('assets/images/room_$room.webp', fit: BoxFit.cover, excludeFromSemantics: true),
-        ColoredBox(color: context.moly.glow.withValues(alpha: 0.55)),
-        // Between the name at the top and where the room fades out.
-        Padding(
-          padding: EdgeInsets.fromLTRB(24, MediaQuery.paddingOf(context).top + 58, 24, 36),
-          child: Center(child: thing),
-        ),
-      ],
-    );
+    Widget framed(Widget thing) => InRoom(room: room, child: thing);
     return AnimatedSwitcher(
       duration: context.feedback,
       layoutBuilder: (child, before) => Stack(fit: StackFit.expand, children: [...before, ?child]),
@@ -752,28 +683,6 @@ class _Preview extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A theme in one small picture: its gradient, and a heart in its main colour.
-class _Swatch extends StatelessWidget {
-  const _Swatch(this.palette);
-
-  final MolyPalette palette;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [molyGlow(palette), palette.surface],
-      ),
-    ),
-    child: FractionallySizedBox(
-      widthFactor: 0.42,
-      child: FittedBox(child: Icon(Icons.favorite_rounded, color: palette.primary)),
-    ),
-  );
 }
 
 class _RoomThumb extends StatelessWidget {

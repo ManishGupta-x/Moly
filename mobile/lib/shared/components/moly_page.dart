@@ -17,7 +17,6 @@ class MolyPage extends StatelessWidget {
     this.actions = const [],
     this.canGoBack = true,
     this.showSettings = false,
-    this.leading,
     super.key,
   });
 
@@ -27,16 +26,13 @@ class MolyPage extends StatelessWidget {
   final bool canGoBack;
   final bool showSettings;
 
-  /// See [MolyTopBar.leading].
-  final Widget? leading;
-
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
       bottom: false, // words may pass behind the tabs and the phone's own bar
       child: Column(
         children: [
-          MolyTopBar(canGoBack: canGoBack, showSettings: showSettings, leading: leading),
+          MolyTopBar(canGoBack: canGoBack, showSettings: showSettings),
           Expanded(
             child: LayoutBuilder(
               builder: (context, box) => SingleChildScrollView(

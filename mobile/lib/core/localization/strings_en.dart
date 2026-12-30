@@ -899,16 +899,11 @@ class StringsEn extends Strings {
   String get shortcuts => 'Shortcuts';
 
   @override
-  String get shortcutsBody => 'The first row of moments on Home, in this order.';
+  String get shortcutsBody => 'The first row of moments on Home. Drag to change the order.';
 
   @override
   String shortcutNumber(int number) {
     return 'Shortcut $number';
-  }
-
-  @override
-  String moveUp(String name) {
-    return 'Move $name up';
   }
 
   @override

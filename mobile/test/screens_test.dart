@@ -410,7 +410,7 @@ void main() {
         .style!
         .fontFamily;
     final phone = debugDefaultTargetPlatformOverride == TargetPlatform.iOS ? startsWith('CupertinoSystem') : 'Roboto';
-    expect(font(find.text('Size')), phone);
+    expect(font(find.text('Color')), phone);
     expect(font(find.text('Add widget')), phone);
     expect(font(find.descendant(of: find.byType(MolyWordmark), matching: find.text('Moly'))), MolyTokens.fontFamily);
     expect(
@@ -612,6 +612,34 @@ void main() {
     await tap(find.byKey(const ValueKey('reset')));
     await tap(find.text('Reset').last);
     expect(theme(), 'blush');
+    await close(tester);
+  });
+
+  testWidgets('shortcuts are drawn into another order by their six dots', (tester) async {
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'), kinds: all)), '/personalize');
+    tester.view.physicalSize = const Size(393, 3000);
+    await tester.pumpAndSettle();
+    List<String> order() {
+      final rows = {
+        for (final kind in Appearance.standardFavorites)
+          kind.wire: tester.getTopLeft(find.byKey(ValueKey('shortcut-${kind.wire}'))).dy,
+      };
+      return rows.keys.toList()..sort((a, b) => rows[a]!.compareTo(rows[b]!));
+    }
+
+    expect(order(), ['MISSING_YOU', 'NEED_HUG', 'FREE_FOR_CALL', 'SLEEPING']);
+    final row = tester.getSize(find.byKey(const ValueKey('shortcut-SLEEPING'))).height;
+    final finger = await tester.startGesture(tester.getCenter(find.byKey(const ValueKey('drag-SLEEPING'))));
+    await tester.pump(const Duration(milliseconds: 20));
+    for (var i = 0; i < 10; i++) {
+      await finger.moveBy(Offset(0, -row * 0.24));
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(order(), ['MISSING_YOU', 'SLEEPING', 'NEED_HUG', 'FREE_FOR_CALL']);
+    await tapper(tester)(find.byKey(const ValueKey('apply')));
+    expect(_container.read(appearanceProvider).favorites[1], StatusKind.sleeping);
     await close(tester);
   });
 

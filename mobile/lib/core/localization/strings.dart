@@ -1681,7 +1681,7 @@ abstract class Strings {
   /// No description provided for @shortcutsBody.
   ///
   /// In en, this message translates to:
-  /// **'The first row of moments on Home, in this order.'**
+  /// **'The first row of moments on Home. Drag to change the order.'**
   String get shortcutsBody;
 
   /// No description provided for @shortcutNumber.
@@ -1689,12 +1689,6 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Shortcut {number}'**
   String shortcutNumber(int number);
-
-  /// No description provided for @moveUp.
-  ///
-  /// In en, this message translates to:
-  /// **'Move {name} up'**
-  String moveUp(String name);
 
   /// No description provided for @usualLength.
   ///

@@ -280,6 +280,17 @@ private struct Place {
     }
 
     /// Keeps how light every spot is, and how see-through, and gives it the hue of the palette.
+    /// Most widget colours are so pale that a painting would turn grey. This has the same hue and is a little
+    /// livelier. How light it is doesn't matter to the blend. Flutter and Android use the same numbers.
+    private static func lively(_ color: Color) -> UIColor {
+        var (r, g, b, a) = (CGFloat(0), CGFloat(0), CGFloat(0), CGFloat(0))
+        UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
+        let light = 0.3 * r + 0.59 * g + 0.11 * b
+        let lively = 1 + 0.1 / max(0.05, max(r, g, b) - min(r, g, b))
+        func stronger(_ channel: CGFloat) -> CGFloat { 0.5 + (channel - light) * lively }
+        return UIColor(red: stronger(r), green: stronger(g), blue: stronger(b), alpha: 1)
+    }
+
     private func layer(_ name: String, _ tint: Palette?) -> UIImage? {
         guard let image = UIImage(named: "widget_\(name)", in: Words.bundle, with: nil) else { return nil }
         guard let tint else { return image }
@@ -289,7 +300,7 @@ private struct Place {
         return UIGraphicsImageRenderer(size: image.size, format: format).image { context in
             let all = CGRect(origin: .zero, size: image.size)
             image.draw(in: all)
-            UIColor(tint.widget).setFill()
+            Self.lively(tint.widget).setFill()
             context.fill(all, blendMode: .color)
             image.draw(in: all, blendMode: .destinationIn, alpha: 1)
         }

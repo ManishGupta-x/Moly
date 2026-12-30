@@ -1,0 +1,152 @@
+/// The parts that pages with many choices are made of.
+library;
+
+import 'dart:math';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme/app_theme.dart';
+import '../../core/theme/tokens.g.dart';
+
+/// Keeps the usual distance from the edges. What is swiped sideways goes without.
+class Inset extends StatelessWidget {
+  const Inset({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceGutter),
+    child: child,
+  );
+}
+
+/// Things that belong together, with fine lines between them.
+class CardList extends StatelessWidget {
+  const CardList({required this.children, super.key});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Inset(
+    child: Material(
+      color: context.colors.secondary,
+      borderRadius: BorderRadius.circular(MolyTokens.radiusPanel),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: MolyTokens.spaceXs),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, child) in children.indexed) ...[
+              if (i > 0) const Divider(indent: MolyTokens.spaceMd, endIndent: MolyTokens.spaceMd),
+              child,
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class AddRow extends StatelessWidget {
+  const AddRow(this.label, {required this.onTap, super.key});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: Icon(Icons.add_rounded, color: context.colors.primary),
+    title: Text(label, style: context.text.labelLarge!.copyWith(color: context.colors.primary)),
+    onTap: onTap,
+  );
+}
+
+/// Pictures to choose from in one row that is swiped sideways. Opens where the chosen one is in view.
+class Shelf extends StatefulWidget {
+  const Shelf({required this.name, required this.selected, required this.children, this.tile = 80, super.key});
+
+  /// Remembers how far it was swiped, so it has to differ from other rows.
+  final String name;
+  final int selected;
+
+  /// How wide each picture is.
+  final double tile;
+  final List<Widget> children;
+
+  @override
+  State<Shelf> createState() => _ShelfState();
+}
+
+class _ShelfState extends State<Shelf> {
+  static const _gap = 12.0;
+
+  late final _scroll = ScrollController(initialScrollOffset: max(0, widget.selected - 1.5) * (widget.tile + _gap));
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = widget.tile * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.7);
+    return SingleChildScrollView(
+      key: PageStorageKey('shelf-${widget.name}'),
+      controller: _scroll,
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceGutter),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: _gap,
+        children: [for (final child in widget.children) SizedBox(width: wide, child: child)],
+      ),
+    );
+  }
+}
+
+/// A theme in one small picture: its gradient, and a heart in its main colour.
+class ThemeSwatch extends StatelessWidget {
+  const ThemeSwatch(this.palette, {super.key});
+
+  final MolyPalette palette;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [molyGlow(palette), palette.surface],
+      ),
+    ),
+    child: FractionallySizedBox(
+      widthFactor: 0.42,
+      child: FittedBox(child: Icon(Icons.favorite_rounded, color: palette.primary)),
+    ),
+  );
+}
+
+/// Something shown in the room, for a [RoomHeader]. The room steps back a little behind it.
+class InRoom extends StatelessWidget {
+  const InRoom({required this.room, required this.child, super.key});
+
+  final String room;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      Image.asset('assets/images/room_$room.webp', fit: BoxFit.cover, excludeFromSemantics: true),
+      ColoredBox(color: context.moly.glow.withValues(alpha: 0.55)),
+      // Between the name at the top and where the room fades out.
+      Padding(
+        padding: EdgeInsets.fromLTRB(24, MediaQuery.paddingOf(context).top + 58, 24, 36),
+        child: Center(child: child),
+      ),
+    ],
+  );
+}
