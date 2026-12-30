@@ -456,15 +456,15 @@ class StringsEn extends Strings {
   String get tabPersonalize => 'Personalize';
 
   @override
-  String get previewLabel => 'Preview · Sample partner';
-
-  @override
-  String previewNote(String name) {
-    return '$name isn’t real. Try anything, nothing is sent.';
+  String previewWith(String name) {
+    return 'Preview with $name';
   }
 
   @override
-  String get previewNext => 'Try another moment';
+  String get previewNote => 'Nothing is sent.';
+
+  @override
+  String get previewNext => 'Try another';
 
   @override
   String get previewConnect => 'Connect with my partner';
@@ -603,7 +603,19 @@ class StringsEn extends Strings {
   String get firstMoment => 'Share your first moment';
 
   @override
-  String get allMoments => 'All moments';
+  String get seeAll => 'See all';
+
+  @override
+  String get shareMissingYou => 'Miss you';
+
+  @override
+  String get shareFreeForCall => 'Free to call';
+
+  @override
+  String get shareSleeping => 'Good night';
+
+  @override
+  String get nothingYet => 'No moment yet';
 
   @override
   String get howLong => 'For how long?';
@@ -887,7 +899,7 @@ class StringsEn extends Strings {
   String get shortcuts => 'Shortcuts';
 
   @override
-  String get shortcutsBody => 'Three moments on Home, in this order.';
+  String get shortcutsBody => 'Four moments on Home, in this order.';
 
   @override
   String shortcutNumber(int number) {

@@ -17,6 +17,7 @@ class MolyPage extends StatelessWidget {
     this.actions = const [],
     this.canGoBack = true,
     this.showSettings = false,
+    this.leading,
     super.key,
   });
 
@@ -26,19 +27,31 @@ class MolyPage extends StatelessWidget {
   final bool canGoBack;
   final bool showSettings;
 
+  /// See [MolyTopBar.leading].
+  final Widget? leading;
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
+      bottom: false, // words may pass behind the tabs and the phone's own bar
       child: Column(
         children: [
-          MolyTopBar(canGoBack: canGoBack, showSettings: showSettings),
+          MolyTopBar(canGoBack: canGoBack, showSettings: showSettings, leading: leading),
           Expanded(
             child: LayoutBuilder(
               builder: (context, box) => SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceGutter),
+                padding: EdgeInsets.fromLTRB(
+                  MolyTokens.spaceGutter,
+                  MolyTokens.spaceSm,
+                  MolyTokens.spaceGutter,
+                  MediaQuery.paddingOf(context).bottom,
+                ),
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: box.maxHeight, maxWidth: 480),
+                    constraints: BoxConstraints(
+                      minHeight: max(0, box.maxHeight - MolyTokens.spaceSm - MediaQuery.paddingOf(context).bottom),
+                      maxWidth: 480,
+                    ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -74,12 +87,76 @@ class MolyPage extends StatelessWidget {
   );
 }
 
-/// `Moly ♡` on main pages, a back arrow elsewhere, settings when wanted.
+/// The name with its heart.
+class MolyWordmark extends StatelessWidget {
+  const MolyWordmark({this.size = 30, this.color, this.heart, super.key});
+
+  final double size;
+
+  /// The theme's own colours when left out.
+  final Color? color;
+  final Color? heart;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.3, // it is a picture more than a word
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          Strings.of(context).appName,
+          style: MolyTokens.heading.copyWith(
+            fontSize: size,
+            height: 1.4,
+            fontWeight: FontWeight.w700,
+            letterSpacing: size * -0.055,
+            color: color ?? context.colors.onSurface,
+          ),
+        ),
+        SizedBox(width: size * 0.15),
+        Padding(
+          padding: EdgeInsets.only(bottom: size * 0.26),
+          child: Transform.rotate(
+            angle: 0.17,
+            child: Icon(Icons.favorite_rounded, size: size * 0.7, color: heart ?? context.moly.heart),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A small round button that stays readable on a picture.
+class RoundButton extends StatelessWidget {
+  const RoundButton(this.icon, {required this.tooltip, required this.onPressed, super.key});
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    onPressed: onPressed,
+    tooltip: tooltip,
+    iconSize: 24,
+    style: IconButton.styleFrom(
+      foregroundColor: context.colors.onSurface,
+      backgroundColor: context.colors.secondary.withValues(alpha: 0.78),
+      fixedSize: const Size.square(44),
+    ),
+    icon: Icon(icon),
+  );
+}
+
+/// The name in the middle on main pages, a back arrow elsewhere, settings when wanted.
 class MolyTopBar extends StatefulWidget {
-  const MolyTopBar({this.canGoBack = true, this.showSettings = false, super.key});
+  const MolyTopBar({this.canGoBack = true, this.showSettings = false, this.leading, super.key});
 
   final bool canGoBack;
   final bool showSettings;
+
+  /// Stands on the left where there is no arrow.
+  final Widget? leading;
 
   @override
   State<MolyTopBar> createState() => _MolyTopBarState();
@@ -91,29 +168,32 @@ class _MolyTopBarState extends State<MolyTopBar> {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceSm),
+    padding: const EdgeInsets.symmetric(horizontal: 18 - 2), // the round buttons are smaller than what can be tapped
     child: SizedBox(
-      height: 56,
-      child: Row(
+      height: 50,
+      child: Stack(
+        alignment: Alignment.center,
         children: [
-          if (_arrow)
-            IconButton(
-              onPressed: () => context.canPop() ? context.pop() : null,
-              tooltip: Strings.of(context).back,
-              icon: const Icon(Icons.arrow_back_rounded),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.only(left: MolyTokens.spaceSm + MolyTokens.spaceXs),
-              child: Text('${Strings.of(context).appName} ♡', style: context.text.titleMedium),
-            ),
-          const Spacer(),
-          if (widget.showSettings)
-            IconButton(
-              onPressed: () => context.push('/settings'),
-              tooltip: Strings.of(context).settings,
-              icon: const Icon(Icons.settings_outlined),
-            ),
+          if (!_arrow) const MolyWordmark(),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              if (_arrow)
+                RoundButton(
+                  Icons.arrow_back_rounded,
+                  tooltip: Strings.of(context).back,
+                  onPressed: () => context.canPop() ? context.pop() : null,
+                )
+              else
+                widget.leading ?? const SizedBox.shrink(),
+              if (widget.showSettings)
+                RoundButton(
+                  Icons.settings_outlined,
+                  tooltip: Strings.of(context).settings,
+                  onPressed: () => context.push('/settings'),
+                ),
+            ],
+          ),
         ],
       ),
     ),

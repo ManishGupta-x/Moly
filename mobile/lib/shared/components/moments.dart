@@ -23,6 +23,29 @@ extension StatusWords on StatusKind {
     StatusKind.needHug => s.statusNeedHug,
   };
 
+  /// What a tap on it says. Shorter and warmer than the name where there is something better.
+  String action(Strings s) => switch (this) {
+    StatusKind.missingYou => s.shareMissingYou,
+    StatusKind.freeForCall => s.shareFreeForCall,
+    StatusKind.sleeping => s.shareSleeping,
+    _ => label(s),
+  };
+
+  /// The sign of a moment and the colour that belongs to it.
+  (IconData, Color) get sign => switch (this) {
+    StatusKind.missingYou => (Icons.favorite_rounded, const Color(0xFFD9446B)),
+    StatusKind.needHug => (Icons.diversity_1_rounded, const Color(0xFFB8622F)),
+    StatusKind.freeForCall => (Icons.call_rounded, const Color(0xFF1F8767)),
+    StatusKind.sleeping => (Icons.bedtime_rounded, const Color(0xFF705CBB)),
+    StatusKind.awake => (Icons.wb_sunny_rounded, const Color(0xFFCB821B)),
+    StatusKind.busy => (Icons.laptop_mac_rounded, const Color(0xFF586A8E)),
+    StatusKind.inMeeting => (Icons.headset_mic_rounded, const Color(0xFF93509F)),
+    StatusKind.studying => (Icons.menu_book_rounded, const Color(0xFF2B78A6)),
+    StatusKind.focusing => (Icons.center_focus_strong_rounded, const Color(0xFF4C5FAE)),
+    StatusKind.onMyWay => (Icons.directions_walk_rounded, const Color(0xFF26837F)),
+    StatusKind.takingBreak => (Icons.local_cafe_rounded, const Color(0xFF9A6338)),
+  };
+
   String get icon => switch (this) {
     StatusKind.awake => 'awake',
     StatusKind.sleeping => 'sleeping',
@@ -113,6 +136,38 @@ class MomentIcon extends StatelessWidget {
       Image.asset('assets/images/icon_$name.webp', width: size, height: size, excludeFromSemantics: true);
 }
 
+/// The sign of a moment, alone or on a disc in its own light colour. A heart for a moment this app doesn't know.
+class MomentSign extends StatelessWidget {
+  const MomentSign(this.kind, {required this.size, this.disc = false, super.key});
+
+  final StatusKind? kind;
+
+  /// Of the whole thing, with the disc.
+  final double size;
+  final bool disc;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, own) = (kind ?? StatusKind.missingYou).sign;
+    final dark = context.moly.palette.dark;
+    final color = dark ? Color.lerp(own, Colors.white, 0.45)! : own;
+    if (!disc) return Icon(icon, size: size, color: color);
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Color.alphaBlend(
+          own.withValues(alpha: dark ? 0.3 : 0.12),
+          dark ? context.colors.secondary : Colors.white,
+        ),
+      ),
+      child: Icon(icon, size: size * 0.5, color: color),
+    );
+  }
+}
+
 String failureText(Strings s, ApiFailure failure, {bool sharing = false}) => switch (failure.code) {
   ApiFailure.offline => sharing ? s.errorNotSent : s.errorOffline,
   'CODE_INVALID' => s.errorCode,
@@ -132,10 +187,10 @@ String failureText(Strings s, ApiFailure failure, {bool sharing = false}) => swi
   _ => s.errorOther,
 };
 
-/// One moment to tap: its picture, its name, and a border while it is the one being shared.
+/// One moment to tap: its sign, its name, and a ring while it is the one being shared.
 class MomentTile extends StatelessWidget {
   const MomentTile({
-    required this.icon,
+    required this.kind,
     required this.label,
     required this.onTap,
     this.selected = false,
@@ -143,7 +198,7 @@ class MomentTile extends StatelessWidget {
     super.key,
   });
 
-  final Widget icon;
+  final StatusKind kind;
   final String label;
   final VoidCallback? onTap;
   final bool selected;
@@ -159,7 +214,7 @@ class MomentTile extends StatelessWidget {
     onTap: onTap,
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(MolyTokens.radiusButton),
+      borderRadius: BorderRadius.circular(MolyTokens.radiusPanel),
       child: Opacity(
         opacity: onTap == null ? 0.45 : 1,
         child: Column(
@@ -167,17 +222,18 @@ class MomentTile extends StatelessWidget {
           children: [
             AnimatedContainer(
               duration: context.feedback,
-              height: 64,
-              width: double.infinity,
+              padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
-                color: context.colors.secondary,
-                borderRadius: BorderRadius.circular(MolyTokens.radiusButton),
+                shape: BoxShape.circle,
                 border: Border.all(color: selected ? context.colors.primary : Colors.transparent, width: 2.5),
               ),
-              alignment: Alignment.center,
-              child: busy
-                  ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2.5))
-                  : icon,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  MomentSign(kind, size: 58, disc: true),
+                  if (busy) const SizedBox.square(dimension: 58, child: CircularProgressIndicator(strokeWidth: 2.5)),
+                ],
+              ),
             ),
             Text(label, textAlign: TextAlign.center, style: context.text.bodySmall!.copyWith(height: 1.15)),
           ],

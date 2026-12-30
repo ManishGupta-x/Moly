@@ -16,6 +16,7 @@ import 'package:moly/core/state/moly_controller.dart';
 import 'package:moly/core/theme/app_theme.dart';
 import 'package:moly/core/theme/tokens.g.dart';
 import 'package:moly/features/settings/settings_screen.dart';
+import 'package:moly/features/shell/tab_shell.dart';
 import 'package:moly/shared/components/couple_scene.dart';
 import 'package:moly/shared/components/moly_character.dart';
 
@@ -324,11 +325,11 @@ void main() {
 
     await tap(find.text('Look around first'));
     expect(router.state.uri.path, '/home');
-    expect(find.text('Preview · Sample partner'), findsOneWidget);
+    expect(find.text('Preview with Juno'), findsOneWidget);
 
-    await tap(find.byKey(const ValueKey('share-AWAKE')));
+    await tap(find.byKey(const ValueKey('share-MISSING_YOU')));
     expect(find.text('Preview only · Nothing sent'), findsOneWidget);
-    await tap(find.text('Try another moment'));
+    await tap(find.text('Try another'));
     expect(find.text('Juno sent you a hug'), findsOneWidget);
     await tap(find.text('Reply to Juno'));
     expect(router.state.uri.path, '/home/partner');
@@ -384,6 +385,32 @@ void main() {
     await tester.tap(find.text('Home').last);
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(home), left);
+    await close(tester);
+  });
+
+  testWidgets('the highlight slides to a chosen tab, and can be drawn there', (tester) async {
+    final router = await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null);
+    final bar = find.byType(SlidingTabs);
+    double at() => tester.getCenter(find.byKey(const ValueKey('highlight'))).dx;
+    double middle(String tab) => tester.getCenter(find.descendant(of: bar, matching: find.text(tab))).dx;
+    expect(at(), moreOrLessEquals(middle('Home'), epsilon: 1));
+
+    await tester.tap(find.descendant(of: bar, matching: find.text('Personalize')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(at(), inExclusiveRange(middle('Home') + 5, middle('Personalize') - 5), reason: 'on its way');
+    await tester.pumpAndSettle();
+    expect(at(), moreOrLessEquals(middle('Personalize'), epsilon: 1));
+    expect(router.state.uri.path, '/personalize');
+
+    await tester.timedDragFrom(
+      Offset(middle('Personalize'), tester.getCenter(bar).dy),
+      Offset(middle('Widgets') - middle('Personalize') - 12, 0),
+      const Duration(milliseconds: 300),
+    );
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/widgets');
+    expect(at(), moreOrLessEquals(middle('Widgets'), epsilon: 1));
     await close(tester);
   });
 
@@ -489,7 +516,8 @@ void main() {
     final state = paired(Pair.fromJson(pairJson(mine: statusJson('AWAKE'), kinds: kinds)));
     final router = await open(tester, state, null, onShare: (kind, time) => sent.add((kind, time)));
     final tap = tapper(tester);
-    await tap(find.byKey(const ValueKey('share-IN_MEETING')));
+    unawaited(router.push('/moments?kind=IN_MEETING'));
+    await tester.pumpAndSettle();
     expect(router.state.uri.path, '/moments');
     expect(sent, isEmpty);
     await tap(find.byKey(const ValueKey('minutes-45')));

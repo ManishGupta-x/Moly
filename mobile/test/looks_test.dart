@@ -53,7 +53,7 @@ void main() {
   test('looks survive being stored, and anything unknown falls back to what everyone has', () {
     const appearance = Appearance(
       style: Style(light: 'sage', dark: 'starglow', mode: BrightnessMode.system, room: 'midnight', frame: 'heart'),
-      favorites: [StatusKind.inMeeting, StatusKind.needHug, StatusKind.busy],
+      favorites: [StatusKind.inMeeting, StatusKind.needHug, StatusKind.busy, StatusKind.awake],
       minutes: {StatusKind.inMeeting: 45},
       reply: GestureKind.kiss,
       presets: [Preset('Cozy', Style(dark: 'midnight', mode: BrightnessMode.dark))],
@@ -66,6 +66,15 @@ void main() {
     });
     expect(odd.style, const Style());
     expect(odd.favorites, Appearance.standardFavorites);
+    // From when there were three.
+    List<StatusKind> older(List<String> three) => Appearance.fromJson({'favorites': three}).favorites;
+    expect(older(['MISSING_YOU', 'AWAKE', 'IN_MEETING']), Appearance.standardFavorites, reason: 'never changed');
+    expect(older(['BUSY', 'AWAKE', 'MISSING_YOU']), [
+      StatusKind.busy,
+      StatusKind.awake,
+      StatusKind.missingYou,
+      StatusKind.needHug,
+    ]);
   });
 
   test('choosing a theme always shows it', () {
@@ -98,6 +107,11 @@ void main() {
   test('every theme stays readable, and an own accent that is not is left out', () {
     for (final palette in molyPalettes.values) {
       expect(contrast(palette.onSurface, palette.surface), greaterThan(4.5), reason: palette.id);
+      expect(contrast(palette.onSurface, molyGlow(palette)), greaterThan(4.5), reason: palette.id);
+      expect(contrast(palette.primary, molyGlow(palette)), greaterThan(4.5), reason: palette.id);
+      final colors = molyTheme(palette).colorScheme;
+      expect(contrast(colors.onSecondary, colors.secondary), greaterThan(4.5), reason: palette.id);
+      expect(contrast(colors.primary, colors.secondary), greaterThan(4.5), reason: palette.id);
       expect(contrast(palette.onPrimary, palette.primary), greaterThan(4.5), reason: palette.id);
       expect(contrast(palette.onSecondary, palette.secondary), greaterThan(4.5), reason: palette.id);
       expect(contrast(palette.onPostcard, palette.postcard), greaterThan(4.5), reason: palette.id);

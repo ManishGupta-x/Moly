@@ -880,22 +880,22 @@ abstract class Strings {
   /// **'Personalize'**
   String get tabPersonalize;
 
-  /// No description provided for @previewLabel.
+  /// No description provided for @previewWith.
   ///
   /// In en, this message translates to:
-  /// **'Preview · Sample partner'**
-  String get previewLabel;
+  /// **'Preview with {name}'**
+  String previewWith(String name);
 
   /// No description provided for @previewNote.
   ///
   /// In en, this message translates to:
-  /// **'{name} isn’t real. Try anything, nothing is sent.'**
-  String previewNote(String name);
+  /// **'Nothing is sent.'**
+  String get previewNote;
 
   /// No description provided for @previewNext.
   ///
   /// In en, this message translates to:
-  /// **'Try another moment'**
+  /// **'Try another'**
   String get previewNext;
 
   /// No description provided for @previewConnect.
@@ -1126,11 +1126,35 @@ abstract class Strings {
   /// **'Share your first moment'**
   String get firstMoment;
 
-  /// No description provided for @allMoments.
+  /// No description provided for @seeAll.
   ///
   /// In en, this message translates to:
-  /// **'All moments'**
-  String get allMoments;
+  /// **'See all'**
+  String get seeAll;
+
+  /// No description provided for @shareMissingYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Miss you'**
+  String get shareMissingYou;
+
+  /// No description provided for @shareFreeForCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Free to call'**
+  String get shareFreeForCall;
+
+  /// No description provided for @shareSleeping.
+  ///
+  /// In en, this message translates to:
+  /// **'Good night'**
+  String get shareSleeping;
+
+  /// No description provided for @nothingYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No moment yet'**
+  String get nothingYet;
 
   /// No description provided for @howLong.
   ///
@@ -1657,7 +1681,7 @@ abstract class Strings {
   /// No description provided for @shortcutsBody.
   ///
   /// In en, this message translates to:
-  /// **'Three moments on Home, in this order.'**
+  /// **'Four moments on Home, in this order.'**
   String get shortcutsBody;
 
   /// No description provided for @shortcutNumber.

@@ -52,8 +52,8 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 ### Look and feel
 
 - [ ] Sign-in: three bars at the top that show the progress (email, code, character)
-- [ ] The full app instead of a preview: no "Preview" strip, no "Nothing sent" notes. Tapping something that needs an account opens sign-in at once, then continues there. Today a dialog comes first
-- [ ] More gradient colors on backgrounds, buttons and cards. Today gradients only soften the edges of pictures
+- [ ] The full app instead of a preview: the strip above the tabs is gone, the "Nothing sent" notes are left. Tapping something that needs an account opens sign-in at once, then continues there. Today a dialog comes first
+- [x] More gradient colors: behind every page and on the main buttons, in all twelve themes
 - [ ] More scrolling. Home and most pages scroll already, so first name the screens that feel too fixed
 - [ ] Smooth animations for characters and moment pictures. Today things only fade
 - [x] New app icon: the Blush heart, also on the opening screens and on widgets without a partner. Seen on a simulated iPhone, not yet on an Android phone

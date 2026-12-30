@@ -17,6 +17,7 @@ import '../../shared/components/moly_page.dart';
 import '../../shared/components/moly_postcard.dart';
 import '../../shared/components/moments.dart';
 import '../../shared/components/names.dart';
+import '../../shared/components/needs_partner.dart';
 import '../../shared/components/widget_picture.dart';
 
 enum _Show { home, postcard, widget }
@@ -150,7 +151,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
         bottom: false,
         child: Column(
           children: [
-            const MolyTopBar(canGoBack: false, showSettings: true),
+            const MolyTopBar(canGoBack: false, showSettings: true, leading: ConnectButton()),
             // Stays in view while choosing when there is room for both.
             if (tall) preview,
             Expanded(
@@ -326,7 +327,9 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                         ],
                         const SizedBox(height: MolyTokens.spaceLg),
                         TextButton(key: const ValueKey('reset'), onPressed: _reset, child: Text(s.reset)),
-                        const SizedBox(height: MolyTokens.spaceLg),
+                        SizedBox(
+                          height: MolyTokens.spaceLg + (_draft == null ? MediaQuery.paddingOf(context).bottom : 0),
+                        ),
                       ],
                     ),
                   ),
@@ -335,9 +338,14 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
             ),
             if (_draft != null)
               ColoredBox(
-                color: context.colors.secondary,
+                color: context.moly.glow,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceGutter, vertical: MolyTokens.spaceSm),
+                  padding: EdgeInsets.fromLTRB(
+                    MolyTokens.spaceGutter,
+                    MolyTokens.spaceSm,
+                    MolyTokens.spaceGutter,
+                    MolyTokens.spaceSm + MediaQuery.paddingOf(context).bottom, // above the tabs
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     spacing: MolyTokens.spaceXs,
@@ -379,7 +387,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
       child: Row(
         spacing: MolyTokens.spaceSm,
         children: [
-          MomentIcon(kind.icon, size: 36),
+          MomentSign(kind, size: 40, disc: true),
           Expanded(
             child: Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -490,7 +498,11 @@ class _Preview extends StatelessWidget {
               margin: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceGutter),
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
-                color: context.colors.surface,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [context.moly.glow, context.colors.surface],
+                ),
                 borderRadius: BorderRadius.circular(MolyTokens.radiusPanel),
               ),
               foregroundDecoration: BoxDecoration(
@@ -560,7 +572,7 @@ class _Preview extends StatelessWidget {
                         padding: const EdgeInsets.all(MolyTokens.spaceSm),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [for (final kind in favorites) MomentIcon(kind.icon, size: 30)],
+                          children: [for (final kind in favorites) MomentSign(kind, size: 24)],
                         ),
                       ),
                     ],

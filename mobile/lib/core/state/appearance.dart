@@ -174,14 +174,24 @@ class Appearance {
 
   static List<StatusKind> _favorites(Object? wires) {
     final kinds = [if (wires is List) ...wires.map(StatusKind.byWire).nonNulls];
-    return kinds.length == 3 ? kinds : standardFavorites;
+    // There used to be three. Those who chose their own keep them, and get a fourth.
+    if (kinds.length == 3 && !listEquals(kinds, _formerStandard)) {
+      kinds.add(standardFavorites.firstWhere((kind) => !kinds.contains(kind)));
+    }
+    return kinds.length == 4 ? kinds : standardFavorites;
   }
 
-  static const standardFavorites = [StatusKind.missingYou, StatusKind.awake, StatusKind.inMeeting];
+  static const _formerStandard = [StatusKind.missingYou, StatusKind.awake, StatusKind.inMeeting];
+  static const standardFavorites = [
+    StatusKind.missingYou,
+    StatusKind.needHug,
+    StatusKind.freeForCall,
+    StatusKind.sleeping,
+  ];
 
   final Style style;
 
-  /// The three moments on home, in order.
+  /// The four moments on home, in order.
   final List<StatusKind> favorites;
 
   /// Own usual lengths, in minutes.

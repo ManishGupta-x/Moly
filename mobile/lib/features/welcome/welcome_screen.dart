@@ -69,7 +69,7 @@ class WelcomeScreen extends ConsumerWidget {
                       child: Column(
                         children: [
                           const SizedBox(height: 15),
-                          const _Wordmark(),
+                          const MolyWordmark(size: 27, color: _ink, heart: Color(0xFFD36069)),
                           // Takes the room the words leave, and never less than enough to see both faces.
                           Expanded(
                             flex: 289,
@@ -164,35 +164,6 @@ class WelcomeScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-class _Wordmark extends StatelessWidget {
-  const _Wordmark();
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      Text(
-        Strings.of(context).appName,
-        style: MolyTokens.heading.copyWith(
-          fontSize: 27,
-          height: 38 / 27,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -1.5,
-          color: WelcomeScreen._ink,
-        ),
-      ),
-      const SizedBox(width: 4),
-      Padding(
-        padding: const EdgeInsets.only(bottom: 7),
-        child: Transform.rotate(
-          angle: 0.17,
-          child: const Icon(Icons.favorite_rounded, size: 19, color: Color(0xFFD36069)),
-        ),
-      ),
-    ],
-  );
 }
 
 /// As a background it has no size of its own, so the column alone decides the height.

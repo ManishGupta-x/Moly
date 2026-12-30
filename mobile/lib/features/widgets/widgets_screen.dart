@@ -99,6 +99,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
     return MolyPage(
       title: s.widgetsTitle,
       showSettings: true,
+      leading: const ConnectButton(),
       actions: [
         if (locked) ...[
           Text(s.includedIn(planName(s, needed.name)), textAlign: TextAlign.center),

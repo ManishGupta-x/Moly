@@ -46,6 +46,21 @@ void connect(BuildContext context, WidgetRef ref, {String next = '/'}) {
   }
 }
 
+/// The way from a preview to a real partner, at the top of every tab. Nothing for those who have one.
+class ConnectButton extends ConsumerWidget {
+  const ConnectButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ref.watch(molyProvider.select((state) => state.previewing))
+      ? RoundButton(
+          Icons.person_add_alt_1_outlined,
+          key: const ValueKey('connect'),
+          tooltip: Strings.of(context).previewConnect,
+          onPressed: () => connect(context, ref),
+        )
+      : const SizedBox.shrink();
+}
+
 /// Doesn't wait for the dialog to close, or the button that opened it would look busy behind it.
 void showNeedsPartner(BuildContext context) =>
     unawaited(showFade<void>(context, (_) => _NeedsPartner(onConnect: (ref) => connect(context, ref))));
@@ -62,7 +77,6 @@ class _NeedsPartner extends ConsumerWidget {
     final guest = state.phase == Phase.guest;
     final look = state.profile?.look;
     return Dialog(
-      backgroundColor: context.colors.surface,
       insetPadding: const EdgeInsets.all(MolyTokens.spaceGutter),
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(MolyTokens.spaceGutter),
