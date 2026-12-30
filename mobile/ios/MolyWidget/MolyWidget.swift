@@ -102,9 +102,12 @@ struct WidgetView: View {
         let words = Words(card)
         return VStack(alignment: .leading, spacing: 0) {
             if card.hidden {
-                Text(verbatim: "Moly ♡").font(.headline)
+                (Text(verbatim: "Moly ") + Text(Image(systemName: "heart.fill"))).font(.headline)
             } else {
-                if let name = words.name { (Text(verbatim: "\(name) ♡ ") + (words.short ?? Text(verbatim: ""))).font(.headline) }
+                if let name = words.name {
+                    (Text(verbatim: "\(name) ") + Text(Image(systemName: "heart.fill")) + (words.short.map { Text(verbatim: " ") + $0 } ?? Text(verbatim: "")))
+                        .font(.headline)
+                }
                 words.what.font(words.name == nil ? .headline : .body)
                 words.until?.font(.caption)
                 if words.until == nil, let shared = words.shared { Words.ago(shared).font(.caption) }

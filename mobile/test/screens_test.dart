@@ -1657,6 +1657,34 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('on an iPhone widget all signs share one middle, all words one edge, and both boxes one width', (
+    tester,
+  ) async {
+    await open(tester, paired(pair(theirs: statusJson('NEED_HUG'), since: ago(1000))), '/widgets');
+    final preview = find.byKey(const ValueKey('widget-preview'));
+    Rect at(Finder what) => tester.getRect(find.descendant(of: preview, matching: what).first);
+    final (says, since) = (
+      at(find.byKey(const ValueKey('widget-says'))),
+      at(find.byKey(const ValueKey('widget-since'))),
+    );
+    expect(says.left, moreOrLessEquals(since.left, epsilon: 0.1));
+    expect(says.right, moreOrLessEquals(since.right, epsilon: 0.1));
+    for (final above in [find.text('Juno'), find.textContaining(RegExp(r'^\dy \d+d together$'))]) {
+      expect(at(above).left, moreOrLessEquals(says.left, epsilon: 0.1));
+    }
+    final words = at(find.text('I need a hug')).left;
+    expect(at(find.text('Send one?')).left, moreOrLessEquals(words, epsilon: 0.1));
+    expect(at(find.textContaining('ago')).left, moreOrLessEquals(words, epsilon: 0.1));
+    final drawing = at(find.byType(MomentPicture)).center.dx;
+    expect(at(find.byIcon(Icons.schedule_rounded)).center.dx, moreOrLessEquals(drawing, epsilon: 0.1));
+    expect(
+      find.descendant(of: preview, matching: find.textContaining('♡')),
+      findsNothing,
+      reason: 'the font has none',
+    );
+    await close(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('a full widget on an iPhone fits every design, moment and long name, and always says how old it is', (
     tester,
   ) async {

@@ -110,8 +110,8 @@ class WidgetPicture extends ConsumerWidget {
     final tag = !iPhone
         ? null
         : small
-        ? [if (look.showName && !design.centered) '${partner.nickname} ♡' else if (short != null) '♡', ?short]
-        : [if (design.centered && together != null) '♡ ${togetherLine(s, together)}'];
+        ? (name: look.showName && !design.centered ? partner.nickname : null, time: short)
+        : (name: null, time: design.centered && together != null ? togetherLine(s, together) : null);
     final area = full ? _roomy(design) : design.text;
     return Stack(
       children: [
@@ -129,32 +129,17 @@ class WidgetPicture extends ConsumerWidget {
         // Flowers, an envelope or a frame in front of the character.
         if (design.front && !plain) scene('front'),
         if (full && design.flat) const Positioned.fill(child: _Hearts()),
-        if (tag != null && tag.isNotEmpty)
+        if (tag != null && (tag.name != null || tag.time != null))
           Align(
             alignment: Alignment.topLeft,
             child: Container(
               margin: const EdgeInsets.all(9),
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
               decoration: BoxDecoration(
                 color: palette.widget.withValues(alpha: 0.85),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 4,
-                children: [
-                  // A long name makes room for the time.
-                  Flexible(
-                    child: Text(
-                      tag.first,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _text(palette.onWidget, 12, 700),
-                    ),
-                  ),
-                  for (final time in tag.skip(1)) Text(time, maxLines: 1, style: _text(palette.onWidget, 12, 600)),
-                ],
-              ),
+              child: _title(tag.name, 12.5, palette.onWidget, time: tag.time),
             ),
           ),
         if (small && !(full && design.centered))
@@ -165,7 +150,7 @@ class WidgetPicture extends ConsumerWidget {
         else
           Positioned.fromRect(
             rect: Rect.fromLTRB(
-              small ? 8 : max(area.left * scale, full ? 16 : 0),
+              small ? 8 : max(area.left * scale, full ? 18 : 0),
               area.top * scale,
               small ? box(small).width - 8 : min(area.right * scale, box(small).width - (full ? 14 : 0)),
               area.bottom * scale,
@@ -174,7 +159,7 @@ class WidgetPicture extends ConsumerWidget {
               (true, true) => _fullCentered(context, ink),
               (true, false) => _centered(context, ink),
               (false, true) => _full(context, design, ink, plain, together),
-              (false, false) => _beside(context, design, ink, short),
+              (false, false) => _beside(context, design, ink, short, iPhone: iPhone),
             },
           ),
       ],
@@ -188,7 +173,7 @@ class WidgetPicture extends ConsumerWidget {
       ? Strings.of(context).until(clockTime(context, partner.status!.expiresAt))
       : null;
 
-  Widget _beside(BuildContext context, WidgetDesign design, Color ink, String? together) {
+  Widget _beside(BuildContext context, WidgetDesign design, Color ink, String? together, {required bool iPhone}) {
     final s = Strings.of(context);
     final status = partner.status;
     final until = _until(context);
@@ -197,11 +182,10 @@ class WidgetPicture extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 5,
       children: [
-        Text(
-          ['${look.showName ? partner.nickname : s.appName} ♡', ?together].join(' '),
-          maxLines: 1,
-          style: _text(ink, 13, 600),
-        ),
+        if (iPhone)
+          _title(look.showName ? partner.nickname : s.appName, 13, ink, time: together)
+        else
+          Text('${look.showName ? partner.nickname : s.appName} ♡', maxLines: 1, style: _text(ink, 13, 600)),
         if (design.divider) Container(height: 1, color: ink.withValues(alpha: 0.35)),
         Text(statusText(s, status), maxLines: 2, overflow: TextOverflow.ellipsis, style: _text(ink, 19, 700)),
         if (until != null) Text(until, maxLines: 1, style: _text(ink, 13, 500)),
@@ -222,7 +206,7 @@ class WidgetPicture extends ConsumerWidget {
   static Rect _roomy(WidgetDesign design) {
     final text = design.text;
     if (design.centered) return Rect.fromLTRB(text.left, text.top - 10, text.right, text.bottom + 10);
-    if (design.ink == _onPaper) return Rect.fromLTRB(text.left, text.top - 32, text.right, text.bottom + 32);
+    if (design.ink == _onPaper) return Rect.fromLTRB(text.left, text.top - 20, text.right, text.bottom + 20);
     if (design.divider) return Rect.fromLTWH(text.left - 30, 48, text.width + 40, 600);
     if (design.front) return Rect.fromLTRB(text.left, text.top - 24, text.right, text.bottom + 24);
     return Rect.fromLTRB(text.left - 45, text.top - 30, text.right + 110, text.bottom + 30);
@@ -231,41 +215,79 @@ class WidgetPicture extends ConsumerWidget {
   /// This nearly black ink is only used where the words stand on painted paper.
   static const _onPaper = Color(0xFF292519);
 
-  /// Who, what they say with its drawing, and since when.
+  /// Whose widget this is, Moly's heart, and with [time] how long it has been. A long name makes room for the rest.
+  Widget _title(String? name, double size, Color ink, {String? time}) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      if (name != null) ...[Flexible(child: _line(name, size, 700, ink, height: 1)), SizedBox(width: size * 0.24)],
+      Transform.rotate(
+        angle: 0.17,
+        child: Icon(Icons.favorite_rounded, size: size * 0.92, color: _Hearts.on(ink)),
+      ),
+      if (time != null) ...[SizedBox(width: size * 0.32), _line(time, size, 600, ink, height: 1)],
+    ],
+  );
+
+  Widget _line(String words, double size, int weight, Color ink, {double height = 1.2}) => Text(
+    words,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: _even(ink, size, weight, height: height),
+  );
+
+  /// As high as the letters need, with the same room above and below, so that gaps look alike. Same as `line` in
+  /// WidgetCard.swift.
+  TextStyle _even(Color ink, double size, int weight, {double height = 1.2}) =>
+      _text(ink, size, weight).copyWith(height: height, leadingDistribution: TextLeadingDistribution.even);
+
+  /// Who, what they say with its drawing, and since when. It all stands on two lines: the drawing and every sign share
+  /// one middle, and all words begin at the same place. Same numbers as in WidgetCard.swift.
   Widget _full(BuildContext context, WidgetDesign design, Color ink, bool plain, Together? together) {
     final s = Strings.of(context);
     final status = partner.status;
     final light = ink.computeLuminance() > 0.5;
+    final soft = ink.withValues(alpha: 0.85);
     final paper = !plain && design.ink == _onPaper;
     final panel = paper ? Colors.transparent : Colors.white.withValues(alpha: light ? 0.14 : 0.5);
     final until = _until(context);
     final more = until ?? statusMore(s, status);
-    final name = '${look.showName ? partner.nickname : s.appName} ♡';
-    // The iPhone tries what fits. In these designs a line of its own does.
-    final below = status == null || _roomy(design).height >= (paper ? 600 : 690);
-    Widget one(String words, double size, int weight) =>
-        Text(words, maxLines: 1, overflow: TextOverflow.ellipsis, style: _text(ink, size, weight));
+    final name = look.showName ? partner.nickname : s.appName;
+    final title = paper ? 17.0 : 20.0;
+    // The iPhone tries what fits. Only the smallest paper has no room for a line of its own.
+    final below = status == null || _roomy(design).height >= 530;
+    final column = design.divider
+        ? 26.0
+        : paper
+        ? 32.0
+        : 36.0;
+    final (before, after) = paper ? (0.0, 0.0) : (8.0, 13.0);
     Widget row(Widget sign, Widget words) => Row(
-      spacing: 7,
+      spacing: 8,
       children: [
-        SizedBox(width: 24, child: Center(child: sign)),
+        SizedBox(
+          width: column,
+          child: Center(child: sign),
+        ),
         Flexible(child: words),
       ],
     );
-    Widget small(IconData sign) => Icon(sign, size: 14, color: light ? const Color(0xFFFFB8D1) : _Hearts.color);
+    Widget drawing() => MomentPicture(status?.kind, size: column);
+    Widget says() => _line(statusSays(s, status), 15.5, 700, ink);
+    Widget sign(IconData icon) => Icon(icon, size: 15, color: _Hearts.on(ink));
     return Column(
       mainAxisAlignment: design.divider ? MainAxisAlignment.start : MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: design.divider ? 9 : 8,
+      spacing: 8,
       children: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 2,
           children: [
             if (together == null || below)
-              one(name, paper ? 16 : 20, 700)
+              _title(name, title, ink)
             else
-              one([name, ?togetherShort(s, together)].join(' '), 15, 700),
-            if (together != null && below) one(togetherLine(s, together), paper ? 11.5 : 12.5, 600),
+              _title(name, title * 0.85, ink, time: togetherShort(s, together)),
+            if (together != null && below) _line(togetherLine(s, together), 12.5, 600, soft),
           ],
         ),
         if (design.divider)
@@ -276,58 +298,58 @@ class WidgetPicture extends ConsumerWidget {
                 Container(width: 1.5, color: ink.withValues(alpha: 0.4)),
                 Expanded(
                   child: Column(
-                    spacing: 8,
+                    spacing: 6,
                     children: [
-                      row(MomentPicture(status?.kind, size: 24), one(statusSays(s, status), 15.5, 700)),
+                      row(drawing(), says()),
                       if (more != null)
                         row(
-                          small(until == null ? Icons.favorite_rounded : Icons.hourglass_bottom_rounded),
-                          one(more, 13, 500),
+                          sign(until == null ? Icons.favorite_rounded : Icons.hourglass_bottom_rounded),
+                          _line(more, 13, 500, ink),
                         ),
                       if (status != null)
-                        row(small(Icons.schedule_rounded), LiveLabel.ago(status.createdAt, style: _text(ink, 13, 500))),
+                        row(sign(Icons.schedule_rounded), LiveLabel.ago(status.createdAt, style: _even(ink, 13, 500))),
                     ],
                   ),
                 ),
               ],
             ),
           )
-        else ...[
-          Container(
-            padding: paper ? EdgeInsets.zero : const EdgeInsets.fromLTRB(7, 7, 11, 7),
-            decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(17)),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 7,
+        else
+          // Both as wide as the wider one.
+          IntrinsicWidth(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 6,
               children: [
-                MomentPicture(status?.kind, size: paper ? 32 : 35),
-                Flexible(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 2,
-                    children: [one(statusSays(s, status), 15, 700), if (more != null) one(more, 12, 500)],
+                Container(
+                  key: const ValueKey('widget-says'),
+                  padding: EdgeInsets.fromLTRB(before, paper ? 0 : 7, after, paper ? 0 : 7),
+                  decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(17)),
+                  child: row(
+                    drawing(),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 1,
+                      children: [says(), if (more != null) _line(more, 12, 500, soft)],
+                    ),
                   ),
                 ),
+                if (status != null)
+                  Container(
+                    key: const ValueKey('widget-since'),
+                    padding: EdgeInsets.fromLTRB(before, 5, paper ? 10 : after, 5),
+                    decoration: BoxDecoration(
+                      color: paper ? ink.withValues(alpha: 0.08) : panel,
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: row(
+                      Icon(Icons.schedule_rounded, size: 14, color: ink),
+                      LiveLabel.ago(status.createdAt, style: _even(ink, 12, 600)),
+                    ),
+                  ),
               ],
             ),
           ),
-          if (status != null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-              decoration: BoxDecoration(
-                color: paper ? ink.withValues(alpha: 0.1) : panel,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 5,
-                children: [
-                  Icon(Icons.schedule_rounded, size: 11, color: ink),
-                  LiveLabel.ago(status.createdAt, style: _text(ink, 11.5, 600)),
-                ],
-              ),
-            ),
-        ],
       ],
     );
   }
@@ -338,7 +360,7 @@ class WidgetPicture extends ConsumerWidget {
     final until = _until(context);
     final says = statusSays(s, status);
     final small = size == WidgetSize.small;
-    final style = _text(ink, small ? 10 : 12, 500).copyWith(height: small ? 1.1 : null); // up to three lines
+    final style = _even(ink, small ? 10 : 12, 500, height: small ? 1.1 : 1.2); // up to three lines
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       spacing: 6,
@@ -353,7 +375,7 @@ class WidgetPicture extends ConsumerWidget {
                 look.showName && status != null && !small ? '${partner.nickname} · $says' : says,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: _text(ink, small ? 13 : 14, 700),
+                style: _even(ink, small ? 13 : 14, 700),
               ),
               if (small && until != null) Text(until, maxLines: 1, style: style),
               if (status != null)
@@ -375,27 +397,23 @@ class WidgetPicture extends ConsumerWidget {
     final s = Strings.of(context);
     final status = partner.status;
     final second = _until(context) ?? (status == null ? s.moreNone : null);
-    final style = _text(palette.onWidget, 11, 500);
+    final style = _even(palette.onWidget.withValues(alpha: 0.85), 11, 500);
     return Container(
       margin: const EdgeInsets.all(8),
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
       width: double.infinity,
       decoration: BoxDecoration(color: palette.widget.withValues(alpha: 0.93), borderRadius: BorderRadius.circular(18)),
       child: Row(
-        spacing: 7,
+        spacing: 8,
         children: [
-          MomentPicture(status?.kind, size: 30),
+          MomentPicture(status?.kind, size: 32),
           Expanded(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 1,
               children: [
-                Text(
-                  statusSays(s, status),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _text(palette.onWidget, 13.5, 700),
-                ),
+                _line(statusSays(s, status), 14, 700, palette.onWidget),
                 if (second != null) Text(second, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
                 if (status != null) LiveLabel.ago(status.createdAt, style: style),
               ],
@@ -499,6 +517,9 @@ class _Hearts extends StatelessWidget {
   const _Hearts();
 
   static const color = Color(0xFFD9597D);
+
+  /// Next to words of this colour.
+  static Color on(Color ink) => ink.computeLuminance() > 0.5 ? const Color(0xFFFFB8D1) : color;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
