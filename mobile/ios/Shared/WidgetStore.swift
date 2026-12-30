@@ -161,7 +161,7 @@ struct WidgetStore {
         SecItemAdd(item as CFDictionary, nil)
     }
 
-    private var token: String? {
+    var token: String? {
         var query = tokenQuery
         query[kSecReturnData] = true
         var found: CFTypeRef?
@@ -181,8 +181,15 @@ struct WidgetStore {
         switch status {
         case 200: save(data, startedIn: startedIn)
         case 404 where epoch == startedIn: clear(forgetToken: false) // no longer paired
-        case 401 where self.token == token: clear(forgetToken: true) // signed out
+        case 401: await refused(token)
         default: break
         }
+    }
+
+    /// Signed out, or Moly has just started: it renews this key each time, and the old one ends at once. So the new one
+    /// gets time to arrive, or a widget that asks in that very moment would wipe itself.
+    func refused(_ old: String, patience: TimeInterval = 5) async {
+        if token == old { try? await Task.sleep(nanoseconds: UInt64(patience * 1_000_000_000)) }
+        if token == old { clear(forgetToken: true) }
     }
 }

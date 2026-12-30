@@ -1414,6 +1414,12 @@ abstract class Strings {
   /// **'Saved. Your widget is being redrawn.'**
   String get widgetApplied;
 
+  /// No description provided for @widgetByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. To add a widget, follow the steps below.'**
+  String get widgetByHand;
+
   /// No description provided for @widgetAsked.
   ///
   /// In en, this message translates to:
@@ -1435,7 +1441,7 @@ abstract class Strings {
   /// No description provided for @widgetManualIos.
   ///
   /// In en, this message translates to:
-  /// **'1. Touch and hold an empty spot on your Home Screen.\n2. Tap Edit, then Add Widget.\n3. Look for Moly, choose a size and tap Add Widget.\nIt starts with the look you chose here. To change just that one, touch and hold it and tap Edit Widget.'**
+  /// **'1. Touch and hold an empty spot on your Home Screen.\n2. Tap Edit, then Add Widget.\n3. Look for Moly, choose a size and tap Add Widget.\nYour widgets wear the look you choose here. To change just one, touch and hold it and tap Edit Widget.'**
   String get widgetManualIos;
 
   /// No description provided for @widgetManualTitle.

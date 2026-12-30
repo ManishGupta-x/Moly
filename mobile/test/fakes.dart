@@ -76,6 +76,15 @@ class FakeWidget extends WidgetBridge {
     return canPlace;
   }
 
+  /// What an iPhone's widgets wear. Null is Android.
+  WidgetLook? worn;
+
+  @override
+  Future<WidgetLook?> get chosen async => worn;
+
+  @override
+  Future<void> choose(WidgetLook look) async => changes.add(('choose', worn = look));
+
   @override
   Future<List<PlacedWidget>?> placed() async => onHome;
 

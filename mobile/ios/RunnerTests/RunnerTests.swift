@@ -39,6 +39,26 @@ import Testing
         store.save(snapshot(revision: 2), startedIn: startedIn) // a download that was still on its way
         #expect(store.snapshot == nil)
     }
+
+    @Test func aRefusalWhileMolyRenewsTheKeyWipesNothing() async {
+        store.saveAccess(baseUrl: "https://example.com", token: "old")
+        store.save(snapshot(revision: 1), startedIn: store.epoch)
+        async let refused: Void = store.refused("old", patience: 0.6)
+        try? await Task.sleep(nanoseconds: 200_000_000)
+        store.saveAccess(baseUrl: "https://example.com", token: "new")
+        await refused
+        #expect(store.snapshot != nil)
+        #expect(store.token == "new")
+    }
+
+    @Test func aRefusalThatStaysForgetsThePartner() async {
+        store.saveAccess(baseUrl: "https://example.com", token: "old")
+        store.save(snapshot(revision: 1), startedIn: store.epoch)
+        await store.refused("old", patience: 0.1)
+        #expect(store.snapshot == nil)
+        #expect(store.token == nil)
+    }
+
     @Test func anEndedMomentLeavesByItself() throws {
         store.save(snapshot(revision: 1), startedIn: store.epoch)
         let end = try #require(store.changes(after: store.savedAt).first)

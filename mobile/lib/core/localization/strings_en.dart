@@ -765,6 +765,9 @@ class StringsEn extends Strings {
   String get widgetApplied => 'Saved. Your widget is being redrawn.';
 
   @override
+  String get widgetByHand => 'Saved. To add a widget, follow the steps below.';
+
+  @override
   String get widgetAsked => 'Your phone is asking whether to add it.';
 
   @override
@@ -776,7 +779,7 @@ class StringsEn extends Strings {
 
   @override
   String get widgetManualIos =>
-      '1. Touch and hold an empty spot on your Home Screen.\n2. Tap Edit, then Add Widget.\n3. Look for Moly, choose a size and tap Add Widget.\nIt starts with the look you chose here. To change just that one, touch and hold it and tap Edit Widget.';
+      '1. Touch and hold an empty spot on your Home Screen.\n2. Tap Edit, then Add Widget.\n3. Look for Moly, choose a size and tap Add Widget.\nYour widgets wear the look you choose here. To change just one, touch and hold it and tap Edit Widget.';
 
   @override
   String get widgetManualTitle => 'Add it yourself';

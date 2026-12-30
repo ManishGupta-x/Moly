@@ -42,8 +42,12 @@ class RefreshWorker(context: Context, parameters: WorkerParameters) : CoroutineW
                     200 -> store.save(http.inputStream.bufferedReader().use { it.readText() }, epoch)
                     // No longer paired. The partner disappears from this phone.
                     404 -> if (store.epoch == epoch) store.clear(forgetToken = false)
-                    // Signed out, unless the app has just replaced the token.
-                    401 -> if (store.access()?.token == access.token) store.clear(forgetToken = true)
+                    // Signed out, or Moly has just started: it renews this token each time, and the old one ends at
+                    // once. So the new one gets time to arrive, or the widget would wipe itself.
+                    401 -> {
+                        if (store.access()?.token == access.token) Thread.sleep(5_000)
+                        if (store.access()?.token == access.token) store.clear(forgetToken = true)
+                    }
                 }
             } finally {
                 http.disconnect()

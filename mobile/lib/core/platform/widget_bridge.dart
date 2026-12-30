@@ -106,6 +106,16 @@ class WidgetBridge {
   Future<bool> offerToPlace(WidgetSize size, WidgetLook look) async =>
       await _invoke<bool>('place', {'size': size.name, ...look.toJson()}) ?? false;
 
+  /// iPhone: what every widget wears that has no look of its own from *Edit Widget*. Null on Android, where each
+  /// widget has its own.
+  Future<WidgetLook?> get chosen async {
+    final look = await _invoke<Map<dynamic, dynamic>>('look');
+    return look == null ? null : WidgetLook.fromJson(look);
+  }
+
+  /// iPhone: gives them this look.
+  Future<void> choose(WidgetLook look) => _inOrder(() => _invoke<void>('place', look.toJson()));
+
   /// Null on iPhone, where the system itself edits each widget.
   Future<List<PlacedWidget>?> placed() async {
     final widgets = await _invoke<List<dynamic>>('placed');

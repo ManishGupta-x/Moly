@@ -20,6 +20,9 @@ enum WidgetChannel {
                 store.hidden = arguments["hidden"] as? Bool ?? false
             case "artDirectory":
                 return result(store.artDirectory.path)
+            case "look":
+                let look = store.look
+                return result(["design": look.design, "color": look.color, "showName": look.showName, "calm": look.calm])
             case "place":
                 store.look = WidgetLook(
                     design: arguments["design"] as? String ?? "pink_heart",

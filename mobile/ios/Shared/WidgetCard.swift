@@ -85,6 +85,17 @@ struct Words {
         }
         return Text(shared, style: .relative) + Text("ago", bundle: bundle)
     }
+
+    /// The same, as wide as its words. By itself a text that iOS keeps right takes all the width there is, which can be
+    /// seen when something is drawn behind it. "59 minutes ago" is about as long as it gets, and stands there unseen.
+    @ViewBuilder static func steadyAgo(_ shared: Date) -> some View {
+        if #available(iOS 18, *) {
+            Text((Date.now - 59 * 60).formatted(.relative(presentation: .numeric)))
+                .hidden().overlay { ago(shared).multilineTextAlignment(.center).minimumScaleFactor(0.7) }
+        } else {
+            ago(shared)
+        }
+    }
 }
 
 /// A widget on the Home Screen. The same picture, places and words as WidgetPicture in Dart and WidgetCard in Kotlin.
@@ -158,7 +169,7 @@ struct CardView: View {
                 w.what.font(baloo(19 * k, .bold)).lineLimit(2)
                 w.until?.font(baloo(13 * k, .medium)).lineLimit(1)
                 if let shared = w.shared {
-                    Words.ago(shared).font(baloo(12 * k, .semibold)).lineLimit(1)
+                    Words.steadyAgo(shared).font(baloo(12 * k, .semibold)).lineLimit(1)
                         .padding(.horizontal, 9).padding(.vertical, 2).background(ink.opacity(0.14), in: Capsule())
                 }
             }

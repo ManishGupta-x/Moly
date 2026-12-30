@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,6 +37,10 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
   bool _manual = false;
   bool _hidden = false;
   bool _asked = false;
+  bool _touched = false;
+
+  /// The look came from the widgets. The rows then begin again, with what is chosen in view.
+  bool _known = false;
 
   bool get _iPhone => Theme.of(context).platform == TargetPlatform.iOS;
   WidgetBridge get _bridge => ref.read(widgetBridgeProvider);
@@ -45,9 +51,32 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
     _bridge.hidden.then((hidden) {
       if (mounted) setState(() => _hidden = hidden);
     });
+    _bridge.chosen.then((look) {
+      if (look == null || !mounted || _touched) return;
+      setState(() {
+        _look = look;
+        _known = true;
+      });
+    });
   }
 
-  void _change(WidgetLook look) => setState(() => _look = look);
+  /// Everything on an iPhone is saved as soon as it is chosen, because the widgets there follow this page. On Android
+  /// each widget is changed by itself, with a button.
+  void _change(WidgetLook look) {
+    setState(() {
+      _touched = true;
+      _look = look;
+    });
+    final open = _needed(look).index <= ref.read(accessProvider).level.index;
+    if (_iPhone && open && !ref.read(molyProvider).previewing) unawaited(_bridge.choose(look));
+  }
+
+  /// The plan that a look belongs to.
+  static PlanLevel _needed(WidgetLook look) {
+    final design = Catalog.widgets.firstWhere((d) => d.id == look.design, orElse: () => Catalog.widgets.first).level;
+    final color = Catalog.themes[look.color] ?? PlanLevel.fond;
+    return design.index > color.index ? design : color;
+  }
 
   void _edit(PlacedWidget? widget) => setState(() {
     _editing = widget?.id;
@@ -70,8 +99,8 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
       _asked = asked;
       _manual = !asked;
     });
-    // An iPhone can't ask. It keeps the look for the widgets that are added by hand.
-    if (asked || _iPhone) showNote(context, asked ? s.widgetAsked : s.widgetApplied);
+    // An iPhone can't ask. Its widgets are added by hand.
+    if (asked || _iPhone) showNote(context, asked ? s.widgetAsked : s.widgetByHand);
   }
 
   Future<void> _hide(bool hidden) async {
@@ -95,8 +124,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
       }
     });
     final design = Catalog.widgets.firstWhere((d) => d.id == _look.design, orElse: () => Catalog.widgets.first);
-    final color = Catalog.themes[_look.color] ?? PlanLevel.fond;
-    final needed = design.level.index > color.index ? design.level : color;
+    final needed = _needed(_look);
     final locked = needed.index > level.index;
     final themes = Catalog.themes.keys.toList();
     final own = [WidgetLook.signature, WidgetLook.matchApp, WidgetLook.matchMoment];
@@ -173,6 +201,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                         ],
                         const SizedBox(height: MolyTokens.spaceMd),
                         Shelf(
+                          key: ValueKey(('designs', _known)),
                           name: 'designs',
                           tile: 152,
                           selected: Catalog.widgets.indexOf(design),
@@ -196,6 +225,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                         ),
                         Inset(child: MolyHeading(s.widgetColor)),
                         Shelf(
+                          key: ValueKey(('colors', _known)),
                           name: 'widget-colors',
                           selected: [...own, ...themes].indexOf(_look.color),
                           children: [

@@ -32,6 +32,7 @@ import 'package:moly/shared/components/moments.dart';
 import 'package:moly/shared/components/names.dart';
 import 'package:moly/shared/components/room_header.dart';
 import 'package:moly/shared/components/sections.dart';
+import 'package:moly/shared/components/widget_picture.dart';
 
 import 'fakes.dart';
 
@@ -1409,4 +1410,46 @@ void main() {
     expect(find.text('It’s on your home screen.'), findsNothing);
     await close(tester);
   });
+
+  testWidgets('on an iPhone a design is saved as soon as it is chosen', (tester) async {
+    final widgets = FakeWidget()
+      ..onHome = null
+      ..canPlace = false
+      ..worn = const WidgetLook(design: 'simple', color: 'winter');
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/widgets', widgets: widgets);
+    tester.view.physicalSize = const Size(393, 2600);
+    await tester.pumpAndSettle();
+    final tap = tapper(tester);
+    WidgetLook shown() => tester.widget<WidgetPicture>(find.byKey(const ValueKey('widget-preview'))).look;
+    expect(shown().design, 'simple', reason: 'begins with what the widgets wear');
+    expect(find.byKey(const ValueKey('design-simple')).hitTestable(), findsOneWidget, reason: 'and shows it');
+    expect(shown().color, 'winter');
+    await tap(find.byKey(const ValueKey('color-signature')));
+    widgets.changes.clear();
+    await tap(find.byKey(const ValueKey('design-bloom')));
+    await tap(find.byKey(const ValueKey('color-sage')));
+    expect(widgets.worn, const WidgetLook(design: 'bloom', color: 'sage'));
+    await tap(find.byKey(const ValueKey('design-storybook')));
+    expect(shown().design, 'storybook', reason: 'can be looked at');
+    expect(widgets.worn!.design, 'bloom', reason: 'but belongs to a plan');
+    await tap(find.byKey(const ValueKey('design-simple')));
+    await tap(find.byKey(const ValueKey('add-widget')));
+    expect(find.text('Saved. To add a widget, follow the steps below.'), findsOneWidget);
+    await close(tester);
+
+    // With a made-up partner there is no widget to change.
+    final none = FakeWidget()..onHome = null;
+    await open(
+      tester,
+      MolyState(phase: Phase.exploring, profile: paired(pair()).profile, pair: pair()),
+      '/widgets',
+      widgets: none,
+    );
+    tester.view.physicalSize = const Size(393, 2600);
+    await tester.pumpAndSettle();
+    none.changes.clear();
+    await tapper(tester)(find.byKey(const ValueKey('design-bloom')));
+    expect(none.changes, isEmpty);
+    await close(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 }

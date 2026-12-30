@@ -57,7 +57,11 @@ struct Provider: AppIntentTimelineProvider {
     /// iOS decides when this runs and how often (a daily budget), so no delivery time is promised anywhere.
     func timeline(for configuration: LookIntent, in context: Context) async -> Timeline<Card> {
         let store = WidgetStore()
+        let hadPartner = store.snapshot != nil
         await store.refresh()
+        // This widget has just learnt that the pair is over. The others would show the partner until their own turn.
+        // It happens once: from now on there is nobody to forget.
+        if hadPartner, store.snapshot == nil { WidgetCenter.shared.reloadAllTimelines() }
         let now = Date.now
         // An ended moment leaves by itself, without another refresh or a connection.
         let entries = ([now] + store.changes(after: now)).map { store.card(at: $0, look: configuration.look(store)) }
