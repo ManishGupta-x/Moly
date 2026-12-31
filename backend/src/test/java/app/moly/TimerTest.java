@@ -139,9 +139,13 @@ class TimerTest extends ApiTest {
 		var kai = person("kai");
 		var pairId = pair(mira, kai);
 		var kinds = mira.get("/v1/pair").body().get("statusKinds");
-		assertThat(kinds).hasSize(17);
+		assertThat(kinds).hasSize(20);
 		for (var kind : kinds) {
-			mira.share(pairId, kind.asString()).ok();
+			var body = new HashMap<String, Object>(Map.of("pairId", pairId, "kind", kind.asString()));
+			if (kind.asString().equals("OWN")) {
+				body.putAll(Map.of("title", "Cooking", "sign", "eating"));
+			}
+			call(HttpMethod.PUT, "/v1/pair/status", mira.token, body, newKey()).ok();
 			assertThat(kai.get("/v1/pair").body().at("/partner/status/kind")).isEqualTo(kind);
 		}
 	}
@@ -163,7 +167,7 @@ class TimerTest extends ApiTest {
 					alter table current_status add constraint current_status_kind_check check (kind in ('AWAKE', 'SLEEPING',
 					  'MISSING_YOU', 'FREE_FOR_CALL', 'BUSY', 'IN_MEETING', 'STUDYING', 'FOCUSING', 'ON_MY_WAY', 'TAKING_BREAK',
 					  'NEED_HUG', 'THINKING_OF_YOU', 'LOVE_YOU', 'EATING', 'WORKING_OUT', 'WATCHING', 'UNWELL',
-					  'TRAVELLING'))""").update();
+					  'TRAVELLING', 'GAMING', 'OWN'))""").update();
 		}
 	}
 }

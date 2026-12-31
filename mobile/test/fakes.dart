@@ -117,6 +117,12 @@ Json statusJson(String kind, {Duration left = const Duration(hours: 1), int vers
   'version': version,
 };
 
+/// The same for any moment, with the name and sign of one that somebody made.
+Json sharedJson(Moment kind) => {
+  ...statusJson(kind.wire),
+  if (kind case OwnMoment(:final title, :final sign)) ...{'title': title, 'sign': sign},
+};
+
 Json pairJson({
   int revision = 1,
   Json? theirs,

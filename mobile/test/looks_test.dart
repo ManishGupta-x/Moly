@@ -104,7 +104,7 @@ void main() {
     expect(odd.style, const Style());
     expect(odd.favorites, Appearance.standardFavorites);
     // From when there were three.
-    List<StatusKind> older(List<String> three) => Appearance.fromJson({'favorites': three}).favorites;
+    List<Moment> older(List<String> three) => Appearance.fromJson({'favorites': three}).favorites;
     expect(older(['MISSING_YOU', 'AWAKE', 'IN_MEETING']), Appearance.standardFavorites, reason: 'never changed');
     expect(older(['BUSY', 'AWAKE', 'MISSING_YOU']), [
       StatusKind.busy,
@@ -115,8 +115,7 @@ void main() {
   });
 
   test('any number of shortcuts is kept, as long as Home has places for them', () {
-    List<StatusKind> kept(List<StatusKind> kinds) =>
-        Appearance.fromJson(Appearance(favorites: kinds).toJson()).favorites;
+    List<Moment> kept(List<Moment> kinds) => Appearance.fromJson(Appearance(favorites: kinds).toJson()).favorites;
     for (final kinds in [
       [StatusKind.inMeeting],
       [StatusKind.busy, StatusKind.awake, StatusKind.missingYou],
@@ -127,6 +126,30 @@ void main() {
     expect(kept(StatusKind.values), hasLength(Appearance.mostFavorites));
     expect(kept([]), Appearance.standardFavorites);
     expect(kept([StatusKind.busy, StatusKind.busy]), [StatusKind.busy]);
+  });
+
+  test('a moment of one’s own is remembered by its name and sign, and nothing else gets through', () {
+    const own = OwnMoment('Tea  with Ma', '🫖');
+    expect(Moment.byId(own.id), own, reason: 'also with two spaces');
+    expect(Moment.byId('AWAKE'), StatusKind.awake);
+    for (final sign in ['eating', '🍳', '❤️', '🇮🇳', '👩‍❤️‍👨', '👩🏽‍🍳', '✨']) {
+      expect(OwnMoment.from('Cooking', sign)?.sign, sign);
+    }
+    for (final sign in [null, '', 'A', '../eating', 'a word', '7', '#', '🍳 hi', 5]) {
+      expect(OwnMoment.from('Cooking', sign), isNull, reason: '$sign');
+    }
+    for (final title in [null, '', '  ', 5]) {
+      expect(OwnMoment.from(title, '🍳'), isNull, reason: '$title');
+    }
+    for (final id in [null, '', 'OWN', 'OWN 🍳', 'OWN 🍳 ', 'DANCING']) {
+      expect(Moment.byId(id), isNull, reason: '$id');
+    }
+    // It sits like the one whose drawing it borrows. Nobody can tell that from an emoji.
+    Status shared(OwnMoment own) => Status.fromJson(sharedJson(own));
+    expect(shared(own).kind, own);
+    expect(Pose.of(shared(const OwnMoment('Dinner', 'eating'))), Pose.eating);
+    expect(Pose.of(shared(own)), Pose.neutral);
+    expect(Pose.of(shared(const OwnMoment('Later', 'newdrawing'))), Pose.neutral);
   });
 
   test('choosing a theme always shows it', () {

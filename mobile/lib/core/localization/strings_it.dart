@@ -653,6 +653,9 @@ class StringsIt extends Strings {
   String get statusWatching => 'Guardo una serie';
 
   @override
+  String get statusGaming => 'Sto giocando';
+
+  @override
   String get statusUnwell => 'Non sto bene';
 
   @override
@@ -1068,6 +1071,36 @@ class StringsIt extends Strings {
   String shortcutPickBody(int count, int most) {
     return '$count di $most posti nella Home';
   }
+
+  @override
+  String get ownTitle => 'I tuoi';
+
+  @override
+  String get ownNew => 'Nuovo';
+
+  @override
+  String get ownPage => 'Un momento tutto tuo';
+
+  @override
+  String get ownPictures => 'Disegni';
+
+  @override
+  String get ownEmoji => 'Emoji';
+
+  @override
+  String get ownAnyEmoji => 'Un’altra emoji';
+
+  @override
+  String get ownHint => 'In cucina';
+
+  @override
+  String get ownMade => 'Fissalo nella Home o cambia l’ordine.';
+
+  @override
+  String get ownDeleteBody => 'Sparisce anche dalla tua Home.';
+
+  @override
+  String get ownEdit => 'Modifica momento';
 
   @override
   String get usualLength => 'Durata abituale';

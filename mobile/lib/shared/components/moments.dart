@@ -9,8 +9,9 @@ import '../../core/theme/tokens.g.dart';
 import 'liveliness.dart';
 
 /// Words and pictures for everything the server only names.
-extension StatusWords on StatusKind {
+extension MomentWords on Moment {
   String label(Strings s) => switch (this) {
+    OwnMoment(:final title) => title,
     StatusKind.awake => s.statusAwake,
     StatusKind.sleeping => s.statusSleeping,
     StatusKind.busy => s.statusBusy,
@@ -28,6 +29,7 @@ extension StatusWords on StatusKind {
     StatusKind.eating => s.statusEating,
     StatusKind.workingOut => s.statusWorkingOut,
     StatusKind.watching => s.statusWatching,
+    StatusKind.gaming => s.statusGaming,
     StatusKind.unwell => s.statusUnwell,
   };
 
@@ -41,9 +43,28 @@ extension StatusWords on StatusKind {
     StatusKind.unwell => s.shareUnwell,
     _ => label(s),
   };
+}
 
-  /// A plain sign in its own colour, for where a drawing would be too small to see: in a bubble.
-  (IconData, Color) get sign => switch (this) {
+/// A plain sign in its own colour, for where a drawing would be too small to see: in a bubble.
+class MomentSign extends StatelessWidget {
+  const MomentSign(this.kind, {required this.size, super.key});
+
+  final Moment? kind;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final drawing = switch (kind) {
+      OwnMoment(:final sign) when OwnMoment.isEmoji(sign) => null,
+      OwnMoment(:final drawing) => drawing ?? StatusKind.missingYou,
+      final StatusKind? kind => kind ?? StatusKind.missingYou,
+    };
+    if (drawing == null) return MomentPicture(kind, size: size + 1);
+    final (icon, color) = _of(drawing);
+    return Icon(icon, size: size, color: color);
+  }
+
+  static (IconData, Color) _of(StatusKind kind) => switch (kind) {
     StatusKind.missingYou => (Icons.favorite_rounded, const Color(0xFFF90054)),
     StatusKind.needHug => (Icons.diversity_1_rounded, const Color(0xFFB8622F)),
     StatusKind.freeForCall => (Icons.call_rounded, const Color(0xFF1F8767)),
@@ -62,28 +83,8 @@ extension StatusWords on StatusKind {
     StatusKind.eating => (Icons.ramen_dining_rounded, const Color(0xFFBF6A22)),
     StatusKind.workingOut => (Icons.fitness_center_rounded, const Color(0xFF7A62C4)),
     StatusKind.watching => (Icons.live_tv_rounded, const Color(0xFF93509F)),
+    StatusKind.gaming => (Icons.sports_esports_rounded, const Color(0xFF5B57B5)),
     StatusKind.unwell => (Icons.thermostat_rounded, const Color(0xFFC4503F)),
-  };
-
-  String get icon => switch (this) {
-    StatusKind.awake => 'awake',
-    StatusKind.sleeping => 'sleeping',
-    StatusKind.busy => 'busy',
-    StatusKind.missingYou => 'missing',
-    StatusKind.freeForCall => 'call',
-    StatusKind.inMeeting => 'meeting',
-    StatusKind.studying => 'studying',
-    StatusKind.focusing => 'focusing',
-    StatusKind.onMyWay => 'onway',
-    StatusKind.travelling => 'travelling',
-    StatusKind.takingBreak => 'break',
-    StatusKind.needHug => 'needhug',
-    StatusKind.thinkingOfYou => 'thinking',
-    StatusKind.loveYou => 'love',
-    StatusKind.eating => 'eating',
-    StatusKind.workingOut => 'gym',
-    StatusKind.watching => 'watching',
-    StatusKind.unwell => 'unwell',
   };
 }
 
@@ -130,7 +131,7 @@ String receivedText(Strings s, String name, GestureKind? kind) => switch (kind) 
 ///
 /// With [hi], waving takes the place of "Busy now", which only answers someone who is free for a call. Older servers don't
 /// know it.
-List<GestureKind> repliesTo(StatusKind? status, {GestureKind? favorite, bool hi = false}) {
+List<GestureKind> repliesTo(Moment? status, {GestureKind? favorite, bool hi = false}) {
   final fitting = [
     for (final kind in _fitting(status))
       hi && kind == GestureKind.busyNow && status != StatusKind.freeForCall ? GestureKind.hi : kind,
@@ -138,7 +139,7 @@ List<GestureKind> repliesTo(StatusKind? status, {GestureKind? favorite, bool hi 
   return favorite == null ? fitting : [favorite, ...fitting.where((kind) => kind != favorite)].take(4).toList();
 }
 
-List<GestureKind> _fitting(StatusKind? status) => switch (status) {
+List<GestureKind> _fitting(Moment? status) => switch (status) {
   StatusKind.sleeping => const [GestureKind.kiss, GestureKind.hug, GestureKind.missYouToo, GestureKind.busyNow],
   StatusKind.missingYou ||
   StatusKind.thinkingOfYou => const [GestureKind.missYouToo, GestureKind.hug, GestureKind.kiss, GestureKind.busyNow],
@@ -201,17 +202,52 @@ class MomentIcon extends StatelessWidget {
       Image.asset('assets/images/icon_$name.webp', width: size, height: size, excludeFromSemantics: true);
 }
 
-/// The drawing of a moment. A plain heart for a moment this app doesn't know.
+/// The drawing of a moment, or the emoji somebody chose for it. A plain heart for a moment this app doesn't know.
 class MomentPicture extends StatelessWidget {
   const MomentPicture(this.kind, {required this.size, super.key});
 
-  final StatusKind? kind;
+  final Moment? kind;
   final double size;
 
   @override
-  Widget build(BuildContext context) => kind == null
-      ? MomentIcon('missing', size: size)
-      : Image.asset('assets/images/moment_${kind!.icon}.webp', width: size, height: size, excludeFromSemantics: true);
+  Widget build(BuildContext context) {
+    final drawing = switch (kind) {
+      OwnMoment(:final sign) when OwnMoment.isEmoji(sign) => null,
+      OwnMoment(:final drawing) => drawing,
+      final StatusKind? kind => kind,
+    };
+    if (kind case OwnMoment(:final sign) when OwnMoment.isEmoji(sign)) return Emoji(sign, size: size);
+    return drawing == null
+        ? MomentIcon('missing', size: size)
+        : Image.asset(
+            'assets/images/moment_${drawing.icon}.webp',
+            width: size,
+            height: size,
+            excludeFromSemantics: true,
+          );
+  }
+}
+
+/// An emoji as large as a drawing would be.
+class Emoji extends StatelessWidget {
+  const Emoji(this.text, {required this.size, super.key});
+
+  final String text;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox.square(
+      dimension: size,
+      child: FittedBox(
+        // Not every phone draws them equally wide.
+        child: Padding(
+          padding: const EdgeInsets.all(3),
+          child: Text(text, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 40, height: 1.17)),
+        ),
+      ),
+    ),
+  );
 }
 
 String failureText(Strings s, ApiFailure failure, {bool sharing = false}) => switch (failure.code) {
@@ -242,14 +278,18 @@ class MomentTile extends StatelessWidget {
     required this.onTap,
     this.selected = false,
     this.busy = false,
+    this.onEdit,
     super.key,
   });
 
-  final StatusKind kind;
+  final Moment kind;
   final String label;
   final VoidCallback? onTap;
   final bool selected;
   final bool busy;
+
+  /// What another tap does once it is selected. A small pencil says so.
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) => PictureTile(
@@ -258,6 +298,31 @@ class MomentTile extends StatelessWidget {
     spoken: kind.label(Strings.of(context)),
     selected: selected,
     busy: busy,
+    edits: selected && onEdit != null,
+    onTap: selected && onEdit != null ? onEdit : onTap,
+  );
+}
+
+/// The way to a moment of one's own, among the others.
+class NewMomentTile extends StatelessWidget {
+  const NewMomentTile({required this.onTap, super.key});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => PictureTile(
+    picture: SizedBox.square(
+      dimension: 50,
+      child: Center(
+        child: CircleAvatar(
+          radius: 21,
+          backgroundColor: Color.lerp(context.colors.secondary, context.moly.glow, 0.6),
+          child: Icon(Icons.add_rounded, size: 26, color: context.colors.primary),
+        ),
+      ),
+    ),
+    label: Strings.of(context).ownNew,
+    spoken: Strings.of(context).ownPage,
     onTap: onTap,
   );
 }
@@ -271,6 +336,7 @@ class PictureTile extends StatelessWidget {
     this.spoken,
     this.selected = false,
     this.busy = false,
+    this.edits = false,
     super.key,
   });
 
@@ -284,9 +350,13 @@ class PictureTile extends StatelessWidget {
   final bool selected;
   final bool busy;
 
+  /// A tap changes it. A small pencil says so.
+  final bool edits;
+
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
+    hint: edits ? Strings.of(context).ownEdit : null,
     selected: selected,
     enabled: onTap != null,
     label: spoken ?? label,
@@ -300,20 +370,42 @@ class PictureTile extends StatelessWidget {
         child: Column(
           spacing: MolyTokens.spaceXs,
           children: [
-            AnimatedContainer(
-              duration: context.feedback,
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(MolyTokens.radiusPanel),
-                border: Border.all(color: selected ? context.colors.primary : Colors.transparent, width: 2.5),
-              ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  LivelyThing(sways: selected, child: picture),
-                  if (busy) const SizedBox.square(dimension: 50, child: CircularProgressIndicator(strokeWidth: 2.5)),
-                ],
-              ),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                AnimatedContainer(
+                  duration: context.feedback,
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(MolyTokens.radiusPanel),
+                    border: Border.all(color: selected ? context.colors.primary : Colors.transparent, width: 2.5),
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      LivelyThing(sways: selected, child: picture),
+                      if (busy)
+                        const SizedBox.square(dimension: 50, child: CircularProgressIndicator(strokeWidth: 2.5)),
+                    ],
+                  ),
+                ),
+                PositionedDirectional(
+                  top: -5,
+                  end: -5,
+                  child: AnimatedSwitcher(
+                    duration: context.feedback,
+                    switchInCurve: Curves.easeOutBack,
+                    transitionBuilder: (sign, scale) => ScaleTransition(scale: scale, child: sign),
+                    child: !edits
+                        ? null
+                        : CircleAvatar(
+                            radius: 11,
+                            backgroundColor: context.moly.fill,
+                            child: Icon(Icons.edit_rounded, size: 13, color: context.colors.onPrimary),
+                          ),
+                  ),
+                ),
+              ],
             ),
             // Never touches the words of its neighbour, however little room there is.
             Padding(

@@ -20,6 +20,7 @@
     <string name="status_eating">Comiendo</string>
     <string name="status_working_out">Haciendo ejercicio</string>
     <string name="status_watching">Viendo una serie</string>
+    <string name="status_gaming">Jugando</string>
     <string name="status_unwell">No me siento bien</string>
     <string name="status_unknown">Un momento</string>
     <string name="status_none">Nada compartido</string>
@@ -40,6 +41,7 @@
     <string name="say_eating">Estoy comiendo</string>
     <string name="say_working_out">Haciendo ejercicio</string>
     <string name="say_watching">Viendo una serie</string>
+    <string name="say_gaming">Jugando</string>
     <string name="say_unwell">No me siento bien</string>
     <string name="say_unknown">Un momento</string>
     <string name="say_none">Aún no hay momentos</string>

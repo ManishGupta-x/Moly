@@ -3,7 +3,7 @@
 ```
  mobile/ (Flutter)                         backend/ (Spring Boot)          PostgreSQL
  ┌────────────────────────┐   HTTPS/JSON   ┌───────────────────────┐      ┌──────────┐
- │ screens ► MolyController├──────────────►│ auth  profile  pairing│─────►│ V1…V12   │
+ │ screens ► MolyController├──────────────►│ auth  profile  pairing│─────►│ V1…V13   │
  │              │          │  access token │ pair  delivery        │      │ outbox   │
  │              ▼          │               └──────────▲────────────┘      └──────────┘
  │ WidgetBridge ► native   │   widget token (read, hug)│

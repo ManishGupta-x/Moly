@@ -20,6 +20,7 @@
     <string name="status_eating">Кушаю</string>
     <string name="status_working_out">Тренируюсь</string>
     <string name="status_watching">Смотрю сериал</string>
+    <string name="status_gaming">Играю</string>
     <string name="status_unwell">Мне нездоровится</string>
     <string name="status_unknown">Делится моментом</string>
     <string name="status_none">Нет момента</string>
@@ -40,6 +41,7 @@
     <string name="say_eating">Кушаю</string>
     <string name="say_working_out">Тренируюсь</string>
     <string name="say_watching">Смотрю сериал</string>
+    <string name="say_gaming">Играю</string>
     <string name="say_unwell">Мне нездоровится</string>
     <string name="say_unknown">Делится моментом</string>
     <string name="say_none">Моментов пока нет</string>

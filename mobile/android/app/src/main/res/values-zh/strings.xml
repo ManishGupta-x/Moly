@@ -20,6 +20,7 @@
     <string name="status_eating">吃饭中</string>
     <string name="status_working_out">健身中</string>
     <string name="status_watching">追剧中</string>
+    <string name="status_gaming">玩游戏中</string>
     <string name="status_unwell">不太舒服</string>
     <string name="status_unknown">分享了一个瞬间</string>
     <string name="status_none">还没有分享瞬间</string>
@@ -40,6 +41,7 @@
     <string name="say_eating">在吃饭</string>
     <string name="say_working_out">健身中</string>
     <string name="say_watching">追剧中</string>
+    <string name="say_gaming">玩游戏中</string>
     <string name="say_unwell">不太舒服</string>
     <string name="say_unknown">分享了一个瞬间</string>
     <string name="say_none">还没有瞬间</string>

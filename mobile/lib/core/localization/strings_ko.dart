@@ -648,6 +648,9 @@ class StringsKo extends Strings {
   String get statusWatching => '드라마 보는 중';
 
   @override
+  String get statusGaming => '게임 중';
+
+  @override
   String get statusUnwell => '몸이 안 좋아';
 
   @override
@@ -1061,6 +1064,36 @@ class StringsKo extends Strings {
   String shortcutPickBody(int count, int most) {
     return '홈 자리 $most개 중 $count개';
   }
+
+  @override
+  String get ownTitle => '나만의 순간';
+
+  @override
+  String get ownNew => '새로 만들기';
+
+  @override
+  String get ownPage => '나만의 순간';
+
+  @override
+  String get ownPictures => '그림';
+
+  @override
+  String get ownEmoji => '이모지';
+
+  @override
+  String get ownAnyEmoji => '다른 이모지';
+
+  @override
+  String get ownHint => '요리 중';
+
+  @override
+  String get ownMade => '홈에 고정하거나 순서를 바꿀 수 있어요.';
+
+  @override
+  String get ownDeleteBody => '홈에서도 사라져요.';
+
+  @override
+  String get ownEdit => '순간 편집';
 
   @override
   String get usualLength => '평소 길이';

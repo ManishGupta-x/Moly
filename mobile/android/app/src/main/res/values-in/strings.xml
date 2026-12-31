@@ -20,6 +20,7 @@
     <string name="status_eating">Makan</string>
     <string name="status_working_out">Olahraga</string>
     <string name="status_watching">Nonton</string>
+    <string name="status_gaming">Main game</string>
     <string name="status_unwell">Kurang enak badan</string>
     <string name="status_unknown">Berbagi momen</string>
     <string name="status_none">Belum ada momen</string>
@@ -40,6 +41,7 @@
     <string name="say_eating">Aku lagi makan</string>
     <string name="say_working_out">Olahraga</string>
     <string name="say_watching">Nonton</string>
+    <string name="say_gaming">Main game</string>
     <string name="say_unwell">Kurang enak badan</string>
     <string name="say_unknown">Berbagi momen</string>
     <string name="say_none">Belum ada momen</string>

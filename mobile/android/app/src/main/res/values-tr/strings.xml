@@ -20,6 +20,7 @@
     <string name="status_eating">Yemekte</string>
     <string name="status_working_out">Sporda</string>
     <string name="status_watching">Dizi başında</string>
+    <string name="status_gaming">Oyunda</string>
     <string name="status_unwell">Pek iyi değilim</string>
     <string name="status_unknown">Bir an paylaşıldı</string>
     <string name="status_none">Paylaşılan an yok</string>
@@ -40,6 +41,7 @@
     <string name="say_eating">Yemekteyim</string>
     <string name="say_working_out">Sporda</string>
     <string name="say_watching">Dizi başında</string>
+    <string name="say_gaming">Oyunda</string>
     <string name="say_unwell">Pek iyi değilim</string>
     <string name="say_unknown">Bir an paylaşıldı</string>
     <string name="say_none">Henüz an yok</string>

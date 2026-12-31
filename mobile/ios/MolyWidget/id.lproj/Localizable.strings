@@ -16,6 +16,7 @@
 "status_eating" = "Makan";
 "status_working_out" = "Olahraga";
 "status_watching" = "Nonton";
+"status_gaming" = "Main game";
 "status_unwell" = "Kurang enak badan";
 "status_unknown" = "Berbagi momen";
 "status_none" = "Belum ada momen";
@@ -36,6 +37,7 @@
 "say_eating" = "Aku lagi makan";
 "say_working_out" = "Olahraga";
 "say_watching" = "Nonton";
+"say_gaming" = "Main game";
 "say_unwell" = "Kurang enak badan";
 "say_unknown" = "Berbagi momen";
 "say_none" = "Belum ada momen";

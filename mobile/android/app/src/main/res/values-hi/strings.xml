@@ -20,6 +20,7 @@
     <string name="status_eating">खाना चल रहा है</string>
     <string name="status_working_out">कसरत चल रही है</string>
     <string name="status_watching">शो चल रहा है</string>
+    <string name="status_gaming">गेम चल रहा है</string>
     <string name="status_unwell">तबीयत ठीक नहीं</string>
     <string name="status_unknown">एक पल साझा किया</string>
     <string name="status_none">कोई पल साझा नहीं</string>
@@ -40,6 +41,7 @@
     <string name="say_eating">खाना चल रहा है</string>
     <string name="say_working_out">कसरत चल रही है</string>
     <string name="say_watching">शो चल रहा है</string>
+    <string name="say_gaming">गेम चल रहा है</string>
     <string name="say_unwell">तबीयत ठीक नहीं</string>
     <string name="say_unknown">एक पल साझा किया</string>
     <string name="say_none">अभी कोई पल नहीं</string>

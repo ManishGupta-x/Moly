@@ -16,6 +16,7 @@
 "status_eating" = "وقت الطعام";
 "status_working_out" = "وقت الرياضة";
 "status_watching" = "أتابع مسلسلًا";
+"status_gaming" = "وقت اللعب";
 "status_unwell" = "لست على ما يرام";
 "status_unknown" = "مشاركة لحظة";
 "status_none" = "لا لحظات";
@@ -36,6 +37,7 @@
 "say_eating" = "أتناول الطعام";
 "say_working_out" = "وقت الرياضة";
 "say_watching" = "أتابع مسلسلًا";
+"say_gaming" = "وقت اللعب";
 "say_unwell" = "لست على ما يرام";
 "say_unknown" = "مشاركة لحظة";
 "say_none" = "لا لحظات بعد";

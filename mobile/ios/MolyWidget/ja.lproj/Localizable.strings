@@ -16,6 +16,7 @@
 "status_eating" = "ごはん中";
 "status_working_out" = "運動中";
 "status_watching" = "ドラマ鑑賞中";
+"status_gaming" = "ゲーム中";
 "status_unwell" = "体調がよくない";
 "status_unknown" = "ひとときを共有中";
 "status_none" = "共有はありません";
@@ -36,6 +37,7 @@
 "say_eating" = "ごはん中";
 "say_working_out" = "運動中";
 "say_watching" = "ドラマ鑑賞中";
+"say_gaming" = "ゲーム中";
 "say_unwell" = "体調がよくない";
 "say_unknown" = "ひとときを共有中";
 "say_none" = "まだありません";

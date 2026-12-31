@@ -3,6 +3,7 @@ package app.moly.pair;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /** The shared vocabulary. Clients map these names to artwork and words, and treat unknown ones as neutral. */
 public final class Moments {
@@ -29,7 +30,10 @@ public final class Moments {
 		EATING(Duration.ofMinutes(30)),
 		WORKING_OUT(Duration.ofMinutes(60)),
 		WATCHING(Duration.ofMinutes(60)),
-		UNWELL(Duration.ofHours(4));
+		GAMING(Duration.ofMinutes(60)),
+		UNWELL(Duration.ofHours(4)),
+		/** Named by whoever shares it. The only one that comes with an {@link Own}. */
+		OWN(Duration.ofMinutes(60));
 
 		/** What every released server understands. The rest is only accepted once it is switched on. */
 		static final List<StatusKind> FIRST = List.of(AWAKE, SLEEPING, MISSING_YOU, FREE_FOR_CALL, BUSY);
@@ -43,6 +47,21 @@ public final class Moments {
 		/** Null for a moment that a newer server stored. It is shown as nothing instead of failing. */
 		static StatusKind find(String name) {
 			return Arrays.stream(values()).filter(k -> k.name().equals(name)).findFirst().orElse(null);
+		}
+	}
+
+	/**
+	 * What someone calls a moment of their own.
+	 *
+	 * @param sign the name of a picture that the apps bring along, like {@code eating}, or one emoji
+	 */
+	public record Own(String title, String sign) {
+
+		private static final Pattern SIGN = Pattern.compile("[a-z]{2,20}"
+				+ "|(?=.*[\\p{IsExtended_Pictographic}\\x{1F1E6}-\\x{1F1FF}])[\\p{IsEmoji}\\p{IsEmoji_Component}&&[^0-9#*]]{1,16}");
+
+		boolean valid() {
+			return title != null && !title.isBlank() && sign != null && SIGN.matcher(sign).matches();
 		}
 	}
 

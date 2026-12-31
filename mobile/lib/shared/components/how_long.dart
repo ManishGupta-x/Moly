@@ -16,13 +16,13 @@ import 'names.dart';
 /// Asks for how long, and always says until when that is. Null when nothing was chosen.
 ///
 /// Before sharing [usual] is chosen already. For something that is shared now, [ends] is when it would be over.
-Future<DateTime?> askHowLong(BuildContext context, StatusKind kind, {Duration? usual, DateTime? ends}) =>
+Future<DateTime?> askHowLong(BuildContext context, Moment kind, {Duration? usual, DateTime? ends}) =>
     showFade<DateTime>(context, (_) => _HowLong(kind, usual: usual, ends: ends));
 
 class _HowLong extends ConsumerStatefulWidget {
   const _HowLong(this.kind, {this.usual, this.ends});
 
-  final StatusKind kind;
+  final Moment kind;
   final Duration? usual;
   final DateTime? ends;
 

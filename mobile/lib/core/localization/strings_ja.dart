@@ -647,6 +647,9 @@ class StringsJa extends Strings {
   String get statusWatching => 'ドラマ鑑賞中';
 
   @override
+  String get statusGaming => 'ゲーム中';
+
+  @override
   String get statusUnwell => '体調がよくない';
 
   @override
@@ -1059,6 +1062,36 @@ class StringsJa extends Strings {
   String shortcutPickBody(int count, int most) {
     return 'ホームの$mostか所中$count';
   }
+
+  @override
+  String get ownTitle => 'オリジナル';
+
+  @override
+  String get ownNew => '新規';
+
+  @override
+  String get ownPage => 'オリジナルのひととき';
+
+  @override
+  String get ownPictures => 'イラスト';
+
+  @override
+  String get ownEmoji => '絵文字';
+
+  @override
+  String get ownAnyEmoji => 'ほかの絵文字';
+
+  @override
+  String get ownHint => '料理中';
+
+  @override
+  String get ownMade => 'ホームに固定したり、並べ替えたりできます。';
+
+  @override
+  String get ownDeleteBody => 'ホームからも消えます。';
+
+  @override
+  String get ownEdit => 'ひとときを編集';
 
   @override
   String get usualLength => 'いつもの長さ';

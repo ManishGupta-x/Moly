@@ -20,6 +20,7 @@
     <string name="status_eating">وقت الطعام</string>
     <string name="status_working_out">وقت الرياضة</string>
     <string name="status_watching">أتابع مسلسلًا</string>
+    <string name="status_gaming">وقت اللعب</string>
     <string name="status_unwell">لست على ما يرام</string>
     <string name="status_unknown">مشاركة لحظة</string>
     <string name="status_none">لا لحظات</string>
@@ -40,6 +41,7 @@
     <string name="say_eating">أتناول الطعام</string>
     <string name="say_working_out">وقت الرياضة</string>
     <string name="say_watching">أتابع مسلسلًا</string>
+    <string name="say_gaming">وقت اللعب</string>
     <string name="say_unwell">لست على ما يرام</string>
     <string name="say_unknown">مشاركة لحظة</string>
     <string name="say_none">لا لحظات بعد</string>

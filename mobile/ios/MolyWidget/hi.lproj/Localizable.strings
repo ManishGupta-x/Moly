@@ -16,6 +16,7 @@
 "status_eating" = "खाना चल रहा है";
 "status_working_out" = "कसरत चल रही है";
 "status_watching" = "शो चल रहा है";
+"status_gaming" = "गेम चल रहा है";
 "status_unwell" = "तबीयत ठीक नहीं";
 "status_unknown" = "एक पल साझा किया";
 "status_none" = "कोई पल साझा नहीं";
@@ -36,6 +37,7 @@
 "say_eating" = "खाना चल रहा है";
 "say_working_out" = "कसरत चल रही है";
 "say_watching" = "शो चल रहा है";
+"say_gaming" = "गेम चल रहा है";
 "say_unwell" = "तबीयत ठीक नहीं";
 "say_unknown" = "एक पल साझा किया";
 "say_none" = "अभी कोई पल नहीं";

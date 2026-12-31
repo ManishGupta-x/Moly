@@ -16,6 +16,7 @@
 "status_eating" = "식사 중";
 "status_working_out" = "운동 중";
 "status_watching" = "드라마 보는 중";
+"status_gaming" = "게임 중";
 "status_unwell" = "몸이 안 좋아";
 "status_unknown" = "순간을 공유 중";
 "status_none" = "공유한 순간 없음";
@@ -36,6 +37,7 @@
 "say_eating" = "밥 먹는 중";
 "say_working_out" = "운동 중";
 "say_watching" = "드라마 보는 중";
+"say_gaming" = "게임 중";
 "say_unwell" = "몸이 안 좋아";
 "say_unknown" = "순간을 공유 중";
 "say_none" = "아직 순간이 없어요";

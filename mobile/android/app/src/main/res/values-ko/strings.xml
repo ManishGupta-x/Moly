@@ -20,6 +20,7 @@
     <string name="status_eating">식사 중</string>
     <string name="status_working_out">운동 중</string>
     <string name="status_watching">드라마 보는 중</string>
+    <string name="status_gaming">게임 중</string>
     <string name="status_unwell">몸이 안 좋아</string>
     <string name="status_unknown">순간을 공유 중</string>
     <string name="status_none">공유한 순간 없음</string>
@@ -40,6 +41,7 @@
     <string name="say_eating">밥 먹는 중</string>
     <string name="say_working_out">운동 중</string>
     <string name="say_watching">드라마 보는 중</string>
+    <string name="say_gaming">게임 중</string>
     <string name="say_unwell">몸이 안 좋아</string>
     <string name="say_unknown">순간을 공유 중</string>
     <string name="say_none">아직 순간이 없어요</string>

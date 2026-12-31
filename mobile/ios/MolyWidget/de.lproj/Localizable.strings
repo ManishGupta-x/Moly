@@ -16,6 +16,7 @@
 "status_eating" = "Beim Essen";
 "status_working_out" = "Beim Sport";
 "status_watching" = "Schaue eine Serie";
+"status_gaming" = "Beim Zocken";
 "status_unwell" = "Nicht ganz fit";
 "status_unknown" = "Teilt einen Moment";
 "status_none" = "Kein Moment geteilt";
@@ -36,6 +37,7 @@
 "say_eating" = "Bin beim Essen";
 "say_working_out" = "Beim Sport";
 "say_watching" = "Schaue eine Serie";
+"say_gaming" = "Beim Zocken";
 "say_unwell" = "Nicht ganz fit";
 "say_unknown" = "Teilt einen Moment";
 "say_none" = "Noch keine Momente";

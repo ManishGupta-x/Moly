@@ -206,6 +206,22 @@ def travelling():
     s += '<g transform="translate(412 424) scale(.88)">' + shaded("cloud", cloud, "#FFFDFB", "#E6E3F8", -5, -9, 12) + "</g>"
     return s + heart(446, 76, .62, turn=12)
 
+def gaming():
+    """A controller whose two sticks are its eyes. Its buttons are plain dots: the signs on real ones belong to their makers."""
+    s = '<g transform="translate(10 34) scale(.96)">'
+    for x in (92, 316): s += shaded(f"key{x}", round_box(x, 88, 104, 76, 30), "#8C86B8", "#6A6496", -4, -8)
+    body = "M156 124 C104 124 78 146 64 194 L24 338 C8 398 30 436 70 436 C104 436 124 412 144 382 C158 360 174 352 198 352 H314 C338 352 354 360 368 382 C388 412 408 436 442 436 C482 436 504 398 488 338 L448 194 C434 146 408 124 356 124 Z"
+    s += shaded("pad", body, "#FFFDFB", "#DCDDF2", -10, -18)
+    s += shaded("touch", "M186 124 H326 L314 196 Q310 214 292 214 H220 Q202 214 198 196 Z", "#BDE3FA", "#8CC4EC", -5, -8, 12)
+    s += path("M126 176 V228 M100 202 H152", width=34) + path("M126 176 V228 M100 202 H152", width=13, line="#8C86B8")
+    for x, y, c in ((386, 170, "#7FD3A0"), (418, 202, "#FB8490"), (386, 234, "#7DB0F0"), (354, 202, "#FFD466")):
+        s += f'<circle cx="{x}" cy="{y}" r="15" fill="{c}" stroke="{LINE}" stroke-width="9"/>'
+    for x in (190, 322):
+        s += shaded(f"stick{x}", f"M{x-42} 290 A42 42 0 1 1 {x+42} 290 A42 42 0 1 1 {x-42} 290 Z", "#5E567F", "#453E63", -5, -8)
+        s += f'<circle cx="{x-12}" cy="275" r="13" fill="#fff"/><circle cx="{x+13}" cy="306" r="6.5" fill="#fff"/>'
+    s += cheek(116, 318, 6) + cheek(396, 318, -6) + path("M232 292 Q256 326 280 292 Z", "#F9777F", 10) + shine(70, 330, .7, 16)
+    return s + "</g>" + star(450, 66, .78) + heart(66, 84, .62, turn=-12)
+
 def kiss():
     """A bear that winks and blows a kiss."""
     s = bear("k", 214, 290, WHITE, "open", size=1.06)
@@ -223,7 +239,7 @@ def misstoo():
     return one("h1", 172, 256, 1.04, -9, "#FB8795", "#E9667C", -14) + one("h2", 384, 334, .78, 11, "#FFB9C6", "#F595A8", 0) + heart(350, 92, .6, "#FB8490", turn=8)
 
 GESTURES = dict(kiss=kiss, misstoo=misstoo)
-ALL = dict(thinking=thinking, love=love, eating=eating, gym=gym, watching=watching, unwell=unwell, travelling=travelling, busy=busy, meeting=meeting, studying=studying, focusing=focusing, onway=onway, awake=awake) | {"break": rest}
+ALL = dict(thinking=thinking, love=love, eating=eating, gym=gym, watching=watching, unwell=unwell, travelling=travelling, gaming=gaming, busy=busy, meeting=meeting, studying=studying, focusing=focusing, onway=onway, awake=awake) | {"break": rest}
 if __name__ == "__main__":
     source = pathlib.Path(__file__).parents[2] / "assets/source"
     for name, draw in [(f"moment-{n}", d) for n, d in ALL.items()] + [(f"icon-{n}", d) for n, d in GESTURES.items()]:

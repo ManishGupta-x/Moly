@@ -652,6 +652,9 @@ class StringsId extends Strings {
   String get statusWatching => 'Nonton';
 
   @override
+  String get statusGaming => 'Main game';
+
+  @override
   String get statusUnwell => 'Kurang enak badan';
 
   @override
@@ -1067,6 +1070,36 @@ class StringsId extends Strings {
   String shortcutPickBody(int count, int most) {
     return '$count dari $most tempat di Beranda';
   }
+
+  @override
+  String get ownTitle => 'Buatanmu';
+
+  @override
+  String get ownNew => 'Baru';
+
+  @override
+  String get ownPage => 'Momen buatanmu';
+
+  @override
+  String get ownPictures => 'Gambar';
+
+  @override
+  String get ownEmoji => 'Emoji';
+
+  @override
+  String get ownAnyEmoji => 'Emoji lain';
+
+  @override
+  String get ownHint => 'Memasak';
+
+  @override
+  String get ownMade => 'Sematkan di Beranda atau ubah urutannya.';
+
+  @override
+  String get ownDeleteBody => 'Juga hilang dari Berandamu.';
+
+  @override
+  String get ownEdit => 'Ubah momen';
 
   @override
   String get usualLength => 'Durasi biasa';

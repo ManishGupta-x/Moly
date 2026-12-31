@@ -196,11 +196,7 @@ class _Bubble extends StatelessWidget {
           spacing: 7,
           children: [
             // By day and by night the bubble is light, so the sign keeps its own colour.
-            Icon(
-              (status.kind ?? StatusKind.missingYou).sign.$1,
-              size: 17,
-              color: (status.kind ?? StatusKind.missingYou).sign.$2,
-            ),
+            MomentSign(status.kind, size: 17),
             Flexible(
               // Long words become a little smaller and are never cut off.
               child: FittedBox(

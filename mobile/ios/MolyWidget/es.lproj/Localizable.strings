@@ -16,6 +16,7 @@
 "status_eating" = "Comiendo";
 "status_working_out" = "Haciendo ejercicio";
 "status_watching" = "Viendo una serie";
+"status_gaming" = "Jugando";
 "status_unwell" = "No me siento bien";
 "status_unknown" = "Un momento";
 "status_none" = "Nada compartido";
@@ -36,6 +37,7 @@
 "say_eating" = "Estoy comiendo";
 "say_working_out" = "Haciendo ejercicio";
 "say_watching" = "Viendo una serie";
+"say_gaming" = "Jugando";
 "say_unwell" = "No me siento bien";
 "say_unknown" = "Un momento";
 "say_none" = "Aún no hay momentos";

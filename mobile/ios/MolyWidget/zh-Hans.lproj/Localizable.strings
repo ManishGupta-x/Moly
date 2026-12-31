@@ -16,6 +16,7 @@
 "status_eating" = "吃饭中";
 "status_working_out" = "健身中";
 "status_watching" = "追剧中";
+"status_gaming" = "玩游戏中";
 "status_unwell" = "不太舒服";
 "status_unknown" = "分享了一个瞬间";
 "status_none" = "还没有分享瞬间";
@@ -36,6 +37,7 @@
 "say_eating" = "在吃饭";
 "say_working_out" = "健身中";
 "say_watching" = "追剧中";
+"say_gaming" = "玩游戏中";
 "say_unwell" = "不太舒服";
 "say_unknown" = "分享了一个瞬间";
 "say_none" = "还没有瞬间";

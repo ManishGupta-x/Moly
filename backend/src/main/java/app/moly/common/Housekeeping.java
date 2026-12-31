@@ -37,7 +37,8 @@ class Housekeeping {
 		var now = clock.instant();
 		KEEP.forEach((target, keep) -> db.sql("delete from " + target + " < ?").param(Sql.ts(now.minus(keep))).update());
 		db.sql("""
-				update current_status set kind = null, created_at = null, expires_at = null, version = version + 1
+				update current_status set kind = null, title = null, sign = null, created_at = null, expires_at = null,
+				  version = version + 1
 				where expires_at < ?""").param(Sql.ts(now)).update();
 		// A session whose tokens have all expired can never be used again.
 		db.sql("delete from sessions s where created_at < ? and not exists (select 1 from tokens t where t.session_id = s.id)")

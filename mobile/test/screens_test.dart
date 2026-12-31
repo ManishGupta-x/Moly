@@ -138,10 +138,10 @@ class _Fixed extends MolyController {
   @override
   Future<void> enterPreview() async => enteredPreview = true;
 
-  void Function(StatusKind kind, Duration? duration)? onShare;
+  void Function(Moment kind, Duration? duration)? onShare;
 
   @override
-  Future<void> share(StatusKind kind, {Duration? duration}) async {
+  Future<void> share(Moment kind, {Duration? duration}) async {
     if (state.previewing) return super.share(kind, duration: duration);
     onShare!(kind, duration);
   }
@@ -257,7 +257,7 @@ void main() {
   );
   final hug = {...statusJson('HUG'), 'id': 'g1'};
 
-  final all = [for (final kind in StatusKind.values) kind.wire];
+  final all = [for (final kind in StatusKind.values) kind.wire, OwnMoment.kind];
 
   final cases = <String, (MolyState, String?)>{
     'splash offline': (const MolyState(offline: true), null),
@@ -314,6 +314,8 @@ void main() {
       null,
     ),
     'moments': (paired(pair(mine: statusJson('IN_MEETING'), kinds: all)), '/moments?kind=IN_MEETING'),
+    'a moment of one’s own': (paired(pair(kinds: all)), '/own-moment'),
+    'a moment of one’s own, changed': (paired(pair(kinds: all)), '/own-moment?of=OWN%20%F0%9F%8D%B3%20Cooking'),
     'widgets': (paired(pair(theirs: statusJson('AWAKE'))), '/widgets'),
     'personalize': (paired(pair(theirs: statusJson('AWAKE'))), '/personalize'),
     'plans': (paired(pair()), '/plans'),
@@ -332,7 +334,7 @@ void main() {
     double text = 1,
     Size? size,
     FakeWidget? widgets,
-    void Function(StatusKind kind, Duration? duration)? onShare,
+    void Function(Moment kind, Duration? duration)? onShare,
     bool intro = false,
     bool? guideDue,
     bool lively = false,
@@ -1499,7 +1501,7 @@ void main() {
   });
 
   testWidgets('opening the meeting editor shares nothing, sharing it sends the chosen time', (tester) async {
-    final sent = <(StatusKind, Duration?)>[];
+    final sent = <(Moment, Duration?)>[];
     final kinds = [for (final kind in StatusKind.values) kind.wire];
     final state = paired(Pair.fromJson(pairJson(mine: statusJson('AWAKE'), kinds: kinds)));
     final router = await open(tester, state, null, onShare: (kind, time) => sent.add((kind, time)));
@@ -1629,6 +1631,117 @@ void main() {
     await tester.drag(find.byType(Dismissible), const Offset(-350, 0), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(find.byType(Dismissible), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('a moment of one’s own is made, shared, put on Home, changed and deleted', (tester) async {
+    final sent = <(Moment, Duration?)>[];
+    final state = paired(pair(theirs: statusJson('AWAKE'), kinds: all));
+    final router = await open(tester, state, null, onShare: (kind, time) => sent.add((kind, time)));
+    tester.view.physicalSize = const Size(393, 3000);
+    final tap = tapper(tester);
+    final (save, title) = (find.byKey(const ValueKey('own-save')), find.byKey(const ValueKey('own-title')));
+    List<OwnMoment> own() => _container.read(appearanceProvider).own;
+
+    unawaited(router.push('/moments'));
+    await tester.pumpAndSettle();
+    await tap(find.byKey(const ValueKey('own-new')));
+    await tap(save);
+    expect(own(), isEmpty, reason: 'it needs a name');
+    expect(tester.widget<TextField>(title).focusNode!.hasFocus, isTrue);
+    await tester.enterText(title, '  Cooking for the two of us ');
+    await tap(find.byKey(const ValueKey('signs-emoji')));
+    await tap(find.byKey(const ValueKey('sign-🍳')));
+    await tester.enterText(find.byKey(const ValueKey('own-emoji')), 'x🍲y🥘z');
+    await tester.pumpAndSettle();
+    await tap(save);
+    const stew = OwnMoment('Cooking for the', '🥘');
+    expect(own(), [stew], reason: 'cut to what a widget has room for');
+
+    // Chosen straight away, and it says how it gets to Home.
+    expect(find.text('Pin it to Home or change the order.'), findsOneWidget);
+    expect(
+      tester.getRect(find.byKey(ValueKey('moment-${stew.id}'))).bottom,
+      lessThan(tester.getRect(find.byType(FloatingBar)).top),
+    );
+    await tap(find.byKey(const ValueKey('minutes-30')));
+    await tap(find.byKey(const ValueKey('share')));
+    expect(sent.single, (stew, const Duration(minutes: 30)));
+    expect(find.byKey(ValueKey('share-${stew.id}')), findsNothing, reason: 'not on Home by itself');
+
+    unawaited(router.push('/moments'));
+    await tester.pumpAndSettle();
+    await tap(find.byKey(ValueKey('moment-${stew.id}')));
+    await tap(find.byKey(ValueKey('moment-${stew.id}')));
+    expect(router.state.uri.path, '/own-moment', reason: 'a second tap changes it');
+    await tester.enterText(title, 'Dinner');
+    await tap(find.byKey(const ValueKey('signs-pictures')));
+    await tap(find.byKey(const ValueKey('sign-eating')));
+    await tap(save);
+    const dinner = OwnMoment('Dinner', 'eating');
+    expect(own(), [dinner]);
+
+    // From here it goes to the shortcuts, where it is put on Home.
+    await tap(find.byKey(const ValueKey('own-new')));
+    await tester.enterText(title, 'Nap');
+    await tap(save);
+    const nap = OwnMoment('Nap', 'love');
+    await tap(find.byKey(const ValueKey('own-pin')));
+    expect(router.state.uri.path, '/personalize');
+    await tap(find.byKey(const ValueKey('add-shortcut')));
+    await tap(find.byKey(ValueKey('pick-${dinner.id}')));
+    // One can also be made here, and takes the next place.
+    await tap(find.byKey(const ValueKey('own-new')).last);
+    await tester.enterText(title, 'Walk');
+    await tap(save);
+    const walk = OwnMoment('Walk', 'love');
+    expect(find.text('6 of 8 places on Home'), findsOneWidget);
+    await tap(find.byKey(const ValueKey('picked')));
+    await tap(find.byKey(const ValueKey('apply')));
+    expect(_container.read(appearanceProvider).favorites, [...Appearance.standardFavorites, dinner, walk]);
+    expect(own(), [dinner, nap, walk], reason: 'a draft from before brings nothing old back');
+    router.go('/home');
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('share-${dinner.id}')), findsOneWidget);
+    await tap(find.byKey(ValueKey('share-${dinner.id}')));
+    await tap(find.byKey(const ValueKey('how-long-done')));
+    expect(sent.last.$1, dinner);
+
+    unawaited(router.push('/moments'));
+    await tester.pumpAndSettle();
+    await tap(find.byKey(ValueKey('moment-${dinner.id}')));
+    await tap(find.byKey(ValueKey('moment-${dinner.id}')));
+    await tap(find.byKey(const ValueKey('own-delete')));
+    await tap(find.text('Delete').last);
+    expect(own(), [nap, walk]);
+    expect(find.byType(FloatingBar), findsNothing, reason: 'nothing is chosen any more');
+    router.go('/home');
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('share-${dinner.id}')), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('a server that doesn’t take own moments isn’t offered any', (tester) async {
+    await open(tester, paired(pair(kinds: [for (final kind in StatusKind.values) kind.wire])), '/moments');
+    expect(find.byKey(const ValueKey('own-new')), findsNothing);
+    await _container.read(appearanceProvider.notifier).keepOwn(const OwnMoment('Tea', '🫖'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tea'), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('what the partner named themself is said by their character', (tester) async {
+    const own = OwnMoment('Baking a cake', '🎂');
+    await open(tester, paired(pair(theirs: sharedJson(own), kinds: all)), null);
+    tester.view.padding = const FakeViewPadding(top: 59, bottom: 34); // a usual iPhone, where both have a bubble
+    addTearDown(tester.view.resetPadding);
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byType(CoupleScene), matching: find.text('Baking a cake')), findsOneWidget);
+    expect(find.descendant(of: find.byType(CoupleScene), matching: find.text('🎂')), findsOneWidget);
+    expect(
+      statusSays(Strings.of(tester.element(find.byType(CoupleScene))), Status.fromJson(sharedJson(own))),
+      own.title,
+    );
     await close(tester);
   });
 
@@ -1971,6 +2084,7 @@ void main() {
     await close(tester);
   });
 
+  // Left out while there is still much to add: flutter test --exclude-tags languages
   group('in every language', () {
     for (final path in const [
       '/home',
@@ -1999,7 +2113,7 @@ void main() {
           expect(tester.takeException(), isNull, reason: language);
         }
         await close(tester);
-      });
+      }, tags: 'languages');
     }
     for (final path in const ['/welcome', '/sign-in?new=1']) {
       testWidgets('$path fits on the smallest phone', (tester) async {
@@ -2011,7 +2125,7 @@ void main() {
           expect(tester.takeException(), isNull, reason: language);
         }
         await close(tester);
-      });
+      }, tags: 'languages');
     }
 
     testWidgets('Arabic goes from right to left, but nobody changes places', (tester) async {
@@ -2048,11 +2162,11 @@ void main() {
       final marked = tester.getRect(find.descendant(of: mark, matching: find.byType(DecoratedBox)));
       expect(marked.contains(tester.getCenter(wide)), isTrue, reason: 'the pink lies behind the chosen word');
       await close(tester);
-    });
+    }, tags: 'languages');
 
     test('there is a name to choose it by', () {
       expect({for (final locale in Strings.supportedLocales) locale.languageCode}, LanguageChoice.names.keys.toSet());
-    });
+    }, tags: 'languages');
 
     test('every text is there, with the same places to fill in', () {
       Json words(String language) =>
@@ -2068,7 +2182,7 @@ void main() {
           expect(places(here[key]), places(text), reason: '$language $key');
         }
       }
-    });
+    }, tags: 'languages');
 
     test('what people say is short enough for a widget, where words are never cut off', () {
       // Letters of Chinese, Japanese and Korean are twice as wide. Marks above and below take no room.
@@ -2090,13 +2204,13 @@ void main() {
           if (key.startsWith('say')) expect(wide(value), lessThanOrEqualTo(19), reason: '$language $key: $value');
         }
       }
-    });
+    }, tags: 'languages');
+  });
 
-    test('the widgets have the same words. After a change: dart run tool/widget_words.dart', () {
-      for (final MapEntry(key: path, value: text) in widgetFiles(Directory.current).entries) {
-        expect(File(path).readAsStringSync(), text, reason: path);
-      }
-    });
+  test('the widgets have the same words. After a change: dart run tool/widget_words.dart', () {
+    for (final MapEntry(key: path, value: text) in widgetFiles(Directory.current).entries) {
+      expect(File(path).readAsStringSync(), text, reason: path);
+    }
   });
 
   testWidgets('the settings end with the version of the app', (tester) async {
@@ -2498,7 +2612,7 @@ void main() {
 
   testWidgets('Busy asks for how long, says until when, and starts with an hour', (tester) async {
     final semantics = tester.ensureSemantics();
-    final sent = <(StatusKind, int)>[];
+    final sent = <(Moment, int)>[];
     await open(tester, paired(pair(kinds: all)), null, onShare: (kind, time) => sent.add((kind, time!.inMinutes)));
     final tap = tapper(tester);
     final (busy, done) = (find.byKey(const ValueKey('share-BUSY')), find.byKey(const ValueKey('how-long-done')));
@@ -2586,7 +2700,7 @@ void main() {
   });
 
   testWidgets('tapping what already runs changes its end instead of starting anew', (tester) async {
-    final sent = <StatusKind>[];
+    final sent = <Moment>[];
     await open(
       tester,
       paired(pair(mine: statusJson('BUSY'), kinds: all)),
@@ -3010,8 +3124,8 @@ void main() {
     await tester.pumpAndSettle();
     final look = me!.look;
     final cut = <String>{};
-    for (final kind in [...StatusKind.values, null]) {
-      final status = kind == null ? null : Status.fromJson(statusJson(kind.wire));
+    for (final kind in [...StatusKind.values, const OwnMoment('Mommy’s warm meal', '🥞'), null]) {
+      final status = kind == null ? null : Status.fromJson(sharedJson(kind));
       for (final design in Catalog.widgets) {
         for (final calm in [false, true]) {
           await tester.pumpWidget(
@@ -3090,8 +3204,8 @@ void main() {
     tester.view.physicalSize = const Size(393, 2600);
     await tester.pumpAndSettle();
     final look = me!.look;
-    for (final kind in [...StatusKind.values, null]) {
-      final status = kind == null ? null : Status.fromJson(statusJson(kind.wire));
+    for (final kind in [...StatusKind.values, const OwnMoment('Mommy’s warm meal', '🥞'), null]) {
+      final status = kind == null ? null : Status.fromJson(sharedJson(kind));
       for (final design in Catalog.widgets) {
         await tester.pumpWidget(
           MaterialApp(

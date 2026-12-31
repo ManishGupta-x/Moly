@@ -32,6 +32,9 @@ enum Doing {
 
   /// Arms that ask for a hug.
   reach,
+
+  /// A controller that is steered with.
+  play,
 }
 
 /// A part that does something: what, where its middle is and how large it is, in parts of the picture's size.
@@ -53,6 +56,7 @@ class Detail {
       Pose.missingYou: [Detail(Doing.beat, 0.464, 0.607, 0.17)],
       Pose.freeForCall: [Detail(Doing.ring, 0.657, 0.464, 0.08)],
       Pose.studying: [Detail(Doing.write, 0.43, 0.61, 0.06)],
+      Pose.gaming: [Detail(Doing.play, 0.505, 0.64, 0.105)],
       Pose.needHug: [Detail(Doing.reach, 0.314, 0.59, 0.10), Detail(Doing.reach, 0.686, 0.59, 0.10)],
     },
     'kit': {
@@ -63,6 +67,7 @@ class Detail {
       Pose.missingYou: [Detail(Doing.beat, 0.5, 0.60, 0.15)],
       Pose.freeForCall: [Detail(Doing.ring, 0.657, 0.50, 0.08)],
       Pose.studying: [Detail(Doing.write, 0.443, 0.64, 0.06)],
+      Pose.gaming: [Detail(Doing.play, 0.504, 0.655, 0.105)],
       Pose.needHug: [Detail(Doing.reach, 0.257, 0.60, 0.10), Detail(Doing.reach, 0.707, 0.593, 0.10)],
     },
   };
@@ -90,6 +95,10 @@ class Detail {
       case Doing.write:
         final hand = _now(time, every: 4.4, long: 2.8);
         return Offset(0.007 * sin(2 * pi * 1.5 * time), 0.003 * sin(2 * pi * 3 * time)) * (hand * near);
+      case Doing.play:
+        final keen = _now(time, every: 5.2, long: 3.4);
+        final steer = 0.11 * sin(2 * pi * 0.9 * time) + 0.03 * sin(2 * pi * 3.7 * time);
+        return (Offset(-steer * dy, steer * dx) + Offset(0, 0.003 * sin(2 * pi * 4.3 * time))) * (keen * near);
       case Doing.reach:
         final open = 0.5 - 0.5 * cos(2 * pi * 0.42 * time);
         return Offset(x < 0.5 ? -0.014 : 0.014, -0.012) * (open * near);
@@ -124,6 +133,7 @@ class Liveliness extends ChangeNotifier {
     Pose.onMyWay: (breath: 0.62, depth: 0.014, swing: 0.62, reach: 0.017),
     Pose.takingBreak: (breath: 0.22, depth: 0.018, swing: 0.13, reach: 0.014),
     Pose.eating: (breath: 0.30, depth: 0.017, swing: 0.24, reach: 0.016),
+    Pose.gaming: (breath: 0.30, depth: 0.014, swing: 0.26, reach: 0.013),
     Pose.needHug: (breath: 0.30, depth: 0.017, swing: 0.32, reach: 0.021),
     Pose.heartHug: (breath: 0.30, depth: 0.019, swing: 0.30, reach: 0.023),
     Pose.phone: (breath: 0.25, depth: 0.014, swing: 0.11, reach: 0.010),

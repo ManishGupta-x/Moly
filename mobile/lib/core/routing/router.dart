@@ -9,6 +9,7 @@ import '../../features/guide/guide_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/legal/legal_screen.dart';
 import '../../features/moments/moments_screen.dart';
+import '../../features/moments/own_moment_screen.dart';
 import '../../features/pairing/invite_screen.dart';
 import '../../features/pairing/pair_screen.dart';
 import '../../features/pairing/together_screen.dart';
@@ -29,15 +30,16 @@ import '../state/moly_controller.dart';
 
 /// Where each stage starts, and what else it may open. The stage decides, never the screen.
 const _tabs = ['/home', '/home/partner', '/widgets', '/personalize'];
+const _moments = ['/moments', '/own-moment'];
 const _legal = ['/terms', '/privacy'];
 const _allowed = {
   Phase.loading: ['/splash'],
   Phase.signedOut: ['/welcome', '/sign-in', ..._legal],
-  Phase.guest: [..._tabs, '/guide', '/moments', '/plans', '/character', '/settings', '/sign-in', ..._legal],
+  Phase.guest: [..._tabs, '/guide', ..._moments, '/plans', '/character', '/settings', '/sign-in', ..._legal],
   Phase.needsCharacter: ['/name', '/delete-account', ..._legal],
   Phase.unpaired: ['/pair', '/invite', '/plans', '/character', '/settings', '/delete-account', ..._legal],
-  Phase.exploring: [..._tabs, '/guide', '/moments', '/plans', '/character', '/settings', '/delete-account', ..._legal],
-  Phase.paired: [..._tabs, '/guide', '/moments', '/plans', '/character', '/settings', '/delete-account', ..._legal],
+  Phase.exploring: [..._tabs, '/guide', ..._moments, '/plans', '/character', '/settings', '/delete-account', ..._legal],
+  Phase.paired: [..._tabs, '/guide', ..._moments, '/plans', '/character', '/settings', '/delete-account', ..._legal],
 };
 
 /// Keeps an address that arrives before the first screen exists. Android does that when someone taps the widget and
@@ -152,13 +154,22 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [GoRoute(path: '/widgets', builder: (_, _) => const WidgetsScreen())],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: '/personalize', builder: (_, _) => const PersonalizeScreen())],
+            routes: [
+              GoRoute(
+                path: '/personalize',
+                builder: (_, state) => PersonalizeScreen(shortcuts: state.uri.queryParameters['shortcuts']),
+              ),
+            ],
           ),
         ],
       ),
       GoRoute(
         path: '/moments',
         builder: (_, state) => MomentsScreen(kind: StatusKind.byWire(state.uri.queryParameters['kind'])),
+      ),
+      GoRoute(
+        path: '/own-moment',
+        builder: (_, state) => OwnMomentScreen(before: OwnMoment.byId(state.uri.queryParameters['of'])),
       ),
       GoRoute(
         path: '/plans',

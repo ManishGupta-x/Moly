@@ -122,7 +122,8 @@ public class PairStore {
 
 	private Person person(UUID coupleId, UUID userId, Instant now, Level level) {
 		return db.sql("""
-				select u.nickname, c.look, c.revision, s.kind, s.created_at, s.expires_at, coalesce(s.version, 0) as version
+				select u.nickname, c.look, c.revision, s.kind, s.title, s.sign, s.created_at, s.expires_at,
+				  coalesce(s.version, 0) as version
 				from users u join characters c on c.user_id = u.id
 				left join current_status s on s.user_id = u.id and s.couple_id = ?
 				where u.id = ?""").params(coupleId, userId)
@@ -144,7 +145,9 @@ public class PairStore {
 		if (kind == null || !expires.isAfter(now)) {
 			return null;
 		}
-		return new Status(kind, Sql.instant(rs, "created_at"), expires, rs.getLong("version"));
+		var own = kind == StatusKind.OWN;
+		return new Status(kind, own ? rs.getString("title") : null, own ? rs.getString("sign") : null,
+				Sql.instant(rs, "created_at"), expires, rs.getLong("version"));
 	}
 
 	static ApiException notPaired() {

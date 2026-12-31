@@ -743,7 +743,18 @@
           },
           "kind" : {
             "type" : "string",
-            "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "ON_MY_WAY", "TRAVELLING", "TAKING_BREAK", "NEED_HUG", "THINKING_OF_YOU", "LOVE_YOU", "EATING", "WORKING_OUT", "WATCHING", "UNWELL" ]
+            "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "ON_MY_WAY", "TRAVELLING", "TAKING_BREAK", "NEED_HUG", "THINKING_OF_YOU", "LOVE_YOU", "EATING", "WORKING_OUT", "WATCHING", "GAMING", "UNWELL", "OWN" ]
+          },
+          "title" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0,
+            "pattern" : "[^\\p{Cntrl}]*"
+          },
+          "sign" : {
+            "type" : "string",
+            "maxLength" : 32,
+            "minLength" : 0
           },
           "durationMinutes" : {
             "type" : "integer",
@@ -822,7 +833,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "ON_MY_WAY", "TRAVELLING", "TAKING_BREAK", "NEED_HUG", "THINKING_OF_YOU", "LOVE_YOU", "EATING", "WORKING_OUT", "WATCHING", "UNWELL" ]
+              "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "ON_MY_WAY", "TRAVELLING", "TAKING_BREAK", "NEED_HUG", "THINKING_OF_YOU", "LOVE_YOU", "EATING", "WORKING_OUT", "WATCHING", "GAMING", "UNWELL", "OWN" ]
             }
           }
         }
@@ -874,7 +885,13 @@
         "properties" : {
           "kind" : {
             "type" : "string",
-            "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "ON_MY_WAY", "TRAVELLING", "TAKING_BREAK", "NEED_HUG", "THINKING_OF_YOU", "LOVE_YOU", "EATING", "WORKING_OUT", "WATCHING", "UNWELL" ]
+            "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "ON_MY_WAY", "TRAVELLING", "TAKING_BREAK", "NEED_HUG", "THINKING_OF_YOU", "LOVE_YOU", "EATING", "WORKING_OUT", "WATCHING", "GAMING", "UNWELL", "OWN" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "sign" : {
+            "type" : "string"
           },
           "createdAt" : {
             "type" : "string",

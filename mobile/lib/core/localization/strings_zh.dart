@@ -646,6 +646,9 @@ class StringsZh extends Strings {
   String get statusWatching => '追剧中';
 
   @override
+  String get statusGaming => '玩游戏中';
+
+  @override
   String get statusUnwell => '不太舒服';
 
   @override
@@ -1058,6 +1061,36 @@ class StringsZh extends Strings {
   String shortcutPickBody(int count, int most) {
     return '首页 $most 个位置中的 $count 个';
   }
+
+  @override
+  String get ownTitle => '你的自定义';
+
+  @override
+  String get ownNew => '新建';
+
+  @override
+  String get ownPage => '你的专属瞬间';
+
+  @override
+  String get ownPictures => '图片';
+
+  @override
+  String get ownEmoji => '表情';
+
+  @override
+  String get ownAnyEmoji => '其他表情';
+
+  @override
+  String get ownHint => '做饭中';
+
+  @override
+  String get ownMade => '可以固定到首页或调整顺序。';
+
+  @override
+  String get ownDeleteBody => '它也会从首页消失。';
+
+  @override
+  String get ownEdit => '编辑瞬间';
 
   @override
   String get usualLength => '常用时长';

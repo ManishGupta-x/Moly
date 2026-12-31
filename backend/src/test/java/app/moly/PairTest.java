@@ -23,6 +23,50 @@ class PairTest extends ApiTest {
 		assertThat(mira.get("/v1/pair").ok().body().at("/partner/status/kind").asString()).isEqualTo("SLEEPING");
 	}
 
+	private Reply own(Person person, UUID pairId, Object title, Object sign) {
+		var body = new HashMap<String, Object>(Map.of("pairId", pairId, "kind", "OWN"));
+		body.put("title", title);
+		body.put("sign", sign);
+		return call(HttpMethod.PUT, "/v1/pair/status", person.token, body, newKey());
+	}
+
+	@Test
+	void aMomentOfOnesOwnHasANameAndASign() {
+		var mira = person("mira");
+		var kai = person("kai");
+		var pairId = pair(mira, kai);
+		for (var sign : new String[] { "eating", "\uD83C\uDF73", "\u2764\uFE0F", "\uD83C\uDDEE\uD83C\uDDF3",
+				"\uD83D\uDC69\u200D\u2764\uFE0F\u200D\uD83D\uDC68" }) {
+			own(mira, pairId, " Cooking for us ", sign).ok();
+			var seen = kai.get("/v1/pair").ok().body().at("/partner/status");
+			assertThat(seen.get("kind").asString()).isEqualTo("OWN");
+			assertThat(seen.get("title").asString()).isEqualTo("Cooking for us");
+			assertThat(seen.get("sign").asString()).isEqualTo(sign);
+		}
+		// Nothing of it stays behind.
+		mira.share(pairId, "AWAKE").ok();
+		assertThat(kai.get("/v1/pair").body().at("/partner/status/title").isNull()).isTrue();
+		own(mira, pairId, "Cooking", "eating").ok();
+		mira.delete("/v1/pair/status?pairId=" + pairId).ok();
+		assertThat(db.sql("select count(*) from current_status where title is not null or sign is not null")
+				.query(Integer.class).single()).isZero();
+	}
+
+	@Test
+	void aNameOrSignThatNobodyCouldShowIsRefused() {
+		var mira = person("mira");
+		var pairId = pair(mira, person("kai"));
+		own(mira, pairId, null, "eating").refused(422, "INVALID_INPUT");
+		own(mira, pairId, "  ", "eating").refused(422, "INVALID_INPUT");
+		own(mira, pairId, "x".repeat(21), "eating").refused(422, "INVALID_INPUT");
+		own(mira, pairId, "two\nlines", "eating").refused(422, "INVALID_INPUT");
+		for (var sign : new String[] { null, "", "A", "../eating", "a word", "7", "\uD83C\uDF73 hi" }) {
+			own(mira, pairId, "Cooking", sign).refused(422, "INVALID_INPUT");
+		}
+		call(HttpMethod.PUT, "/v1/pair/status", mira.token, Map.of("pairId", pairId, "kind", "AWAKE", "title", "Up", "sign", "awake"),
+				newKey()).refused(422, "INVALID_INPUT");
+	}
+
 	@Test
 	void statusExpiresWithoutAnyoneActing() {
 		var mira = person("mira");

@@ -659,6 +659,9 @@ class StringsAr extends Strings {
   String get statusWatching => 'أتابع مسلسلًا';
 
   @override
+  String get statusGaming => 'وقت اللعب';
+
+  @override
   String get statusUnwell => 'لست على ما يرام';
 
   @override
@@ -1108,6 +1111,36 @@ class StringsAr extends Strings {
   String shortcutPickBody(int count, int most) {
     return '$count من $most أماكن في الرئيسية';
   }
+
+  @override
+  String get ownTitle => 'لحظاتك الخاصة';
+
+  @override
+  String get ownNew => 'جديد';
+
+  @override
+  String get ownPage => 'لحظة من صنعك';
+
+  @override
+  String get ownPictures => 'رسومات';
+
+  @override
+  String get ownEmoji => 'رموز تعبيرية';
+
+  @override
+  String get ownAnyEmoji => 'أي رمز آخر';
+
+  @override
+  String get ownHint => 'في المطبخ';
+
+  @override
+  String get ownMade => 'يمكن تثبيتها في الرئيسية أو تغيير ترتيبها.';
+
+  @override
+  String get ownDeleteBody => 'تختفي أيضًا من الرئيسية.';
+
+  @override
+  String get ownEdit => 'تعديل اللحظة';
 
   @override
   String get usualLength => 'المدة المعتادة';

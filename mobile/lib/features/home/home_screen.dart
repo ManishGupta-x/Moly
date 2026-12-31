@@ -462,9 +462,9 @@ class _Favorites extends ConsumerStatefulWidget {
 }
 
 class _FavoritesState extends ConsumerState<_Favorites> {
-  StatusKind? _sending;
+  Moment? _sending;
 
-  Future<void> _share(StatusKind kind) async {
+  Future<void> _share(Moment kind) async {
     if (_sending != null) return;
     final running = widget.pair.me.status;
     if (kind.hasEnd && running?.kind == kind && widget.pair.canChangeEnd) return moveEnd(context, ref, running!);
@@ -484,7 +484,10 @@ class _FavoritesState extends ConsumerState<_Favorites> {
   @override
   Widget build(BuildContext context) {
     final offered = widget.pair.kinds;
-    final chosen = ref.watch(appearanceProvider.select((a) => a.favorites)).where(offered.contains);
+    final own = ref.watch(ownMomentsProvider);
+    final chosen = ref
+        .watch(appearanceProvider.select((a) => a.favorites))
+        .where((kind) => offered.contains(kind) || own.contains(kind));
     // An older server knows too few moments for a second row. A single one there would look lost.
     final kinds = {
       ...chosen,
@@ -494,7 +497,7 @@ class _FavoritesState extends ConsumerState<_Favorites> {
       children: [
         for (final kind in kinds)
           MomentTile(
-            key: ValueKey('share-${kind.wire}'),
+            key: ValueKey('share-${kind.id}'),
             kind: kind,
             label: kind.action(Strings.of(context)),
             selected: kind == widget.pair.me.status?.kind,

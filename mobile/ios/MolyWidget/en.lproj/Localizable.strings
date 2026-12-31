@@ -16,6 +16,7 @@
 "status_eating" = "Eating";
 "status_working_out" = "Working out";
 "status_watching" = "Watching a show";
+"status_gaming" = "Playing a game";
 "status_unwell" = "Not feeling well";
 "status_unknown" = "Sharing a moment";
 "status_none" = "No moment shared";
@@ -36,6 +37,7 @@
 "say_eating" = "I’m eating";
 "say_working_out" = "Working out";
 "say_watching" = "Watching a show";
+"say_gaming" = "Playing a game";
 "say_unwell" = "Not feeling well";
 "say_unknown" = "Sharing a moment";
 "say_none" = "No moments yet";

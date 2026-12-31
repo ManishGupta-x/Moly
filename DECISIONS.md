@@ -2,12 +2,22 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D48 · Moments of one's own, and playing a game (2026-12-31).** Asked for by the owner: a name that people choose, with a picture or an emoji, that can be put on Home.
+- *Shared like any other moment.* The kind is `OWN`, and it alone comes with `title` and `sign`. The server keeps both only while the moment lasts, in the same row, so nothing of it stays behind. V13 lets the database store it, behind the same switch as the other new moments (D23). An older app shows it as "Sharing a moment".
+- *The list stays on the phone,* like the shortcuts, twenty at most. The partner only gets what is shared.
+- *`sign` is the name of a drawing or one emoji.* Both sides check it with the same rule, so nobody can smuggle in a text or a path. The names of drawings may not change any more, because somebody may have chosen them.
+- *Seventeen letters,* or half as many in Chinese, Japanese and Korean: what the narrowest widget can show without cutting it off.
+- *With a drawing the character sits like that moment.* With an emoji it sits as usual, since nobody can tell what it means.
+- *Words of people's own* are only seen by their partner, like the nickname. Who doesn't want them can disconnect.
+- *Playing a game:* an hour, always with an end. The controller has features of the usual ones, but plain dots for buttons, because the signs on real ones are trademarks. The pose is put together from three others: the hands of the break, the eyes of the phone and the chest of deep focus.
+
 **D47 · Fourteen languages (2026-12-31).** Asked for by the owner, because Moly goes out into the world: English, Spanish, Portuguese, French, German, Italian, Turkish, Russian, Indonesian, Hindi, Arabic, Chinese, Japanese and Korean.
 - *Where:* Settings, "Language". By itself Moly follows the phone. Android 13 and iPhones offer the same choice in their own settings.
 - *One source:* `mobile/lib/core/localization/app_*.arb`. The widgets' words come from there too, with `dart run tool/widget_words.dart` in `mobile/`. A test fails when that was forgotten, when a text is missing, or when a page doesn't fit on the smallest phone in any language.
 - *Nobody's gender is assumed.* The wording avoids it where a language would show it.
 - *Arabic* goes from right to left. The room, the widgets, the name Moly and codes keep their sides, so that each name stands below its own character.
 - *Not translated:* the terms and the privacy policy, as the owner decided, the pictures in the guide, and the emails with the code.
+- *Last of all.* While features are still being added, new texts may be in English only, and the tests with the tag `languages` are left out. Before a launch they are translated and tested again, as the owner decided.
 - *Not checked yet* by people who speak these languages. That comes before a launch in their countries.
 
 **D46 · Characters that breathe (2026-12-31).** Asked for by the owner: smoother character animations.

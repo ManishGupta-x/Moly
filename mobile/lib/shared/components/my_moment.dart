@@ -16,7 +16,7 @@ import 'needs_partner.dart';
 import 'soft_room.dart';
 
 /// Asks before a new moment takes the place of a different one. True when it may go ahead.
-Future<bool> mayReplace(BuildContext context, WidgetRef ref, StatusKind kind, {bool always = false}) async {
+Future<bool> mayReplace(BuildContext context, WidgetRef ref, Moment kind, {bool always = false}) async {
   final s = Strings.of(context);
   final pair = ref.read(molyProvider).pair;
   if (pair == null) return false;

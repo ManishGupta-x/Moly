@@ -5,6 +5,7 @@ import app.moly.common.Audit;
 import app.moly.common.Crypto;
 import app.moly.common.Sql;
 import app.moly.pair.Moments.InteractionKind;
+import app.moly.pair.Moments.Own;
 import app.moly.pair.Moments.StatusKind;
 import app.moly.pair.PairStore.Membership;
 import java.security.MessageDigest;
@@ -49,22 +50,26 @@ public class PairService {
 	}
 
 	@Transactional
-	PairView setStatus(Write write, StatusKind kind, Integer minutes, Long expectedVersion) {
+	/** {@code own} comes with {@link StatusKind#OWN} and with nothing else. */
+	PairView setStatus(Write write, StatusKind kind, Own own, Integer minutes, Long expectedVersion) {
 		if (!pairs.statusKinds().contains(kind)) {
 			// The same answer as from a server that doesn't know it.
 			throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_INPUT", "This moment can't be shared yet");
 		}
-		return mutate(write, "status:" + kind + ":" + minutes + ":" + expectedVersion, kind.name(), m -> {
+		var named = own == null ? "" : ":" + own.sign() + ":" + own.title();
+		return mutate(write, "status:" + kind + ":" + minutes + ":" + expectedVersion + named, kind.name(), m -> {
 			requireSharing(m);
 			requireVersion(m, write.userId(), expectedVersion);
 			var now = clock.instant();
 			var life = minutes == null ? kind.life : Duration.ofMinutes(minutes);
 			db.sql("""
-					insert into current_status as s (couple_id, user_id, kind, created_at, expires_at, version)
-					values (?, ?, ?, ?, ?, 1)
-					on conflict (couple_id, user_id) do update set kind = excluded.kind, created_at = excluded.created_at,
-					  expires_at = excluded.expires_at, version = s.version + 1""")
-					.params(m.coupleId(), write.userId(), kind.name(), Sql.ts(now), Sql.ts(now.plus(life))).update();
+					insert into current_status as s (couple_id, user_id, kind, title, sign, created_at, expires_at, version)
+					values (?, ?, ?, ?, ?, ?, ?, 1)
+					on conflict (couple_id, user_id) do update set kind = excluded.kind, title = excluded.title,
+					  sign = excluded.sign, created_at = excluded.created_at, expires_at = excluded.expires_at,
+					  version = s.version + 1""")
+					.params(m.coupleId(), write.userId(), kind.name(), own == null ? null : own.title().strip(),
+							own == null ? null : own.sign(), Sql.ts(now), Sql.ts(now.plus(life))).update();
 		});
 	}
 
@@ -208,7 +213,8 @@ public class PairService {
 
 	private void clear(Membership m, UUID userId) {
 		db.sql("""
-				update current_status set kind = null, created_at = null, expires_at = null, version = version + 1
+				update current_status set kind = null, title = null, sign = null, created_at = null, expires_at = null,
+				  version = version + 1
 				where couple_id = ? and user_id = ? and kind is not null""").params(m.coupleId(), userId).update();
 	}
 

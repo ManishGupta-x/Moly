@@ -36,6 +36,8 @@
 - Android: the widgets on your home screen are shown as pictures, and a tap changes one
 - Android: "Add widget" and "Apply" float above the tabs, always in reach
 - One more moment: travelling
+- One more moment: playing a game, with a controller for the drawing and in the hands of whoever plays
+- Moments of your own: "New" below all moments, or in the shortcuts. A name, and one of Moly's drawings or any emoji. They can be pinned to Home, and your partner sees them in the app and on the widget
 - Whoever is eating holds a bowl of noodles instead of a coffee mug, and deep focus has headphones as its sign
 - The couple on the first pages breathes too, and the drawings of the moments spring at a touch and sway while they are shared
 - Moly speaks 14 languages: English, Spanish, Portuguese, French, German, Italian, Turkish, Russian, Indonesian, Hindi, Arabic, Chinese, Japanese and Korean. The language is chosen in the settings, or follows the phone, and the widgets speak it too

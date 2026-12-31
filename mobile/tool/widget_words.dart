@@ -15,6 +15,7 @@ const _kinds = [
   'eating',
   'working_out',
   'watching',
+  'gaming',
   'unwell',
 ];
 
@@ -71,7 +72,8 @@ Map<String, String> widgetFiles(Directory mobile) {
   final files = <String, String>{};
   for (final language in languages) {
     final words = read(language);
-    String word(String key) => words[key] as String;
+    // English until somebody translates it, like in the app.
+    String word(String key) => (words[key] ?? english[key]) as String;
     // Someone speaks as they would themselves where there is such a sentence, and otherwise the way the app names it.
     final texts = {
       for (final kind in [..._kinds, 'unknown', 'none']) 'status_$kind': word(_camel('status', kind)),

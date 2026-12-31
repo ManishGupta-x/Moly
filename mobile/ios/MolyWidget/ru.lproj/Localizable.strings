@@ -16,6 +16,7 @@
 "status_eating" = "Кушаю";
 "status_working_out" = "Тренируюсь";
 "status_watching" = "Смотрю сериал";
+"status_gaming" = "Играю";
 "status_unwell" = "Мне нездоровится";
 "status_unknown" = "Делится моментом";
 "status_none" = "Нет момента";
@@ -36,6 +37,7 @@
 "say_eating" = "Кушаю";
 "say_working_out" = "Тренируюсь";
 "say_watching" = "Смотрю сериал";
+"say_gaming" = "Играю";
 "say_unwell" = "Мне нездоровится";
 "say_unknown" = "Делится моментом";
 "say_none" = "Моментов пока нет";

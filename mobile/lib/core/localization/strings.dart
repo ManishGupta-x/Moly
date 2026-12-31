@@ -1286,6 +1286,12 @@ abstract class Strings {
   /// **'Watching a show'**
   String get statusWatching;
 
+  /// No description provided for @statusGaming.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing a game'**
+  String get statusGaming;
+
   /// No description provided for @statusUnwell.
   ///
   /// In en, this message translates to:
@@ -2029,6 +2035,66 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'{count} of {most} places on Home'**
   String shortcutPickBody(int count, int most);
+
+  /// No description provided for @ownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own'**
+  String get ownTitle;
+
+  /// No description provided for @ownNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get ownNew;
+
+  /// No description provided for @ownPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own moment'**
+  String get ownPage;
+
+  /// No description provided for @ownPictures.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures'**
+  String get ownPictures;
+
+  /// No description provided for @ownEmoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Emoji'**
+  String get ownEmoji;
+
+  /// No description provided for @ownAnyEmoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Any other emoji'**
+  String get ownAnyEmoji;
+
+  /// No description provided for @ownHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Cooking'**
+  String get ownHint;
+
+  /// No description provided for @ownMade.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin it to Home or change the order.'**
+  String get ownMade;
+
+  /// No description provided for @ownDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It goes from your Home too.'**
+  String get ownDeleteBody;
+
+  /// No description provided for @ownEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit moment'**
+  String get ownEdit;
 
   /// No description provided for @usualLength.
   ///

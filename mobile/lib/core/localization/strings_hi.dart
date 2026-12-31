@@ -652,6 +652,9 @@ class StringsHi extends Strings {
   String get statusWatching => 'शो चल रहा है';
 
   @override
+  String get statusGaming => 'गेम चल रहा है';
+
+  @override
   String get statusUnwell => 'तबीयत ठीक नहीं';
 
   @override
@@ -1067,6 +1070,36 @@ class StringsHi extends Strings {
   String shortcutPickBody(int count, int most) {
     return 'होम पर $most में से $count जगहें';
   }
+
+  @override
+  String get ownTitle => 'आपके अपने';
+
+  @override
+  String get ownNew => 'नया';
+
+  @override
+  String get ownPage => 'आपका अपना पल';
+
+  @override
+  String get ownPictures => 'तस्वीरें';
+
+  @override
+  String get ownEmoji => 'इमोजी';
+
+  @override
+  String get ownAnyEmoji => 'कोई और इमोजी';
+
+  @override
+  String get ownHint => 'खाना बन रहा है';
+
+  @override
+  String get ownMade => 'इसे होम पर पिन करें या क्रम बदलें।';
+
+  @override
+  String get ownDeleteBody => 'यह आपके होम से भी हट जाएगा।';
+
+  @override
+  String get ownEdit => 'पल बदलें';
 
   @override
   String get usualLength => 'आम तौर पर कितनी देर';

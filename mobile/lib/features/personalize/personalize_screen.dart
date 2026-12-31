@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,7 +30,10 @@ enum _Show { home, postcard, widget }
 
 /// Everything about how Moly looks on this phone. The app wears what is being tried, and nothing is kept until Apply.
 class PersonalizeScreen extends ConsumerStatefulWidget {
-  const PersonalizeScreen({super.key});
+  const PersonalizeScreen({this.shortcuts, super.key});
+
+  /// Opens at the shortcuts, each time this is another one.
+  final String? shortcuts;
 
   @override
   ConsumerState<PersonalizeScreen> createState() => _PersonalizeScreenState();
@@ -43,12 +48,37 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
   Appearance get _saved => ref.read(appearanceProvider);
   Appearance get _now => _draft ?? _saved;
 
-  void _edit(Appearance draft) {
+  /// The moments people name themself are kept straight away, also from another page. A draft must not bring old ones back.
+  Appearance _withOwn(Appearance draft) => draft.copyWith(own: _saved.own);
+
+  void _edit(Appearance changed) {
+    final draft = _withOwn(changed);
     hideNote(); // it would cover Apply and Cancel
     setState(() => _draft = '${draft.toJson()}' == '${_saved.toJson()}' ? null : draft);
   }
 
   void _style(Style style) => _edit(_now.copyWith(style: style));
+
+  final _shortcuts = GlobalKey();
+
+  void _toShortcuts() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final heading = _shortcuts.currentContext;
+    if (heading == null) return;
+    final long = MediaQuery.disableAnimationsOf(heading) ? Duration.zero : const Duration(milliseconds: 600);
+    unawaited(Scrollable.ensureVisible(heading, alignment: 0.12, duration: long, curve: Curves.easeInOutCubic));
+  });
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.shortcuts != null) _toShortcuts();
+  }
+
+  @override
+  void didUpdateWidget(PersonalizeScreen old) {
+    super.didUpdateWidget(old);
+    if (widget.shortcuts != null && widget.shortcuts != old.shortcuts) _toShortcuts();
+  }
 
   late final _tried = ref.read(triedStyleProvider.notifier);
   Style? _worn;
@@ -73,7 +103,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
   }
 
   Future<void> _apply() async {
-    await _looks.save(_draft!);
+    await _looks.save(_withOwn(_draft!));
     if (!mounted) return;
     setState(() => _draft = null);
     showNote(context, Strings.of(context).applied, kind: NoteKind.done);
@@ -82,7 +112,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
   Future<void> _reset() async {
     final s = Strings.of(context);
     if (!await ask(context, title: s.resetTitle, body: s.resetBody, yes: s.reset)) return;
-    await _looks.save(Appearance(presets: _saved.presets));
+    await _looks.save(Appearance(presets: _saved.presets, own: _saved.own));
     if (mounted) setState(() => _draft = null);
   }
 
@@ -332,7 +362,10 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                           ],
                         ),
 
-                        Inset(child: MolyHeading(s.shortcuts, body: s.shortcutsBody)),
+                        Inset(
+                          key: _shortcuts,
+                          child: MolyHeading(s.shortcuts, body: s.shortcutsBody),
+                        ),
                         CardList(
                           children: [
                             ShortcutRows(

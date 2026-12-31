@@ -16,6 +16,7 @@
 "status_eating" = "Yemekte";
 "status_working_out" = "Sporda";
 "status_watching" = "Dizi başında";
+"status_gaming" = "Oyunda";
 "status_unwell" = "Pek iyi değilim";
 "status_unknown" = "Bir an paylaşıldı";
 "status_none" = "Paylaşılan an yok";
@@ -36,6 +37,7 @@
 "say_eating" = "Yemekteyim";
 "say_working_out" = "Sporda";
 "say_watching" = "Dizi başında";
+"say_gaming" = "Oyunda";
 "say_unwell" = "Pek iyi değilim";
 "say_unknown" = "Bir an paylaşıldı";
 "say_none" = "Henüz an yok";

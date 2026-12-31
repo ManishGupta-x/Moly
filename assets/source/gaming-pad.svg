@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="560" viewBox="-70 -70 140 140">
+  <!-- Laid over the mug of the break pose, behind the hands. The middle is where the mug has its middle. -->
+  <g stroke="#3d1013" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+    <rect fill="#7d6fc4" x="-46" y="-39" width="26" height="16" rx="7"/>
+    <rect fill="#7d6fc4" x="20" y="-39" width="26" height="16" rx="7"/>
+    <path fill="#d5d8f7" d="M-37-31H37C52-31 59-23 62-10L68 18C72 38 58 45 48 35 41 28 36 23 26 23H-26C-36 23-41 28-48 35-58 45-72 38-68 18L-62-10C-59-23-52-31-37-31Z"/>
+    <path fill="#fffdfc" stroke="none" d="M-37-29H36C50-29 57-22 60-10L62 0C50 14 30 18 0 18-30 18-52 16-64 8L-60-10C-57-22-50-29-37-29Z"/>
+    <path fill="#93dcff" stroke-width="3" d="M-19-31H19L16-15C15-12 13-11 10-11H-10C-13-11-15-12-16-15Z"/>
+    <circle fill="#4b3f7d" stroke-width="3" cx="-11" cy="6" r="9"/>
+    <circle fill="#4b3f7d" stroke-width="3" cx="11" cy="6" r="9"/>
+    <g fill="#fff" stroke="none"><circle cx="-13.500" cy="3" r="2.600"/><circle cx="8.500" cy="3" r="2.600"/></g>
+  </g>
+</svg>

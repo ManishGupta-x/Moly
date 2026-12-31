@@ -653,6 +653,9 @@ class StringsFr extends Strings {
   String get statusWatching => 'Devant une série';
 
   @override
+  String get statusGaming => 'En pleine partie';
+
+  @override
   String get statusUnwell => 'Pas en forme';
 
   @override
@@ -1083,6 +1086,36 @@ class StringsFr extends Strings {
   String shortcutPickBody(int count, int most) {
     return '$count places sur $most à l’Accueil';
   }
+
+  @override
+  String get ownTitle => 'Les tiens';
+
+  @override
+  String get ownNew => 'Nouveau';
+
+  @override
+  String get ownPage => 'Ton propre moment';
+
+  @override
+  String get ownPictures => 'Dessins';
+
+  @override
+  String get ownEmoji => 'Emojis';
+
+  @override
+  String get ownAnyEmoji => 'Un autre emoji';
+
+  @override
+  String get ownHint => 'En cuisine';
+
+  @override
+  String get ownMade => 'Épingle-le à l’Accueil ou change l’ordre.';
+
+  @override
+  String get ownDeleteBody => 'Il disparaît aussi de ton Accueil.';
+
+  @override
+  String get ownEdit => 'Modifier le moment';
 
   @override
   String get usualLength => 'Durée habituelle';

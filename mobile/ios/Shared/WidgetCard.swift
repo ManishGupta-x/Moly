@@ -28,7 +28,7 @@ extension WidgetStore {
         // On this phone's clock, whatever the server's says.
         func here(_ shared: Date) -> Date { min(shared - ahead, savedAt) }
         let status = snapshot.partner.status.map {
-            Snapshot.Status(kind: $0.kind, createdAt: here($0.createdAt), expiresAt: $0.expiresAt - ahead)
+            Snapshot.Status(kind: $0.kind, createdAt: here($0.createdAt), expiresAt: $0.expiresAt - ahead, title: $0.title, sign: $0.sign)
         }.flatMap { $0.expiresAt > date ? $0 : nil }
         let news = status?.createdAt ?? .distantPast
         let gesture = snapshot.reaction.map {
@@ -73,6 +73,8 @@ struct Words {
     /// What the partner would say, and the drawing that belongs to the moment.
     let says: Text
     let picture: String
+    /// What the partner chose instead of a drawing.
+    let emoji: String?
     /// Nothing is shared, and nothing was sent.
     let quiet: Bool
 
@@ -87,11 +89,11 @@ struct Words {
         "TAKING_BREAK": "status_taking_break", "NEED_HUG": "status_need_hug",
         "THINKING_OF_YOU": "status_thinking_of_you", "LOVE_YOU": "status_love_you", "EATING": "status_eating",
         "WORKING_OUT": "status_working_out", "WATCHING": "status_watching", "UNWELL": "status_unwell",
-        "TRAVELLING": "status_travelling",
+        "TRAVELLING": "status_travelling", "GAMING": "status_gaming",
     ]
 
     /// The partner plans around the end of these. Same as StatusKind.hasEnd in Dart.
-    private static let withEnd: Set = ["BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "FREE_FOR_CALL", "ON_MY_WAY", "TRAVELLING", "TAKING_BREAK", "EATING", "WORKING_OUT", "WATCHING"]
+    private static let withEnd: Set = ["BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "FREE_FOR_CALL", "ON_MY_WAY", "TRAVELLING", "TAKING_BREAK", "EATING", "WORKING_OUT", "WATCHING", "GAMING", "OWN"]
 
     /// How Moly's files call them. Same as StatusKind.icon in Dart.
     static let pictures = [
@@ -99,7 +101,7 @@ struct Words {
         "IN_MEETING": "meeting", "STUDYING": "studying", "FOCUSING": "focusing", "ON_MY_WAY": "onway",
         "TAKING_BREAK": "break", "NEED_HUG": "needhug", "THINKING_OF_YOU": "thinking", "LOVE_YOU": "love",
         "EATING": "eating", "WORKING_OUT": "gym", "WATCHING": "watching", "UNWELL": "unwell",
-        "TRAVELLING": "travelling",
+        "TRAVELLING": "travelling", "GAMING": "gaming",
     ]
 
     /// For moments without a pose of their own. Same as Pose.of in Dart.
@@ -107,6 +109,12 @@ struct Words {
         "THINKING_OF_YOU": "missing_you", "LOVE_YOU": "heart_hug", "WORKING_OUT": "on_my_way",
         "WATCHING": "phone", "UNWELL": "need_hug", "TRAVELLING": "on_my_way",
     ]
+
+    /// What it is, or the kind that a moment of one's own borrows drawing and pose from. Nil when Moly doesn't know it.
+    static func kind(_ status: Snapshot.Status) -> String? {
+        guard status.kind == "OWN" else { return pictures[status.kind] == nil ? nil : status.kind }
+        return pictures.first { $0.value == status.sign }?.key
+    }
 
     /// The same for what the partner may send, and the pose that goes with it.
     static let gestures: [String: (picture: String, pose: String)] = [
@@ -117,13 +125,17 @@ struct Words {
     init(_ card: Card) {
         let gesture = card.gesture
         let status = gesture == nil ? card.status : nil
-        let known = gesture?.kind.lowercased() ?? status.map { Self.pictures[$0.kind] == nil ? "unknown" : $0.kind.lowercased() } ?? "none"
-        says = Text(LocalizedStringKey("say_" + known), bundle: Self.bundle)
-        picture = gesture.flatMap { Self.gestures[$0.kind]?.picture } ?? status.flatMap { Self.pictures[$0.kind] }.map { "moment_\($0)" } ?? (known == "none" ? "moment_none" : "widget_neutral")
+        let kind = status.flatMap(Self.kind)
+        let known = gesture?.kind.lowercased() ?? status.map { _ in kind?.lowercased() ?? "unknown" } ?? "none"
+        // In the partner's own words, whatever language this phone speaks.
+        let own = status?.kind == "OWN" ? status?.title.map { Text(verbatim: $0) } : nil
+        says = own ?? Text(LocalizedStringKey("say_" + known), bundle: Self.bundle)
+        emoji = own == nil ? nil : status?.emoji
+        picture = gesture.flatMap { Self.gestures[$0.kind]?.picture } ?? kind.flatMap { Self.pictures[$0] }.map { "moment_\($0)" } ?? (known == "none" ? "moment_none" : "widget_neutral")
         quiet = known == "none"
-        let key: LocalizedStringKey = card.partner == nil ? "widget_open" : status.map { Self.kinds[$0.kind] ?? "status_unknown" } ?? "status_none"
+        let key: LocalizedStringKey = card.partner == nil ? "widget_open" : status.map { _ in kind.flatMap { Self.kinds[$0] } ?? "status_unknown" } ?? "status_none"
         name = card.look.showName ? card.partner?.nickname : nil
-        what = gesture == nil ? Text(key, bundle: Self.bundle) : says
+        what = gesture == nil ? own ?? Text(key, bundle: Self.bundle) : says
         until = status.flatMap { Self.withEnd.contains($0.kind) ? Text("until \(Self.clock($0.expiresAt, card.display.locale))", bundle: Self.bundle) : nil }
         shared = gesture?.createdAt ?? status?.createdAt
         switch (card.look.showDays ? card.together : nil).map({ ($0.years, $0.days) }) {
@@ -292,10 +304,13 @@ struct CardView: View {
 
     /// One line, as high as its letters need. Baloo asks for far more room above and below them, and unevenly, so that
     /// gaps never look the same and nothing seems to stand in the middle.
-    private func line(_ text: some View, _ size: CGFloat, _ weight: Font.Weight, height: CGFloat = 1.2) -> some View {
-        text.font(baloo(size, weight)).lineLimit(1).minimumScaleFactor(0.6)
+    private func line(_ text: some View, _ size: CGFloat, _ weight: Font.Weight, height: CGFloat = 1.2, least: CGFloat = 0.6) -> some View {
+        text.font(baloo(size, weight)).lineLimit(1).minimumScaleFactor(least)
             .fixedSize(horizontal: false, vertical: true).frame(height: size * height * reading)
     }
+
+    /// The large line in a bubble. A name that somebody chose themself can be longer than what Moly says.
+    private func says(_ w: Words, _ size: CGFloat) -> some View { line(w.says, size, .bold, height: 1.15, least: 0.5) }
 
     /// For the quieter lines.
     private func soft(_ ink: Color) -> Color { ink.opacity(0.85) }
@@ -388,11 +403,15 @@ struct CardView: View {
         .frame(width: room, alignment: .leading)
     }
 
-    private func drawing(_ w: Words, _ side: CGFloat, _ ink: Color) -> some View {
-        Image(w.picture, bundle: Words.bundle).keepingColors.scaledToFit().frame(width: side, height: side).overlay {
-            if w.quiet { // the letter is asleep
-                Text(verbatim: "z").font(baloo(side * 0.32, .bold)).foregroundStyle(ink).rotationEffect(.degrees(-6))
-                    .offset(x: side * 0.42, y: side * -0.44)
+    @ViewBuilder private func drawing(_ w: Words, _ side: CGFloat, _ ink: Color) -> some View {
+        if let emoji = w.emoji {
+            Text(verbatim: emoji).font(.system(size: side * 0.8)).lineLimit(1).minimumScaleFactor(0.5).frame(width: side, height: side)
+        } else {
+            Image(w.picture, bundle: Words.bundle).keepingColors.scaledToFit().frame(width: side, height: side).overlay {
+                if w.quiet { // the letter is asleep
+                    Text(verbatim: "z").font(baloo(side * 0.32, .bold)).foregroundStyle(ink).rotationEffect(.degrees(-6))
+                        .offset(x: side * 0.42, y: side * -0.44)
+                }
             }
         }
     }
@@ -402,7 +421,7 @@ struct CardView: View {
         return HStack(spacing: (w.quiet ? 10 : 8) * u * narrow) {
             drawing(w, (w.quiet ? 35 : 38) * u * narrow, panel.ink)
             VStack(alignment: .leading, spacing: 0) {
-                line(w.says, (w.quiet ? 15.5 : 16.5) * u * max(0.9, narrow), .bold, height: 1.15)
+                says(w, (w.quiet ? 15.5 : 16.5) * u * max(0.9, narrow))
                 if let until = w.until { line(until, quiet, .medium, height: 1.15).foregroundStyle(soft(panel.ink)) }
                 if let shared = w.shared { line(Words.ago(shared), quiet, .medium, height: 1.15).foregroundStyle(soft(panel.ink)) }
             }
@@ -419,7 +438,7 @@ struct CardView: View {
             HStack(spacing: (w.quiet ? 8 : 6) * k) {
                 drawing(w, 26 * k, panel.ink)
                 VStack(alignment: .leading, spacing: 0) {
-                    line(w.says, 13.5 * k, .bold, height: 1.15)
+                    says(w, 13.5 * k)
                     if let shared = w.shared { line(age(shared, until: w.until), 10 * k, .medium, height: 1.15).foregroundStyle(soft(panel.ink)) }
                 }
             }
@@ -496,7 +515,7 @@ struct CardView: View {
         HStack(spacing: 8 * k) {
             if !card.look.calm { drawing(w, 30 * k, ink) }
             VStack(alignment: .leading, spacing: 0) {
-                line(w.says, (w.quiet ? 13.5 : 14.5) * k, .bold, height: 1.15)
+                says(w, (w.quiet ? 13.5 : 14.5) * k)
                 if let second = second(w) { line(second, 11 * k, .medium, height: 1.15).foregroundStyle(soft(ink)) }
             }
         }
@@ -531,7 +550,7 @@ struct CardView: View {
         case _ where card.gesture != nil: pose = Words.gestures[card.gesture!.kind]?.pose ?? design.resting
         case nil: pose = design.resting
         case "MISSING_YOU" where design.resting == "heart_hug": pose = design.resting
-        case let kind?: pose = Words.kinds[kind] == nil ? "neutral" : Words.poses[kind] ?? kind.lowercased()
+        case _?: pose = card.status.flatMap(Words.kind).map { Words.poses[$0] ?? $0.lowercased() } ?? "neutral"
         }
         guard let art = card.art else { return nil }
         // Until the app has drawn a changed look, the previous one is still the right person.

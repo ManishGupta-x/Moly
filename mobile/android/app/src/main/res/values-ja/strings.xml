@@ -20,6 +20,7 @@
     <string name="status_eating">ごはん中</string>
     <string name="status_working_out">運動中</string>
     <string name="status_watching">ドラマ鑑賞中</string>
+    <string name="status_gaming">ゲーム中</string>
     <string name="status_unwell">体調がよくない</string>
     <string name="status_unknown">ひとときを共有中</string>
     <string name="status_none">共有はありません</string>
@@ -40,6 +41,7 @@
     <string name="say_eating">ごはん中</string>
     <string name="say_working_out">運動中</string>
     <string name="say_watching">ドラマ鑑賞中</string>
+    <string name="say_gaming">ゲーム中</string>
     <string name="say_unwell">体調がよくない</string>
     <string name="say_unknown">ひとときを共有中</string>
     <string name="say_none">まだありません</string>

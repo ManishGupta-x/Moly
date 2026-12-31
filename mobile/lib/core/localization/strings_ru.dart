@@ -660,6 +660,9 @@ class StringsRu extends Strings {
   String get statusWatching => 'Смотрю сериал';
 
   @override
+  String get statusGaming => 'Играю';
+
+  @override
   String get statusUnwell => 'Мне нездоровится';
 
   @override
@@ -1102,6 +1105,36 @@ class StringsRu extends Strings {
   String shortcutPickBody(int count, int most) {
     return '$count из $most мест на главной';
   }
+
+  @override
+  String get ownTitle => 'Твои моменты';
+
+  @override
+  String get ownNew => 'Новый';
+
+  @override
+  String get ownPage => 'Свой момент';
+
+  @override
+  String get ownPictures => 'Рисунки';
+
+  @override
+  String get ownEmoji => 'Эмодзи';
+
+  @override
+  String get ownAnyEmoji => 'Другой эмодзи';
+
+  @override
+  String get ownHint => 'Готовлю ужин';
+
+  @override
+  String get ownMade => 'Закрепи на главной или поменяй порядок.';
+
+  @override
+  String get ownDeleteBody => 'С главной он тоже исчезнет.';
+
+  @override
+  String get ownEdit => 'Изменить момент';
 
   @override
   String get usualLength => 'Обычная длительность';

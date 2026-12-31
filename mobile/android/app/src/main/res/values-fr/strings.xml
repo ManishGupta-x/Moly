@@ -20,6 +20,7 @@
     <string name="status_eating">À table</string>
     <string name="status_working_out">En plein sport</string>
     <string name="status_watching">Devant une série</string>
+    <string name="status_gaming">En pleine partie</string>
     <string name="status_unwell">Pas en forme</string>
     <string name="status_unknown">Partage un moment</string>
     <string name="status_none">Aucun moment partagé</string>
@@ -40,6 +41,7 @@
     <string name="say_eating">Je mange</string>
     <string name="say_working_out">En plein sport</string>
     <string name="say_watching">Devant une série</string>
+    <string name="say_gaming">En pleine partie</string>
     <string name="say_unwell">Pas en forme</string>
     <string name="say_unknown">Partage un moment</string>
     <string name="say_none">Aucun moment</string>

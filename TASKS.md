@@ -38,7 +38,7 @@ Built and tested on the development computer. Not on the test server, not in a s
 - [x] iPhone widget: send a hug or a hi from it, and see one that arrives (D34)
 - [x] Offer "Hi" in the app too, where the server knows it (D40)
 - [ ] iPhone widget: on a real iPhone, does the age go on counting while one looks at it? In simulators it can stop, and once the line was empty ([device-runs](docs/testing/device-runs.md))
-- [ ] Server: run the tests with the anniversary and the gestures from a widget in them. They were written without Java 25 at hand
+- [ ] Server: run the tests with the anniversary, the gestures from a widget and moments of one's own in them. They were written without Java 25 at hand
 - [ ] Android widget: the same change for a refusal (`RefreshWorker.kt`) has been built. Try it
 - [x] Android: moment ends while the app is killed, with the new widget
 - [ ] Android: update from the old version, the placed widget keeps the postcard look
@@ -72,7 +72,8 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 
 ### New features
 
-- [ ] Traveling, as a new moment with its own picture and poses
+- [x] Travelling and playing a game, as new moments with their own pictures
+- [x] Moments of one's own, with a name and a drawing or an emoji
 - [x] Anniversary: enter the date, then see how many days together in the app and on the widget (D33). The Android widget shows it since D42
 - [ ] Share a photo that disappears after 24 hours, shows on the widget and can be saved to the phone
 - [ ] Sleeping ends when the phone has been used for a minute. Check first what Android and iPhone allow
@@ -83,7 +84,7 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [ ] Paid plans: Plus, Pro and Lifetime are built, with a test shop only. Real buying is missing
 - [ ] RevenueCat handles the subscriptions, instead of our own receipt checks with Google and Apple
 - [ ] Hearts as the currency in the app
-- [ ] Buy with hearts: clothes, new avatars, new phones. Clothes are only colors today, a new shape needs all fifteen poses
+- [ ] Buy with hearts: clothes, new avatars, new phones. Clothes are only colors today, a new shape needs all sixteen poses
 - [ ] Jewelry and other gifts for the partner, bought with hearts
 - [ ] Gift a membership to the partner or to friends. A plan already covers the partner while paired. Check what the stores allow
 
@@ -100,7 +101,7 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [x] In a meeting, with a timer
 - [x] More moments: studying, deep focus, on my way, taking a break, need a hug
 - [x] And six more: thinking of you, love you, eating, working out, watching a show, not feeling well (D38)
-- [ ] Poses of their own for those six and for travelling. Eating has one, the others borrow
+- [ ] Poses of their own for those six and for travelling. Eating and playing have one, the others borrow
 - [x] Pages and tabs fade, nothing slides
 - [x] Own pictures for the sun and every other moment, no emojis
 - [x] "10s ago" and "2 mins ago" instead of 21:09. The widget counts in minutes. Moments with an end also say until when
@@ -137,7 +138,7 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [x] iPhone: quiet pushes that refresh the widget and the open app, tried between two simulators (D31)
 - [ ] Server: APNs sender behind `PushSender`, a column for the widget's own address, no more than about three background pushes an hour
 - [ ] Android: FCM sender behind `PushSender`, token registration in the app, stale-token cleanup
-- [ ] More hairstyles (each one is a new set of fifteen poses)
+- [ ] More hairstyles (each one is a new set of sixteen poses)
 - [ ] Android widget: instrumented tests for `WidgetStore` and drawing. So far only checked by hand
 - [x] Release signing for Android reads `android/key.properties`
 - [ ] Create the upload key, after the owner's yes

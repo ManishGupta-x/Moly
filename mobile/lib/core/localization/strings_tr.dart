@@ -653,6 +653,9 @@ class StringsTr extends Strings {
   String get statusWatching => 'Dizi başında';
 
   @override
+  String get statusGaming => 'Oyunda';
+
+  @override
   String get statusUnwell => 'Pek iyi değilim';
 
   @override
@@ -1068,6 +1071,36 @@ class StringsTr extends Strings {
   String shortcutPickBody(int count, int most) {
     return 'Ana sayfada $most yerden $count';
   }
+
+  @override
+  String get ownTitle => 'Seninkiler';
+
+  @override
+  String get ownNew => 'Yeni';
+
+  @override
+  String get ownPage => 'Sana özel an';
+
+  @override
+  String get ownPictures => 'Resimler';
+
+  @override
+  String get ownEmoji => 'Emoji';
+
+  @override
+  String get ownAnyEmoji => 'Başka bir emoji';
+
+  @override
+  String get ownHint => 'Mutfakta';
+
+  @override
+  String get ownMade => 'Ana sayfaya sabitle ya da sırasını değiştir.';
+
+  @override
+  String get ownDeleteBody => 'Ana sayfandan da kalkar.';
+
+  @override
+  String get ownEdit => 'Anı düzenle';
 
   @override
   String get usualLength => 'Her zamanki süre';

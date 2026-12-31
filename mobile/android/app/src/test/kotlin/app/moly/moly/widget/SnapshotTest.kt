@@ -35,6 +35,14 @@ class SnapshotTest {
         assertEquals("HI", snapshot(status("BUSY", 5, 4), status("HI", 30, 600)).gestureAt(now)?.kind)
     }
 
+    @Test fun aSignIsAnEmojiOrTheNameOfADrawing() {
+        for (emoji in listOf("🍳", "❤️", "🇮🇳", "👩‍❤️‍👨", "✨")) assertEquals(true, WidgetContent.isEmoji(emoji))
+        for (name in listOf(null, "", "eating", "newdrawing")) assertEquals(false, WidgetContent.isEmoji(name))
+        assertEquals("EATING", WidgetContent.borrowed("eating"))
+        assertEquals("GAMING", WidgetContent.borrowed("gaming"))
+        for (sign in listOf(null, "", "🍳", "newdrawing", "none")) assertNull(WidgetContent.borrowed(sign))
+    }
+
     @Test fun timesAreOnThisPhonesClock() {
         val ahead = snapshot(status("BUSY", 0, 60), null, ahead = 10)
         assertEquals(ago(10), ahead.statusAt(now)?.createdAt)
