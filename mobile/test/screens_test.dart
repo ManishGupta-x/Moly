@@ -576,7 +576,7 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('the finger is always in sight, and the phone keeps its shape', (tester) async {
+    testWidgets('a step shows only the part of the phone where the finger goes', (tester) async {
       final marks = find.byWidgetPredicate((widget) => '${widget.runtimeType}' == '_TapHere');
       final iPhone = defaultTargetPlatform == TargetPlatform.iOS;
       for (final size in const [Size(320, 568), Size(375, 667), Size(402, 780), Size(1024, 1366)]) {
@@ -584,13 +584,18 @@ void main() {
           await open(tester, paired(pair()), '/guide?part=steps&at=$at', size: size);
           final place = tester.getRect(find.byType(GuidePhone));
           final mark = tester.getRect(find.descendant(of: find.byType(GuidePhone), matching: marks));
-          expect(place.top <= mark.top && place.bottom >= mark.bottom, isTrue, reason: '$at on $size: $mark in $place');
+          expect(place.contains(mark.topLeft), isTrue, reason: '$at on $size: $mark in $place');
+          expect(place.contains(mark.bottomRight), isTrue, reason: '$at on $size: $mark in $place');
           final screen = tester.getSize(find.descendant(of: find.byType(GuidePhone), matching: find.byType(Image)));
           expect(screen.height / screen.width, closeTo((iPhone ? 1391 : 1422) / 640, 0.01));
           final frame = tester.getSize(
             find.descendant(of: find.byType(GuidePhone), matching: find.byType(Container)).first,
           );
-          expect(frame.width - screen.width, inInclusiveRange(4, 20), reason: 'a thin frame on both sides');
+          expect(screen.width / frame.width, closeTo(0.944, 0.01), reason: 'a thin frame on both sides');
+          final part = tester.getSize(
+            find.descendant(of: find.byType(GuidePhone), matching: find.byType(ClipRect)).first,
+          );
+          expect(part.height, lessThan(screen.height * 0.75), reason: 'close enough to see what to tap');
           await close(tester);
         }
       }

@@ -11,7 +11,7 @@ import '../../shared/components/sections.dart';
 
 /// One step on the way to a widget: a picture of the real phone, where to tap on it, and a few words.
 class GuideStep {
-  const GuideStep(this.shot, this.tap, this.title, {this.body, this.low = false, this.hold = false});
+  const GuideStep(this.shot, this.tap, this.title, {this.body, this.low = false, this.hold = false, this.zoom = 1});
 
   /// Name of the picture.
   final String shot;
@@ -21,11 +21,22 @@ class GuideStep {
   final String title;
   final String? body;
 
-  /// It happens at the bottom of the screen. That end stays in sight when there is no room for the whole phone.
+  /// It happens in the lower half of the screen. Only that half is shown then, and otherwise only the upper one.
   final bool low;
 
   /// A finger that stays, instead of a tap on something.
   final bool hold;
+
+  /// How much closer to look, for something small in the upper left corner.
+  final double zoom;
+
+  /// Where on the screen it is.
+  Rect on(Size screen) => Rect.fromLTRB(
+    tap.left * screen.width,
+    tap.top * screen.height,
+    tap.right * screen.width,
+    tap.bottom * screen.height,
+  );
 
   static List<GuideStep> of(Strings s, {required bool iPhone}) => iPhone
       ? [
@@ -34,10 +45,23 @@ class GuideStep {
             const Rect.fromLTRB(0.41, 0.642, 0.59, 0.725),
             s.guideHold,
             body: s.guideHoldBody,
+            low: true,
             hold: true,
           ),
-          GuideStep('ios_edit', const Rect.fromLTRB(0.089, 0.0217, 0.255, 0.0536), s.guideEdit, body: s.guideEditBody),
-          GuideStep('ios_menu', const Rect.fromLTRB(0.11, 0.084, 0.5, 0.129), s.guideMenu, body: s.guideMenuBody),
+          GuideStep(
+            'ios_edit',
+            const Rect.fromLTRB(0.089, 0.0217, 0.255, 0.0536),
+            s.guideEdit,
+            body: s.guideEditBody,
+            zoom: 1.4,
+          ),
+          GuideStep(
+            'ios_menu',
+            const Rect.fromLTRB(0.11, 0.084, 0.5, 0.129),
+            s.guideMenu,
+            body: s.guideMenuBody,
+            zoom: 1.4,
+          ),
           GuideStep('ios_find', const Rect.fromLTRB(0.035, 0.254, 0.965, 0.329), s.guideFind, body: s.guideFindBody),
           GuideStep(
             'ios_size',
@@ -75,7 +99,7 @@ class GuideShelf extends StatelessWidget {
   Widget build(BuildContext context) => Shelf(
     name: 'guide',
     selected: 0,
-    tile: 116,
+    tile: 132,
     children: [
       for (final (i, step) in steps.indexed)
         Semantics(
@@ -90,7 +114,7 @@ class GuideShelf extends StatelessWidget {
             child: Column(
               spacing: MolyTokens.spaceSm,
               children: [
-                GuidePhone.step(step, calm: true),
+                _Tile(step),
                 StepNumber(i + 1),
                 Text(step.title, textAlign: TextAlign.center, style: context.text.labelSmall),
               ],
@@ -103,116 +127,237 @@ class GuideShelf extends StatelessWidget {
   static void _open(BuildContext context, int at) => unawaited(context.push('/guide?part=steps&at=$at'));
 }
 
-/// A phone with a real picture on its screen. Where it is too high for its place, what doesn't fit fades out.
-class GuidePhone extends StatelessWidget {
-  const GuidePhone(this.shot, {super.key}) : step = null, calm = false;
+/// The part of the screen that a step is about, as a small picture.
+class _Tile extends StatelessWidget {
+  const _Tile(this.step);
 
-  GuidePhone.step(GuideStep this.step, {this.calm = false, super.key}) : shot = step.shot;
+  final GuideStep step;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(MolyTokens.radiusPanel),
+    child: AspectRatio(
+      aspectRatio: 1,
+      child: LayoutBuilder(
+        builder: (_, box) => OverflowBox(
+          // Down to the edge for a finger on an empty spot, a little higher for a button below its widget.
+          alignment: step.low ? Alignment(0, step.hold ? 1 : 0.83) : Alignment.topLeft,
+          maxWidth: double.infinity,
+          maxHeight: double.infinity,
+          child: _Screen(step.shot, width: box.maxWidth * step.zoom, step: step, calm: true),
+        ),
+      ),
+    ),
+  );
+}
+
+/// A real picture of a phone's screen, with its camera, which no screenshot has. A step also shows where to tap.
+class _Screen extends StatelessWidget {
+  const _Screen(this.shot, {required this.width, this.step, this.calm = false});
+
+  final String shot;
+  final double width;
+  final GuideStep? step;
+
+  /// Only marks the place, without waves.
+  final bool calm;
+
+  static double heightOf(String shot, double width) => width * (shot.startsWith('ios') ? 1391 : 1422) / 640;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = Size(width, heightOf(shot, width));
+    return SizedBox.fromSize(
+      size: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Image.asset(
+            'assets/images/guide_$shot.webp',
+            width: size.width,
+            height: size.height,
+            fit: BoxFit.fill,
+            filterQuality: FilterQuality.medium,
+            excludeFromSemantics: true,
+          ),
+          Positioned.fromRect(
+            rect: shot.startsWith('ios')
+                ? Rect.fromLTWH(width * 0.344, width * 0.0345, width * 0.312, width * 0.0915)
+                : Rect.fromCircle(center: Offset(width / 2, width * 0.034), radius: width * 0.02),
+            child: const DecoratedBox(
+              decoration: ShapeDecoration(color: Colors.black, shape: StadiumBorder()),
+            ),
+          ),
+          if (step case final step?)
+            Positioned.fromRect(
+              rect: step.on(size).inflate(step.hold ? 0 : 3),
+              child: _TapHere(hold: step.hold, calm: calm),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A phone with a real picture on its screen: the whole one, or for a step only the end where the finger goes, and
+/// closer. What is cut off fades out.
+class GuidePhone extends StatelessWidget {
+  const GuidePhone(this.shot, {super.key}) : step = null;
+
+  GuidePhone.step(GuideStep this.step, {super.key}) : shot = step.shot;
 
   final String shot;
   final GuideStep? step;
 
-  /// Small and whole, in a row with others. Only marks the place, without waves.
-  final bool calm;
+  static const _case = Color(0xFF17100F);
+  static const _metal = Color(0xFF6F6469);
+  static const _above = 16.0, _below = 30.0, _fade = 60.0; // the first two for its shadow
 
-  static const _case = Color(0xFF1F1518);
+  /// Around the screen, as a part of the phone's width.
+  static const _edge = 0.028;
+
+  static double _heightOf(String shot, double width) =>
+      _Screen.heightOf(shot, width * (1 - 2 * _edge)) + 2 * _edge * width;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final long = (shot.startsWith('ios') ? 1391 : 1422) / 640;
-      // For its shadow, which a small one doesn't have.
-      final (above, below) = calm ? (0.0, 0.0) : (16.0, 30.0);
-      // As large as it can be in one piece. On a small screen it doesn't shrink any more, but loses one end.
-      final width = min(
-        min(290.0, box.maxWidth * (calm ? 1 : 0.8)),
-        calm ? double.infinity : max(225.0, (box.maxHeight - above - below) / long),
-      );
-      final edge = width * 0.026;
-      final screen = Size(width - 2 * edge, (width - 2 * edge) * long);
-      final full = above + screen.height + 2 * edge + below;
-      final high = min(full, box.maxHeight);
-      const fade = 56.0;
-      // How much of the top is left out, so that the finger stays in sight.
-      final hidden = switch (step) {
-        null => 0.0,
-        GuideStep(low: true) => full - high,
-        GuideStep(:final tap) => (above + tap.bottom * screen.height + width * 0.12 + fade - high).clamp(
-          0.0,
-          full - high,
-        ),
-      };
-      final phone = Container(
-        width: width,
-        height: full - above - below,
-        padding: EdgeInsets.all(edge),
-        decoration: BoxDecoration(
-          color: _case,
-          borderRadius: BorderRadius.circular(width * 0.15),
-          boxShadow: [
-            if (!calm)
-              BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 22, offset: const Offset(0, 8)),
-          ],
-        ),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(width * 0.15 - edge),
-              child: Image.asset(
-                'assets/images/guide_$shot.webp',
-                width: screen.width,
-                height: screen.height,
-                fit: BoxFit.fill,
-                filterQuality: FilterQuality.medium,
-                excludeFromSemantics: true,
-              ),
-            ),
-            if (step case final step?)
-              Positioned.fromRect(
-                rect: Rect.fromLTRB(
-                  step.tap.left * screen.width,
-                  step.tap.top * screen.height,
-                  step.tap.right * screen.width,
-                  step.tap.bottom * screen.height,
-                ).inflate(step.hold ? 0 : width * 0.012),
-                child: _TapHere(hold: step.hold, calm: calm),
-              ),
-          ],
-        ),
-      );
-      if (calm) return Center(heightFactor: 1, child: phone);
+      final step = this.step;
+      final shown = step == null
+          // In one piece. On a small screen it doesn't shrink any more, but loses its lower end.
+          ? min(min(290.0, box.maxWidth * 0.8), max(225.0, (box.maxHeight - _above - _below) / _heightOf(shot, 1)))
+          : min(360.0, box.maxWidth * 0.88);
+      final width = shown * (step?.zoom ?? 1);
+      final long = _heightOf(shot, width);
+      final full = _above + long + _below;
+      final high = min(min(full, box.maxHeight), step == null ? double.infinity : _above + shown * 1.25);
+      final left = (box.maxWidth - shown) / 2;
       return Center(
-        heightFactor: 1,
         child: SizedBox(
-          width: min(width + 60, box.maxWidth), // with room for its shadow
           height: high,
-          child: ShaderMask(
-            blendMode: BlendMode.dstIn,
-            shaderCallback: (place) => LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              stops: [0, fade / high, 1 - fade / high, 1],
-              colors: [
-                hidden > 1 ? const Color(0x00FFFFFF) : Colors.white,
-                Colors.white,
-                Colors.white,
-                full - high - hidden > 1 ? const Color(0x00FFFFFF) : Colors.white,
-              ],
-            ).createShader(place),
+          child: _FadeOut(
+            top: _hidden(width, full, high) > 1,
+            right: left + width > box.maxWidth,
+            bottom: full - high - _hidden(width, full, high) > 1,
             child: ClipRect(
-              child: OverflowBox(
-                alignment: Alignment.topCenter,
-                minWidth: 0,
-                minHeight: 0,
-                maxHeight: full,
-                child: Transform.translate(offset: Offset(0, above - hidden), child: phone),
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: left,
+                    top: _above - _hidden(width, full, high),
+                    width: width,
+                    height: long,
+                    child: _phone(width),
+                  ),
+                ],
               ),
             ),
           ),
         ),
       );
     },
+  );
+
+  /// How much of the top is left out. The finger is always in sight, clear of what fades.
+  double _hidden(double width, double full, double high) {
+    final step = this.step;
+    if (step == null || full <= high) return 0;
+    final inner = width * (1 - 2 * _edge);
+    final tap = step.on(Size(inner, _Screen.heightOf(shot, inner))).shift(Offset(0, _above + _edge * width));
+    final most = full - high;
+    final wanted = step.low ? min(most, tap.top - _fade - 12) : max(0.0, tap.bottom + _fade + 12 - high);
+    return wanted.clamp(0.0, most);
+  }
+
+  Widget _phone(double width) {
+    final edge = width * _edge;
+    final iPhone = shot.startsWith('ios');
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // Its buttons, on both sides.
+        for (final (onLeft, top, long) in [
+          if (iPhone) ...[
+            (true, 0.33, 0.075),
+            (true, 0.46, 0.13),
+            (true, 0.62, 0.13),
+            (false, 0.5, 0.21),
+          ] else ...[
+            (false, 0.42, 0.11),
+            (false, 0.6, 0.21),
+          ],
+        ])
+          Positioned(
+            left: onLeft ? -width * 0.009 : null,
+            right: onLeft ? null : -width * 0.009,
+            top: width * top,
+            width: width * 0.02,
+            height: width * long,
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: _metal, borderRadius: BorderRadius.circular(width * 0.006)),
+            ),
+          ),
+        Container(
+          width: width,
+          padding: EdgeInsets.all(edge),
+          decoration: BoxDecoration(
+            color: _case,
+            border: Border.all(color: _metal, width: width * 0.007),
+            borderRadius: BorderRadius.circular(width * 0.165),
+            boxShadow: [
+              BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 22, offset: const Offset(0, 8)),
+            ],
+          ),
+          child: const SizedBox.expand(),
+        ),
+        Positioned(
+          left: edge,
+          top: edge,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(width * 0.165 - edge),
+            child: _Screen(shot, width: width - 2 * edge, step: step),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Lets those of its sides fade out where something is cut off.
+class _FadeOut extends StatelessWidget {
+  const _FadeOut({required this.top, required this.right, required this.bottom, required this.child});
+
+  final bool top;
+  final bool right;
+  final bool bottom;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => _along(
+    Alignment.topCenter,
+    Alignment.bottomCenter,
+    top,
+    bottom,
+    _along(Alignment.centerLeft, Alignment.centerRight, false, right, child),
+  );
+
+  static Widget _along(Alignment from, Alignment to, bool first, bool last, Widget child) => ShaderMask(
+    blendMode: BlendMode.dstIn,
+    shaderCallback: (place) {
+      final part = GuidePhone._fade / (from == Alignment.topCenter ? place.height : place.width);
+      return LinearGradient(
+        begin: from,
+        end: to,
+        stops: [0, part, 1 - part, 1],
+        colors: [
+          first ? const Color(0x00FFFFFF) : Colors.white,
+          Colors.white,
+          Colors.white,
+          last ? const Color(0x00FFFFFF) : Colors.white,
+        ],
+      ).createShader(place);
+    },
+    child: child,
   );
 }
 
