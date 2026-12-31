@@ -267,13 +267,13 @@ class StringsEn extends Strings {
   String get sayAwake => 'I’m awake!';
 
   @override
-  String get saySleeping => 'Good night…';
+  String get saySleeping => 'Good night';
 
   @override
   String get sayBusy => 'Busy right now';
 
   @override
-  String get sayMissingYou => 'I miss you…';
+  String get sayMissingYou => 'I miss you';
 
   @override
   String get sayFreeForCall => 'Free for a call?';

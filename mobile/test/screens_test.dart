@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -1827,6 +1828,94 @@ void main() {
     }
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null);
   }, variant: const TargetPlatformVariant({TargetPlatform.iOS, TargetPlatform.android}));
+
+  testWidgets('no text on a widget is cut off, in any design, moment or size', (tester) async {
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'), since: ago(1094))), '/widgets');
+    tester.view.physicalSize = const Size(393, 2600);
+    await tester.pumpAndSettle();
+    final look = me!.look;
+    final cut = <String>{};
+    for (final kind in [...StatusKind.values, null]) {
+      final status = kind == null ? null : Status.fromJson(statusJson(kind.wire));
+      for (final design in Catalog.widgets) {
+        for (final calm in [false, true]) {
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: molyTheme(molyPalettes['blush']!),
+              localizationsDelegates: Strings.localizationsDelegates,
+              home: UncontrolledProviderScope(
+                container: _container,
+                child: Column(
+                  children: [
+                    for (final size in WidgetSize.values)
+                      WidgetPicture(
+                        key: ValueKey(size),
+                        partner: Person(nickname: 'Shashank', look: look, status: status),
+                        look: WidgetLook(design: design.id, calm: calm),
+                        size: size,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+          for (final size in WidgetSize.values) {
+            final all = tester.getRect(find.byKey(ValueKey(size)));
+            for (final words in tester.renderObjectList<RenderParagraph>(
+              find.descendant(of: find.byKey(ValueKey(size)), matching: find.byType(RichText)),
+            )) {
+              if (words.didExceedMaxLines ||
+                  words.size.width + 0.5 < words.getMaxIntrinsicWidth(double.infinity) && words.maxLines == 1) {
+                cut.add('${design.id}${calm ? ', calm' : ''}, ${size.name}: ${words.text.toPlainText()}');
+              }
+              final place = MatrixUtils.transformRect(words.getTransformTo(null), Offset.zero & words.size);
+              final decoration = !words.text.toPlainText().contains(RegExp('[a-z]')); // a heart in the scene
+              if (!decoration && (place.bottom > all.bottom - 4 || place.right > all.right - 4)) {
+                cut.add('${design.id}${calm ? ', calm' : ''}, ${size.name}, at the edge: ${words.text.toPlainText()}');
+              }
+            }
+          }
+        }
+      }
+    }
+    // A long name leaves the heart in this scene alone.
+    await open(tester, paired(pair(name: 'Shashank', theirs: statusJson('AWAKE'), since: ago(1094))), '/widgets');
+    final preview = find.byKey(const ValueKey('widget-preview'));
+    final days = find.descendant(of: preview, matching: find.textContaining(RegExp(r'^2y 36\dd$')));
+    if (days.evaluate().isNotEmpty) {
+      final all = tester.getRect(preview);
+      expect((tester.getRect(days).right - all.left) / all.width, lessThan(800 / 1600));
+    }
+    await close(tester);
+    expect(cut, isEmpty);
+  }, variant: const TargetPlatformVariant({TargetPlatform.iOS, TargetPlatform.android}));
+
+  testWidgets('neither the check nor a lock covers any words of a design', (tester) async {
+    await open(
+      tester,
+      paired(pair(name: 'Shashank', theirs: statusJson('FREE_FOR_CALL'), since: ago(1094))),
+      '/widgets',
+    );
+    tester.view.physicalSize = const Size(3600, 2600); // all of them next to each other
+    await tester.pumpAndSettle();
+    for (final design in Catalog.widgets) {
+      final tile = find.byKey(ValueKey('design-${design.id}'));
+      final sign = find.descendant(of: tile, matching: find.byType(CircleAvatar));
+      if (sign.evaluate().isEmpty) continue;
+      final words = find.descendant(
+        of: find.descendant(of: tile, matching: find.byType(WidgetPicture)),
+        matching: find.byWidgetPredicate((w) => w is RichText && w.text.toPlainText().contains(RegExp('[a-z]'))),
+      );
+      expect(words, findsWidgets);
+      for (final one in words.evaluate()) {
+        final box = one.renderObject! as RenderBox;
+        final place = MatrixUtils.transformRect(box.getTransformTo(null), Offset.zero & box.size);
+        expect(place.overlaps(tester.getRect(sign)), isFalse, reason: design.id);
+      }
+    }
+    await close(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('a full widget on an iPhone fits every design, moment and long name, and always says how old it is', (
     tester,

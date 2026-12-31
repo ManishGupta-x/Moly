@@ -14,9 +14,9 @@ import Testing
         store.save(display: Data()) // or the timetable of another test comes first in the evening
     }
 
-    private func snapshot(pair: String = "p1", revision: Int, kind: String = "AWAKE", since: String? = nil) -> Data {
+    private func snapshot(pair: String = "p1", revision: Int, kind: String = "AWAKE", since: String? = nil, name: String = "Juno") -> Data {
         Data("""
-        {"pairId":"\(pair)","revision":\(revision),"togetherSince":\(since.map { "\"\($0)\"" } ?? "null"),"serverTime":"2026-12-29T14:00:00.123456789Z","partner":{"nickname":"Juno",
+        {"pairId":"\(pair)","revision":\(revision),"togetherSince":\(since.map { "\"\($0)\"" } ?? "null"),"serverTime":"2026-12-29T14:00:00.123456789Z","partner":{"nickname":"\(name)",
         "look":{"skin":"honey","base":"kit","outfitColor":"pink","hairColor":"ink"},"lookRevision":1,
         "status":{"kind":"\(kind)","createdAt":"2026-12-29T13:59:00Z","expiresAt":"2026-12-29T15:59:00.123456Z","version":1}}}
         """.utf8)
@@ -138,16 +138,27 @@ import Testing
             card.display = Display(level: 2) // whatever another test left behind
             return card
         }
-        let sheet = VStack(spacing: 10) {
-            ForEach(cards.indices, id: \.self) { i in
-                HStack(spacing: 10) {
-                    CardView(card: cards[i], small: false).frame(width: 338, height: 158).clipShape(RoundedRectangle(cornerRadius: 22))
-                    CardView(card: cards[i], small: true).frame(width: 158, height: 158).clipShape(RoundedRectangle(cornerRadius: 22))
-                    CardView(card: cards[i], small: false, bare: true).frame(width: 338, height: 158)
-                        .background(.gray, in: RoundedRectangle(cornerRadius: 22))
+        // The same designs with the longest words there are, which become smaller and are never cut off.
+        let long = ["FREE_FOR_CALL", "TAKING_BREAK", "BUSY"]
+        let full: [Card] = MolyTokens.designs.enumerated().map { i, design in
+            store.save(snapshot(revision: 100 + i, kind: long[i % long.count], since: "2024-12-28", name: "Shashank"), startedIn: store.epoch)
+            var card = store.card(at: .now, look: WidgetLook(design: design.id))
+            card.display = Display(level: 2)
+            return card
+        }
+        func rows(_ cards: [Card]) -> some View {
+            VStack(spacing: 10) {
+                ForEach(cards.indices, id: \.self) { i in
+                    HStack(spacing: 10) {
+                        CardView(card: cards[i], small: false).frame(width: 338, height: 158).clipShape(RoundedRectangle(cornerRadius: 22))
+                        CardView(card: cards[i], small: true).frame(width: 158, height: 158).clipShape(RoundedRectangle(cornerRadius: 22))
+                        CardView(card: cards[i], small: false, bare: true).frame(width: 338, height: 158)
+                            .background(.gray, in: RoundedRectangle(cornerRadius: 22))
+                    }
                 }
             }
         }
+        let sheet = HStack(spacing: 10) { rows(full); rows(cards) }
         let renderer = ImageRenderer(content: sheet.padding(10).background(.white))
         renderer.scale = 2
         let png = try #require(renderer.uiImage?.pngData())

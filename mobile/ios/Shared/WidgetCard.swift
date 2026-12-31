@@ -280,7 +280,9 @@ struct CardView: View {
         var drawing: some View {
             Image(w.picture, bundle: Words.bundle).keepingColors.scaledToFit()
         }
+        // Where there is most room, a heart in the scene begins before the box ends.
         let heading = title(w, (wide ? 22 : 19) * k, ink, time: (wide ? 14 : 13) * k)
+            .frame(maxWidth: wide ? Self.beforeTheHeart * k : nil, alignment: .leading)
         var box: some View {
             HStack(spacing: gap) {
                 drawing.frame(width: side, height: side)
@@ -313,9 +315,11 @@ struct CardView: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         return ViewThatFits(in: .vertical) {
-            VStack(alignment: .leading, spacing: 12 * k) {
-                heading
-                if design.divider { list } else { box }
+            ForEach([12, 5], id: \.self) { gap in // with an end, the lines hardly fit on some of the papers
+                VStack(alignment: .leading, spacing: gap * k) {
+                    heading
+                    if design.divider { list } else { box }
+                }
             }
             // Large text first drops the name. How old a moment is always stays.
             box
@@ -323,7 +327,24 @@ struct CardView: View {
         }
     }
 
-    private func centred(_ w: Words, _ k: CGFloat) -> some View {
+    private static let beforeTheHeart: CGFloat = 138
+
+    @ViewBuilder private func centred(_ w: Words, _ k: CGFloat) -> some View {
+        if small, let until = w.until, let shared = w.shared {
+            // Three lines would run into the edge. The age and the end share one.
+            VStack(spacing: 1 * k) {
+                HStack(spacing: 5 * k) {
+                    if !card.look.calm { Image(w.picture, bundle: Words.bundle).keepingColors.scaledToFit().frame(width: 17 * k, height: 17 * k) }
+                    line(w.says, 13 * k, .bold)
+                }
+                line(age(shared, until: until), 10 * k, .medium, height: 1.1).multilineTextAlignment(.center)
+            }
+        } else {
+            sideBySide(w, k)
+        }
+    }
+
+    private func sideBySide(_ w: Words, _ k: CGFloat) -> some View {
         HStack(spacing: 6 * k) {
             if !card.look.calm { Image(w.picture, bundle: Words.bundle).keepingColors.scaledToFit().frame(width: (small ? 22 : 30) * k) }
             VStack(alignment: card.look.calm ? .center : .leading, spacing: 0) {
@@ -331,8 +352,7 @@ struct CardView: View {
                     if let name = w.name, w.shared != nil, !small { line(Text(verbatim: "\(name) · ") + w.says, 14 * k, .bold) }
                     line(w.says, (small ? 13 : 14) * k, .bold)
                 }
-                if small, let until = w.until { line(until, 10 * k, .medium, height: 1.1) }
-                if let shared = w.shared { line(age(shared, until: small ? nil : w.until), (small ? 10 : 12) * k, .medium, height: small ? 1.1 : 1.2) }
+                if let shared = w.shared { line(age(shared, until: w.until), (small ? 10 : 12) * k, .medium, height: small ? 1.1 : 1.2) }
             }
         }
         .fixedSize(horizontal: !small, vertical: false).minimumScaleFactor(0.5)

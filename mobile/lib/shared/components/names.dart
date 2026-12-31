@@ -78,6 +78,7 @@ class PictureChoice extends StatelessWidget {
     this.locked,
     this.namesPlan = true,
     this.aspectRatio = 1,
+    this.sign = AlignmentDirectional.topEnd,
     super.key,
   });
 
@@ -85,6 +86,9 @@ class PictureChoice extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final Widget picture;
+
+  /// The corner for the check or the lock.
+  final AlignmentGeometry sign;
 
   /// The plan that includes it, or null when it is open.
   final PlanLevel? locked;
@@ -128,15 +132,15 @@ class PictureChoice extends StatelessWidget {
                     ClipRRect(borderRadius: BorderRadius.circular(13), child: picture),
                     if (selected || lock != null)
                       Align(
-                        alignment: AlignmentDirectional.topEnd,
+                        alignment: sign,
                         child: Padding(
-                          padding: const EdgeInsets.all(3),
+                          padding: const EdgeInsets.all(2),
                           child: CircleAvatar(
-                            radius: 11,
+                            radius: 10,
                             backgroundColor: context.moly.fill,
                             child: Icon(
                               selected ? Icons.check_rounded : Icons.lock_outline_rounded,
-                              size: 14,
+                              size: 13,
                               color: context.colors.onPrimary,
                             ),
                           ),

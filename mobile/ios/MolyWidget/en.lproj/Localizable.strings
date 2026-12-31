@@ -14,9 +14,9 @@
 "status_unknown" = "Sharing a moment";
 "status_none" = "No moment shared";
 "say_awake" = "I’m awake!";
-"say_sleeping" = "Good night…";
+"say_sleeping" = "Good night";
 "say_busy" = "Busy right now";
-"say_missing_you" = "I miss you…";
+"say_missing_you" = "I miss you";
 "say_free_for_call" = "Free for a call?";
 "say_in_meeting" = "In a meeting";
 "say_studying" = "Studying";

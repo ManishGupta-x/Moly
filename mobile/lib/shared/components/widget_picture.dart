@@ -177,15 +177,15 @@ class WidgetPicture extends ConsumerWidget {
     final s = Strings.of(context);
     final status = partner.status;
     final until = _until(context);
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
+    final words = Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 5,
       children: [
         if (iPhone)
           _title(look.showName ? partner.nickname : s.appName, 13, ink, time: together)
         else
-          Text('${look.showName ? partner.nickname : s.appName} ♡', maxLines: 1, style: _text(ink, 13, 600)),
+          _Fitting('${look.showName ? partner.nickname : s.appName} ♡', _text(ink, 13, 600)),
         if (design.divider) Container(height: 1, color: ink.withValues(alpha: 0.35)),
         Text(statusText(s, status), maxLines: 2, overflow: TextOverflow.ellipsis, style: _text(ink, 19, 700)),
         if (until != null) Text(until, maxLines: 1, style: _text(ink, 13, 500)),
@@ -198,6 +198,14 @@ class WidgetPicture extends ConsumerWidget {
             ),
           ),
       ],
+    );
+    // A moment of two lines with its end is higher than some of the paintings' papers.
+    return LayoutBuilder(
+      builder: (context, box) => FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: SizedBox(width: box.maxWidth, child: words),
+      ),
     );
   }
 
@@ -229,11 +237,14 @@ class WidgetPicture extends ConsumerWidget {
     ],
   );
 
-  Widget _line(String words, double size, int weight, Color ink, {double height = 1.2}) => Text(
-    words,
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
-    style: _even(ink, size, weight, height: height),
+  Widget _line(String words, double size, int weight, Color ink, {double height = 1.2}) =>
+      _Fitting(words, _even(ink, size, weight, height: height));
+
+  /// The same for a time, which changes while one looks.
+  Widget _ago(DateTime shared, TextStyle style) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerLeft,
+    child: LiveLabel.ago(shared, style: style),
   );
 
   /// As high as the letters need, with the same room above and below, so that gaps look alike. Same as `line` in
@@ -265,32 +276,32 @@ class WidgetPicture extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 12,
       children: [
-        _title(
-          look.showName ? partner.nickname : s.appName,
-          wide ? 22 : 19,
-          ink,
-          time: together,
-          timeSize: wide ? 14 : 13,
+        ConstrainedBox(
+          // Where there is most room, a heart in the scene begins before the box ends.
+          constraints: BoxConstraints(maxWidth: wide ? 138 : double.infinity),
+          child: _title(
+            look.showName ? partner.nickname : s.appName,
+            wide ? 22 : 19,
+            ink,
+            time: together,
+            timeSize: wide ? 14 : 13,
+          ),
         ),
         if (design.divider)
-          IntrinsicHeight(
-            child: Row(
-              spacing: gap,
+          Container(
+            padding: EdgeInsets.only(left: gap),
+            decoration: BoxDecoration(
+              border: Border(left: BorderSide(width: 1.5, color: ink.withValues(alpha: 0.4))),
+            ),
+            child: Column(
+              spacing: 6,
               children: [
-                Container(width: 1.5, color: ink.withValues(alpha: 0.4)),
-                Expanded(
-                  child: Column(
-                    spacing: 6,
-                    children: [
-                      row(MomentPicture(status?.kind, size: 28), _line(statusSays(s, status), 17, 700, ink)),
-                      if (until != null) row(sign(Icons.hourglass_bottom_rounded), _line(until, 13, 500, ink)),
-                      if (status != null)
-                        row(sign(Icons.schedule_rounded), LiveLabel.ago(status.createdAt, style: _even(ink, 13, 500)))
-                      else
-                        row(sign(Icons.favorite_rounded), _line(s.moreNone, 13, 500, ink)),
-                    ],
-                  ),
-                ),
+                row(MomentPicture(status?.kind, size: 28), _line(statusSays(s, status), 17, 700, ink)),
+                if (until != null) row(sign(Icons.hourglass_bottom_rounded), _line(until, 13, 500, ink)),
+                if (status != null)
+                  row(sign(Icons.schedule_rounded), _ago(status.createdAt, _even(ink, 13, 500)))
+                else
+                  row(sign(Icons.favorite_rounded), _line(s.moreNone, 13, 500, ink)),
               ],
             ),
           )
@@ -317,7 +328,7 @@ class WidgetPicture extends ConsumerWidget {
                     children: [
                       _line(statusSays(s, status), wide ? 17 : 15, 700, ink),
                       if (until != null || status == null) _line(until ?? s.moreNone, quiet, 500, soft),
-                      if (status != null) LiveLabel.ago(status.createdAt, style: _even(soft, quiet, 500)),
+                      if (status != null) _ago(status.createdAt, _even(soft, quiet, 500)),
                     ],
                   ),
                 ),
@@ -334,7 +345,36 @@ class WidgetPicture extends ConsumerWidget {
     final until = _until(context);
     final says = statusSays(s, status);
     final small = size == WidgetSize.small;
-    final style = _even(ink, small ? 10 : 12, 500, height: small ? 1.1 : 1.2); // up to three lines
+    final style = _even(ink, small ? 10 : 12, 500, height: small ? 1.1 : 1.2);
+    final since = status == null
+        ? null
+        : FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              children: [
+                LiveLabel.ago(status.createdAt, style: style),
+                if (until != null) Text(' · $until', style: style),
+              ],
+            ),
+          );
+    if (small && until != null) {
+      // Three lines would run into the edge. The age and the end share one.
+      return Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: 1,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 5,
+            children: [
+              MomentPicture(status?.kind, size: 17),
+              Flexible(child: _line(says, 13, 700, ink)),
+            ],
+          ),
+          ?since,
+        ],
+      );
+    }
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       spacing: 6,
@@ -345,21 +385,13 @@ class WidgetPicture extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              _line(
                 look.showName && status != null && !small ? '${partner.nickname} · $says' : says,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: _even(ink, small ? 13 : 14, 700),
+                small ? 13 : 14,
+                700,
+                ink,
               ),
-              if (small && until != null) Text(until, maxLines: 1, style: style),
-              if (status != null)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    LiveLabel.ago(status.createdAt, style: style),
-                    if (!small && until != null) Text(' · $until', style: style),
-                  ],
-                ),
+              ?since,
             ],
           ),
         ),
@@ -388,8 +420,8 @@ class WidgetPicture extends ConsumerWidget {
               spacing: 1,
               children: [
                 _line(statusSays(s, status), 14, 700, palette.onWidget),
-                if (second != null) Text(second, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
-                if (status != null) LiveLabel.ago(status.createdAt, style: style),
+                if (second != null) _Fitting(second, style),
+                if (status != null) _ago(status.createdAt, style),
               ],
             ),
           ),
@@ -405,19 +437,19 @@ class WidgetPicture extends ConsumerWidget {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Text(
+        _Fitting(
           look.showName && status != null ? '${partner.nickname} · ${statusText(s, status)}' : statusText(s, status),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: _text(ink, 14, 700),
+          _text(ink, 14, 700),
         ),
         if (status != null)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              LiveLabel.ago(status.createdAt, style: _text(ink, 12, 500)),
-              if (until != null) Text(' · $until', style: _text(ink, 12, 500)),
-            ],
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              children: [
+                LiveLabel.ago(status.createdAt, style: _text(ink, 12, 500)),
+                if (until != null) Text(' · $until', style: _text(ink, 12, 500)),
+              ],
+            ),
           ),
       ],
     );
@@ -435,14 +467,8 @@ class WidgetPicture extends ConsumerWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            statusText(s, status),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: _text(palette.onWidget, 13, 700),
-          ),
-          if (second != null)
-            Text(second, maxLines: 1, overflow: TextOverflow.ellipsis, style: _text(palette.onWidget, 11, 500)),
+          _Fitting(statusText(s, status), _text(palette.onWidget, 13, 700)),
+          if (second != null) _Fitting(second, _text(palette.onWidget, 11, 500)),
           if (status != null) LiveLabel.ago(status.createdAt, style: _text(palette.onWidget, 11, 500)),
         ],
       ),
@@ -455,6 +481,42 @@ class WidgetPicture extends ConsumerWidget {
     height: 1.2,
     fontWeight: FontWeight.values[weight ~/ 100 - 1],
     letterSpacing: 0, // not the one that belongs to the app's font
+  );
+}
+
+/// One line that becomes smaller instead of being cut off, down to three fifths, as the phone itself does it. The line
+/// keeps its height, so nothing around it moves.
+class _Fitting extends StatelessWidget {
+  const _Fitting(this.words, this.style);
+
+  final String words;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final whole = TextPainter(
+        text: TextSpan(text: words, style: DefaultTextStyle.of(context).style.merge(style)),
+        textDirection: Directionality.of(context),
+        maxLines: 1,
+      )..layout();
+      final part = whole.width <= box.maxWidth ? 1.0 : max(0.6, box.maxWidth / whole.width * 0.99);
+      final height = whole.height;
+      whole.dispose();
+      return SizedBox(
+        height: height,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          widthFactor: 1,
+          child: Text(
+            words,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style.copyWith(fontSize: style.fontSize! * part),
+          ),
+        ),
+      );
+    },
   );
 }
 

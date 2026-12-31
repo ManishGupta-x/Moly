@@ -577,7 +577,7 @@ abstract class Strings {
   /// No description provided for @saySleeping.
   ///
   /// In en, this message translates to:
-  /// **'Good night…'**
+  /// **'Good night'**
   String get saySleeping;
 
   /// No description provided for @sayBusy.
@@ -589,7 +589,7 @@ abstract class Strings {
   /// No description provided for @sayMissingYou.
   ///
   /// In en, this message translates to:
-  /// **'I miss you…'**
+  /// **'I miss you'**
   String get sayMissingYou;
 
   /// No description provided for @sayFreeForCall.
