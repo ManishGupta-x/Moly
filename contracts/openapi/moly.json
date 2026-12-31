@@ -280,6 +280,42 @@
         }
       }
     },
+    "/v1/widget/hug" : {
+      "post" : {
+        "tags" : [ "pair-controller" ],
+        "operationId" : "hug",
+        "parameters" : [ {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Hug"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WidgetSnapshot"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/pair/interactions" : {
       "post" : {
         "tags" : [ "pair-controller" ],
@@ -1184,6 +1220,16 @@
         },
         "required" : [ "expectedVersion", "pairId" ]
       },
+      "Hug" : {
+        "type" : "object",
+        "properties" : {
+          "pairId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "pairId" ]
+      },
       "WidgetSnapshot" : {
         "type" : "object",
         "properties" : {
@@ -1205,6 +1251,12 @@
           },
           "partner" : {
             "$ref" : "#/components/schemas/Partner"
+          },
+          "reaction" : {
+            "$ref" : "#/components/schemas/Reaction"
+          },
+          "canHug" : {
+            "type" : "boolean"
           }
         }
       },

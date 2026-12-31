@@ -19,7 +19,7 @@ public class TokenStore {
 	enum Kind {
 		ACCESS(Duration.ofMinutes(30)),
 		REFRESH(Duration.ofDays(60)),
-		/** Read-only: it can fetch the partner snapshot for the widget and nothing else. */
+		/** It can fetch the partner snapshot for the widget and send a hug, and nothing else. */
 		WIDGET(Duration.ofDays(30));
 
 		final Duration life;

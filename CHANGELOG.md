@@ -14,7 +14,8 @@
 - Signing up in three steps, with a heart that shows how far you are
 - The plans page shows one plan at a time, tries its themes on the two of you, and compares all of them
 - Your anniversary: either of you enters the day, both see how long you have been together, as a tiny heart with the days above your two characters and on the iPhone widget
-- iPhone: fuller widgets, with a large name and one box that says what the partner shares, with its drawing, and since when
+- iPhone: widgets like a small chat. The partner says what they share in a bubble, and one tap sends a hug back without opening Moly
+- iPhone: a hug or kiss that arrives is on the widget for an hour
 - Sharing a moment: how long and the button float together, always in reach, and nothing has to be scrolled
 - Signing in: a pasted code fills all six boxes, also in place of a wrong one. A tap on the boxes offers to paste
 - iPhone: quiet pushes can refresh the widget and the open app, once the server sends them

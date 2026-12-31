@@ -622,6 +622,30 @@ abstract class Strings {
   /// **'Say hi first?'**
   String get moreNone;
 
+  /// No description provided for @sayHug.
+  ///
+  /// In en, this message translates to:
+  /// **'A hug for you!'**
+  String get sayHug;
+
+  /// No description provided for @sayKiss.
+  ///
+  /// In en, this message translates to:
+  /// **'A kiss for you!'**
+  String get sayKiss;
+
+  /// No description provided for @sayMissYouToo.
+  ///
+  /// In en, this message translates to:
+  /// **'Miss you too!'**
+  String get sayMissYouToo;
+
+  /// No description provided for @sayFreeNow.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m free now!'**
+  String get sayFreeNow;
+
   /// No description provided for @gestureMissYouToo.
   ///
   /// In en, this message translates to:

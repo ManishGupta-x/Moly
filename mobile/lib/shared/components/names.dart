@@ -78,7 +78,7 @@ class PictureChoice extends StatelessWidget {
     this.locked,
     this.namesPlan = true,
     this.aspectRatio = 1,
-    this.sign = AlignmentDirectional.topEnd,
+    this.signBelow = false,
     super.key,
   });
 
@@ -87,8 +87,8 @@ class PictureChoice extends StatelessWidget {
   final VoidCallback onTap;
   final Widget picture;
 
-  /// The corner for the check or the lock.
-  final AlignmentGeometry sign;
+  /// Puts the check or the lock next to the name, for pictures with words in every corner.
+  final bool signBelow;
 
   /// The plan that includes it, or null when it is open.
   final PlanLevel? locked;
@@ -101,6 +101,16 @@ class PictureChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final lock = locked == null ? null : planName(s, locked!.name);
+    final marked = selected || lock != null;
+    Widget sign(double radius) => CircleAvatar(
+      radius: radius,
+      backgroundColor: context.moly.fill,
+      child: Icon(
+        selected ? Icons.check_rounded : Icons.lock_outline_rounded,
+        size: radius * 1.27,
+        color: context.colors.onPrimary,
+      ),
+    );
     return Semantics(
       button: true,
       selected: selected,
@@ -130,27 +140,29 @@ class PictureChoice extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     ClipRRect(borderRadius: BorderRadius.circular(13), child: picture),
-                    if (selected || lock != null)
+                    if (marked && !signBelow)
                       Align(
-                        alignment: sign,
-                        child: Padding(
-                          padding: const EdgeInsets.all(2),
-                          child: CircleAvatar(
-                            radius: 10,
-                            backgroundColor: context.moly.fill,
-                            child: Icon(
-                              selected ? Icons.check_rounded : Icons.lock_outline_rounded,
-                              size: 13,
-                              color: context.colors.onPrimary,
-                            ),
-                          ),
-                        ),
+                        alignment: AlignmentDirectional.topEnd,
+                        child: Padding(padding: const EdgeInsets.all(3), child: sign(11)),
                       ),
                   ],
                 ),
               ),
             ),
-            Text(label, textAlign: TextAlign.center, style: context.text.bodySmall!.copyWith(height: 1.15)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 5,
+              children: [
+                if (marked && signBelow) sign(8),
+                Flexible(
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: context.text.bodySmall!.copyWith(height: 1.15),
+                  ),
+                ),
+              ],
+            ),
             if (lock != null && namesPlan)
               Text(
                 lock,

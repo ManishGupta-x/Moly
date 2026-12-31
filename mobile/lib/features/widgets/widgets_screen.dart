@@ -211,7 +211,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                                 key: ValueKey('design-${option.id}'),
                                 label: designName(s, option.id),
                                 aspectRatio: 1.9,
-                                sign: AlignmentDirectional.bottomEnd, // no design has words there
+                                signBelow: true,
                                 selected: option.id == _look.design,
                                 locked: option.level.index > level.index ? option.level : null,
                                 namesPlan: false,

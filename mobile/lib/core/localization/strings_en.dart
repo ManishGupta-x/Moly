@@ -291,6 +291,18 @@ class StringsEn extends Strings {
   String get moreNone => 'Say hi first?';
 
   @override
+  String get sayHug => 'A hug for you!';
+
+  @override
+  String get sayKiss => 'A kiss for you!';
+
+  @override
+  String get sayMissYouToo => 'Miss you too!';
+
+  @override
+  String get sayFreeNow => 'I’m free now!';
+
+  @override
   String get gestureMissYouToo => 'Miss you too';
 
   @override

@@ -20,12 +20,23 @@ struct Snapshot: Codable {
         let expiresAt: Date
     }
 
+    /// A small gesture from the partner, like a hug.
+    struct Reaction: Codable {
+        let kind: String
+        let createdAt: Date
+        let expiresAt: Date
+    }
+
     let pairId: String
     let revision: Int
     let serverTime: Date
     /// `2024-12-28`, the day the two count from. Nil while neither has entered one.
     let togetherSince: String?
     let partner: Partner
+    let reaction: Reaction?
+    /// Whether a hug can be sent from here right now. Only the server's own answer to the widget says so: not one that
+    /// doesn't know hugs from widgets yet, and not while this person has paused sharing.
+    let canHug: Bool?
 
     /// The server sends 6 or 9 decimals, which the built-in ISO 8601 strategy refuses.
     static let decoder: JSONDecoder = {
@@ -64,6 +75,15 @@ struct Together: Equatable {
         years = today.year! - from[0] - (passed ? 0 : 1)
         days = calendar.dateComponents([.day], from: day(from[0] + years, from[1], from[2]), to: now).day!
     }
+}
+
+/// The last hug that was sent from a widget of this phone, or that didn't get through.
+struct Hug: Codable, Equatable {
+    let at: Date
+    let sent: Bool
+
+    /// How long the button says so before it offers the next one.
+    var end: Date { at + (sent ? 10 * 60 : 60) }
 }
 
 /// How a widget looks. Same fields as WidgetLook in Dart.
@@ -155,10 +175,15 @@ struct WidgetStore {
         defaults.set(Date().timeIntervalSince1970, forKey: "savedAt")
     }
 
+    var hug: Hug? { defaults.data(forKey: "hug").flatMap { try? JSONDecoder().decode(Hug.self, from: $0) } }
+
+    func save(_ hug: Hug, startedIn: Int) {
+        if startedIn == epoch { defaults.set(try? JSONEncoder().encode(hug), forKey: "hug") }
+    }
+
     func clear(forgetToken: Bool) {
         defaults.set(epoch + 1, forKey: "epoch")
-        defaults.removeObject(forKey: "snapshot")
-        defaults.removeObject(forKey: "savedAt")
+        for key in ["snapshot", "savedAt", "hug"] { defaults.removeObject(forKey: key) }
         if forgetToken {
             defaults.removeObject(forKey: "baseUrl")
             SecItemDelete(tokenQuery as CFDictionary)
@@ -195,20 +220,48 @@ struct WidgetStore {
         return String(data: data, encoding: .utf8)
     }
 
+    /// The two things the widget's own key can do: read this snapshot, and send a hug. Nil without an answer.
+    private func ask(_ method: String, _ path: String, token: String, key: String? = nil, body: [String: String]? = nil) async -> (Int, Data)? {
+        guard let baseUrl = defaults.string(forKey: "baseUrl"), let url = URL(string: baseUrl + path) else { return nil }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+        request.httpMethod = method
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        if let key, let body {
+            request.setValue(key, forHTTPHeaderField: "Idempotency-Key")
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try? JSONEncoder().encode(body)
+        }
+        guard let (data, response) = try? await URLSession(configuration: .ephemeral).data(for: request),
+              let status = (response as? HTTPURLResponse)?.statusCode else { return nil }
+        return (status, data)
+    }
+
     /// Best effort. Offline or refused, the widget keeps its last picture together with its time.
     func refresh() async {
         let startedIn = epoch // before the token, so nothing forgotten in between can come back
-        guard let baseUrl = defaults.string(forKey: "baseUrl"), let token,
-              let url = URL(string: baseUrl + "/v1/widget/snapshot") else { return }
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        guard let (data, response) = try? await URLSession(configuration: .ephemeral).data(for: request),
-              let status = (response as? HTTPURLResponse)?.statusCode else { return }
+        guard let token, let (status, data) = await ask("GET", "/v1/widget/snapshot", token: token) else { return }
         switch status {
         case 200: save(data, startedIn: startedIn)
         case 404 where epoch == startedIn: clear(forgetToken: false) // no longer paired
         case 401: await refused(token)
         default: break
+        }
+    }
+
+    /// From the button on the widget. What the button says afterwards is what really happened. After a lost answer it asks
+    /// once more with the same key, so that one tap never becomes two hugs.
+    func sendHug() async {
+        let startedIn = epoch
+        guard let token, let pair = snapshot?.pairId else { return }
+        let key = UUID().uuidString
+        func send() async -> (Int, Data)? { await ask("POST", "/v1/widget/hug", token: token, key: key, body: ["pairId": pair]) }
+        var answer = await send()
+        if answer == nil { answer = await send() }
+        if let (status, data) = answer, status == 200 {
+            save(data, startedIn: startedIn)
+            save(Hug(at: .now, sent: true), startedIn: startedIn)
+        } else {
+            save(Hug(at: .now, sent: false), startedIn: startedIn)
         }
     }
 

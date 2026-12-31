@@ -33,7 +33,17 @@ public record PairView(UUID pairId, long revision, Instant serverTime, Instant p
 	public record Reaction(UUID id, InteractionKind kind, Instant createdAt, Instant expiresAt) {
 	}
 
-	/** The part a home-screen widget may hold. */
-	public record WidgetSnapshot(UUID pairId, long revision, Instant serverTime, LocalDate togetherSince, Partner partner) {
+	/**
+	 * The part a home-screen widget may hold.
+	 *
+	 * @param canHug whether the widget's button works right now. Not while this person has paused sharing
+	 */
+	public record WidgetSnapshot(UUID pairId, long revision, Instant serverTime, LocalDate togetherSince, Partner partner,
+			Reaction reaction, boolean canHug) {
+
+		static WidgetSnapshot of(PairView view) {
+			return new WidgetSnapshot(view.pairId(), view.revision(), view.serverTime(), view.togetherSince(), view.partner(),
+					view.reaction(), !view.me().paused());
+		}
 	}
 }

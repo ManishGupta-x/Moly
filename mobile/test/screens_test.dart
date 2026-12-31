@@ -1682,33 +1682,90 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('on an iPhone widget the name and the box begin at one place, and all words in the box at another', (
-    tester,
-  ) async {
-    for (final kind in ['NEED_HUG', 'IN_MEETING']) {
-      await open(tester, paired(pair(theirs: statusJson(kind), since: ago(1000))), '/widgets');
-      final preview = find.byKey(const ValueKey('widget-preview'));
-      Rect at(Finder what) => tester.getRect(find.descendant(of: preview, matching: what).first);
-      final box = at(find.byKey(const ValueKey('widget-says')));
-      final name = at(find.text('Juno'));
-      expect(name.left, moreOrLessEquals(box.left, epsilon: 0.1));
-      final days = at(find.textContaining(RegExp(r'^\dy \d+d$')));
-      expect(days.center.dy, moreOrLessEquals(name.center.dy, epsilon: 0.6), reason: 'next to the name');
-      final words = at(find.text(kind == 'NEED_HUG' ? 'I need a hug' : 'In a meeting')).left;
-      expect(at(find.textContaining('ago')).left, moreOrLessEquals(words, epsilon: 0.1));
-      if (kind == 'IN_MEETING') {
-        expect(at(find.textContaining('Until')).left, moreOrLessEquals(words, epsilon: 0.1));
-      }
-      // As much room above the two as below them.
-      final all = tester.getRect(preview);
-      expect(name.top - all.top, moreOrLessEquals(all.bottom - box.bottom, epsilon: 1));
-      expect(
-        find.descendant(of: preview, matching: find.textContaining('♡')),
-        findsNothing,
-        reason: 'the font has none',
+  testWidgets('an iPhone widget is a chat: name, bubble and a hug to send back, tidy in every design', (tester) async {
+    for (final kind in ['NEED_HUG', 'IN_MEETING', null]) {
+      await open(
+        tester,
+        paired(pair(name: 'Shashank', theirs: kind == null ? null : statusJson(kind), since: ago(1094))),
+        '/widgets',
       );
+      tester.view.physicalSize = const Size(393, 2600);
+      await tester.pumpAndSettle();
+      final look = (_container.read(molyProvider).pair!).partner;
+      for (final design in Catalog.widgets) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: molyTheme(molyPalettes['blush']!),
+            localizationsDelegates: Strings.localizationsDelegates,
+            home: UncontrolledProviderScope(
+              container: _container,
+              child: Center(
+                child: WidgetPicture(
+                  partner: look,
+                  look: WidgetLook(design: design.id),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        final all = tester.getRect(find.byType(WidgetPicture));
+        final bubble = tester.getRect(find.byKey(const ValueKey('widget-says')));
+        final hug = tester.getRect(find.byKey(const ValueKey('widget-hug')));
+        final name = tester.getRect(find.text('Shashank'));
+        final days = tester.getRect(find.textContaining(RegExp(r'^2y 36\dd$'))).inflate(6);
+        final why = '${design.id}, $kind';
+        for (final part in [bubble, hug, name, days]) {
+          expect(all.deflate(4).expandToInclude(part), all.deflate(4), reason: '$why: inside');
+        }
+        for (final part in [bubble, hug, name]) {
+          expect(days.overlaps(part), isFalse, reason: '$why: the days cover nothing');
+        }
+        expect(bubble.overlaps(hug), isFalse, reason: why);
+        if (design.centered) {
+          expect(hug.center.dy, moreOrLessEquals(bubble.center.dy, epsilon: 0.6), reason: why);
+          expect(hug.height, moreOrLessEquals(bubble.height, epsilon: 0.6), reason: why);
+        } else {
+          expect(name.left, moreOrLessEquals(bubble.left, epsilon: 0.1), reason: why);
+          expect(hug.left, moreOrLessEquals(bubble.left, epsilon: 0.1), reason: why);
+          expect(hug.width, moreOrLessEquals(bubble.width, epsilon: 0.1), reason: why);
+          expect(name.bottom, lessThan(bubble.top), reason: why);
+          expect(bubble.bottom, lessThan(hug.top), reason: why);
+        }
+        if (kind == 'IN_MEETING' && !design.centered) {
+          final words = tester.getRect(find.text('In a meeting')).left;
+          expect(tester.getRect(find.textContaining('Until')).left, moreOrLessEquals(words, epsilon: 0.1), reason: why);
+          expect(tester.getRect(find.textContaining('ago')).left, moreOrLessEquals(words, epsilon: 0.1), reason: why);
+        }
+        expect(find.textContaining('♡'), findsNothing, reason: 'the font has none');
+      }
       await close(tester);
     }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('a hug from the partner is what the widget says, until a newer moment comes', (tester) async {
+    Json at(String kind, Duration ago) => {
+      ...statusJson(kind),
+      'id': 'g1',
+      'createdAt': DateTime.now().toUtc().subtract(ago).toIso8601String(),
+    };
+    for (final (shared, sent, says) in [
+      (const Duration(minutes: 9), const Duration(minutes: 3), 'A hug for you!'),
+      (const Duration(minutes: 2), const Duration(minutes: 3), 'I miss you'),
+      (const Duration(hours: 2), const Duration(minutes: 70), 'I miss you'),
+    ]) {
+      final json = pairJson(theirs: at('MISSING_YOU', shared))..['reaction'] = at('HUG', sent);
+      await open(tester, paired(Pair.fromJson(json)), '/widgets');
+      final preview = find.byKey(const ValueKey('widget-preview'));
+      expect(find.descendant(of: preview, matching: find.text(says)), findsOneWidget);
+      await close(tester);
+    }
+    await open(tester, paired(pair()), '/widgets');
+    final preview = find.byKey(const ValueKey('widget-preview'));
+    expect(find.descendant(of: preview, matching: find.text('Say hi first?')), findsOneWidget);
+    expect(find.descendant(of: preview, matching: find.text('No moment yet')), findsOneWidget);
+    expect(find.descendant(of: preview, matching: find.text('Send a hug')), findsOneWidget);
+    await close(tester);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('the days together never touch what the two say', (tester) async {
@@ -1880,60 +1937,31 @@ void main() {
       }
     }
     // A long name leaves the heart in this scene alone.
-    await open(tester, paired(pair(name: 'Shashank', theirs: statusJson('AWAKE'), since: ago(1094))), '/widgets');
+    await open(tester, paired(pair(name: 'Maximiliana', theirs: statusJson('AWAKE'), since: ago(1094))), '/widgets');
     final preview = find.byKey(const ValueKey('widget-preview'));
-    final days = find.descendant(of: preview, matching: find.textContaining(RegExp(r'^2y 36\dd$')));
-    if (days.evaluate().isNotEmpty) {
+    if (find.byKey(const ValueKey('widget-hug')).evaluate().isNotEmpty) {
       final all = tester.getRect(preview);
-      expect((tester.getRect(days).right - all.left) / all.width, lessThan(800 / 1600));
+      final heart = find.descendant(of: preview, matching: find.byIcon(Icons.favorite_rounded)).first;
+      expect((tester.getRect(heart).right - all.left) / all.width, lessThan(800 / 1600));
     }
     await close(tester);
     expect(cut, isEmpty);
   }, variant: const TargetPlatformVariant({TargetPlatform.iOS, TargetPlatform.android}));
 
-  testWidgets('in Moonlight the list begins where the name does, without a line beside it', (tester) async {
-    for (final status in [null, statusJson('AWAKE')]) {
-      await open(tester, paired(pair(theirs: status, since: ago(1000))), '/widgets');
-      tester.view.physicalSize = const Size(393, 2600); // the preview stays in sight
-      await tester.pumpAndSettle();
-      await tapper(tester)(find.byKey(const ValueKey('design-moonlight')));
-      final preview = find.byKey(const ValueKey('widget-preview'));
-      Finder inside(Finder what) => find.descendant(of: preview, matching: what);
-      final name = tester.getRect(inside(find.text('Juno')));
-      final picture = tester.getRect(inside(find.byType(MomentPicture)));
-      expect(picture.left, moreOrLessEquals(name.left, epsilon: 0.1));
-      final lines = tester.widgetList<Container>(inside(find.byType(Container))).where((box) {
-        final look = box.decoration;
-        return look is BoxDecoration && look.border != null;
-      });
-      expect(lines, isEmpty);
-      await close(tester);
-    }
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
-
-  testWidgets('neither the check nor a lock covers any words of a design', (tester) async {
-    await open(
-      tester,
-      paired(pair(name: 'Shashank', theirs: statusJson('FREE_FOR_CALL'), since: ago(1094))),
-      '/widgets',
-    );
+  testWidgets('neither the check nor a lock covers anything of a design', (tester) async {
+    await open(tester, paired(pair(theirs: statusJson('FREE_FOR_CALL'), since: ago(1094))), '/widgets');
     tester.view.physicalSize = const Size(3600, 2600); // all of them next to each other
     await tester.pumpAndSettle();
+    var signs = 0;
     for (final design in Catalog.widgets) {
       final tile = find.byKey(ValueKey('design-${design.id}'));
       final sign = find.descendant(of: tile, matching: find.byType(CircleAvatar));
       if (sign.evaluate().isEmpty) continue;
-      final words = find.descendant(
-        of: find.descendant(of: tile, matching: find.byType(WidgetPicture)),
-        matching: find.byWidgetPredicate((w) => w is RichText && w.text.toPlainText().contains(RegExp('[a-z]'))),
-      );
-      expect(words, findsWidgets);
-      for (final one in words.evaluate()) {
-        final box = one.renderObject! as RenderBox;
-        final place = MatrixUtils.transformRect(box.getTransformTo(null), Offset.zero & box.size);
-        expect(place.overlaps(tester.getRect(sign)), isFalse, reason: design.id);
-      }
+      signs++;
+      final picture = tester.getRect(find.descendant(of: tile, matching: find.byType(WidgetPicture)));
+      expect(tester.getRect(sign).top, greaterThanOrEqualTo(picture.bottom), reason: design.id);
     }
+    expect(signs, greaterThan(3), reason: 'the chosen one, and those of a plan');
     await close(tester);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 

@@ -6,7 +6,7 @@
  │ screens ► MolyController├──────────────►│ auth  profile  pairing│─────►│ V1…V9    │
  │              │          │  access token │ pair  delivery        │      │ outbox   │
  │              ▼          │               └──────────▲────────────┘      └──────────┘
- │ WidgetBridge ► native   │   widget token (read-only)│
+ │ WidgetBridge ► native   │   widget token (read, hug)│
  │   store ► widget ───────┼───────────────────────────┘
  └────────────────────────┘
 ```

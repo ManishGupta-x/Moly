@@ -2,10 +2,14 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
-**D34 · No chat and no hug button on the widget (2026-12-31).** Tried after the owner's pictures, and taken back by the owner the same day, who liked the one box of D32 better: a speech bubble pointing at the character, a "Send a hug" button below it, and a hug from the partner shown for an hour.
+**D34 · The wide iPhone widget is a soft chat, and can send a hug (2026-12-31).** After the owner's pictures, in two rounds. The first was a white bubble with a filled button, which the owner took back the same day. The second is the box of D32 with a small tail towards the character, a pale "Send a hug" below it, and the days with a tiny calendar in a corner. The scene shines through both.
 
-- *The widget's key is read-only again* (D7), and the server lost the address for that hug, because nothing uses it any more.
-- *It worked,* and is in the history (commit b237d68) if the button is ever wanted without the bubble.
+- *The hug is the gesture that Moly already had.* It lasts four hours, never changes what the sender is doing, and is sent without opening Moly.
+- *The widget's key can now do two things* instead of one (D7): read the snapshot, and send a hug to the partner of this pair, at most as often as the app may write. If it leaked, someone could read one snapshot and send hugs. No other gesture, no moment and no setting can be changed with it.
+- *The button only says what happened.* "Hug sent" stands there for ten minutes after the server has confirmed it, "Try again" for a minute if it hasn't. After a lost answer the widget asks once more with the same key, so one tap is never two hugs.
+- *A hug that arrives is shown too,* for an hour or until a newer moment: "A hug for you!". So are the other gestures. Otherwise nobody would see it without opening Moly.
+- *Without the server's help* (an older one, or while sharing is paused) the button looks the same, and a tap opens the partner's page, where a hug can be sent as before. The snapshot's `canHug` decides.
+- *The small widget* stays as it was: there is no room for a button that can be hit safely. A tap opens Moly.
 
 **D33 · Time together, after all (2026-12-30).** Asked for by the owner, with a picture. This overrules that part of D15. The shop, gifts and the "Online" dot stay out.
 
@@ -21,7 +25,7 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 **D32 · A full widget, without inventing anything (2026-12-30).** After the owner's picture. Every design shows a large name, a bubble with the drawing of the moment and what the partner says ("I miss you…"), a second line, and how long ago it was. Moonlight has the picture's list next to a line.
 
 - *Left out:* the "Online" dot of the picture (D15: no last seen). The time stands there instead.
-- *No line in Moonlight* (2026-12-31). The line beside its list came from the owner's picture and was found disturbing on the widget. The list stays, and its pictures begin where the name does.
+- *Moonlight* had a list with a line beside it, as in the owner's picture. The owner found the line disturbing, and since D34 it has the same bubble as every other design.
 - *Later the same day:* one box instead of a bubble and a pill, and no second line such as "Send one?" any more. Only "No moment yet" still has one.
 - *No word is ever cut off* (2026-12-31). Long ones become smaller, down to three fifths. The preview in the app used to cut them off where the real widget didn't. What the partner says has no dots at the end any more ("I miss you"), because they looked cut off too. Tests go through every design, moment and size.
 - *"Less decoration"* keeps the old, quiet widget.
@@ -30,7 +34,7 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 **D31 · Pushes are quiet (2026-12-30).** Asked for by the owner: the widget should hear about news soon.
 
 - *No banner, no sound, no question for permission.* The plan wants no visible alerts. A push says "there is news" and nothing about whom or what, so Apple learns nothing either. *Still open: whether some moments, like "Missing you", should be allowed to show a notification. Only that is meant to arrive at once.*
-- *Two addresses on an iPhone:* the app's, and from iOS 26 on the widget's own, which also works after Moly was swiped away. Both go to the server with the app's key, because the widget's key can only read (D7).
+- *Two addresses on an iPhone:* the app's, and from iOS 26 on the widget's own, which also works after Moly was swiped away. Both go to the server with the app's key, because the widget's key can't change anything there (D7).
 - *Never real time.* Apple limits both kinds and promises no time. The refresh every 30 minutes stays, and so does asking every 20 seconds in the open app.
 - *Not done:* the sender on the server, which needs a paid Apple Developer account, and Android, which needs Firebase.
 
@@ -107,7 +111,7 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 
 **D8 · Failed changes are reported, never queued.** "I'm awake" arriving three hours late would be wrong. The one exception is disconnecting: it takes effect on this phone at once, and is repeated whenever Moly is open until the server knows, even after logging out and in again.
 
-**D7 · The widget has its own read-only token.** If it leaked, someone could read one snapshot. They couldn't write anything or see the account.
+**D7 · The widget has its own read-only token.** If it leaked, someone could read one snapshot. They couldn't write anything or see the account. *Since D34 it can also send a hug.*
 
 **D6 · Random tokens stored as hashes instead of JWT.** Logging out and disconnecting take effect immediately, and there is no signing key to protect. The cost is one indexed lookup per request.
 
