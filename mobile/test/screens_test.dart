@@ -2416,7 +2416,7 @@ void main() {
     await tap(find.byKey(const ValueKey('placed-2')));
     expect(find.text('Small').hitTestable(), findsNothing, reason: 'its size is changed on the home screen');
     await tap(find.byKey(const ValueKey('color-sage')));
-    await tap(find.text('Apply'));
+    await tap(find.text('Update widget'));
     expect(widgets.changes, [('look 2', const WidgetLook(design: 'moonlight', color: 'sage'))]);
     await tap(find.text('Cancel'));
     expect(find.text('Small').hitTestable(), findsOneWidget);
@@ -2467,7 +2467,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('placed-7')));
     await tester.pumpAndSettle();
-    expect(find.text('Apply').hitTestable(), findsOneWidget);
+    expect(find.text('Update widget').hitTestable(), findsOneWidget);
     expect(add, findsNothing);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
@@ -2973,9 +2973,168 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('what floats keeps clear of the phone’s own buttons, and comes closer to a thin line', (tester) async {
+    Rect tabs() => tester.getRect(
+      find.descendant(of: find.byType(SlidingTabs), matching: find.byWidgetPredicate((w) => w is Container)).first,
+    );
+    for (final (edge, least, most) in const [
+      (0.0, 12.0, 12.0),
+      (24.0, 12.0, 18.0),
+      (34.0, 26.0, 30.0),
+      (48.0, 58.0, 62.0),
+    ]) {
+      final router = await open(tester, paired(pair(mine: statusJson('BUSY'), kinds: all)), '/personalize');
+      tester.view
+        ..padding = FakeViewPadding(top: 40, bottom: edge)
+        ..viewPadding = FakeViewPadding(top: 40, bottom: edge);
+      await tester.pumpAndSettle();
+      expect(852 - tabs().bottom, inInclusiveRange(least, most), reason: 'tabs, $edge');
+      // Apply stands above the tabs, with the usual gap and not a larger one.
+      await tapper(tester)(find.byKey(const ValueKey('theme-sage')));
+      final gap = tabs().top - tester.getRect(find.byType(FloatingBar)).bottom;
+      expect(gap, inInclusiveRange(4, 12), reason: 'above the tabs, $edge');
+      // Without tabs the button itself is the lowest.
+      unawaited(router.push('/moments?kind=BUSY'));
+      await tester.pumpAndSettle();
+      final bar = tester.getRect(find.byType(FloatingBar).last);
+      expect(852 - bar.bottom, greaterThanOrEqualTo(edge >= 40 ? edge + 10 : edge), reason: 'share, $edge');
+      tester.view
+        ..resetPadding()
+        ..resetViewPadding();
+      await close(tester);
+    }
+  });
+
+  testWidgets('ending a moment asks first', (tester) async {
+    await open(tester, paired(pair(mine: statusJson('BUSY'), kinds: all)), null);
+    final moly = _container.read(molyProvider.notifier) as _Fixed;
+    await tester.tap(find.byKey(const ValueKey('end-now')));
+    await tester.pumpAndSettle();
+    expect(find.text('End “I’m busy”?'), findsOneWidget);
+    expect(find.text('Juno won’t see it any more.'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(moly.done, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('end-now')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('End now'));
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(moly.done, ['end']);
+    await close(tester);
+  });
+
+  testWidgets('a hug can be put away, and what is below glides up', (tester) async {
+    final widgets = FakeWidget();
+    await open(
+      tester,
+      paired(pair(reaction: hug, kinds: all)),
+      null,
+      widgets: widgets,
+    );
+    final below = tester.getTopLeft(find.text('Share your first moment')).dy;
+    await tester.tap(find.byKey(const ValueKey('put-away')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Juno sent you a hug'), findsOneWidget, reason: 'it fades');
+    await tester.pumpAndSettle();
+    expect(find.text('Juno sent you a hug'), findsNothing);
+    expect(below - tester.getTopLeft(find.text('Share your first moment')).dy, greaterThan(50));
+    expect(widgets.changes, contains(('put away', 'g1')));
+    await close(tester);
+  });
+
+  testWidgets('a free look never asks for a plan, whatever was tried before', (tester) async {
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/personalize');
+    tester.view.physicalSize = const Size(393, 3600);
+    await tester.pumpAndSettle();
+    final tap = tapper(tester);
+    final plans = find.text('See plans').hitTestable();
+    final bar = find.byKey(const ValueKey('cancel'));
+    for (final (paid, free) in [('winter', 'blush'), ('cherry', 'blush'), ('cherry', 'midnight'), ('winter', 'sage')]) {
+      await tap(find.byKey(ValueKey('theme-$paid')));
+      expect(
+        find.descendant(of: find.byType(DecideBar), matching: plans),
+        findsOneWidget,
+        reason: paid,
+      );
+      await tap(find.byKey(ValueKey('theme-$free')));
+      expect(
+        find.descendant(of: find.byType(DecideBar), matching: plans),
+        findsNothing,
+        reason: '$free after $paid',
+      );
+      expect(bar, free == 'blush' ? findsNothing : findsOneWidget, reason: 'back to what was there, or to be applied');
+    }
+    // A background of a plan goes on asking until it is changed too.
+    await tap(find.byKey(const ValueKey('room-ocean')));
+    await tap(find.byKey(const ValueKey('theme-blush')));
+    expect(find.descendant(of: find.byType(DecideBar), matching: plans), findsOneWidget);
+    await tap(find.byKey(const ValueKey('room-theme')));
+    expect(bar, findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('a look goes to one of the widgets on the home screen, or to all of them', (tester) async {
+    PlacedWidget placed(int id, String size) => PlacedWidget.fromJson({'id': id, 'size': size, 'design': 'pink_heart'});
+    final widgets = FakeWidget()..onHome = [placed(1, 'small'), placed(2, 'medium')];
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/widgets', widgets: widgets);
+    tester.view.physicalSize = const Size(393, 2600);
+    await tester.pumpAndSettle();
+    final tap = tapper(tester);
+    Set<String> changed() => {
+      for (final (what, _) in widgets.changes)
+        if (what.startsWith('look')) what,
+    };
+    await tap(find.byKey(const ValueKey('design-moonlight')));
+    expect(find.text('Add widget').hitTestable(), findsOneWidget, reason: 'both next to each other');
+    await tap(find.byKey(const ValueKey('other')));
+    await tap(
+      find.descendant(
+        of: find.byType(SimpleDialog),
+        matching: find.textContaining(RegExp('wide', caseSensitive: false)),
+      ),
+    );
+    expect(changed(), {'look 2'});
+    expect(widgets.changes.whereType<(String, WidgetLook)>().last.$2.design, 'moonlight');
+    await tap(find.byKey(const ValueKey('other')));
+    await tap(find.text('All of them'));
+    expect(changed(), {'look 1', 'look 2'});
+    // Only one: nothing to ask.
+    widgets
+      ..onHome = [placed(5, 'medium')]
+      ..changes.clear();
+    _container.invalidate(placedWidgetsProvider);
+    await tester.pumpAndSettle();
+    await tap(find.byKey(const ValueKey('other')));
+    expect(changed(), {'look 5'});
+    await close(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('the widgets page offers to add the anniversary while there is none', (tester) async {
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'), counts: true)), '/widgets');
+    tester.view.physicalSize = const Size(393, 2600);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('show-days')), findsNothing);
+    await tapper(tester)(find.byKey(const ValueKey('add-anniversary')));
+    expect(find.byType(Dialog), findsWidgets);
+    await close(tester);
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'), since: ago(300))), '/widgets');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('add-anniversary')), findsNothing);
+    expect(find.byKey(const ValueKey('show-days')), findsOneWidget);
+    await close(tester);
+    // A server from before can't keep the day.
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/widgets');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('add-anniversary')), findsNothing);
+    await close(tester);
+  });
+
   testWidgets('a message is a small card with a sign, and goes by itself', (tester) async {
     await open(tester, paired(pair(mine: statusJson('BUSY'), kinds: all)), null);
     await tester.tap(find.byKey(const ValueKey('end-now')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('End now'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     final text = find.text('Moment ended');
@@ -3042,6 +3201,8 @@ void main() {
         await tester.tap(extend);
         await tester.pump();
         await tester.tap(end);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('End now'));
         await tester.pump();
         expect(moly.done, ['extend 15', 'end']);
         await tester.pump(const Duration(seconds: 10)); // the note has gone

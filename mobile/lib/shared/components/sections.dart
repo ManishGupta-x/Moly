@@ -225,7 +225,9 @@ class BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final below = MediaQuery.paddingOf(context).bottom;
+    final edge = MediaQuery.paddingOf(context).bottom;
+    // Above the tabs, which keep the distance themselves, there is more room below than the phone's own.
+    final below = edge > MediaQuery.viewPaddingOf(context).bottom ? edge : edge + awayFromButtons(context);
     final ground = context.colors.surface;
     return Positioned.fill(
       child: Stack(

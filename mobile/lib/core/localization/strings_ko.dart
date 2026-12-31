@@ -812,7 +812,20 @@ class StringsKo extends Strings {
   String get replaceYes => '바꾸기';
 
   @override
+  String endTitle(String moment) {
+    return 'End “$moment”?';
+  }
+
+  @override
+  String endBody(String name) {
+    return '$name won’t see it any more.';
+  }
+
+  @override
   String get endedNote => '순간이 끝났어요';
+
+  @override
+  String get gestureHide => 'Hide';
 
   @override
   String endMovedNote(String time) {
@@ -870,6 +883,15 @@ class StringsKo extends Strings {
   String widgetNumber(String design, String size) {
     return '$design · $size';
   }
+
+  @override
+  String get widgetUpdate => 'Update widget';
+
+  @override
+  String get widgetWhich => 'Which widget?';
+
+  @override
+  String get widgetAll => 'All of them';
 
   @override
   String get widgetApplied => '저장했어요. 위젯을 다시 그리고 있어요.';

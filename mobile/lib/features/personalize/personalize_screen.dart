@@ -57,7 +57,11 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
     setState(() => _draft = '${draft.toJson()}' == '${_saved.toJson()}' ? null : draft);
   }
 
-  void _style(Style style) => _edit(_now.copyWith(style: style));
+  void _style(Style style) => _edit(
+    _now.copyWith(
+      style: style.settled(_saved.style, ref.read(accessProvider).level, MediaQuery.platformBrightnessOf(context)),
+    ),
+  );
 
   final _shortcuts = GlobalKey();
 
@@ -187,7 +191,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
     final palette = molyPalettes[theme]!;
     PlanLevel? lock(PlanLevel needed) => needed.index > access.level.index ? needed : null;
     // A look from an earlier plan may stay as it is. Only a new choice needs the plan.
-    final blocked = style != saved.style ? lock(style.level) : null;
+    final blocked = lock(style.needs(saved.style));
     final limit = Catalog.presets[access.level]!;
     final small = context.text.labelSmall!.copyWith(fontWeight: FontWeight.w400);
 

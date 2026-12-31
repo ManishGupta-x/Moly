@@ -402,6 +402,30 @@ void main() {
     );
   });
 
+  test('a hug that was put away stays away, also after a new start, and the next one is shown', () async {
+    Json hug(String id) => {...statusJson('HUG'), 'id': id};
+    server.routes['GET /pair'] = (_) => (200, pairJson(reaction: hug('g1')));
+    final (phone1, widget) = await phone(server);
+    final moly = phone1.read(molyProvider.notifier);
+    await moly.putAway(phone1.read(molyProvider).pair!.gesture!);
+    expect(phone1.read(molyProvider).pair!.gesture, isNull);
+    expect(widget.changes, contains(('put away', 'g1')));
+    server.routes['GET /pair'] = (_) => (200, pairJson(revision: 2, reaction: hug('g1')));
+    await moly.refresh();
+    expect(phone1.read(molyProvider).pair!.gesture, isNull, reason: 'the server still sends it');
+    expect(await phone1.read(vaultProvider).putAway, 'g1');
+    final (phone2, _) = await phone(server, stored: {'put-away': 'g1'});
+    expect(phone2.read(molyProvider).pair!.gesture, isNull);
+    server.routes['GET /pair'] = (_) => (200, pairJson(revision: 3, reaction: hug('g2')));
+    await phone2.read(molyProvider.notifier).refresh();
+    expect(phone2.read(molyProvider).pair!.gesture!.id, 'g2');
+    expect(
+      server.requests.where((r) => r.method != 'GET' && r.path.contains('pair')),
+      isEmpty,
+      reason: 'nobody is told',
+    );
+  });
+
   test('a moment of one’s own goes out with its name and sign, and comes in with them', () async {
     const own = OwnMoment('Cooking', '🍳');
     server.routes['GET /pair'] = (_) => (200, pairJson(kinds: ['AWAKE', 'OWN'], theirs: sharedJson(own)));

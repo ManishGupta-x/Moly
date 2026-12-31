@@ -40,6 +40,10 @@ class WidgetChannel(private val context: Context, messenger: BinaryMessenger) {
                             store.clear(forgetToken = true)
                             redrawWidgets(context)
                         }
+                        "putAway" -> {
+                            store.putAway(call.argument<String>("gesture")!!)
+                            redrawWidgets(context)
+                        }
                         "isHidden" -> store.hidden
                         "setHidden" -> {
                             store.hidden = call.argument<Boolean>("hidden")!!

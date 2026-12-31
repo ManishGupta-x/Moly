@@ -380,8 +380,8 @@ class Pair {
   final bool canCount;
   final Json raw;
 
-  /// The same pair with everything that has expired by [now] (server time) taken out.
-  Pair at(DateTime now) => Pair(
+  /// The same pair with everything that has expired by [now] (server time) taken out, and the gesture that was put away.
+  Pair at(DateTime now, {String? putAway}) => Pair(
     id: id,
     revision: revision,
     serverTime: serverTime,
@@ -389,7 +389,7 @@ class Pair {
     partner: partner.at(now),
     myStatusVersion: myStatusVersion,
     paused: paused,
-    gesture: gesture != null && gesture!.expiresAt.isAfter(now) ? gesture : null,
+    gesture: gesture != null && gesture!.expiresAt.isAfter(now) && gesture!.id != putAway ? gesture : null,
     raw: raw,
     kinds: kinds,
     takesOwn: takesOwn,

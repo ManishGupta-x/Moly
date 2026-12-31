@@ -105,14 +105,27 @@ class Style {
   String roomAt(Brightness phone, DateTime time) =>
       followDay && (time.hour < 6 || time.hour >= 19) ? 'midnight' : room ?? theme(phone);
 
-  /// The lowest plan that includes all of this.
-  PlanLevel get level => [
-    Catalog.themes[light]!,
-    Catalog.themes[dark]!,
-    Catalog.rooms[room] ?? PlanLevel.fond,
-    Catalog.frames[frame]!,
-    accent == null ? PlanLevel.fond : Catalog.customAccent,
+  /// The lowest plan that includes everything that differs from [saved]. What somebody already has may stay as it is.
+  PlanLevel needs([Style saved = const Style()]) => [
+    PlanLevel.fond,
+    if (light != saved.light) Catalog.themes[light]!,
+    if (dark != saved.dark) Catalog.themes[dark]!,
+    if (room != saved.room) Catalog.rooms[room] ?? PlanLevel.fond,
+    if (frame != saved.frame) Catalog.frames[frame]!,
+    if (accent != saved.accent && accent != null) Catalog.customAccent,
   ].reduce((a, b) => a.index > b.index ? a : b);
+
+  /// There is one theme for the light and one for the dark. The one that nobody sees right now goes back to what [saved]
+  /// has, when it belongs to a bigger plan than [level]: it was only looked at on the way, and a free look would still ask
+  /// for that plan.
+  Style settled(Style saved, PlanLevel level, Brightness phone) {
+    bool locked(String theme) => Catalog.themes[theme]!.index > level.index;
+    final night = resolve(phone) == Brightness.dark;
+    return copyWith(
+      light: night && locked(light) ? saved.light : null,
+      dark: !night && locked(dark) ? saved.dark : null,
+    );
+  }
 
   /// What is shown on [level]. The choice itself is kept, so it comes back together with the plan.
   Style within(PlanLevel level) {

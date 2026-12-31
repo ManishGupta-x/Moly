@@ -122,6 +122,9 @@ class WidgetBridge {
   /// Removes the partner from every widget and ends its background access.
   Future<void> clear() => _inOrder(() => _invoke<void>('clear'));
 
+  /// This gesture isn't shown any more, also when the widget fetches it again.
+  Future<void> putAway(String gesture) => _inOrder(() => _invoke<void>('putAway', {'gesture': gesture}));
+
   Future<bool> get hidden async => await _invoke<bool>('isHidden') ?? false;
   Future<void> setHidden(bool hidden) => _invoke('setHidden', {'hidden': hidden});
 

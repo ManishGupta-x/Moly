@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -134,10 +133,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
           : molyTheme(palette),
       child: Builder(
         builder: (context) => AnnotatedRegion(
-          value: (context.moly.palette.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
-            statusBarColor: Colors.transparent,
-            systemNavigationBarColor: Colors.transparent,
-          ),
+          value: phoneEdges(dark: context.moly.palette.dark),
           child: MolyBackdrop(child: _page(context, tried)),
         ),
       ),

@@ -816,7 +816,20 @@ class StringsHi extends Strings {
   String get replaceYes => 'बदलें';
 
   @override
+  String endTitle(String moment) {
+    return 'End “$moment”?';
+  }
+
+  @override
+  String endBody(String name) {
+    return '$name won’t see it any more.';
+  }
+
+  @override
   String get endedNote => 'पल ख़त्म हुआ';
+
+  @override
+  String get gestureHide => 'Hide';
 
   @override
   String endMovedNote(String time) {
@@ -874,6 +887,15 @@ class StringsHi extends Strings {
   String widgetNumber(String design, String size) {
     return '$design · $size';
   }
+
+  @override
+  String get widgetUpdate => 'Update widget';
+
+  @override
+  String get widgetWhich => 'Which widget?';
+
+  @override
+  String get widgetAll => 'All of them';
 
   @override
   String get widgetApplied => 'सेव हो गया। विजेट फिर से बन रहा है।';

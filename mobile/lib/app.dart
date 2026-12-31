@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,10 +24,7 @@ class MolyApp extends ConsumerWidget {
       scrollBehavior: const MolyScrolling(),
       themeAnimationStyle: AnimationStyle(duration: still ? Duration.zero : MolyTokens.feedback),
       builder: (context, child) => AnnotatedRegion(
-        value: (context.moly.palette.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
-          statusBarColor: Colors.transparent,
-          systemNavigationBarColor: Colors.transparent,
-        ),
+        value: phoneEdges(dark: context.moly.palette.dark),
         child: child!,
       ),
       routerConfig: ref.watch(routerProvider),

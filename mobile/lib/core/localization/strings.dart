@@ -1550,11 +1550,29 @@ abstract class Strings {
   /// **'Replace'**
   String get replaceYes;
 
+  /// No description provided for @endTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End “{moment}”?'**
+  String endTitle(String moment);
+
+  /// No description provided for @endBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} won’t see it any more.'**
+  String endBody(String name);
+
   /// No description provided for @endedNote.
   ///
   /// In en, this message translates to:
   /// **'Moment ended'**
   String get endedNote;
+
+  /// No description provided for @gestureHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get gestureHide;
 
   /// No description provided for @endMovedNote.
   ///
@@ -1657,6 +1675,24 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'{design} · {size}'**
   String widgetNumber(String design, String size);
+
+  /// No description provided for @widgetUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update widget'**
+  String get widgetUpdate;
+
+  /// No description provided for @widgetWhich.
+  ///
+  /// In en, this message translates to:
+  /// **'Which widget?'**
+  String get widgetWhich;
+
+  /// No description provided for @widgetAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All of them'**
+  String get widgetAll;
 
   /// No description provided for @widgetApplied.
   ///

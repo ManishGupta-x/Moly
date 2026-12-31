@@ -106,6 +106,9 @@ class MolyController extends Notifier<MolyState> {
   Timer? _expiry;
   Timer? _poll;
 
+  /// The gesture that was put away on this phone. The server still sends it until it runs out.
+  String? _putAway;
+
   /// The pair whose widget token this run of the app has already renewed.
   String? _widgetTokenFor;
 
@@ -149,6 +152,7 @@ class MolyController extends Notifier<MolyState> {
       if (guest?['inside'] == true) await enterPreview();
       return;
     }
+    _putAway = await _vault.putAway;
     // Show the last known state straight away. refresh() corrects it.
     final profile = await _vault.cachedProfile;
     final pair = await _vault.cachedPair;
@@ -343,6 +347,15 @@ class MolyController extends Notifier<MolyState> {
       final contextual = kind == GestureKind.freeNow && answered?.kind == StatusKind.freeForCall;
       return {'kind': kind.wire, if (contextual) 'replyToVersion': answered!.version};
     });
+  }
+
+  /// Seen, and out of the way, here and on the widgets of this phone. The partner isn't told.
+  Future<void> putAway(Gesture gesture) async {
+    if (state.pair case final pair?) state = state.copyWith(pair: pair.at(state.now, putAway: gesture.id));
+    if (state.previewing) return;
+    _putAway = gesture.id;
+    await _vault.savePutAway(gesture.id);
+    await _widget.putAway(gesture.id);
   }
 
   Future<void> setPaused(bool paused) => _write('PUT', '/pair/sharing', (_) => {'paused': paused});
@@ -587,7 +600,7 @@ class MolyController extends Notifier<MolyState> {
       offline: !fresh,
       syncedAt: fresh ? DateTime.now() : pair.serverTime.toLocal(),
     );
-    state = state.copyWith(pair: pair.at(state.now));
+    state = state.copyWith(pair: pair.at(state.now, putAway: _putAway));
     _watchExpiry();
   }
 

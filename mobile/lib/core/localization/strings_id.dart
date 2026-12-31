@@ -816,7 +816,20 @@ class StringsId extends Strings {
   String get replaceYes => 'Ganti';
 
   @override
+  String endTitle(String moment) {
+    return 'End “$moment”?';
+  }
+
+  @override
+  String endBody(String name) {
+    return '$name won’t see it any more.';
+  }
+
+  @override
   String get endedNote => 'Momen berakhir';
+
+  @override
+  String get gestureHide => 'Hide';
 
   @override
   String endMovedNote(String time) {
@@ -874,6 +887,15 @@ class StringsId extends Strings {
   String widgetNumber(String design, String size) {
     return '$design · $size';
   }
+
+  @override
+  String get widgetUpdate => 'Update widget';
+
+  @override
+  String get widgetWhich => 'Which widget?';
+
+  @override
+  String get widgetAll => 'All of them';
 
   @override
   String get widgetApplied => 'Tersimpan. Widgetmu sedang digambar ulang.';

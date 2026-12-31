@@ -49,6 +49,20 @@ import Testing
         #expect(unknown.what == Text(verbatim: "Cooking") && unknown.until != nil)
     }
 
+    @Test func aHugThatWasPutAwayStaysAway() {
+        defer { store.putAway = nil }
+        let hug = Data(String(decoding: snapshot(revision: 1, kind: nil, gesture: "HUG"), as: UTF8.self)
+            .replacingOccurrences(of: #""createdAt":"2026-12-29T13:59:30Z""#, with: #""createdAt":"2026-12-29T14:00:00Z""#).utf8)
+        store.save(hug, startedIn: store.epoch)
+        #expect(store.card(at: store.savedAt + 1, look: WidgetLook()).gesture?.kind == "HUG")
+        store.putAway = "1"
+        #expect(store.card(at: store.savedAt + 1, look: WidgetLook()).gesture == nil)
+        store.save(hug, startedIn: store.epoch) // fetched again by the widget itself
+        #expect(store.card(at: store.savedAt + 1, look: WidgetLook()).gesture == nil)
+        store.putAway = "another one"
+        #expect(store.card(at: store.savedAt + 1, look: WidgetLook()).gesture?.kind == "HUG")
+    }
+
     @Test func anOlderRevisionNeverReplacesANewerOne() {
         store.save(snapshot(revision: 5), startedIn: store.epoch)
         store.save(snapshot(revision: 4, kind: "BUSY"), startedIn: store.epoch)

@@ -160,9 +160,28 @@ void main() {
     expect(auto.withTheme('sage', Brightness.dark).theme(Brightness.dark), 'sage');
   });
 
+  test('a theme that was only tried on the way doesn’t count any more', () {
+    const day = Brightness.light;
+    Style tap(Style style, String theme) => style.withTheme(theme, day).settled(const Style(), PlanLevel.fond, day);
+    final winter = tap(const Style(), 'winter');
+    expect((winter.theme(day), winter.needs()), ('winter', PlanLevel.devoted), reason: 'it can be looked at');
+    // From a dark one of a plan to the light one that was there before, and the other way round.
+    expect(tap(winter, 'blush'), const Style());
+    final cherry = tap(const Style(), 'cherry');
+    expect(cherry.needs(), PlanLevel.devoted);
+    expect(tap(cherry, 'midnight').needs(), PlanLevel.fond);
+    // Also with the switch for light and dark.
+    final dark = cherry.copyWith(mode: BrightnessMode.dark).settled(const Style(), PlanLevel.fond, day);
+    expect(dark.needs(), PlanLevel.fond);
+    // With the plan both are kept.
+    final both = cherry.withTheme('winter', day).settled(const Style(), PlanLevel.devoted, day);
+    expect((both.light, both.dark), ('cherry', 'winter'));
+  });
+
   test('when a plan ends the look becomes free without forgetting the choice', () {
     const style = Style(light: 'winter', room: 'ocean', frame: 'pearl', accent: Color(0xFF123456));
-    expect(style.level, PlanLevel.devoted);
+    expect(style.needs(), PlanLevel.devoted);
+    expect(style.needs(style), PlanLevel.fond, reason: 'what somebody already has may stay');
     expect(style.within(PlanLevel.fond), const Style());
     expect(style.within(PlanLevel.devoted), style);
   });

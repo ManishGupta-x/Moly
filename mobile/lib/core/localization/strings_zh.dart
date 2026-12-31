@@ -810,7 +810,20 @@ class StringsZh extends Strings {
   String get replaceYes => '替换';
 
   @override
+  String endTitle(String moment) {
+    return 'End “$moment”?';
+  }
+
+  @override
+  String endBody(String name) {
+    return '$name won’t see it any more.';
+  }
+
+  @override
   String get endedNote => '瞬间已结束';
+
+  @override
+  String get gestureHide => 'Hide';
 
   @override
   String endMovedNote(String time) {
@@ -868,6 +881,15 @@ class StringsZh extends Strings {
   String widgetNumber(String design, String size) {
     return '$design · $size';
   }
+
+  @override
+  String get widgetUpdate => 'Update widget';
+
+  @override
+  String get widgetWhich => 'Which widget?';
+
+  @override
+  String get widgetAll => 'All of them';
 
   @override
   String get widgetApplied => '已保存，小组件正在重绘。';

@@ -20,6 +20,7 @@ import '../../shared/components/moments.dart';
 import '../../shared/components/my_moment.dart';
 import '../../shared/components/needs_partner.dart';
 import '../../shared/components/room_header.dart';
+import '../../shared/components/soft_room.dart';
 import '../../shared/components/together.dart';
 import '../../shared/components/widget_picture.dart';
 
@@ -73,36 +74,41 @@ class HomeScreen extends ConsumerWidget {
                       if (state.offline && state.syncedAt != null)
                         _Banner(Icons.cloud_off_rounded, s.lastUpdated(clockTime(context, state.syncedAt!))),
                       if (pair.paused) _Banner(Icons.pause_circle_outline_rounded, s.pausedBanner),
-                      if (gesture != null) _GestureNote(pair.partner.nickname, gesture),
-                      // One line more or less moves what is below, softly.
-                      AnimatedSize(
-                        duration: context.feedback * 2,
-                        curve: Curves.easeInOutCubic,
-                        alignment: Alignment.topCenter,
-                        child: Row(
-                          textDirection: TextDirection.ltr, // each name below its own character
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: MolyTokens.spaceSm,
-                          children: [
-                            Expanded(
-                              child: _Caption(
-                                pair.partner.nickname,
-                                pair.partner.status,
-                                spoken: spoken,
-                                onTap: openPartner,
-                              ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SoftRoom(child: gesture == null ? null : _GestureNote(pair.partner.nickname, gesture)),
+                          // One line more or less moves what is below, softly.
+                          AnimatedSize(
+                            duration: context.feedback * 2,
+                            curve: Curves.easeInOutCubic,
+                            alignment: Alignment.topCenter,
+                            child: Row(
+                              textDirection: TextDirection.ltr, // each name below its own character
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: MolyTokens.spaceSm,
+                              children: [
+                                Expanded(
+                                  child: _Caption(
+                                    pair.partner.nickname,
+                                    pair.partner.status,
+                                    spoken: spoken,
+                                    onTap: openPartner,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: _Caption(
+                                    s.you,
+                                    pair.me.status,
+                                    spoken: spoken,
+                                    onTap: openMoments,
+                                    editable: true,
+                                  ),
+                                ),
+                              ],
                             ),
-                            Expanded(
-                              child: _Caption(
-                                s.you,
-                                pair.me.status,
-                                spoken: spoken,
-                                onTap: openMoments,
-                                editable: true,
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                       const Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -407,48 +413,62 @@ class _Banner extends StatelessWidget {
   );
 }
 
-class _GestureNote extends StatelessWidget {
+/// What the partner sent. It goes by itself after a while, or with the cross.
+class _GestureNote extends ConsumerWidget {
   const _GestureNote(this.name, this.gesture);
 
   final String name;
   final Gesture gesture;
 
   @override
-  Widget build(BuildContext context) => AnimatedSwitcher(
-    duration: context.feedback,
-    child: DecoratedBox(
-      key: ValueKey(gesture.id),
-      decoration: BoxDecoration(
-        color: context.moly.postcard,
-        borderRadius: BorderRadius.circular(MolyTokens.radiusPanel),
-        boxShadow: const [MolyTokens.postcardShadow],
-      ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = Strings.of(context);
+    final ink = context.moly.onPostcard;
+    return AnimatedSwitcher(
+      duration: context.feedback,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd, vertical: MolyTokens.spaceSm),
-        child: Row(
-          spacing: MolyTokens.spaceSm,
-          children: [
-            MomentIcon(gesture.kind?.icon ?? 'missing', size: 36),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    receivedText(Strings.of(context), name, gesture.kind),
-                    style: context.text.labelLarge!.copyWith(color: context.moly.onPostcard),
-                  ),
-                  LiveLabel.ago(
-                    gesture.createdAt,
-                    style: context.text.bodySmall!.copyWith(color: context.moly.onPostcard),
-                  ),
-                ],
-              ),
+        key: ValueKey(gesture.id),
+        padding: const EdgeInsets.only(bottom: MolyTokens.spaceSm),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: context.moly.postcard,
+            borderRadius: BorderRadius.circular(MolyTokens.radiusPanel),
+            boxShadow: const [MolyTokens.postcardShadow],
+          ),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              MolyTokens.spaceMd,
+              MolyTokens.spaceSm,
+              MolyTokens.spaceSm,
+              MolyTokens.spaceSm,
             ),
-          ],
+            child: Row(
+              spacing: MolyTokens.spaceSm,
+              children: [
+                MomentIcon(gesture.kind?.icon ?? 'missing', size: 36),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(receivedText(s, name, gesture.kind), style: context.text.labelLarge!.copyWith(color: ink)),
+                      LiveLabel.ago(gesture.createdAt, style: context.text.bodySmall!.copyWith(color: ink)),
+                    ],
+                  ),
+                ),
+                SmallButton(
+                  key: const ValueKey('put-away'),
+                  label: s.gestureHide,
+                  color: ink,
+                  onPressed: () => ref.read(molyProvider.notifier).putAway(gesture),
+                  child: const Icon(Icons.close_rounded, size: 20),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Two rows of moments. This person's own choice comes first, others fill the places that are left.

@@ -83,7 +83,10 @@ class _SlidingTabsState extends State<SlidingTabs> {
         : _dragging
         ? const Duration(milliseconds: 90)
         : const Duration(milliseconds: 380);
-    final below = max(12.0, MediaQuery.viewPaddingOf(context).bottom - 6);
+    final edge = MediaQuery.viewPaddingOf(context).bottom;
+    final away = awayFromButtons(context);
+    // The thin line for swiping may come a little closer.
+    final below = away > 0 ? edge + away : max(12.0, edge - 6);
     return DecoratedBox(
       // Words that pass behind the bar fade out instead of showing below it.
       decoration: BoxDecoration(

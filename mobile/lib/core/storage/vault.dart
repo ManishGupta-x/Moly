@@ -62,9 +62,13 @@ class Vault {
   Future<String?> get language => _storage.read(key: 'language');
   Future<void> saveLanguage(String? language) => _storage.write(key: 'language', value: language);
 
+  /// The partner's gesture that somebody doesn't want to see any more on this phone.
+  Future<String?> get putAway => _storage.read(key: 'put-away');
+  Future<void> savePutAway(String gesture) => _storage.write(key: 'put-away', value: gesture);
+
   /// Forgets the account. A pending disconnection survives, so that it is finished after the next sign-in.
   Future<void> clear() async {
-    for (final key in ['access', 'refresh', 'pair', 'profile', 'access-level', 'agreement']) {
+    for (final key in ['access', 'refresh', 'pair', 'profile', 'access-level', 'agreement', 'put-away']) {
       await _storage.delete(key: key);
     }
   }

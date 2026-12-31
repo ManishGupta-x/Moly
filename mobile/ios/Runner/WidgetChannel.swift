@@ -16,6 +16,8 @@ enum WidgetChannel {
                 store.saveAccess(baseUrl: arguments["baseUrl"] as? String ?? "", token: arguments["token"] as? String ?? "")
             case "clear":
                 store.clear(forgetToken: true)
+            case "putAway":
+                store.putAway = arguments["gesture"] as? String
             case "isHidden":
                 return result(store.hidden)
             case "setHidden":

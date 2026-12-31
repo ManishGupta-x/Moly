@@ -75,6 +75,9 @@ class FakeWidget extends WidgetBridge {
   @override
   Future<bool> get hidden async => false;
 
+  @override
+  Future<void> putAway(String gesture) async => changes.add(('put away', gesture));
+
   /// Everything else that would change something outside the app.
   final List<(String, Object?)> changes = [];
   List<PlacedWidget>? onHome = [];
