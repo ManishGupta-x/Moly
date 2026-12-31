@@ -37,6 +37,7 @@
 - Android: pulling the home page brings out the hearts, like on an iPhone
 - Android: the widgets on your home screen are shown as pictures, and a tap changes one
 - Android: "Add widget" and "Update widget" float above the tabs, always in reach. One gives the look on the page to a new widget, the other to one that is there, or to all of them
+- Android: the widget hears of a new moment within about two minutes while the phone is in use, and when it is picked up. It used to take half an hour or more
 - Android with three buttons at the lower edge: the tabs and everything that floats keep clear of them
 - The cross on a moment asks before it ends
 - A hug or kiss that arrived can be put away with a cross, in the app and on the widgets of this phone

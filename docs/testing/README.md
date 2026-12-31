@@ -26,7 +26,7 @@ node infrastructure/dev/partner.mjs send HUG
 
 The local server has the new moments and the sandbox shop switched on. The debug app is called "Moly dev" and sits beside a real one.
 
-Android normally refreshes a widget about every 30 to 60 minutes. To test the background path without waiting, kill the app, move the emulator's clock forward by 35 minutes and force the job (find its id with `adb shell dumpsys jobscheduler | grep app.moly`). Without moving the clock WorkManager silently skips a job that isn't due:
+Android's widget asks every one to two minutes while the phone is in use, and there is a second refresh about every 30 to 60 minutes. To test the background path without waiting, kill the app, move the emulator's clock forward by 35 minutes and force the job (find its id with `adb shell dumpsys jobscheduler | grep app.moly`). Without moving the clock WorkManager silently skips a job that isn't due:
 
 ```bash
 adb root && adb shell settings put global auto_time 0

@@ -43,6 +43,15 @@ class SnapshotTest {
         for (sign in listOf(null, "", "🍳", "newdrawing", "none")) assertNull(WidgetContent.borrowed(sign))
     }
 
+    @Test fun askingAgainIsNoNewsByItself() {
+        val before = snapshot(status("BUSY", 5, 60), null)
+        assertEquals(true, RefreshWorker.sameNews(before, before.copy(savedAt = now.plusSeconds(120), serverAhead = Duration.ofSeconds(3))))
+        assertEquals(false, RefreshWorker.sameNews(before, before.copy(status = status("AWAKE", 0, 60))))
+        assertEquals(false, RefreshWorker.sameNews(before, before.copy(canSend = false)))
+        assertEquals(false, RefreshWorker.sameNews(before, null))
+        assertEquals(true, RefreshWorker.sameNews(null, null))
+    }
+
     @Test fun timesAreOnThisPhonesClock() {
         val ahead = snapshot(status("BUSY", 0, 60), null, ahead = 10)
         assertEquals(ago(10), ahead.statusAt(now)?.createdAt)

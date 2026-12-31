@@ -11,43 +11,56 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import java.time.Duration
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
  * Best effort: asks the server for the partner's current moment and redraws the widget. Android decides when this
- * runs. Doze, battery saver and some manufacturers delay it, so nothing in the app promises a delivery time.
+ * runs. Doze, battery saver and some manufacturers delay it, so nothing in the app promises a delivery time. While the
+ * phone is in use an alarm asks much more often, see [redrawInTime]. This one is the net below it.
  */
 class RefreshWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
 
     override suspend fun doWork(): Result {
-        val store = WidgetStore(applicationContext)
-        val epoch = store.epoch // before the token, so nothing forgotten in between can come back
-        val access = store.access()
-        if (access != null) withContext(Dispatchers.IO) { fetch(store, access, epoch) }
+        fetchNews(applicationContext)
         redrawWidgets(applicationContext)
         return Result.success()
-    }
-
-    private fun fetch(store: WidgetStore, access: WidgetStore.Access, epoch: Int) {
-        // Offline the widget keeps its last picture together with its time.
-        val (status, answer) = access.ask("GET", "/v1/widget/snapshot") ?: return
-        when (status) {
-            200 -> store.save(answer, epoch)
-            // No longer paired. The partner disappears from this phone.
-            404 -> if (store.epoch == epoch) store.clear(forgetToken = false)
-            // Signed out, or Moly has just started: it renews this token each time, and the old one ends at
-            // once. So the new one gets time to arrive, or the widget would wipe itself.
-            401 -> {
-                if (store.access()?.token == access.token) Thread.sleep(5_000)
-                if (store.access()?.token == access.token) store.clear(forgetToken = true)
-            }
-        }
     }
 
     companion object {
         private const val PERIODIC = "moly-refresh"
         private const val NOW = "moly-refresh-now"
+
+        /** Asks the server. True when the widget has something else to show now. */
+        suspend fun fetchNews(context: Context): Boolean = withContext(Dispatchers.IO) {
+            val store = WidgetStore(context)
+            val epoch = store.epoch // before the token, so nothing forgotten in between can come back
+            val access = store.access() ?: return@withContext false
+            val before = store.snapshot()
+            fetch(store, access, epoch)
+            !sameNews(before, store.snapshot())
+        }
+
+        /** Everything but when it was asked. */
+        fun sameNews(before: Snapshot?, now: Snapshot?): Boolean =
+            before?.copy(savedAt = Instant.EPOCH, serverAhead = Duration.ZERO) == now?.copy(savedAt = Instant.EPOCH, serverAhead = Duration.ZERO)
+
+        private fun fetch(store: WidgetStore, access: WidgetStore.Access, epoch: Int) {
+            // Offline the widget keeps its last picture together with its time.
+            val (status, answer) = access.ask("GET", "/v1/widget/snapshot") ?: return
+            when (status) {
+                200 -> store.save(answer, epoch)
+                // No longer paired. The partner disappears from this phone.
+                404 -> if (store.epoch == epoch) store.clear(forgetToken = false)
+                // Signed out, or Moly has just started: it renews this token each time, and the old one ends at
+                // once. So the new one gets time to arrive, or the widget would wipe itself.
+                401 -> {
+                    if (store.access()?.token == access.token) Thread.sleep(5_000)
+                    if (store.access()?.token == access.token) store.clear(forgetToken = true)
+                }
+            }
+        }
 
         /** After Moly has shown something new. Only the server's answer to the widget itself says whether its button works. */
         fun soon(context: Context) {

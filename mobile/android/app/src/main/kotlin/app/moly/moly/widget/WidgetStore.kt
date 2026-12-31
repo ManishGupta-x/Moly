@@ -183,6 +183,9 @@ class WidgetStore(private val context: Context) {
         putString("token", seal(token))
     }
 
+    /** Whether there is somebody to ask about. */
+    val signedIn: Boolean get() = prefs.contains("token")
+
     fun access(): Access? {
         val baseUrl = prefs.getString("baseUrl", null) ?: return null
         val token = prefs.getString("token", null)?.let { runCatching { open(it) }.getOrNull() } ?: return null

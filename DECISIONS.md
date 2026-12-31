@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D49 · Android's widget asks often while the phone is in use (2026-12-31).** The owner tried it on a real phone and waited for news in vain: half an hour, and often an hour, is not what a widget of two people is for.
+- *An alarm that doesn't wake the phone,* like the one in D16, one minute after the last. While the phone sleeps it waits and costs nothing. When somebody picks the phone up it is overdue and comes at once, and that is when somebody looks.
+- *Measured* on the Android 16 emulator with Moly closed: news after 62 and 110 seconds with the home screen in front, and 25 seconds after picking up a phone that had slept for a minute.
+- *Android wants a window* for such alarms. Ten minutes are the rule, but for one that is due sooner it accepts three quarters of the time until then. With ten it came minutes late.
+- *Only when there is news* the widget is painted again. The refresh of every half hour stays as a net below it.
+- *Push is still the better way* (D10): within seconds, and without asking. It needs a Firebase project. *Revisit* then, or when many couples ask one small server.
+
 **D48 · Moments of one's own, and playing a game (2026-12-31).** Asked for by the owner: a name that people choose, with a picture or an emoji, that can be put on Home.
 - *Shared like any other moment.* The kind is `OWN`, and it alone comes with `title` and `sign`. The server keeps both only while the moment lasts, in the same row, so nothing of it stays behind. V13 lets the database store it, behind the same switch as the other new moments (D23). An older app shows it as "Sharing a moment".
 - *The list stays on the phone,* like the shortcuts, twenty at most. The partner only gets what is shared.
