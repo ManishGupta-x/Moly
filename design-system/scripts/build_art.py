@@ -156,7 +156,7 @@ TO_SRGB = np.array([[1.2249, -0.2251, 0], [-0.042, 1.0422, 0], [-0.0196, -0.0786
 
 
 def strong(picture):
-    """The same picture in the strong colours. For the room of Blush, the small drawings, and characters with their clothes."""
+    """The same picture in the strong colours. For the room of Blush, the small drawings, characters with their clothes, and widgets."""
     def light(c):
         return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
     px = np.asarray(picture).astype(float) / 255
@@ -290,10 +290,10 @@ def widget_scenes():
     ios = ROOT / "mobile/ios/MolyWidget/Assets.xcassets"
     app.mkdir(parents=True, exist_ok=True)
     for name, picture in pictures.items():
-        small = picture.resize((1000, 500), Image.LANCZOS)
+        small = strong(picture.resize((1000, 500), Image.LANCZOS))
         if name.endswith("_back"):
             small = small.convert("RGB")
-        small.save(app / f"{name}.webp", quality=86)
+        small.save(app / f"{name}.webp", quality=90)
         folder = ios / f"widget_{name}.imageset"  # WidgetKit refuses large pictures, 1000 x 500 is well inside its limit
         folder.mkdir(parents=True, exist_ok=True)
         small.save(folder / "picture.png", optimize=True)

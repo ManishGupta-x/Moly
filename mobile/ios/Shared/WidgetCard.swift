@@ -544,7 +544,7 @@ private extension MolyTokens {
     static let candy = Color(red: 1, green: 0.718, blue: 0.855)
     static let plum = Color(red: 0.263, green: 0.114, blue: 0.243)
     /// About what shines through a panel in the moonlight.
-    static let dusk = Color(red: 0.45, green: 0.36, blue: 0.58)
+    static let dusk = Color(red: 0.412, green: 0.267, blue: 0.541)
 }
 
 private extension Color {
@@ -583,7 +583,7 @@ private extension Design {
     var dusk: Color? {
         switch id {
         case "moonlight": return MolyTokens.dusk
-        case "heart_locket": return Color(red: 0.46, green: 0.17, blue: 0.27)
+        case "heart_locket": return Color(red: 0.455, green: 0.031, blue: 0.212)
         default: return nil
         }
     }

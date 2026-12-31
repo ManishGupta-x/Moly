@@ -242,7 +242,7 @@ class WidgetPicture extends ConsumerWidget {
   /// About what shines through a panel on a dark scene.
   static Color? _dusk(WidgetDesign design) => switch (design.id) {
     'moonlight' => _Panel.dusk,
-    'heart_locket' => const Color(0xFF752B45),
+    'heart_locket' => const Color(0xFF740836),
     _ => null,
   };
 
@@ -667,7 +667,7 @@ class _Panel {
   Color get tap => _dark ? const Color(0xFFFFB7DA) : fill;
 
   /// About what shines through a panel in the moonlight.
-  static const dusk = Color(0xFF735C94);
+  static const dusk = Color(0xFF69448A);
 
   static Color _white(double alpha) => Colors.white.withValues(alpha: alpha);
 }

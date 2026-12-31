@@ -23,7 +23,7 @@
 - "Send … some love" below the moments takes the place of "Reply to …", and the partner's page sends a kiss, a hug, "miss you too" or "hi" with one tap
 - "Show anniversary" can be switched off for a widget
 - An ended moment closes softly, and messages are a small light card with a sign
-- Stronger pinks everywhere, a livelier room in Blush, livelier small drawings, characters and clothes
+- Stronger pinks everywhere, a livelier room in Blush, livelier small drawings, characters, clothes and widgets
 - Six more moments: thinking of you, love you, eating, working out, watching a show, not feeling well
 - New drawings for seven moments: a briefcase for "I'm busy", small bears that are in a meeting, studying or in deep focus, and a sun, a bag and a cup with a face
 - "Busy" and everything else with an end asks "For how long?" and says until when. Busy starts with one hour instead of two

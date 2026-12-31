@@ -476,7 +476,7 @@ class CardPainter(
     /** About what shines through a panel on a dark scene. */
     private fun dusk(design: Design) = when (design.id) {
         "moonlight" -> DUSK
-        "heart_locket" -> Color(0xFF752B45)
+        "heart_locket" -> Color(0xFF740836)
         else -> null
     }
 
@@ -617,7 +617,7 @@ class CardPainter(
 
         val HEART = Color(0xFFF70868)
         val PALE_HEART = Color(0xFFFF9CC9)
-        val DUSK = Color(0xFF735C94)
+        val DUSK = Color(0xFF69448A)
 
         /** This nearly black ink is only used where the words stand on painted paper. */
         val ON_PAPER = Color(0xFF292519)

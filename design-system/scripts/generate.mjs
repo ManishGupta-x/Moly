@@ -28,14 +28,24 @@ const contrast = (a, b) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
+// The plain colours of widgets, as strong as their paintings (D27). The same conversion as strong() in build_art.py.
+const strong = hex => {
+  const light = v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const clip = v => Math.min(1, Math.max(0, v));
+  const times = (rows, v) => rows.map(row => clip(row[0] * v[0] + row[1] * v[1] + row[2] * v[2]));
+  const numbers = times([[1.1929, -0.1908, -0.0023], [-0.0682, 1.1058, -0.0375], [-0.0176, -0.0771, 1.0944]],
+    [1, 3, 5].map(i => light(parseInt(hex.slice(i, i + 2), 16) / 255))).map(v => light(v ** (1 / 1.8)));
+  return '#' + times([[1.2249, -0.2251, 0], [-0.042, 1.0422, 0], [-0.0196, -0.0786, 1.098]], numbers)
+    .map(v => Math.round((v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+};
 const c = theme.colors;
 // Blush is the approved Soft Paws theme. The others start from four or five colours and share its rules.
 const palettes = {
-  blush: { ...c, error: c.primary, widget: c.secondary, onWidget: c.onSecondary, dark: false },
+  blush: { ...c, error: c.primary, widget: strong(c.secondary), onWidget: c.onSecondary, dark: false },
   ...Object.fromEntries(Object.entries(theme.palettes).map(([id, p]) => [id, {
     surface: p.surface, onSurface: p.ink, primary: p.accent, onPrimary: p.onAccent ?? '#FFFFFF',
     secondary: p.widget, onSecondary: p.ink, postcard: c.postcard, onPostcard: c.onPostcard,
-    error: p.dark ? '#FFB3B8' : '#9B2335', widget: p.widget, onWidget: p.ink, dark: p.dark ?? false,
+    error: p.dark ? '#FFB3B8' : '#9B2335', widget: strong(p.widget), onWidget: p.ink, dark: p.dark ?? false,
   }])),
 };
 for (const [id, p] of Object.entries(palettes)) {
