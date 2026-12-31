@@ -140,11 +140,11 @@ bool _isRosy(MolyPalette palette) {
   return !palette.dark && hue > 325 && hue < 350;
 }
 
-const _roseTop = Color(0xFFE76183);
-const _roseBottom = Color(0xFFD54C73);
+const _roseTop = Color(0xFFFA5582);
+const _roseBottom = Color(0xFFE73D72);
 
 /// Deep enough for small words on it.
-const _roseFill = Color(0xFFC93F66);
+const _roseFill = Color(0xFFDA2E65);
 
 /// Blush's red, for words and lines on a light ground.
 const _raspberry = Color(0xFFB3154C);

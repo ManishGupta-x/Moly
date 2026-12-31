@@ -96,8 +96,9 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 
 **D27 · Rosy buttons instead of red (2026-12-30).** The owner's design. It holds for the themes that were red by day: Blush, Rose Garden and Cherry Blossom. All others keep their color, and so does an own accent.
 
-- *Main buttons* go from #E76183 to #D54C73. White on that has a contrast of 3.3 to 4.1, which is enough only for large, bold words (WCAG). So their words are 19 points and bold, and a test makes sure of it.
-- *Small white words* (switches, chips, badges) stand on a deeper rose with more than 4.5.
+- *Main buttons* go from #FA5582 to #E73D72. White on that has a contrast of 3.1 to 4.0, which is enough only for large, bold words (WCAG). So their words are 19 points and bold, and a test makes sure of it.
+- *Small white words* (switches, chips, badges) stand on a deeper rose, #DA2E65, with more than 4.5.
+- *Livelier since 2026-12-31.* The first pink was #E76183 to #D54C73. The iPhone simulator shows every color stronger than it is, the Android emulator paler, and the owner liked the stronger one. So that one is now the real color. Compare colors in screenshots or on a real phone, never in these two windows.
 - *Words and lines* in Blush are raspberry instead of red. `theme.json` still holds the old red. `app_theme.dart` replaces it, and the native widgets never used it.
 
 **D26 · One tick for the terms, none for the privacy policy (2026-12-30).** Asked for by the owner, by the rules of the EU and of Apple.
