@@ -37,7 +37,6 @@
 "send_hi" = "Say hi";
 "hi_sent" = "Hi sent";
 "send_failed" = "Try again";
-"more_none" = "Say hi first?";
 "shared_at %@" = "Shared %@";
 "until %@" = "Until %@";
 "ago" = " ago";

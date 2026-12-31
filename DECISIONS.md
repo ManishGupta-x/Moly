@@ -11,7 +11,8 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 - *The button only says what happened.* "Hug sent" stands there for ten minutes after the server has confirmed it, "Try again" for a minute if it hasn't. After a lost answer the widget asks once more with the same key, so one tap is never two hugs.
 - *A hug that arrives is shown too,* for an hour or until a newer moment: "A hug for you!". So are the other gestures. Otherwise nobody would see it without opening Moly.
 - *Without the server's help* (an older one, or while sharing is paused) the button looks the same, and a tap opens the partner's page, where a hug can be sent as before. The snapshot's `canHug` decides.
-- *The small widget* stays as it was: there is no room for a button that can be hit safely. A tap opens Moly.
+- *The small widget* has no button: there is no room for one that can be hit safely. A tap opens Moly.
+- *The small widget is calmer* (2026-12-31). The owner found the days cluttered there, so they are gone from it, and stay on the wide one and in the app. The name stands above the head instead of on it, the bubble is lower and as soft as the wide one, and below what the partner says is one line: until when, or else how long ago. A moment with an end goes away by itself, so its age says little there. The wide widget keeps both.
 
 **D33 · Time together, after all (2026-12-30).** Asked for by the owner, with a picture. This overrules that part of D15. The shop, gifts and the "Online" dot stay out.
 

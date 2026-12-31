@@ -288,9 +288,6 @@ class StringsEn extends Strings {
   String get sayNone => 'No moments yet';
 
   @override
-  String get moreNone => 'Say hi first?';
-
-  @override
   String get sayHug => 'A hug for you!';
 
   @override

@@ -20,12 +20,13 @@ Ten designs, defined once in [contracts/catalog.json](../../contracts/catalog.js
 - Every placed widget has its own design, color, nickname on or off, and "less decoration".
 - Colors: as painted, like the app (also its timetable and dark mode), by moment, or one theme. The painting is recolored by code, the character never.
 - When a plan ends, the widget stays, in the closest free design.
-- With large text the ornament goes first, then the name, and only then the text gets smaller. The moment, its end and its age always stay.
+- With large text the ornament goes first, then the name, and only then the text gets smaller. The moment stays, with its end and its age. The small iPhone widget has room for one of the two: the end, or the age of a moment without one.
 - On an iPhone the wide widget is a small chat (D34): the name, a bubble with the drawing of the moment, what they say, its end if it has one, and its age, and a button that sends a hug, or says hi while nothing is shared. `Measure` has two sizes for its parts: the usual one, and a roomy one for Moonlight, with the days next to the name. The words are in `Localizable.strings` and, for the preview in the app, in `app_en.arb`. The places are in `roomy`, in `WidgetCard.swift` and `widget_picture.dart`.
 - The name, the bubble and the button begin at the same place, and the bubble and the button are equally wide, whatever is said. The tail points at the character, whichever side that is on. In Bloom and Night Garden, with the partner in the middle, the two are next to each other below. `Panel` decides how much of the scene shines through.
+- The small iPhone widget is the partner, the name above the head, and one bubble (`caption` in Swift, `_note` in Dart). `smaller` moves the character down in scenes without a painted frame, so that the name never lies on the hair. Nothing shines through the bubble, because the partner is behind it. On a tinted Home Screen, where it has to be see-through, the character ends above it.
 - On a narrow paper the drawing becomes smaller before the words do. The tests draw every design with the longest words there are: look at `widgets.png` after changing anything.
 - Text goes through `line`, which gives it the height of its letters: Baloo asks for more room above and below, unevenly, and gaps then never look the same. Baloo has no heart either, so never write ♡ on a widget. `heart` draws the one from the name Moly.
-- How long the two have been together (D33) is only a heart and a number ("2y 2d"), next to the name on a small widget, and with a tiny calendar in a corner of a wide one, where it covers neither a face nor any words (`sign`). `Together` counts it, once in Swift and once in Dart. At midnight it changes by itself.
+- How long the two have been together (D33) is only a number with a tiny calendar ("2y 2d"), in a corner of a wide widget where it covers neither a face nor any words (`sign`), or next to the name in Moonlight. A small widget only reads it aloud. `Together` counts it, once in Swift and once in Dart. At midnight it changes by itself.
 
 | | Android | iPhone |
 |---|---|---|

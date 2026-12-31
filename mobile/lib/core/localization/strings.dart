@@ -616,12 +616,6 @@ abstract class Strings {
   /// **'No moments yet'**
   String get sayNone;
 
-  /// No description provided for @moreNone.
-  ///
-  /// In en, this message translates to:
-  /// **'Say hi first?'**
-  String get moreNone;
-
   /// No description provided for @sayHug.
   ///
   /// In en, this message translates to:

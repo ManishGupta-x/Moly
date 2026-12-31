@@ -1791,6 +1791,65 @@ void main() {
     await close(tester);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
+  testWidgets('the small iPhone widget: a name above the head, one bubble, and no days', (tester) async {
+    for (final kind in ['IN_MEETING', 'MISSING_YOU', null]) {
+      final person = pair(theirs: kind == null ? null : statusJson(kind), since: ago(1094));
+      await open(tester, paired(person), '/widgets');
+      for (final (design, calm) in [for (final d in Catalog.widgets) (d, false), (Catalog.widgets.first, true)]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: molyTheme(molyPalettes['blush']!),
+            localizationsDelegates: Strings.localizationsDelegates,
+            home: UncontrolledProviderScope(
+              container: _container,
+              child: Center(
+                child: SizedBox(
+                  width: 164,
+                  child: WidgetPicture(
+                    partner: _container.read(molyProvider).pair!.partner,
+                    look: WidgetLook(design: design.id, calm: calm),
+                    size: WidgetSize.small,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        final why = '${design.id}, $kind${calm ? ', calm' : ''}';
+        expect(find.textContaining(RegExp(r'^2y')), findsNothing, reason: '$why: the days have no room here');
+        expect(
+          find.text(
+            kind == null
+                ? 'No moments yet'
+                : kind == 'IN_MEETING'
+                ? 'In a meeting'
+                : 'I miss you',
+          ),
+          findsOneWidget,
+          reason: why,
+        );
+        // One more line at the most: until when, or else how long ago.
+        expect(find.textContaining('Until'), kind == 'IN_MEETING' ? findsOneWidget : findsNothing, reason: why);
+        expect(find.textContaining('ago'), kind == 'MISSING_YOU' ? findsOneWidget : findsNothing, reason: why);
+        if (design.centered) continue;
+        final all = tester.getRect(find.byType(WidgetPicture));
+        final name = tester.getRect(find.text('Juno'));
+        final bubble = tester.getRect(find.byKey(const ValueKey('widget-says')));
+        final person = tester.getRect(find.byType(MolyCharacter));
+        for (final part in [name, bubble]) {
+          expect(all.deflate(9).expandToInclude(part), all.deflate(9), reason: '$why: inside');
+        }
+        // In every character picture the hair begins a little below its top.
+        if (design.id != 'heart_locket') {
+          expect(name.bottom, lessThan(person.top + person.height * 0.07), reason: '$why: the head stays clear');
+        }
+        expect(person.top + person.height * 0.5, lessThan(bubble.top), reason: '$why: the face stays clear');
+      }
+      await close(tester);
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('the days together never touch what the two say', (tester) async {
     final touching = <String>[];
     for (final kind in StatusKind.values) {
@@ -1988,46 +2047,54 @@ void main() {
     await close(tester);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  testWidgets('a full widget on an iPhone fits every design, moment and long name, and always says how old it is', (
-    tester,
-  ) async {
-    await open(tester, paired(pair(theirs: statusJson('AWAKE'), since: ago(1000))), '/widgets');
-    tester.view.physicalSize = const Size(393, 2600);
-    await tester.pumpAndSettle();
-    final look = me!.look;
-    for (final kind in [...StatusKind.values, null]) {
-      final status = kind == null ? null : Status.fromJson(statusJson(kind.wire));
-      for (final design in Catalog.widgets) {
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: molyTheme(molyPalettes['blush']!),
-            localizationsDelegates: Strings.localizationsDelegates,
-            home: UncontrolledProviderScope(
-              container: _container,
-              child: Column(
-                children: [
-                  for (final size in WidgetSize.values)
-                    WidgetPicture(
-                      key: ValueKey(size),
-                      partner: Person(nickname: 'Maximiliana Constantina', look: look, status: status),
-                      look: WidgetLook(design: design.id),
-                      size: size,
-                    ),
-                ],
+  testWidgets(
+    'a full widget on an iPhone fits every design, moment and long name, and always says until when or how old',
+    (tester) async {
+      await open(tester, paired(pair(theirs: statusJson('AWAKE'), since: ago(1000))), '/widgets');
+      tester.view.physicalSize = const Size(393, 2600);
+      await tester.pumpAndSettle();
+      final look = me!.look;
+      for (final kind in [...StatusKind.values, null]) {
+        final status = kind == null ? null : Status.fromJson(statusJson(kind.wire));
+        for (final design in Catalog.widgets) {
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: molyTheme(molyPalettes['blush']!),
+              localizationsDelegates: Strings.localizationsDelegates,
+              home: UncontrolledProviderScope(
+                container: _container,
+                child: Column(
+                  children: [
+                    for (final size in WidgetSize.values)
+                      WidgetPicture(
+                        key: ValueKey(size),
+                        partner: Person(nickname: 'Maximiliana Constantina', look: look, status: status),
+                        look: WidgetLook(design: design.id),
+                        size: size,
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
-        );
-        await tester.pump();
-        expect(tester.takeException(), isNull, reason: '${design.id}, ${kind?.wire}');
-        expect(find.textContaining(RegExp(r'\dy \d+d')), findsNWidgets(2), reason: design.id);
-        expect(
-          find.textContaining(RegExp(r'ago$|^now$')),
-          kind == null ? findsNothing : findsNWidgets(2),
-          reason: '${design.id}, $kind',
-        );
+          );
+          await tester.pump();
+          expect(tester.takeException(), isNull, reason: '${design.id}, ${kind?.wire}');
+          Finder on(WidgetSize size, String words) =>
+              find.descendant(of: find.byKey(ValueKey(size)), matching: find.textContaining(RegExp(words)));
+          expect(on(WidgetSize.medium, r'\dy \d+d'), findsOneWidget, reason: design.id);
+          expect(on(WidgetSize.small, r'\dy \d+d'), findsNothing, reason: design.id);
+          for (final size in WidgetSize.values) {
+            final ends = kind?.hasEnd ?? false;
+            // There is only room for one of the two on a small one.
+            final aged = kind != null && !(ends && size == WidgetSize.small);
+            final why = '${design.id}, $kind, $size';
+            expect(on(size, r'ago$|^now$'), aged ? findsOneWidget : findsNothing, reason: why);
+            expect(on(size, 'Until'), ends ? findsOneWidget : findsNothing, reason: why);
+          }
+        }
       }
-    }
-    await close(tester);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+      await close(tester);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
 }

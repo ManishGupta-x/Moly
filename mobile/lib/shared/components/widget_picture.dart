@@ -99,7 +99,9 @@ class WidgetPicture extends ConsumerWidget {
     final ink = plain ? palette.onWidget : design.ink!;
     final scale = small ? 164 / 800 : 344 / 1600;
     final left = small ? -design.smallX * scale : 0.0;
-    final (centre, feet, figure) = design.figure;
+    // The iPhone's small widget: the partner, a name above the head, and one bubble.
+    final little = small && iPhone;
+    final (centre, feet, figure) = little ? _smaller(design) : design.figure;
     final pose = gesture != null
         ? switch (gesture.kind!) {
             GestureKind.freeNow || GestureKind.hi => Pose.awake,
@@ -110,11 +112,12 @@ class WidgetPicture extends ConsumerWidget {
         ? Pose.values.firstWhere((p) => p.asset == design.resting)
         : Pose.of(partner.status);
 
+    final zoom = little ? _zoom(design) : 1.0;
     Widget scene(String layer) => Positioned(
-      left: left,
-      top: 0,
-      width: 1600 * scale,
-      height: 800 * scale,
+      left: left + 1600 * scale * (1 - zoom),
+      top: 800 * scale * (1 - zoom),
+      width: 1600 * scale * zoom,
+      height: 800 * scale * zoom,
       child: _Recoloured(chosen?.widget, Image.asset('assets/widgets/${design.id}_$layer.webp', fit: BoxFit.fill)),
     );
 
@@ -135,6 +138,7 @@ class WidgetPicture extends ConsumerWidget {
       },
     );
     final wide = full && !small;
+    final cloud = chosen == null && !plain ? _dusk(design) ?? palette.widget : palette.widget;
     final name = look.showName ? partner.nickname : s.appName;
     final area = !full
         ? design.text
@@ -168,22 +172,35 @@ class WidgetPicture extends ConsumerWidget {
         ),
         // Flowers, an envelope or a frame in front of the character.
         if (design.front && !plain) scene('front'),
-        if (full && design.flat) const Positioned.fill(child: _Hearts()),
-        if (small && iPhone && (look.showName && !design.centered || short != null))
-          corner(
-            Alignment.topLeft,
-            _title(look.showName && !design.centered ? partner.nickname : null, 12.5, palette.onWidget, time: short),
-          )
-        else if (wide) ...[
+        if (full && design.flat) Positioned.fill(child: _Hearts(small: small)),
+        if (wide) ...[
           if ((short, _sign(design)) case (final short?, final place?))
             corner(place, _days(short, 13, palette.onWidget, palette.widget)),
           if (design.centered) corner(Alignment.topLeft, _title(name, 14, palette.onWidget)),
         ],
-        if (small && !(full && design.centered))
+        if (little && !design.centered) ...[
+          if (look.showName)
+            Align(
+              alignment: Alignment.topLeft,
+              child: _cloud(
+                palette.onWidget,
+                cloud,
+                height: 21,
+                child: _title(partner.nickname, 12.5, palette.onWidget),
+              ),
+            ),
           Align(
             alignment: Alignment.bottomCenter,
-            child: full ? _fullCaption(context, palette, chat) : _caption(context, palette, named: !iPhone),
-          )
+            child: _cloud(
+              palette.onWidget,
+              cloud,
+              height: chat.quiet ? 38 : 40,
+              radius: 15,
+              child: KeyedSubtree(key: const ValueKey('widget-says'), child: _note(palette.onWidget, chat)),
+            ),
+          ),
+        ] else if (small && !iPhone)
+          Align(alignment: Alignment.bottomCenter, child: _caption(context, palette))
         else
           Positioned.fromRect(
             rect: Rect.fromLTRB(
@@ -193,10 +210,10 @@ class WidgetPicture extends ConsumerWidget {
               area.bottom * scale,
             ),
             child: switch ((design.centered, full)) {
-              (true, true) when wide => Center(
+              _ when little => _fullCentered(ink, chat),
+              (true, true) => Center(
                 child: _row(s, chat, _Panel(palette.onWidget, fill: palette.widget.withValues(alpha: 0.85))),
               ),
-              (true, true) => _fullCentered(context, ink, chat),
               (true, false) => _centered(context, ink),
               (false, true) => LayoutBuilder(
                 builder: (context, room) => _talk(
@@ -217,6 +234,23 @@ class WidgetPicture extends ConsumerWidget {
       ],
     );
   }
+
+  /// On a small widget the head stays clear of the name above it. Where a frame is painted around the partner, they stay
+  /// in it. Same as `smaller` in WidgetCard.swift, like the next two.
+  static (double, double, double) _smaller(WidgetDesign design) => switch (design.id) {
+    'pink_heart' || 'moonlight' || 'simple' || 'window_seat' => (design.figure.$1.toDouble(), 740, 660),
+    _ => (design.figure.$1.toDouble(), design.figure.$2.toDouble(), design.figure.$3.toDouble()),
+  };
+
+  /// Zooms in on the right corner below, where a painted heart would otherwise be cut in half at the other side.
+  static double _zoom(WidgetDesign design) => design.id == 'pink_heart' ? 1.13 : 1;
+
+  /// About what shines through a panel on a dark scene.
+  static Color? _dusk(WidgetDesign design) => switch (design.id) {
+    'moonlight' => _Panel.dusk,
+    'heart_locket' => const Color(0xFF752B45),
+    _ => null,
+  };
 
   /// The corner for how long the two have been together, where it covers neither a face nor any words. Null where it stands
   /// next to the name.
@@ -286,10 +320,11 @@ class WidgetPicture extends ConsumerWidget {
   static const _onPaper = Color(0xFF292519);
 
   /// Whose widget this is, Moly's heart, and with [time] how long it has been. A long name makes room for the rest.
-  Widget _title(String? name, double size, Color ink, {String? time}) => Row(
+  Widget _title(String name, double size, Color ink, {String? time}) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      if (name != null) ...[Flexible(child: _line(name, size, 700, ink, height: 1)), SizedBox(width: size * 0.2 + 1.5)],
+      Flexible(child: _line(name, size, 700, ink, height: 1)),
+      SizedBox(width: size * 0.2 + 1.5),
       Transform.rotate(
         angle: 0.17,
         child: Icon(Icons.favorite_rounded, size: size * 0.92, color: _Hearts.on(ink)),
@@ -467,70 +502,54 @@ class WidgetPicture extends ConsumerWidget {
   }
 
   /// A small widget with the partner in the middle.
-  Widget _fullCentered(BuildContext context, Color ink, _Said chat) {
-    final since = chat.since(_even(ink, 10, 500, height: 1.1));
-    if (chat.until != null) {
-      // Three lines would run into the edge. The age and the end share one.
-      return Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        spacing: 1,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            spacing: 5,
-            children: [
-              chat.picture(17, ink),
-              Flexible(child: _line(chat.says, 13, 700, ink)),
-            ],
-          ),
-          ?since,
-        ],
-      );
-    }
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      spacing: 6,
-      children: [
-        chat.picture(22, ink),
-        Flexible(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [_line(chat.says, 13, 700, ink), ?since],
-          ),
+  Widget _fullCentered(Color ink, _Said chat) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    spacing: 6,
+    children: [
+      if (!look.calm) chat.picture(22, ink),
+      Flexible(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: look.calm ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+          children: [
+            _line(chat.says, 13, 700, ink),
+            ?chat.second(_even(ink.withValues(alpha: 0.85), 10.5, 500, height: 1.1)),
+          ],
         ),
-      ],
-    );
-  }
-
-  Widget _fullCaption(BuildContext context, MolyPalette palette, _Said chat) {
-    final second = chat.until ?? (chat.shared == null ? Strings.of(context).moreNone : null);
-    final style = _even(palette.onWidget.withValues(alpha: 0.85), 11, 500);
-    return Container(
-      margin: const EdgeInsets.all(10),
-      padding: const EdgeInsets.all(8),
-      width: double.infinity,
-      decoration: BoxDecoration(color: palette.widget.withValues(alpha: 0.93), borderRadius: BorderRadius.circular(18)),
-      child: Row(
-        spacing: 8,
-        children: [
-          chat.picture(32, palette.onWidget),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 1,
-              children: [
-                _line(chat.says, 14, 700, palette.onWidget),
-                if (second != null) _Fitting(second, style),
-                if (chat.shared case final shared?) _ago(shared, style),
-              ],
-            ),
-          ),
-        ],
       ),
-    );
-  }
+    ],
+  );
+
+  /// Behind the words of a small widget, which stand on the partner. It looks like the panel of a wide one, but nothing
+  /// shines through. Same as Cloud in WidgetCard.swift.
+  Widget _cloud(Color ink, Color base, {required double height, required Widget child, double? radius}) => Container(
+    margin: const EdgeInsets.all(9),
+    padding: const EdgeInsets.symmetric(horizontal: 9),
+    height: height,
+    decoration: BoxDecoration(
+      color: Color.alphaBlend(Colors.white.withValues(alpha: ink.computeLuminance() > 0.5 ? 0.04 : 0.5), base),
+      borderRadius: BorderRadius.circular(radius ?? height / 2),
+    ),
+    child: child,
+  );
+
+  /// What a small widget says, at the feet of the partner.
+  Widget _note(Color ink, _Said chat) => Row(
+    spacing: 8,
+    children: [
+      if (!look.calm) chat.picture(30, ink),
+      Expanded(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _line(chat.says, chat.quiet ? 13.5 : 14.5, 700, ink, height: 1.15),
+            ?chat.second(_even(ink.withValues(alpha: 0.85), 11, 500, height: 1.15)),
+          ],
+        ),
+      ),
+    ],
+  );
 
   Widget _centered(BuildContext context, Color ink) {
     final s = Strings.of(context);
@@ -557,10 +576,11 @@ class WidgetPicture extends ConsumerWidget {
     );
   }
 
-  Widget _caption(BuildContext context, MolyPalette palette, {required bool named}) {
+  /// Android's small widget.
+  Widget _caption(BuildContext context, MolyPalette palette) {
     final s = Strings.of(context);
     final status = partner.status;
-    final second = _until(context) ?? (look.showName && named ? partner.nickname : null);
+    final second = _until(context) ?? (look.showName ? partner.nickname : null);
     return Container(
       margin: const EdgeInsets.all(8),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -597,6 +617,17 @@ class _Said {
 
   /// Nothing is shared, and nothing was sent.
   bool get quiet => shared == null;
+
+  /// Where there is only room for one more line: until when, or else how long ago.
+  Widget? second(TextStyle style) => switch ((until, shared)) {
+    (final until?, _) => _Fitting(until, style),
+    (_, final shared?) => FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: LiveLabel.ago(shared, style: style),
+    ),
+    _ => null,
+  };
 
   /// The age and the end in one line. Null while there is nothing to say.
   Widget? since(TextStyle style) => shared == null
@@ -851,7 +882,19 @@ class _Recoloured extends StatelessWidget {
 
 /// A few quiet hearts, so that a plain background isn't empty.
 class _Hearts extends StatelessWidget {
-  const _Hearts();
+  const _Hearts({required this.small});
+
+  final bool small;
+
+  /// From the left, from the top, how large, and turned how far.
+  static const _wide = [
+    (0.52, 0.17, 0.15, -14),
+    (0.60, 0.42, 0.09, 12),
+    (0.95, 0.14, 0.12, 16),
+    (0.575, 0.76, 0.10, -8),
+    (0.955, 0.84, 0.08, -16),
+  ];
+  static const _square = [(0.88, 0.15, 0.14, 14), (0.09, 0.44, 0.10, -14), (0.94, 0.47, 0.08, 12)];
 
   static const color = Color(0xFFD9597D);
 
@@ -862,13 +905,7 @@ class _Hearts extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) => Stack(
       children: [
-        for (final (x, y, side, turn) in const [
-          (0.52, 0.17, 0.15, -14),
-          (0.60, 0.42, 0.09, 12),
-          (0.95, 0.14, 0.12, 16),
-          (0.575, 0.76, 0.10, -8),
-          (0.955, 0.84, 0.08, -16),
-        ])
+        for (final (x, y, side, turn) in small ? _square : _wide)
           Positioned(
             left: (x - side * box.maxHeight / box.maxWidth / 2) * box.maxWidth,
             top: (y - side / 2) * box.maxHeight,

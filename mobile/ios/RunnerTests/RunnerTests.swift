@@ -198,6 +198,8 @@ import Testing
                         CardView(card: cards[i], small: true).frame(width: 158, height: 158).clipShape(RoundedRectangle(cornerRadius: 22))
                         CardView(card: cards[i], small: false, bare: true).frame(width: 338, height: 158)
                             .background(.gray, in: RoundedRectangle(cornerRadius: 22))
+                        CardView(card: cards[i], small: true, bare: true).frame(width: 158, height: 158)
+                            .background(.gray, in: RoundedRectangle(cornerRadius: 22))
                     }
                 }
             }

@@ -70,9 +70,8 @@ struct Words {
     /// `268d together`, and `268d` where there is little room. The first day has no number yet.
     let together, short: Text?
 
-    /// What the partner would say, a line below it, and the drawing that belongs to the moment.
+    /// What the partner would say, and the drawing that belongs to the moment.
     let says: Text
-    let more: Text?
     let picture: String
     /// Nothing is shared, and nothing was sent.
     let quiet: Bool
@@ -115,7 +114,6 @@ struct Words {
         what = gesture == nil ? Text(key, bundle: Self.bundle) : says
         until = status.flatMap { Self.withEnd.contains($0.kind) ? Text("until \(Self.clock($0.expiresAt))", bundle: Self.bundle) : nil }
         shared = gesture?.createdAt ?? status?.createdAt
-        more = known == "none" ? Text("more_none", bundle: Self.bundle) : until
         switch card.together.map({ ($0.years, $0.days) }) {
         case nil: (together, short) = (nil, nil)
         case (0, 0)?: (together, short) = (Text("together_today", bundle: Self.bundle), nil)
@@ -224,28 +222,34 @@ struct CardView: View {
         let talks = !small && !card.look.calm
         let paper = palette.widget.opacity(bare ? 0 : 0.85)
         let ground = bare ? Color.white : palette.onWidget
+        // What a small widget says lies on the partner. Where it is see-through, they end above it.
+        let note = Self.note(words, reading) * k
+        let ends = captioned && bare ? size.height - Self.edge - note : size.height
         func corner(_ tag: some View, _ alignment: Alignment) -> some View {
             tag.foregroundStyle(ground).padding(.horizontal, 9).padding(.vertical, 4.5).background(paper, in: Capsule())
                 .padding(10).frame(width: size.width, height: size.height, alignment: alignment)
         }
         return ZStack(alignment: .topLeading) {
             Image(uiImage: autoreleasepool { // one timeline draws several cards, and iOS gives a widget little memory
-                place.paint(design, figure: figure(partner, design), tint: tint, plain: plain ? (bare ? Color.clear : palette.widget) : nil)
+                place.paint(design, figure: figure(partner, design), small: small, tint: tint, plain: plain ? (bare ? Color.clear : palette.widget) : nil, above: ends)
             })
                 .keepingColors
                 .accessibilityLabel(words.spoken)
-            if design.flat, !bare, !card.look.calm { Hearts(color: ink.isLight ? .white : MolyTokens.heart).frame(width: size.width, height: size.height) }
+            if design.flat, !bare, !card.look.calm { Hearts(color: ink.isLight ? .white : MolyTokens.heart, small: small).frame(width: size.width, height: size.height) }
             Group {
-                if small, captioned && words.name != nil || words.short != nil {
-                    corner(tag(words, k, named: captioned, ground), .topLeading)
+                if captioned {
+                    let cloud = Cloud(base: tint == nil && !plain ? design.dusk ?? palette.widget : palette.widget, ink: ink, bare: bare)
+                    // Large text first drops the name.
+                    if words.name != nil, reading < 1.5 {
+                        who(words, 12.5 * k, ink).padding(.horizontal, 9 * k).frame(height: 21 * k).background { cloud.fill(Capsule()) }
+                            .padding(Self.edge).frame(width: size.width, height: size.height, alignment: .topLeading)
+                    }
+                    caption(words, k, ink).frame(height: note)
+                        .background { cloud.fill(RoundedRectangle(cornerRadius: 15 * k, style: .continuous)) }
+                        .padding(Self.edge).frame(width: size.width, height: size.height, alignment: .bottom)
                 } else if talks {
                     if let short = words.short, let place = design.sign { corner(days(short, 13 * k, ground, paper: palette.widget), place) }
                     if design.centered { corner(who(words, 14 * k, ground), .topLeading) }
-                }
-                if captioned {
-                    caption(words, k, ink).padding(8 * k).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(palette.widget.opacity(bare ? 0 : 0.93), in: RoundedRectangle(cornerRadius: 18))
-                        .padding(10).frame(width: size.width, height: size.height, alignment: .bottom)
                 }
             }
             .accessibilityHidden(true)
@@ -253,7 +257,7 @@ struct CardView: View {
                 Group {
                     switch (design.centered, talks) {
                     case (true, true): row(words, k, Panel(ground, fill: paper, bare: bare))
-                    case (true, false): centred(words, k).accessibilityHidden(true)
+                    case (true, false): sideBySide(words, k, ink).accessibilityHidden(true)
                     case (false, true): talk(words, k, ink, Panel(ink, onPaper: design.onPaper, bare: bare), design.sign == nil ? .roomy : .usual, room: right - left, height: area.height * place.sy, tail: toTheRight ? .right : .left)
                     case (false, false): beside(words, k, ink)
                     }
@@ -290,18 +294,6 @@ struct CardView: View {
             line(Text(verbatim: w.name ?? "Moly"), size, .bold, height: 1)
             heart(size, ink)
             if let short = w.short { line(short, size, .semibold, height: 1).layoutPriority(1) }
-        }
-    }
-
-    /// In the corner, where a widget has no other place for it.
-    @ViewBuilder private func tag(_ w: Words, _ k: CGFloat, named: Bool, _ ink: Color) -> some View {
-        if named, w.name != nil {
-            title(w, 12.5 * k, ink)
-        } else {
-            HStack(spacing: 5 * k) {
-                heart(12.5 * k, ink)
-                if let time = w.short { line(time, 12.5 * k, .semibold, height: 1) }
-            }
         }
     }
 
@@ -448,30 +440,19 @@ struct CardView: View {
         }
     }
 
-    @ViewBuilder private func centred(_ w: Words, _ k: CGFloat) -> some View {
-        if small, let until = w.until, let shared = w.shared {
-            // Three lines would run into the edge. The age and the end share one.
-            VStack(spacing: 1 * k) {
-                HStack(spacing: 5 * k) {
-                    if !card.look.calm { drawing(w, 17 * k, .primary) }
-                    line(w.says, 13 * k, .bold)
-                }
-                line(age(shared, until: until), 10 * k, .medium, height: 1.1).multilineTextAlignment(.center)
-            }
-        } else {
-            sideBySide(w, k)
-        }
-    }
-
-    private func sideBySide(_ w: Words, _ k: CGFloat) -> some View {
+    private func sideBySide(_ w: Words, _ k: CGFloat, _ ink: Color) -> some View {
         HStack(spacing: 6 * k) {
-            if !card.look.calm { drawing(w, (small ? 22 : 30) * k, .primary) }
+            if !card.look.calm { drawing(w, (small ? 22 : 30) * k, ink) }
             VStack(alignment: card.look.calm ? .center : .leading, spacing: 0) {
                 ViewThatFits(in: .horizontal) {
                     if let name = w.name, w.shared != nil, !small { line(Text(verbatim: "\(name) · ") + w.says, 14 * k, .bold) }
                     line(w.says, (small ? 13 : 14) * k, .bold)
                 }
-                if let shared = w.shared { line(age(shared, until: w.until), (small ? 10 : 12) * k, .medium, height: small ? 1.1 : 1.2) }
+                if small {
+                    if let second = second(w) { line(second, 10.5 * k, .medium, height: 1.1).foregroundStyle(soft(ink)) }
+                } else if let shared = w.shared {
+                    line(age(shared, until: w.until), 12 * k, .medium)
+                }
             }
         }
         .fixedSize(horizontal: !small, vertical: false).minimumScaleFactor(0.5)
@@ -482,15 +463,25 @@ struct CardView: View {
         return Words.ago(shared) + Text(verbatim: " · ") + until
     }
 
+    /// Where there is only room for one more line: until when, or else how long ago.
+    private func second(_ w: Words) -> Text? { w.until ?? w.shared.map(Words.ago) }
+
+    /// From the edge of a small widget to the name and to what it says.
+    private static let edge: CGFloat = 9
+
+    /// How high it is, in the units of [caption].
+    private static func note(_ w: Words, _ reading: CGFloat) -> CGFloat { max(38, (w.quiet ? 16 : 30) * reading + 10) }
+
+    /// What a small widget says, at the feet of the partner.
     private func caption(_ w: Words, _ k: CGFloat, _ ink: Color) -> some View {
         HStack(spacing: 8 * k) {
-            if !card.look.calm { drawing(w, 32 * k, ink) }
-            VStack(alignment: .leading, spacing: 1 * k) {
-                line(w.says, 14 * k, .bold)
-                if let second = w.until ?? (w.shared == nil ? w.more : nil) { line(second, 11 * k, .medium).foregroundStyle(soft(ink)) }
-                if let shared = w.shared { line(Words.ago(shared), 11 * k, .medium).foregroundStyle(soft(ink)) }
+            if !card.look.calm { drawing(w, 30 * k, ink) }
+            VStack(alignment: .leading, spacing: 0) {
+                line(w.says, (w.quiet ? 13.5 : 14.5) * k, .bold, height: 1.15)
+                if let second = second(w) { line(second, 11 * k, .medium, height: 1.15).foregroundStyle(soft(ink)) }
             }
         }
+        .padding(.horizontal, 9 * k).frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func baloo(_ size: CGFloat, _ weight: Font.Weight) -> Font { .custom(MolyTokens.fontFamily, size: size).weight(weight) }
@@ -569,6 +560,24 @@ private extension Design {
         }
     }
 
+    /// On a small widget the head stays clear of the name above it. Where a frame is painted around the partner, they
+    /// stay in it.
+    var smaller: (centreX: CGFloat, feetY: CGFloat, size: CGFloat) {
+        ["pink_heart", "moonlight", "simple", "window_seat"].contains(id) ? (figure.centreX, 740, 660) : figure
+    }
+
+    /// Zooms in on the right corner below, where a painted heart would otherwise be cut in half at the other side.
+    var zoom: CGFloat { id == "pink_heart" ? 1.13 : 1 }
+
+    /// About what shines through a panel on a dark scene.
+    var dusk: Color? {
+        switch id {
+        case "moonlight": return MolyTokens.dusk
+        case "heart_locket": return Color(red: 0.46, green: 0.17, blue: 0.27)
+        default: return nil
+        }
+    }
+
     /// Where a full widget puts its words: as far from the edge of the scene, or of the paper, on every side. In the
     /// moonlight they begin next to the cat, and where the partner sits in the middle they are below.
     var roomy: CGRect {
@@ -609,6 +618,19 @@ private struct Panel {
         link = bare ? .white : dark ? MolyTokens.plum : MolyTokens.rose
         rim = bare ? .white.opacity(0.4) : dark ? .clear : solid ? MolyTokens.heart.opacity(0.4) : .white.opacity(0.9)
         used = dark ? 0.72 : 0.5
+    }
+}
+
+/// Behind the words of a small widget, which stand on the partner. It looks like the panel of a wide one, but nothing
+/// shines through.
+@available(iOS 17, *)
+private struct Cloud {
+    let base, ink: Color
+    let bare: Bool
+
+    func fill(_ shape: some Shape) -> some View {
+        shape.fill(bare ? .clear : base)
+            .overlay { shape.fill(.white.opacity(bare ? 0.18 : ink.isLight ? 0.04 : 0.5)) }
     }
 }
 
@@ -676,10 +698,15 @@ private struct CalendarSign: View {
 /// A few quiet hearts, so that a plain background isn't empty.
 private struct Hearts: View {
     let color: Color
+    let small: Bool
+
+    /// From the left, from the top, how large, and turned how far.
+    private static let wide = [(0.52, 0.17, 0.075, -14.0), (0.60, 0.42, 0.045, 12), (0.95, 0.14, 0.06, 16), (0.575, 0.76, 0.05, -8), (0.955, 0.84, 0.04, -16)]
+    private static let square = [(0.88, 0.15, 0.07, 14.0), (0.09, 0.44, 0.05, -14), (0.94, 0.47, 0.04, 12)]
 
     var body: some View {
         GeometryReader { box in
-            ForEach([(0.52, 0.17, 0.075, -14.0), (0.60, 0.42, 0.045, 12), (0.95, 0.14, 0.06, 16), (0.575, 0.76, 0.05, -8), (0.955, 0.84, 0.04, -16)], id: \.0) { x, y, side, turn in
+            ForEach(small ? Self.square : Self.wide, id: \.0) { x, y, side, turn in
                 Image(systemName: "heart.fill").font(.system(size: side * box.size.height * 1.6)).foregroundStyle(color.opacity(0.28))
                     .rotationEffect(.degrees(turn)).position(x: x * box.size.width, y: y * box.size.height)
             }
@@ -703,12 +730,14 @@ private struct Place {
     func x(_ painted: CGFloat) -> CGFloat { (painted - left) * sx }
 
     /// The scene, the character, and what stands in front of the character. Never any words.
-    func paint(_ design: Design, figure: UIImage?, tint: Palette?, plain: Color?) -> UIImage {
+    func paint(_ design: Design, figure: UIImage?, small: Bool, tint: Palette?, plain: Color?, above end: CGFloat) -> UIImage {
+        let spot = small ? design.smaller : design.figure
         let format = UIGraphicsImageRendererFormat()
         format.scale = min(3, 1100 / size.width) // sharp enough, and small enough for WidgetKit
         format.preferredRange = .standard
         return UIGraphicsImageRenderer(size: size, format: format).image { context in
-            let scene = CGRect(x: -left * sx, y: 0, width: 1600 * sx, height: size.height)
+            let zoom = small ? design.zoom : 1, right = (1600 - left) * sx
+            let scene = CGRect(x: right - 1600 * sx * zoom, y: size.height * (1 - zoom), width: 1600 * sx * zoom, height: size.height * zoom)
             if let plain {
                 UIColor(plain).setFill()
                 context.fill(CGRect(origin: .zero, size: size))
@@ -716,11 +745,11 @@ private struct Place {
                 layer("\(design.id)_back", tint)?.draw(in: scene)
             }
             if let figure {
-                let side = design.figure.size * min(sx, sy)
+                let side = spot.size * min(sx, sy)
                 // The feet are at 960 of 1024 in every character picture.
-                let place = CGRect(x: x(design.figure.centreX) - side / 2, y: design.figure.feetY * sy - side * 960 / 1024, width: side, height: side)
+                let place = CGRect(x: x(spot.centreX) - side / 2, y: spot.feetY * sy - side * 960 / 1024, width: side, height: side)
                 context.cgContext.saveGState()
-                if plain == nil { context.clip(to: CGRect(x: 0, y: 0, width: size.width, height: design.clip * sy)) }
+                context.clip(to: CGRect(x: 0, y: 0, width: size.width, height: min(plain == nil ? design.clip * sy : end, end)))
                 figure.draw(in: place)
                 context.cgContext.restoreGState()
             }
