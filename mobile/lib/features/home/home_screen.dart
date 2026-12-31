@@ -130,7 +130,26 @@ class HomeScreen extends ConsumerWidget {
                                 textStyle: buttonFont(15),
                               ),
                               onPressed: openMoments,
-                              child: Text(s.seeAll),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                spacing: 5,
+                                children: [
+                                  Text(s.seeAll),
+                                  // As narrow as the arrow itself, so that its tip ends where the page's content does.
+                                  const SizedBox(
+                                    width: 7,
+                                    height: 22,
+                                    child: OverflowBox(
+                                      maxWidth: 22,
+                                      child: Icon(
+                                        Icons.chevron_right_rounded,
+                                        key: ValueKey('see-all-arrow'),
+                                        size: 22,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ),
