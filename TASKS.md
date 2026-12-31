@@ -33,16 +33,16 @@ Built and tested on the development computer. Not on the test server, not in a s
 - [ ] iPhone widget: look at the pictures of the paid designs, which the first run replaced with free ones
 - [x] iPhone widget: on the Home Screen of two simulated iPhones, with every kind of refresh ([device-runs](docs/testing/device-runs.md))
 - [x] iPhone widget: a refusal while Moly renews its key doesn't wipe it, all widgets forget a partner together, a chosen design needs one tap, the pill fits its words
-- [ ] Android widget: look at Moonlight, whose cat is now a picture in front of the character
-- [ ] Android widget: a chat with a hug button like the iPhone's (D34), with the time together (D33). The server's part is there
+- [x] Android widget: look at Moonlight, whose cat is now a picture in front of the character
+- [x] Android widget: a chat with a hug button like the iPhone's (D34), with the time together (D33), painted with Moly's own letters (D42)
 - [x] iPhone widget: send a hug or a hi from it, and see one that arrives (D34)
-- [ ] Offer "Say hi" in the app too, once every server knows it
+- [x] Offer "Hi" in the app too, where the server knows it (D40)
 - [ ] iPhone widget: on a real iPhone, does the age go on counting while one looks at it? In simulators it can stop, and once the line was empty ([device-runs](docs/testing/device-runs.md))
 - [ ] Server: run the tests with the anniversary and the gestures from a widget in them. They were written without Java 25 at hand
-- [ ] Android widget: the same change for a refusal (`RefreshWorker.kt`) was written on a Mac that can't build Android. Build it and try it
-- [ ] Android: moment ends while the app is killed, with the new widget
+- [ ] Android widget: the same change for a refusal (`RefreshWorker.kt`) has been built. Try it
+- [x] Android: moment ends while the app is killed, with the new widget
 - [ ] Android: update from the old version, the placed widget keeps the postcard look
-- [ ] Android: resized widgets, 200% text, hidden, timetable at its time
+- [ ] Android: resized widgets, timetable at its time. 200% text and hidden have been looked at
 - [ ] Two phones: timers, replies and plans from both sides
 - [ ] Google Play and App Store: products, receipt check on the server, "Manage subscription"
 
@@ -72,7 +72,7 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 ### New features
 
 - [ ] Traveling, as a new moment with its own picture and poses
-- [x] Anniversary: enter the date, then see how many days together in the app and on the widget (D33). The Android widget doesn't show it yet
+- [x] Anniversary: enter the date, then see how many days together in the app and on the widget (D33). The Android widget shows it since D42
 - [ ] Share a photo that disappears after 24 hours, shows on the widget and can be saved to the phone
 - [ ] Sleeping ends when the phone has been used for a minute. Check first what Android and iPhone allow
 - [ ] Rooms for three partners or for friends. The largest item: the database allows two people per couple and one couple per person

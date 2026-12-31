@@ -26,12 +26,13 @@ enum WidgetChannel {
                 return result(Push.addresses())
             case "look":
                 let look = store.look
-                return result(["design": look.design, "color": look.color, "showName": look.showName, "calm": look.calm])
+                return result(["design": look.design, "color": look.color, "showName": look.showName, "showDays": look.showDays, "calm": look.calm])
             case "place":
                 store.look = WidgetLook(
                     design: arguments["design"] as? String ?? "pink_heart",
                     color: arguments["color"] as? String ?? "signature",
                     showName: arguments["showName"] as? Bool ?? true,
+                    showDays: arguments["showDays"] as? Bool ?? true,
                     calm: arguments["calm"] as? Bool ?? false
                 )
                 WidgetCenter.shared.reloadAllTimelines()

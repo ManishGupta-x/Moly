@@ -15,8 +15,8 @@ import 'moments.dart';
 import 'moly_character.dart';
 import 'together.dart';
 
-/// The home-screen widget as this kind of phone draws it: the same picture, the same places, the same words. The iPhone's
-/// is a small chat, with a bubble and a hug to send back. Android's own code (`WidgetContent.kt`) doesn't have that yet.
+/// The home-screen widget as phones draw it: the same picture, the same places, the same words. It is a small chat, with a
+/// bubble and a hug to send back. The widgets themselves are `WidgetCard.swift` and `CardPainter.kt`.
 class WidgetPicture extends ConsumerWidget {
   const WidgetPicture({
     required this.partner,
@@ -39,12 +39,10 @@ class WidgetPicture extends ConsumerWidget {
     final design = Catalog.widgets.firstWhere((d) => d.id == look.design, orElse: () => Catalog.widgets.first);
     final small = size == WidgetSize.small;
     final box = WidgetPicture.box(small);
-    // Only the iPhone's own widget counts the days so far, and says what the partner sent.
-    final iPhone = Theme.of(context).platform == TargetPlatform.iOS;
-    final pair = ref.watch(molyProvider.select((moly) => iPhone ? moly.pair : null));
+    final pair = ref.watch(molyProvider.select((moly) => moly.pair));
     final now = ref.read(molyProvider).now;
     final since = pair?.togetherSince;
-    final together = since == null ? null : Together(since, now.toLocal());
+    final together = since == null || !look.showDays ? null : Together(since, now.toLocal());
     final gesture = identical(pair?.partner, partner) ? _said(pair?.gesture, now) : null;
     final what = gestureSays(s, gesture?.kind) ?? statusText(s, partner.status);
     return Semantics(
@@ -75,7 +73,7 @@ class WidgetPicture extends ConsumerWidget {
     );
   }
 
-  /// For an hour, unless a moment came after it. Same as in WidgetCard.swift.
+  /// For an hour, unless a moment came after it. Same as in WidgetCard.swift and WidgetStore.kt.
   Gesture? _said(Gesture? gesture, DateTime now) =>
       gesture?.kind == null ||
           now.difference(gesture!.createdAt) >= const Duration(hours: 1) ||
@@ -85,7 +83,6 @@ class WidgetPicture extends ConsumerWidget {
 
   Widget _open(BuildContext context, WidgetDesign design, bool small, Together? together, Gesture? gesture) {
     final s = Strings.of(context);
-    final iPhone = Theme.of(context).platform == TargetPlatform.iOS;
     final chosen = switch (look.color) {
       WidgetLook.signature => null,
       WidgetLook.matchApp => context.moly.palette,
@@ -99,9 +96,8 @@ class WidgetPicture extends ConsumerWidget {
     final ink = plain ? palette.onWidget : design.ink!;
     final scale = small ? 164 / 800 : 344 / 1600;
     final left = small ? -design.smallX * scale : 0.0;
-    // The iPhone's small widget: the partner, a name above the head, and one bubble.
-    final little = small && iPhone;
-    final (centre, feet, figure) = little ? _smaller(design) : design.figure;
+    // A small widget is the partner, a name above the head, and one bubble.
+    final (centre, feet, figure) = small ? _smaller(design) : design.figure;
     final pose = gesture != null
         ? switch (gesture.kind!) {
             GestureKind.freeNow || GestureKind.hi => Pose.awake,
@@ -112,7 +108,7 @@ class WidgetPicture extends ConsumerWidget {
         ? Pose.values.firstWhere((p) => p.asset == design.resting)
         : Pose.of(partner.status);
 
-    final zoom = little ? _zoom(design) : 1.0;
+    final zoom = small ? _zoom(design) : 1.0;
     Widget scene(String layer) => Positioned(
       left: left + 1600 * scale * (1 - zoom),
       top: 800 * scale * (1 - zoom),
@@ -121,7 +117,7 @@ class WidgetPicture extends ConsumerWidget {
       child: _Recoloured(chosen?.widget, Image.asset('assets/widgets/${design.id}_$layer.webp', fit: BoxFit.fill)),
     );
 
-    final full = iPhone && !look.calm;
+    final full = !look.calm;
     final short = together == null ? null : togetherShort(s, together);
     final chat = _Said(
       says: gestureSays(s, gesture?.kind) ?? statusSays(s, partner.status),
@@ -178,7 +174,7 @@ class WidgetPicture extends ConsumerWidget {
             corner(place, _days(short, 13, palette.onWidget, palette.widget)),
           if (design.centered) corner(Alignment.topLeft, _title(name, 14, palette.onWidget)),
         ],
-        if (little && !design.centered) ...[
+        if (small && !design.centered) ...[
           if (look.showName)
             Align(
               alignment: Alignment.topLeft,
@@ -199,9 +195,7 @@ class WidgetPicture extends ConsumerWidget {
               child: KeyedSubtree(key: const ValueKey('widget-says'), child: _note(palette.onWidget, chat)),
             ),
           ),
-        ] else if (small && !iPhone)
-          Align(alignment: Alignment.bottomCenter, child: _caption(context, palette))
-        else
+        ] else
           Positioned.fromRect(
             rect: Rect.fromLTRB(
               small ? 10 : max(area.left * scale, full ? 14 : 0),
@@ -210,7 +204,7 @@ class WidgetPicture extends ConsumerWidget {
               area.bottom * scale,
             ),
             child: switch ((design.centered, full)) {
-              _ when little => _fullCentered(ink, chat),
+              _ when small => _fullCentered(ink, chat),
               (true, true) => Center(
                 child: _row(s, chat, _Panel(palette.onWidget, fill: palette.widget.withValues(alpha: 0.85))),
               ),
@@ -228,7 +222,7 @@ class WidgetPicture extends ConsumerWidget {
                   short,
                 ),
               ),
-              (false, false) => _beside(context, design, ink, short, iPhone: iPhone),
+              (false, false) => _beside(context, ink, short),
             },
           ),
       ],
@@ -268,7 +262,7 @@ class WidgetPicture extends ConsumerWidget {
       ? Strings.of(context).until(clockTime(context, partner.status!.expiresAt))
       : null;
 
-  Widget _beside(BuildContext context, WidgetDesign design, Color ink, String? together, {required bool iPhone}) {
+  Widget _beside(BuildContext context, Color ink, String? together) {
     final s = Strings.of(context);
     final status = partner.status;
     final until = _until(context);
@@ -277,11 +271,7 @@ class WidgetPicture extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 5,
       children: [
-        if (iPhone)
-          _title(look.showName ? partner.nickname : s.appName, 13, ink, time: together)
-        else
-          _Fitting('${look.showName ? partner.nickname : s.appName} ♡', _text(ink, 13, 600)),
-        if (design.divider && !iPhone) Container(height: 1, color: ink.withValues(alpha: 0.35)),
+        _title(look.showName ? partner.nickname : s.appName, 13, ink, time: together),
         Text(statusText(s, status), maxLines: 2, overflow: TextOverflow.ellipsis, style: _text(ink, 19, 700)),
         if (until != null) Text(until, maxLines: 1, style: _text(ink, 13, 500)),
         if (status != null)
@@ -576,27 +566,6 @@ class WidgetPicture extends ConsumerWidget {
     );
   }
 
-  /// Android's small widget.
-  Widget _caption(BuildContext context, MolyPalette palette) {
-    final s = Strings.of(context);
-    final status = partner.status;
-    final second = _until(context) ?? (look.showName ? partner.nickname : null);
-    return Container(
-      margin: const EdgeInsets.all(8),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      width: double.infinity,
-      decoration: BoxDecoration(color: palette.widget.withValues(alpha: 0.93), borderRadius: BorderRadius.circular(18)),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _Fitting(statusText(s, status), _text(palette.onWidget, 13, 700)),
-          if (second != null) _Fitting(second, _text(palette.onWidget, 11, 500)),
-          if (status != null) LiveLabel.ago(status.createdAt, style: _text(palette.onWidget, 11, 500)),
-        ],
-      ),
-    );
-  }
-
   TextStyle _text(Color ink, double size, int weight) => MolyTokens.body.copyWith(
     color: ink,
     fontSize: size,
@@ -681,7 +650,7 @@ class _Panel {
                 : 0.5,
           ),
       line = dark ? null : _Hearts.color.withValues(alpha: 0.24),
-      link = dark ? const Color(0xFF431D3E) : const Color(0xFFB01245),
+      link = dark ? const Color(0xFF431D3E) : const Color(0xFFC20030),
       rim = dark
           ? null
           : onPaper || fill != null
@@ -695,7 +664,7 @@ class _Panel {
   final Color? line, rim;
   final bool _dark;
 
-  Color get tap => _dark ? const Color(0xFFFFCCDF) : fill;
+  Color get tap => _dark ? const Color(0xFFFFB7DA) : fill;
 
   /// About what shines through a panel in the moonlight.
   static const dusk = Color(0xFF735C94);
@@ -896,10 +865,10 @@ class _Hearts extends StatelessWidget {
   ];
   static const _square = [(0.88, 0.15, 0.14, 14), (0.09, 0.44, 0.10, -14), (0.94, 0.47, 0.08, 12)];
 
-  static const color = Color(0xFFD9597D);
+  static const color = Color(0xFFF70868);
 
   /// Next to words of this colour.
-  static Color on(Color ink) => ink.computeLuminance() > 0.5 ? const Color(0xFFFFB8D1) : color;
+  static Color on(Color ink) => ink.computeLuminance() > 0.5 ? const Color(0xFFFF9CC9) : color;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(

@@ -100,6 +100,9 @@ class MolyController extends Notifier<MolyState> {
   /// Rises when the account or pair on this phone changes, so late answers for the old one are dropped.
   int _generation = 0;
   Pair? _latest;
+
+  /// [_latest] is what this phone remembered from last time, maybe with an older version of Moly.
+  bool _remembered = false;
   Timer? _expiry;
   Timer? _poll;
 
@@ -173,10 +176,13 @@ class MolyController extends Notifier<MolyState> {
 
   // --- account --------------------------------------------------------------
 
+  /// The server answers only after the mail server took the email, which can be slow.
+  static const _mailing = Duration(seconds: 30);
+
   Future<void> requestCode(String email) async {
     // Only left over when a sign-in worked but its answer about the account never came. This may be someone else.
     await _vault.clear();
-    await _api.call('POST', '/auth/code', body: {'email': email}, signedIn: false);
+    await _api.call('POST', '/auth/code', body: {'email': email}, signedIn: false, patience: _mailing);
   }
 
   /// Keeps which terms were agreed to, and when.
@@ -240,7 +246,7 @@ class MolyController extends Notifier<MolyState> {
     await _forgetEverything();
   }
 
-  Future<void> requestDeletionCode() => _api.call('POST', '/me/deletion-code');
+  Future<void> requestDeletionCode() => _api.call('POST', '/me/deletion-code', patience: _mailing);
 
   /// Ends the pairing and every session at once. Signing in again within a week keeps the account.
   Future<void> deleteAccount(String code) async {
@@ -559,10 +565,14 @@ class MolyController extends Notifier<MolyState> {
   void _accept(Pair pair, {bool fresh = true}) {
     final before = _latest;
     if (before != null && before.id == pair.id && pair.revision < before.revision) return;
+    final news = before?.id != pair.id || before?.revision != pair.revision;
+    // Once after each start also without news: an update may paint the characters differently.
+    final tells = news || _remembered;
     _latest = pair;
+    _remembered = !fresh;
     if (fresh) {
       unawaited(_vault.cachePair(pair.raw));
-      if (before?.id != pair.id || before?.revision != pair.revision) unawaited(_widget.show(pair));
+      if (tells) unawaited(_widget.show(pair));
       if (_widgetTokenFor != pair.id) {
         unawaited(_renewWidgetToken(pair.id));
         unawaited(_tellAddresses());

@@ -77,4 +77,35 @@ The same two simulated iPhones, the practice server, and a third one for signing
 
 Not tried: the lock-screen widget, tinted and clear Home Screens, a restart of the phone, a real iPhone.
 
+## Android, 2026-12-31
+
+An emulated phone (Android 16, 1080 x 2400), debug build, the practice server, and a script as the second person. The first build since the iPhone's design was changed.
+
+| Situation | Result |
+|---|---|
+| Signing up, the character, pairing with a code | As on the iPhone |
+| Paste a whole line of the email into the boxes | One tap on them offers "Paste", all six are filled and tried at once |
+| "I'm busy" for an hour, a hug to the partner, the page with all moments | As on the iPhone, all 17 in sight |
+| Add the wide widget from Moly | The phone's own window shows it as chosen, and Moly says that it is there |
+| The partner shares something new while Moly is open | The widget has it too, with the right pose for a moment that has none of its own |
+| Errors in the phone's log | None |
+
+The same evening, **with the iPhone's look** (D42), a wide and a small widget next to each other. For the paid designs, the states and the sizes of text, what the widget has stored was changed by hand:
+
+| Situation | Result |
+|---|---|
+| All ten designs, both sizes | As on the iPhone. **Two misses, fixed:** notches in the bold letters, and the waving bear lay on "Hi!" |
+| Tap "Send a hug" while Moly isn't running | On the server in a third of a second. The widget says "Hug sent", without opening Moly |
+| The same without a connection | "Try again", and "Hug sent" after a second tap with the connection back |
+| Nothing shared, a hug or a hi from the partner, hidden, less decoration, a name of 23 letters | Fine |
+| "Show anniversary" off, for the wide one only | The days go, the small one stays as it was |
+| Text at 130% and 200% | **Miss, fixed:** words were cut off. Now they get smaller first |
+| A moment ends while Moly isn't running | Gone one second after its end, by itself. Android may take up to ten minutes for this |
+| A hug from the partner while Moly isn't running | There as soon as the widget asked the server. Android didn't let the refresh of every half hour be started early, so its own timing was not seen |
+| The widgets right after an update of Moly | Android's own loading circle for up to half a minute on the busy emulator, then as before |
+| Pull the home page down, and up past its end | The room grows, hearts rise, two hearts meet. **Miss, fixed:** "Not feeling well" became too small to read while the two came closer, on an iPhone too |
+| Android's own back gesture, from both edges | The page follows the finger. **Miss, fixed:** at first the page stayed, because the touch before the gesture let go of it |
+
+Not tried: a real phone, phones before Android 16, resized widgets, a hug that arrives by push (there is none on Android yet).
+
 Not measured yet: how long an ordinary, unforced background refresh takes on a **real** phone, Android or iPhone.

@@ -21,6 +21,7 @@ class MolyApp extends ConsumerWidget {
       theme: molyTheme(molyPalettes[style.light]!, accent: style.accent),
       darkTheme: molyTheme(molyPalettes[style.dark]!, accent: style.accent),
       themeMode: ThemeMode.values.byName(style.mode.name),
+      scrollBehavior: const MolyScrolling(),
       themeAnimationStyle: AnimationStyle(duration: still ? Duration.zero : MolyTokens.feedback),
       builder: (context, child) => AnnotatedRegion(
         value: (context.moly.palette.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(

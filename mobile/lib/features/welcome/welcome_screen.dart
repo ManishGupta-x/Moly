@@ -14,7 +14,7 @@ import '../../shared/components/moly_page.dart';
 class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
 
-  static const _pink = Color(0xFFFFBCD5);
+  static const _pink = Color(0xFFFFA1CE);
   static const _ink = Color(0xFF2E2324);
   static const _quiet = Color(0xFF6B6062);
 
@@ -55,7 +55,7 @@ class WelcomeScreen extends ConsumerWidget {
                       child: Column(
                         children: [
                           const SizedBox(height: 15),
-                          const MolyWordmark(size: 27, color: _ink, heart: Color(0xFFE0607D)),
+                          const MolyWordmark(size: 27, color: _ink, heart: Color(0xFFFF1967)),
                           // Takes the room the words leave, and never less than enough to see both faces.
                           Expanded(
                             flex: 289,
@@ -97,7 +97,7 @@ class WelcomeScreen extends ConsumerWidget {
                               filledButtonTheme: FilledButtonThemeData(style: tall(theme.filledButtonTheme.style!)),
                               elevatedButtonTheme: ElevatedButtonThemeData(
                                 style: tall(theme.elevatedButtonTheme.style!)
-                                    .copyWith(backgroundColor: const WidgetStatePropertyAll(Color(0xFFFCE4EE))),
+                                    .copyWith(backgroundColor: const WidgetStatePropertyAll(Color(0xFFFFD9EB))),
                               ),
                             ),
                             child: Padding(

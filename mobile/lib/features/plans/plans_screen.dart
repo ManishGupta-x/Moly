@@ -89,12 +89,12 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
       // One plan covers both, and the partner may have bought it a moment ago. Nobody pays twice for that.
       access = await shop.check();
     } on ApiFailure catch (failure) {
-      if (mounted) showNote(context, failureText(s, failure));
+      if (mounted) showNote(context, failureText(s, failure), kind: NoteKind.problem);
       return;
     }
     if (!mounted) return;
     if (_covered(access, offer)) {
-      return showNote(context, access.source == 'PARTNER' ? s.planThroughPartner : s.planRestored);
+      return showNote(context, access.source == 'PARTNER' ? s.planThroughPartner : s.planRestored, kind: NoteKind.done);
     }
     // Only the test shop exists so far. Google Play and the App Store take its place once they are approved.
     if (access.billing != 'SANDBOX') return showNote(context, s.planOff);
@@ -110,7 +110,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
     try {
       await shop.verify('SANDBOX', '${offer.id}:${ApiClient.newKey()}');
     } on ApiFailure catch (failure) {
-      if (mounted) showNote(context, failureText(s, failure));
+      if (mounted) showNote(context, failureText(s, failure), kind: NoteKind.problem);
     }
   }
 
@@ -118,7 +118,8 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
     await ref.read(accessProvider.notifier).refresh();
     if (!mounted) return;
     final s = Strings.of(context);
-    showNote(context, ref.read(accessProvider).source == 'OWN' ? s.planRestored : s.planNothing);
+    final own = ref.read(accessProvider).source == 'OWN';
+    showNote(context, own ? s.planRestored : s.planNothing, kind: own ? NoteKind.done : NoteKind.info);
   }
 
   @override

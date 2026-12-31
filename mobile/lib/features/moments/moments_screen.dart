@@ -153,7 +153,7 @@ class _MomentsScreenState extends ConsumerState<MomentsScreen> {
             ),
       children: [
         if (pair.paused) MolyPanel(child: Text(s.pausedBanner)),
-        if (pair.me.status != null) const MyMoment(brief: true),
+        const MyMoment(brief: true),
         for (final group in MomentGroup.values)
           if (pair.kinds.where((k) => k.group == group).toList() case final kinds when kinds.isNotEmpty) ...[
             MolyHeading(groupName(s, group)),

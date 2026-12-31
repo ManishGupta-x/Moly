@@ -22,6 +22,8 @@ import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
 import app.moly.moly.MainActivity
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -76,7 +78,8 @@ suspend fun redrawWidgets(context: Context) {
 }
 
 /**
- * Takes an ended moment off the home screen and changes scheduled colours, also without a connection. An alarm
+ * Takes an ended moment or gesture off the home screen, offers the button again, counts a new day together and changes
+ * scheduled colours, also without a connection. An alarm
  * rather than WorkManager, because Android holds back a single waiting job for up to half an hour. It doesn't wake
  * the phone: nobody looks at a widget while the screen is off, and the alarm is delivered when the phone wakes up.
  */
@@ -91,10 +94,17 @@ private fun redrawInTime(context: Context) {
     val snapshot = store.snapshot()
     val now = Instant.now()
     val status = snapshot?.statusAt(now)
-    val end = status?.expiresAt?.minus(snapshot.serverAhead)
-    redraw(0, listOfNotNull(end, store.display.nextChange(ZonedDateTime.now())).minOrNull())
+    val gesture = snapshot?.gestureAt(now)
+    val tomorrow = LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant() // a new day together
+    redraw(
+        0,
+        listOfNotNull(
+            status?.expiresAt, gesture?.expiresAt, store.sent?.end?.takeIf { it > now }, tomorrow.takeIf { snapshot?.togetherSince != null },
+            store.display.nextChange(ZonedDateTime.now()),
+        ).minOrNull(),
+    )
     // "now" becomes "1m ago". Has its own alarm, so that waiting for it never holds back an end.
-    redraw(2, status?.createdAt?.minus(snapshot.serverAhead)?.plus(A_MINUTE)?.takeIf { it > now })
+    redraw(2, (gesture ?: status)?.createdAt?.plus(A_MINUTE)?.takeIf { it > now })
 }
 
 /** Something ended, the app was updated, or the home screen placed a widget that the app had offered. */
@@ -123,7 +133,7 @@ class WidgetEvents : BroadcastReceiver() {
         fun placed(context: Context, look: WidgetLook): PendingIntent {
             val intent = Intent(context, WidgetEvents::class.java).setAction(PLACED)
                 .putExtra("design", look.design).putExtra("color", look.color)
-                .putExtra("showName", look.showName).putExtra("calm", look.calm)
+                .putExtra("showName", look.showName).putExtra("showDays", look.showDays).putExtra("calm", look.calm)
             // The home screen has to add the new id. Nobody else can: the intent names this class.
             val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
             return PendingIntent.getBroadcast(context, 1, intent, PendingIntent.FLAG_UPDATE_CURRENT or mutable)

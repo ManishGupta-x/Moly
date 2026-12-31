@@ -75,7 +75,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
     await _looks.save(_draft!);
     if (!mounted) return;
     setState(() => _draft = null);
-    showNote(context, Strings.of(context).applied);
+    showNote(context, Strings.of(context).applied, kind: NoteKind.done);
   }
 
   Future<void> _reset() async {

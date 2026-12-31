@@ -69,9 +69,13 @@ class CoupleScene extends ConsumerWidget {
         final feet = max(box.maxHeight * 0.93, box.maxHeight - (_height - _feet) * scale);
         final size = _person(box.biggest);
         final speaks = bubbles && CoupleScene.speaks(context, box.biggest);
-        final gap = max(0.0, box.maxWidth / 2 - size) * (0.35 + 0.65 * closeness) + size * 0.15 * closeness;
+        double gapAt(double closeness) =>
+            max(0.0, box.maxWidth / 2 - size) * (0.35 + 0.65 * closeness) + size * 0.15 * closeness;
+        final gap = gapAt(closeness);
         // What stands between the two bubbles keeps about sixty points for itself.
-        final widest = above == null ? size : min(size, box.maxWidth - 60 - 2 * gap - size);
+        final widest = above == null ? size : min(size, box.maxWidth - 60 - 2 * gapAt(0) - size);
+        // When the two come closer, what they say stays as large as it is, and its bubble makes room to its side.
+        final aside = max(0.0, widest + 4 - (box.maxWidth - 2 * gap - size)) / 2;
         return ClipRect(
           child: Stack(
             children: [
@@ -98,13 +102,13 @@ class CoupleScene extends ConsumerWidget {
                 left: gap,
                 width: size,
                 bottom: box.maxHeight - feet - size * 0.06,
-                child: _figure(context, pair.partner, speaks ? widest : null, partner: true),
+                child: _figure(context, pair.partner, speaks ? widest : null, -aside, partner: true),
               ),
               Positioned(
                 right: gap,
                 width: size,
                 bottom: box.maxHeight - feet - size * 0.06,
-                child: _figure(context, pair.me, speaks ? widest : null, partner: false),
+                child: _figure(context, pair.me, speaks ? widest : null, aside, partner: false),
               ),
               if (above case final above?)
                 Positioned(
@@ -127,18 +131,27 @@ class CoupleScene extends ConsumerWidget {
     );
   }
 
-  /// [widest] is the room for what they say. Null where the words belong next to the scene.
-  Widget _figure(BuildContext context, Person person, double? widest, {required bool partner}) {
+  /// [widest] is the room for what they say. Null where the words belong next to the scene. [aside] moves only the bubble.
+  Widget _figure(BuildContext context, Person person, double? widest, double aside, {required bool partner}) {
     final s = Strings.of(context);
     final label = '${partner ? person.nickname : s.you}. ${statusText(s, person.status)}';
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if ((widest, person.status) case (final widest?, final status?))
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: widest),
-            child: _Bubble(status),
+        Transform.translate(
+          offset: Offset(aside, 0),
+          child: AnimatedSwitcher(
+            duration: context.feedback * 2,
+            child: switch ((widest, person.status)) {
+              (final widest?, final status?) => ConstrainedBox(
+                key: ValueKey(status.kind),
+                constraints: BoxConstraints(maxWidth: widest),
+                child: _Bubble(status, tip: -aside),
+              ),
+              _ => const SizedBox.shrink(),
+            },
           ),
+        ),
         Semantics(
           label: label,
           button: (partner ? onPartner : onMe) != null,
@@ -159,9 +172,12 @@ class CoupleScene extends ConsumerWidget {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble(this.status);
+  const _Bubble(this.status, {required this.tip});
 
   final Status status;
+
+  /// How far from its middle it points, so that it always points at the head.
+  final double tip;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -169,7 +185,7 @@ class _Bubble extends StatelessWidget {
     child: DecoratedBox(
       decoration: ShapeDecoration(
         color: Color.lerp(context.moly.postcard, Colors.white, 0.6),
-        shape: const _Speech(),
+        shape: _Speech(tip),
         shadows: const [MolyTokens.postcardShadow],
       ),
       child: Padding(
@@ -204,15 +220,18 @@ class _Bubble extends StatelessWidget {
 
 /// A pill with a small tip towards the one who speaks.
 class _Speech extends ShapeBorder {
-  const _Speech();
+  const _Speech(this.tip);
+
+  final double tip;
 
   @override
   EdgeInsetsGeometry get dimensions => EdgeInsets.zero;
 
   @override
   Path getOuterPath(Rect rect, {TextDirection? textDirection}) {
-    final (x, y) = (rect.center.dx - 6, rect.bottom);
-    final tip = Path()
+    final reach = max(0.0, rect.width / 2 - 22);
+    final (x, y) = (rect.center.dx - 6 + tip.clamp(-reach, reach), rect.bottom);
+    final point = Path()
       ..moveTo(x - 8, y - 2)
       ..quadraticBezierTo(x - 2, y + 2, x + 1, y + 7)
       ..quadraticBezierTo(x + 3, y + 2, x + 8, y - 2)
@@ -220,7 +239,7 @@ class _Speech extends ShapeBorder {
     return Path.combine(
       PathOperation.union,
       Path()..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2))),
-      tip,
+      point,
     );
   }
 

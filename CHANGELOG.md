@@ -13,12 +13,17 @@
 - Moly opens with a beating heart, its name and small rising hearts. A tap skips it, and so does coming from the widget
 - Signing up in three steps, with a heart that shows how far you are
 - The plans page shows one plan at a time, tries its themes on the two of you, and compares all of them
-- Your anniversary: either of you enters the day, both see how long you have been together, as a tiny heart with the days above your two characters and on the iPhone widget
-- iPhone: widgets like a small chat. The partner says what they share in a bubble, and one tap sends a hug back without opening Moly
-- iPhone: a hug or kiss that arrives is on the widget for an hour
-- iPhone: while nothing is shared, the widget says hi with one tap
-- iPhone: the small widget is calmer, with the name above the head, one bubble and no days
+- Your anniversary: either of you enters the day, both see how long you have been together, as a tiny heart with the days above your two characters and on the wide widget
+- Widgets like a small chat, on both phones. The partner says what they share in a bubble, and one tap sends a hug back without opening Moly
+- A hug or kiss that arrives is on the widget for an hour
+- While nothing is shared, the widget says hi with one tap
+- The small widget is calmer, with the name above the head, one bubble and no days
 - Home page: what you share is one low line with "+15m" and a cross, and a tap on the time moves the end
+- Signing in waits up to 30 seconds for the email with the code, and no longer says "offline" when the email is only slow
+- "Send … some love" below the moments takes the place of "Reply to …", and the partner's page sends a kiss, a hug, "miss you too" or "hi" with one tap
+- "Show anniversary" can be switched off for a widget
+- An ended moment closes softly, and messages are a small light card with a sign
+- Stronger pinks everywhere, a livelier room in Blush, livelier small drawings, characters and clothes
 - Six more moments: thinking of you, love you, eating, working out, watching a show, not feeling well
 - New drawings for seven moments: a briefcase for "I'm busy", small bears that are in a meeting, studying or in deep focus, and a sun, a bag and a cup with a face
 - "Busy" and everything else with an end asks "For how long?" and says until when. Busy starts with one hour instead of two
@@ -26,7 +31,11 @@
 - Sharing a moment: how long and the button float together, always in reach, and nothing has to be scrolled
 - Signing in: a pasted code fills all six boxes, also in place of a wrong one. A tap on the boxes offers to paste
 - iPhone: quiet pushes can refresh the widget and the open app, once the server sends them
-- iPhone: a swipe to the right goes back, from anywhere on a page, and the page follows the finger
+- A swipe to the right goes back, from anywhere on a page, and the page follows the finger. On Android the phone's own swipe from an edge does the same
+- Android: pulling the home page brings out the hearts, like on an iPhone
+- Android: the widgets on your home screen are shown as pictures, and a tap changes one
+- The settings end with the version of the app
+- After an update, widgets get the newly painted characters as soon as Moly is opened, also without news
 - Terms of use and a privacy policy, still drafts. New accounts agree to the terms first
 - Try the whole app without an account, also offline
 - Artwork for every new moment and design

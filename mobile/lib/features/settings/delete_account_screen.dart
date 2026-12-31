@@ -35,7 +35,11 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
       await _moly.requestDeletionCode();
       if (mounted) setState(() => _codeSent = true);
     } on ApiFailure catch (failure) {
-      if (mounted) showNote(context, failureText(Strings.of(context), failure));
+      if (!mounted) return;
+      // The email is most likely on its way, only the answer isn't.
+      final late = failure.code == ApiFailure.slow;
+      if (late) setState(() => _codeSent = true);
+      showNote(context, failureText(Strings.of(context), failure), kind: late ? NoteKind.info : NoteKind.problem);
     }
   }
 
@@ -46,7 +50,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
     final overlay = Overlay.of(context, rootOverlay: true); // outlives this page
     try {
       await _moly.deleteAccount(_code.text);
-      showNoteIn(overlay, s.deleteDone);
+      showNoteIn(overlay, s.deleteDone, kind: NoteKind.done);
     } on ApiFailure catch (failure) {
       if (mounted) setState(() => _error = failureText(s, failure));
     }

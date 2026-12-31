@@ -18,7 +18,7 @@ class Offer {
 
 /// Where things go on a widget, in pixels of a 1600 x 800 picture. Android and iPhone draw from the same numbers.
 class WidgetDesign {
-  const WidgetDesign(this.id, this.level, {required this.figure, required this.text, required this.smallX, this.ink, this.clip = 800, this.resting = 'neutral', this.centered = false, this.divider = false, this.flat = false, this.front = false, this.fallback});
+  const WidgetDesign(this.id, this.level, {required this.figure, required this.text, required this.smallX, this.ink, this.clip = 800, this.resting = 'neutral', this.centered = false, this.flat = false, this.front = false, this.fallback});
 
   final String id;
   final PlanLevel level;
@@ -38,7 +38,6 @@ class WidgetDesign {
   /// The pose while nothing particular is shared.
   final String resting;
   final bool centered;
-  final bool divider;
   final bool flat;
   final bool front;
 }
@@ -62,7 +61,7 @@ abstract final class Catalog {
   ];
   static const widgets = [
     WidgetDesign('pink_heart', PlanLevel.fond, figure: (1180, 745, 770), text: Rect.fromLTWH(100, 80, 660, 640), smallX: 780, ink: Color(0xFF4A2036), resting: 'heart_hug'),
-    WidgetDesign('moonlight', PlanLevel.fond, figure: (465, 715, 716), text: Rect.fromLTWH(900, 80, 600, 640), smallX: 70, ink: Color(0xFFFFFFFF), resting: 'phone', divider: true, front: true),
+    WidgetDesign('moonlight', PlanLevel.fond, figure: (465, 715, 716), text: Rect.fromLTWH(900, 80, 600, 640), smallX: 70, ink: Color(0xFFFFFFFF), resting: 'phone', front: true),
     WidgetDesign('bloom', PlanLevel.fond, figure: (800, 625, 500), text: Rect.fromLTWH(250, 620, 1100, 170), smallX: 400, ink: Color(0xFF4A2036), clip: 560, centered: true, front: true),
     WidgetDesign('postcard', PlanLevel.fond, figure: (420, 650, 580), text: Rect.fromLTWH(800, 100, 690, 600), smallX: 60, ink: Color(0xFF292519)),
     WidgetDesign('simple', PlanLevel.fond, figure: (1210, 742, 730), text: Rect.fromLTWH(90, 70, 780, 660), smallX: 800, flat: true),

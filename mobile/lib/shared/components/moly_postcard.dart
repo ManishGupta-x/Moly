@@ -18,13 +18,20 @@ class MolyPostcard extends StatelessWidget {
   /// Proportions of the card in Moly-Final.html.
   static const aspectRatio = 208 / 242;
 
+  /// Soft corners, like everything else in Moly.
+  static const _round = 16.0;
+
   @override
   Widget build(BuildContext context) => Transform.rotate(
     angle: MolyTokens.postcardTiltDegrees * pi / 180,
     child: AspectRatio(
       aspectRatio: aspectRatio,
       child: DecoratedBox(
-        decoration: BoxDecoration(color: context.moly.postcard, boxShadow: const [MolyTokens.postcardShadow]),
+        decoration: BoxDecoration(
+          color: context.moly.postcard,
+          borderRadius: BorderRadius.circular(_round),
+          boxShadow: const [MolyTokens.postcardShadow],
+        ),
         child: LayoutBuilder(
           builder: (context, box) => Stack(
             children: [
@@ -36,12 +43,25 @@ class MolyPostcard extends StatelessWidget {
                     Expanded(child: Center(child: child)),
                     if (signature != null) ...[
                       const SizedBox(height: MolyTokens.spaceSm),
-                      Text(
-                        '$signature ♡',
-                        style: context.moly.signature,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        spacing: 6,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              signature!,
+                              style: context.moly.signature,
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          // The heart from the name Moly, not the thin one a font has.
+                          Transform.rotate(
+                            angle: 0.17,
+                            child: Icon(Icons.favorite_rounded, size: 19, color: context.moly.heart),
+                          ),
+                        ],
                       ),
                     ],
                   ],
@@ -62,6 +82,7 @@ class MolyPostcard extends StatelessWidget {
           padding: const EdgeInsets.all(7),
           child: DecoratedBox(
             decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(_round - 6),
               border: Border.all(color: molyPalettes[frame]?.widget ?? const Color(0xFFE9C9CF)),
             ),
           ),

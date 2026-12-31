@@ -15,25 +15,45 @@ import 'moly_page.dart';
 import 'moments.dart';
 
 /// Runs one change and says how it went. In a preview it says that nothing was sent. True when it worked.
-Future<bool> attempt(BuildContext context, WidgetRef ref, Future<void> Function() change, {String? done}) async {
+///
+/// [low] on a page without tabs, where the message would otherwise cover more than it has to.
+Future<bool> attempt(
+  BuildContext context,
+  WidgetRef ref,
+  Future<void> Function() change, {
+  String? done,
+  bool low = false,
+}) async {
   final previewing = ref.read(molyProvider).previewing;
   try {
     await change();
   } on ApiFailure catch (failure) {
-    if (context.mounted) reportFailure(context, failure, sharing: true);
+    if (context.mounted) reportFailure(context, failure, sharing: true, low: low);
     return false;
   }
   final note = previewing ? null : done;
-  if (context.mounted && (previewing || note != null)) showNote(context, note ?? Strings.of(context).previewOnly);
+  if (context.mounted && (previewing || note != null)) {
+    showNote(
+      context,
+      note ?? Strings.of(context).previewOnly,
+      kind: note == null ? NoteKind.info : NoteKind.done,
+      low: low,
+    );
+  }
   return true;
 }
 
 /// Says why a change didn't happen. While looking around that is never a problem, only a missing partner.
-void reportFailure(BuildContext context, ApiFailure failure, {bool sharing = false}) {
+void reportFailure(BuildContext context, ApiFailure failure, {bool sharing = false, bool low = false}) {
   if (failure.code == ApiFailure.needsPartner) {
     showNeedsPartner(context);
   } else {
-    showNote(context, failureText(Strings.of(context), failure, sharing: sharing));
+    showNote(
+      context,
+      failureText(Strings.of(context), failure, sharing: sharing),
+      kind: NoteKind.problem,
+      low: low,
+    );
   }
 }
 

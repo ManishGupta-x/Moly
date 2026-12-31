@@ -13,14 +13,6 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <ImageView
-            android:id="@+id/age_clock"
-            android:layout_width="12dp"
-            android:layout_height="12dp"
-            android:layout_marginEnd="4dp"
-            android:contentDescription="@null"
-            android:src="@drawable/age_clock" />
-
         <DateTimeView
             android:id="@+id/age_time"
             android:layout_width="wrap_content"

@@ -2,6 +2,38 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D43 · Android moves like the iPhone (2026-12-31).** Asked for by the owner, who missed the hearts at both ends of the home page.
+- *Pages go a little past their ends* on every phone (`MolyScrolling`). Android only stretches what is there, so nothing that waits past the end could be seen: the room that grows, the rising hearts, the two that meet at the bottom.
+- *A swipe goes back* from anywhere on a page, and the page follows the finger. Before, Android was left to itself. Its own gesture from both edges moves the page in the same way, on Android 14 and later. It begins as a touch that Android then takes away from the app, so that touch no longer counts (`_androids` in `swipe_back.dart`).
+- *What the two say* keeps its size while they come closer. The bubbles move to their sides instead of getting smaller.
+- *Widgets on the home screen* are shown as pictures of themselves instead of names on white chips. A tap changes one.
+- *The version* stands at the end of the settings, and a test keeps it equal to `pubspec.yaml`.
+
+**D42 · The Android widget is painted, and looks like the iPhone's (2026-12-31).** The owner asked for everything the iPhone widget has: the bubble, the drawings, the days, a button that sends a hug or a hi, and what the partner sent.
+- A home screen shows only the phone's own letters in an app's text (D14), so Moly paints the whole card with Baloo 2 into one picture (`CardPainter.kt`), with the numbers of `WidgetCard.swift`. Two things lie on top of it because a picture can't do them: the age, which the home screen counts itself (D21) and which therefore keeps the phone's own letters, and the button.
+- What D14 was afraid of: the text follows the size a person has set, gets smaller before a word is cut off, and one sentence on the card reads everything aloud.
+- Baloo's bold letters are made of overlapping parts, and Android leaves notches where they meet. Every word is merged into one shape before it is painted.
+- The button works without opening Moly, once the server has told the widget itself that it may (`canSend`). So the widget asks right after Moly has shown it something new. It says "Hug sent" only after the server's answer, and "Try again" for a minute without one.
+- The app draws one preview for both phones. The old Android one, its thin heart and the line under the name in Moonlight are gone, and so is `divider` in the catalog.
+
+**D41 · The app waits 30 seconds for an emailed code (2026-12-31).** The server answers only after the mail server took the email, and its own mail steps may take five seconds each. The app gave up after eight and said "You seem to be offline", which was wrong.
+
+- *Only for the two steps that send an email:* signing in, and deleting the account. Everything else still has eight seconds, and so has finding the server at all: a phone without a connection hears it as soon as before.
+- *After 30 seconds* it says "This is taking longer than usual, check your email" and goes on to the boxes for the code. The email is most likely on its way, and asking again would make its code useless.
+
+**D40 · "Send Sam some love" instead of "Reply" (2026-12-31).** The owner read "Reply to Sam" as the way into a chat, and there is none. The button also stood in the middle of the home page.
+
+- *It stands below "Share a moment"* now, with a heart, and says the same whether or not the partner shares something.
+- *The partner's page* has the postcard, what they share in the same low card as on Home, and four drawings that are sent with one tap. Before it had one big button and three small ones of different heights. The postcard has soft corners and Moly's own heart.
+- *"Hi" takes the place of "Busy now"* there, because being busy is no love. Someone who is free for a call can still be told so. A server that doesn't know "Hi" gets the old four.
+- *Kiss, hug, "miss you too" and the phone* are drawn like the moments.
+
+**D39 · The days on a widget are a choice, and nothing vanishes suddenly (2026-12-31).** Three wishes of the owner.
+
+- *"Show anniversary"* stands below "Show nickname" for the iPhone's wide widget, in Moly and under *Edit Widget*. It is on by default, and only there once the day is known. What a widget doesn't show, it doesn't read aloud either.
+- *An ended moment closes softly* (`SoftRoom`): it fades, the room closes, and the page glides up. The bubble above the head fades too. With "Reduce Motion" all of it changes at once.
+- *Messages* are a small light card like the tab bar, no longer a dark block, with a sign for done, to know, or gone wrong. "Moment ended" says enough.
+
 **D38 · Six more moments (2026-12-31).** Chosen by the owner from a list: Thinking of you, Love you, Eating, Working out, Watching a show, Not feeling well. V11 lets the database store them.
 
 - *The same switch as the last six* (`MOLY_NEW_MOMENTS`, D23): no released app knows either of them.
@@ -71,8 +103,10 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 
 **D27 · Rosy buttons instead of red (2026-12-30).** The owner's design. It holds for the themes that were red by day: Blush, Rose Garden and Cherry Blossom. All others keep their color, and so does an own accent.
 
-- *Main buttons* go from #E76183 to #D54C73. White on that has a contrast of 3.3 to 4.1, which is enough only for large, bold words (WCAG). So their words are 19 points and bold, and a test makes sure of it.
-- *Small white words* (switches, chips, badges) stand on a deeper rose with more than 4.5.
+- *Main buttons* go from #FF116E to #F2005E. White on that has a contrast of 3.8 to 4.2, which is enough only for large, bold words (WCAG). So their words are 19 points and bold, and a test makes sure of it.
+- *Small white words* (switches, chips, badges) stand on a deeper rose, #E20050, with more than 4.5.
+- *Much stronger since 2026-12-31.* The first pink was #E76183 to #D54C73. The owner saw a stronger one and wanted it: the iPhone simulator reads the app's colors as P3, and the Mac's display was set to Generic RGB. Computed back through both, that is the pink above. The hearts, the red words, the welcome pages and the hearts and buttons on widgets went the same way, and so did what lies behind everything in Blush. There the background and the red words stop a little earlier, so that the words keep a contrast of 4.5. The room of Blush and all small drawings followed after the owner had seen both next to each other: `strong` in `build_art.py` is the same conversion. This first time a browser ran it, because there was no Pillow on that Mac. The characters followed on the same day, with their hair and clothes, the fabrics and the couple on the first page. The app multiplies grey layers by colors, so layers and colors were both converted, which comes within 3 to 7 of 255 steps of converting the finished picture. *The four deeper skin tones went only half of the way:* all of it would have turned brown skin orange. Widgets that are already placed get the new pictures the next time Moly is opened (`_drawn` in `widget_bridge.dart`). The other rooms, the scenes of the widgets and the app icon are as they were.
+- Compare colors in screenshots or on a real phone, never in the windows of the two simulators.
 - *Words and lines* in Blush are raspberry instead of red. `theme.json` still holds the old red. `app_theme.dart` replaces it, and the native widgets never used it.
 
 **D26 · One tick for the terms, none for the privacy policy (2026-12-30).** Asked for by the owner, by the rules of the EU and of Apple.
@@ -117,7 +151,7 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 
 **D15 · Home follows the owner's reference picture, the partner screen follows Moly-Final.html.** The picture gave the room, the two characters and the action tiles. Colours and font stay as in `theme.json`. Left out because they conflict with the spec: the "Online" dot (no last seen), the shop, gifts, memories, the four-tab bar and "together for N days". *Owner can overrule.*
 
-**D14 · The widget uses the system font on Android.** Glance can't load custom fonts. Drawing text into a picture would break text size and screen readers.
+**D14 · The widget uses the system font on Android.** Glance can't load custom fonts. Drawing text into a picture would break text size and screen readers. *Since D42 the card is painted with Baloo 2, and takes care of both. Only the age keeps the phone's font.*
 
 **D13 · The app draws the widget's pictures.** Six PNG files per look are rendered once and handed over. The native side needs no copy of the recolouring rules.
 

@@ -15,12 +15,19 @@ enum WidgetSize { small, medium }
 /// How one widget on the home screen looks. Two widgets next to each other may differ.
 @immutable
 class WidgetLook {
-  const WidgetLook({this.design = 'pink_heart', this.color = signature, this.showName = true, this.calm = false});
+  const WidgetLook({
+    this.design = 'pink_heart',
+    this.color = signature,
+    this.showName = true,
+    this.showDays = true,
+    this.calm = false,
+  });
 
   WidgetLook.fromJson(Map<dynamic, dynamic> json)
     : design = json['design'] as String? ?? 'pink_heart',
       color = json['color'] as String? ?? signature,
       showName = json['showName'] as bool? ?? true,
+      showDays = json['showDays'] as bool? ?? true,
       calm = json['calm'] as bool? ?? false;
 
   /// The colours the design was painted in.
@@ -34,15 +41,19 @@ class WidgetLook {
   final String color;
   final bool showName;
 
+  /// How long the two have been together. Only the wide widget has room for it.
+  final bool showDays;
+
   /// Only the character on a plain colour.
   final bool calm;
 
-  Json toJson() => {'design': design, 'color': color, 'showName': showName, 'calm': calm};
+  Json toJson() => {'design': design, 'color': color, 'showName': showName, 'showDays': showDays, 'calm': calm};
 
-  WidgetLook copyWith({String? design, String? color, bool? showName, bool? calm}) => WidgetLook(
+  WidgetLook copyWith({String? design, String? color, bool? showName, bool? showDays, bool? calm}) => WidgetLook(
     design: design ?? this.design,
     color: color ?? this.color,
     showName: showName ?? this.showName,
+    showDays: showDays ?? this.showDays,
     calm: calm ?? this.calm,
   );
 
@@ -50,7 +61,7 @@ class WidgetLook {
   bool operator ==(Object other) => other is WidgetLook && mapEquals(other.toJson(), toJson());
 
   @override
-  int get hashCode => Object.hash(design, color, showName, calm);
+  int get hashCode => Object.hash(design, color, showName, showDays, calm);
 }
 
 /// A widget that is on the home screen right now.
@@ -142,14 +153,20 @@ class WidgetBridge {
   Future<void> setDisplay(Json display) =>
       _inOrder(() => _invoke<void>('setDisplay', {'display': jsonEncode(display)}));
 
+  /// An empty file next to the pictures. Its name changes when the characters are painted differently, so that widgets
+  /// get them too. 2: the strong colours (D27).
+  static const _drawn = '.drawn-2';
+
   /// The widget only ever shows ready-made pictures: one PNG per pose for the partner's current look.
   Future<void> _drawPartner(Look look) async {
     final root = await _invoke<String>('artDirectory');
     if (root == null) return;
     final folder = Directory('$root/${look.key}');
-    // An update of the app can bring poses that the folder from before doesn't have.
-    if (Pose.values.every((pose) => File('${folder.path}/${pose.asset}.png').existsSync())) return;
+    // An update of the app can bring poses that the folder from before doesn't have, or the same ones drawn anew.
+    final needed = [_drawn, for (final pose in Pose.values) '${pose.asset}.png'];
+    if (needed.every((name) => File('${folder.path}/$name').existsSync())) return;
     final draft = Directory('$root/.draft')..createSync(recursive: true);
+    File('${draft.path}/$_drawn').createSync();
     for (final pose in Pose.values) {
       final image = await composeCharacter(look, pose, size: 512);
       final png = await image.toByteData(format: ui.ImageByteFormat.png);

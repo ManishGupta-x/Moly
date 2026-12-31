@@ -12,6 +12,7 @@ import 'moly_page.dart';
 import 'moments.dart';
 import 'names.dart';
 import 'needs_partner.dart';
+import 'soft_room.dart';
 
 /// Asks before a new moment takes the place of a different one. True when it may go ahead.
 Future<bool> mayReplace(BuildContext context, WidgetRef ref, StatusKind kind, {bool always = false}) async {
@@ -44,18 +45,40 @@ Future<void> moveEnd(BuildContext context, WidgetRef ref, Status status) async {
 
 /// What I'm sharing right now, how long it still lasts, and everything one can do about it.
 class MyMoment extends ConsumerWidget {
-  const MyMoment({this.brief = false, super.key});
+  const MyMoment({this.brief = false, this.above = 0, super.key});
 
   /// Only what it is and how to end it, where something else is chosen below.
+  final bool brief;
+
+  /// Space that comes and goes together with it.
+  final double above;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pair = ref.watch(molyProvider.select((moly) => moly.pair));
+    final status = pair?.me.status;
+    return SoftRoom(
+      child: pair == null || status == null
+          ? null
+          : Padding(
+              padding: EdgeInsets.only(top: above),
+              child: _Card(pair, status, brief: brief),
+            ),
+    );
+  }
+}
+
+/// Keeps what it was given, so that it can still be read while it closes.
+class _Card extends ConsumerWidget {
+  const _Card(this.pair, this.status, {required this.brief});
+
+  final Pair pair;
+  final Status status;
   final bool brief;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
-    final state = ref.watch(molyProvider);
-    final pair = state.pair;
-    final status = pair?.me.status;
-    if (pair == null || status == null) return const SizedBox.shrink();
     final moly = ref.read(molyProvider.notifier);
     final timed = status.kind?.hasEnd ?? false;
 
@@ -105,7 +128,7 @@ class MyMoment extends ConsumerWidget {
         _Small(
           key: const ValueKey('end-now'),
           label: s.endNow,
-          onPressed: () => attempt(context, ref, moly.clearStatus, done: s.endedNote(pair.partner.nickname)),
+          onPressed: () => attempt(context, ref, moly.clearStatus, done: s.endedNote),
           child: const Icon(Icons.close_rounded, size: 20),
         ),
       ],

@@ -39,7 +39,7 @@ extension StatusWords on StatusKind {
 
   /// A plain sign in its own colour, for where a drawing would be too small to see: in a bubble.
   (IconData, Color) get sign => switch (this) {
-    StatusKind.missingYou => (Icons.favorite_rounded, const Color(0xFFD9446B)),
+    StatusKind.missingYou => (Icons.favorite_rounded, const Color(0xFFF90054)),
     StatusKind.needHug => (Icons.diversity_1_rounded, const Color(0xFFB8622F)),
     StatusKind.freeForCall => (Icons.call_rounded, const Color(0xFF1F8767)),
     StatusKind.sleeping => (Icons.bedtime_rounded, const Color(0xFF705CBB)),
@@ -51,7 +51,7 @@ extension StatusWords on StatusKind {
     StatusKind.onMyWay => (Icons.directions_walk_rounded, const Color(0xFF26837F)),
     StatusKind.takingBreak => (Icons.local_cafe_rounded, const Color(0xFF9A6338)),
     StatusKind.thinkingOfYou => (Icons.cloud_rounded, const Color(0xFF6F86C9)),
-    StatusKind.loveYou => (Icons.volunteer_activism_rounded, const Color(0xFFCC3A5E)),
+    StatusKind.loveYou => (Icons.volunteer_activism_rounded, const Color(0xFFE70047)),
     StatusKind.eating => (Icons.ramen_dining_rounded, const Color(0xFFBF6A22)),
     StatusKind.workingOut => (Icons.fitness_center_rounded, const Color(0xFF7A62C4)),
     StatusKind.watching => (Icons.live_tv_rounded, const Color(0xFF93509F)),
@@ -119,8 +119,14 @@ String receivedText(Strings s, String name, GestureKind? kind) => switch (kind) 
 };
 
 /// The gentlest fitting answer comes first (Plan.md, everyday behaviour), after the person's own favourite.
-List<GestureKind> repliesTo(StatusKind? status, {GestureKind? favorite}) {
-  final fitting = _fitting(status);
+///
+/// With [hi], waving takes the place of "Busy now", which only answers someone who is free for a call. Older servers don't
+/// know it.
+List<GestureKind> repliesTo(StatusKind? status, {GestureKind? favorite, bool hi = false}) {
+  final fitting = [
+    for (final kind in _fitting(status))
+      hi && kind == GestureKind.busyNow && status != StatusKind.freeForCall ? GestureKind.hi : kind,
+  ];
   return favorite == null ? fitting : [favorite, ...fitting.where((kind) => kind != favorite)].take(4).toList();
 }
 
@@ -201,6 +207,7 @@ class MomentPicture extends StatelessWidget {
 
 String failureText(Strings s, ApiFailure failure, {bool sharing = false}) => switch (failure.code) {
   ApiFailure.offline => sharing ? s.errorNotSent : s.errorOffline,
+  ApiFailure.slow => s.errorSlow,
   'CODE_INVALID' => s.errorCode,
   'TOO_MANY_REQUESTS' => s.errorTooMany,
   'MAIL_UNAVAILABLE' => s.errorMail,
@@ -236,11 +243,38 @@ class MomentTile extends StatelessWidget {
   final bool busy;
 
   @override
+  Widget build(BuildContext context) =>
+      PictureTile(picture: MomentPicture(kind, size: 50), label: label, selected: selected, busy: busy, onTap: onTap);
+}
+
+/// A drawing with its word below, to tap.
+class PictureTile extends StatelessWidget {
+  const PictureTile({
+    required this.picture,
+    required this.label,
+    required this.onTap,
+    this.spoken,
+    this.selected = false,
+    this.busy = false,
+    super.key,
+  });
+
+  /// 50 points wide and high.
+  final Widget picture;
+  final String label;
+
+  /// What a screen reader says, where the word alone is too short.
+  final String? spoken;
+  final VoidCallback? onTap;
+  final bool selected;
+  final bool busy;
+
+  @override
   Widget build(BuildContext context) => Semantics(
     button: true,
     selected: selected,
     enabled: onTap != null,
-    label: label,
+    label: spoken ?? label,
     excludeSemantics: true,
     onTap: onTap,
     child: InkWell(
@@ -261,7 +295,7 @@ class MomentTile extends StatelessWidget {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  MomentPicture(kind, size: 50),
+                  picture,
                   if (busy) const SizedBox.square(dimension: 50, child: CircularProgressIndicator(strokeWidth: 2.5)),
                 ],
               ),

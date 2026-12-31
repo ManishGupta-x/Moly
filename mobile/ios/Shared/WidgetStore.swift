@@ -93,7 +93,23 @@ struct WidgetLook: Codable, Equatable {
     /// signature, app, moment, or the id of a palette.
     var color = "signature"
     var showName = true
+    /// How long the two have been together, on a wide widget.
+    var showDays = true
     var calm = false
+}
+
+extension WidgetLook {
+    /// What an older version of Moly has saved lacks the newer choices. It is still what somebody chose.
+    init(from decoder: Decoder) throws {
+        let saved = try decoder.container(keyedBy: CodingKeys.self), usual = WidgetLook()
+        self.init(
+            design: try saved.decodeIfPresent(String.self, forKey: .design) ?? usual.design,
+            color: try saved.decodeIfPresent(String.self, forKey: .color) ?? usual.color,
+            showName: try saved.decodeIfPresent(Bool.self, forKey: .showName) ?? usual.showName,
+            showDays: try saved.decodeIfPresent(Bool.self, forKey: .showDays) ?? usual.showDays,
+            calm: try saved.decodeIfPresent(Bool.self, forKey: .calm) ?? usual.calm
+        )
+    }
 }
 
 /// The app's colours on this phone, for widgets that follow them, and up to which plan things may be drawn.

@@ -105,7 +105,7 @@ class StringsEn extends Strings {
   String get codeAgain => 'Send a new code';
 
   @override
-  String get codeResent => 'A new code is on its way.';
+  String get codeResent => 'A new code is on its way';
 
   @override
   String get characterTitle => 'Your little self';
@@ -390,13 +390,8 @@ class StringsEn extends Strings {
   }
 
   @override
-  String replyTo(String name) {
-    return 'Reply to $name';
-  }
-
-  @override
-  String seePartner(String name) {
-    return 'Send $name something';
+  String sendLove(String name) {
+    return 'Send $name some love';
   }
 
   @override
@@ -405,7 +400,9 @@ class StringsEn extends Strings {
   }
 
   @override
-  String get sent => 'Sent. It appears when their phone refreshes.';
+  String sentTo(String name) {
+    return 'Sent to $name';
+  }
 
   @override
   String get editCharacter => 'Edit my character';
@@ -498,6 +495,9 @@ class StringsEn extends Strings {
 
   @override
   String get errorTooMany => 'That’s a lot of tries. Please wait a few minutes.';
+
+  @override
+  String get errorSlow => 'This is taking longer than usual, check your email';
 
   @override
   String get errorMail => 'We couldn’t send the email. Please try again soon.';
@@ -790,13 +790,11 @@ class StringsEn extends Strings {
   String get replaceYes => 'Replace';
 
   @override
-  String endedNote(String name) {
-    return 'Ended. $name sees no moment now.';
-  }
+  String get endedNote => 'Moment ended';
 
   @override
   String endMovedNote(String time) {
-    return 'Now until $time.';
+    return 'Now until $time';
   }
 
   @override
@@ -841,6 +839,12 @@ class StringsEn extends Strings {
   String get widgetOnHome => 'On your home screen';
 
   @override
+  String get widgetNew => 'New widget';
+
+  @override
+  String get widgetDesign => 'Design';
+
+  @override
   String widgetNumber(String design, String size) {
     return '$design · $size';
   }
@@ -855,7 +859,7 @@ class StringsEn extends Strings {
   String get widgetAsked => 'Your phone is asking whether to add it.';
 
   @override
-  String get widgetPlaced => 'It’s on your home screen.';
+  String get widgetPlaced => 'It’s on your home screen';
 
   @override
   String get widgetManual =>
@@ -870,6 +874,12 @@ class StringsEn extends Strings {
 
   @override
   String get widgetName => 'Show nickname';
+
+  @override
+  String get widgetDays => 'Show anniversary';
+
+  @override
+  String get widgetDaysBody => 'On the wide widget';
 
   @override
   String get widgetCalm => 'Less decoration';
@@ -1115,13 +1125,13 @@ class StringsEn extends Strings {
   String get scheduleAdd => 'Add a time';
 
   @override
-  String get scheduleNeedsPreset => 'Save a look first.';
+  String get scheduleNeedsPreset => 'Save a look first';
 
   @override
   String get apply => 'Apply';
 
   @override
-  String get applied => 'Saved on this phone.';
+  String get applied => 'Saved on this phone';
 
   @override
   String get reset => 'Reset';
@@ -1346,10 +1356,10 @@ class StringsEn extends Strings {
   String get planRestore => 'Restore purchases';
 
   @override
-  String get planRestored => 'Your purchases are up to date.';
+  String get planRestored => 'Your purchases are up to date';
 
   @override
-  String get planNothing => 'No purchase found for this account.';
+  String get planNothing => 'No purchase found for this account';
 
   @override
   String get planTerms =>
@@ -1364,7 +1374,7 @@ class StringsEn extends Strings {
       'You have a running subscription. Lifetime doesn’t cancel it, so please end it in your store too.';
 
   @override
-  String get planNeedsAccount => 'Sign in first, so your plan belongs to you.';
+  String get planNeedsAccount => 'Sign in first, so your plan belongs to you';
 
   @override
   String get planTestTitle => 'Test purchase';
@@ -1386,6 +1396,11 @@ class StringsEn extends Strings {
 
   @override
   String get settingsLicences => 'Licences';
+
+  @override
+  String settingsVersion(String version) {
+    return 'Version $version';
+  }
 
   @override
   String get legalTerms => 'Terms of Use';
@@ -1410,7 +1425,7 @@ class StringsEn extends Strings {
   }
 
   @override
-  String get agreeMissing => 'Please tick the box to go on.';
+  String get agreeMissing => 'Please tick the box to go on';
 
   @override
   String get settingsAbout => 'About';

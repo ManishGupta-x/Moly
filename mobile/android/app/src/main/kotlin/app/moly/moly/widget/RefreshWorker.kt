@@ -4,13 +4,12 @@ import android.content.Context
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -31,34 +30,36 @@ class RefreshWorker(context: Context, parameters: WorkerParameters) : CoroutineW
     }
 
     private fun fetch(store: WidgetStore, access: WidgetStore.Access, epoch: Int) {
-        try {
-            val http = URL("${access.baseUrl}/v1/widget/snapshot").openConnection() as HttpURLConnection
-            http.connectTimeout = 10_000
-            http.readTimeout = 10_000
-            http.instanceFollowRedirects = false // the token goes to our server only
-            http.setRequestProperty("Authorization", "Bearer ${access.token}")
-            try {
-                when (http.responseCode) {
-                    200 -> store.save(http.inputStream.bufferedReader().use { it.readText() }, epoch)
-                    // No longer paired. The partner disappears from this phone.
-                    404 -> if (store.epoch == epoch) store.clear(forgetToken = false)
-                    // Signed out, or Moly has just started: it renews this token each time, and the old one ends at
-                    // once. So the new one gets time to arrive, or the widget would wipe itself.
-                    401 -> {
-                        if (store.access()?.token == access.token) Thread.sleep(5_000)
-                        if (store.access()?.token == access.token) store.clear(forgetToken = true)
-                    }
-                }
-            } finally {
-                http.disconnect()
+        // Offline the widget keeps its last picture together with its time.
+        val (status, answer) = access.ask("GET", "/v1/widget/snapshot") ?: return
+        when (status) {
+            200 -> store.save(answer, epoch)
+            // No longer paired. The partner disappears from this phone.
+            404 -> if (store.epoch == epoch) store.clear(forgetToken = false)
+            // Signed out, or Moly has just started: it renews this token each time, and the old one ends at
+            // once. So the new one gets time to arrive, or the widget would wipe itself.
+            401 -> {
+                if (store.access()?.token == access.token) Thread.sleep(5_000)
+                if (store.access()?.token == access.token) store.clear(forgetToken = true)
             }
-        } catch (_: IOException) {
-            // Offline. The widget keeps its last picture together with its time.
         }
     }
 
     companion object {
         private const val PERIODIC = "moly-refresh"
+        private const val NOW = "moly-refresh-now"
+
+        /** After Moly has shown something new. Only the server's answer to the widget itself says whether its button works. */
+        fun soon(context: Context) {
+            if (placedWidgets(context).isEmpty()) return
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                NOW,
+                ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<RefreshWorker>()
+                    .setConstraints(Constraints(requiredNetworkType = NetworkType.CONNECTED))
+                    .build(),
+            )
+        }
 
         /** Refreshes about every half hour while at least one widget is placed, and not at all otherwise. */
         fun schedule(context: Context) {

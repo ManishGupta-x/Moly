@@ -74,33 +74,42 @@ class HomeScreen extends ConsumerWidget {
                         _Banner(Icons.cloud_off_rounded, s.lastUpdated(clockTime(context, state.syncedAt!))),
                       if (pair.paused) _Banner(Icons.pause_circle_outline_rounded, s.pausedBanner),
                       if (gesture != null) _GestureNote(pair.partner.nickname, gesture),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: MolyTokens.spaceSm,
-                        children: [
-                          Expanded(
-                            child: _Caption(
-                              pair.partner.nickname,
-                              pair.partner.status,
-                              spoken: spoken,
-                              onTap: openPartner,
+                      // One line more or less moves what is below, softly.
+                      AnimatedSize(
+                        duration: context.feedback * 2,
+                        curve: Curves.easeInOutCubic,
+                        alignment: Alignment.topCenter,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: MolyTokens.spaceSm,
+                          children: [
+                            Expanded(
+                              child: _Caption(
+                                pair.partner.nickname,
+                                pair.partner.status,
+                                spoken: spoken,
+                                onTap: openPartner,
+                              ),
                             ),
-                          ),
-                          Expanded(
-                            child: _Caption(s.you, pair.me.status, spoken: spoken, onTap: openMoments, editable: true),
-                          ),
+                            Expanded(
+                              child: _Caption(
+                                s.you,
+                                pair.me.status,
+                                spoken: spoken,
+                                onTap: openMoments,
+                                editable: true,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          KeepLook(),
+                          MyMoment(above: MolyTokens.spaceSm),
                         ],
                       ),
-                      const SizedBox(height: MolyTokens.spaceXs),
-                      MolyButton(
-                        pair.partner.status == null
-                            ? s.seePartner(pair.partner.nickname)
-                            : s.replyTo(pair.partner.nickname),
-                        icon: const Icon(Icons.reply_rounded, size: 24),
-                        onPressed: () async => openPartner(),
-                      ),
-                      const KeepLook(),
-                      if (pair.me.status != null) const MyMoment(),
                       Padding(
                         padding: const EdgeInsets.only(top: MolyTokens.spaceXs),
                         child: Row(
@@ -127,6 +136,14 @@ class HomeScreen extends ConsumerWidget {
                         ),
                       ),
                       _Favorites(pair),
+                      const SizedBox(height: MolyTokens.spaceMd),
+                      // Not "reply": there are only small gestures behind it, and no chat.
+                      MolyButton(
+                        s.sendLove(pair.partner.nickname),
+                        key: const ValueKey('send-love'),
+                        icon: const Icon(Icons.favorite_rounded, size: 21),
+                        onPressed: () async => openPartner(),
+                      ),
                       if (state.previewing) _SamplePanel(pair.partner.nickname),
                       MolyHeading(s.tabWidgets, body: s.widgetHint(pair.partner.nickname)),
                       _WidgetTeaser(pair.partner),

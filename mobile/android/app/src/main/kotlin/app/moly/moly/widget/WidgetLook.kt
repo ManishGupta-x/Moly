@@ -6,9 +6,16 @@ import java.time.ZonedDateTime
 import org.json.JSONObject
 
 /** How one widget looks. Kept per widget, so two next to each other may differ. Same fields as WidgetLook in Dart. */
-data class WidgetLook(val design: String, val color: String = "signature", val showName: Boolean = true, val calm: Boolean = false) {
+data class WidgetLook(
+    val design: String,
+    val color: String = "signature",
+    val showName: Boolean = true,
+    /** How long the two have been together, on a wide widget. */
+    val showDays: Boolean = true,
+    val calm: Boolean = false,
+) {
 
-    fun toMap() = mapOf("design" to design, "color" to color, "showName" to showName, "calm" to calm)
+    fun toMap() = mapOf("design" to design, "color" to color, "showName" to showName, "showDays" to showDays, "calm" to calm)
 
     companion object {
         val DEFAULT = WidgetLook("pink_heart")
@@ -20,6 +27,7 @@ data class WidgetLook(val design: String, val color: String = "signature", val s
             read("design") as? String ?: DEFAULT.design,
             read("color") as? String ?: DEFAULT.color,
             read("showName") as? Boolean ?: true,
+            read("showDays") as? Boolean ?: true,
             read("calm") as? Boolean ?: false,
         )
     }

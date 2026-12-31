@@ -140,11 +140,30 @@ def process(job):
     layers = {k: tint_layer(px, m, prop, blush=k == "skin") for k, m in masks.items() if m.any()}
     if len(layers) != 3:
         raise SystemExit(f"{base}-{short}: only found {list(layers)}")
+    # Grey made strong, multiplied by a strong colour, is what was seen: the colours in the manifest are strong as well.
+    im, layers = strong(im), {k: strong(layer) for k, layer in layers.items()}
     target = OUT / base
     target.mkdir(parents=True, exist_ok=True)
     for suffix, picture in {"": im, **{f"_{k}": l for k, l in layers.items()}}.items():
         picture.resize((SIZE, SIZE), Image.LANCZOS).save(target / f"{pose.lower()}{suffix}.webp", quality=88, method=4)
     return im, layers
+
+
+# The owner saw the app's colours on a display that made them stronger, and wanted exactly those (D27). Read as P3, turned
+# into Generic RGB, and those numbers read by the display once more: two matrices, and the brightness curves between them.
+TO_GENERIC = np.array([[1.1929, -0.1908, -0.0023], [-0.0682, 1.1058, -0.0375], [-0.0176, -0.0771, 1.0944]])
+TO_SRGB = np.array([[1.2249, -0.2251, 0], [-0.042, 1.0422, 0], [-0.0196, -0.0786, 1.098]])
+
+
+def strong(picture):
+    """The same picture in the strong colours. For the room of Blush, the small drawings, and characters with their clothes."""
+    def light(c):
+        return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    px = np.asarray(picture).astype(float) / 255
+    numbers = np.clip(light(px[..., :3]) @ TO_GENERIC.T, 0, 1) ** (1 / 1.8)
+    c = np.clip(light(numbers) @ TO_SRGB.T, 0, 1)
+    px[..., :3] = np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
+    return Image.fromarray((px * 255).round().astype(np.uint8), picture.mode)
 
 
 def shared_art():
@@ -156,14 +175,15 @@ def shared_art():
     names = {"room": "blush", "garden-room": "sage", "moonlit-room": "midnight", "star-room": "starglow"}
     for path in [SRC / "room.png", *SRC.glob("*-room.png")]:
         name = names.get(path.stem, path.stem.removesuffix("-room"))
-        Image.open(path).convert("RGB").resize((1080, 1256), Image.LANCZOS).save(images / f"room_{name}.webp", quality=86)
+        room = Image.open(path).convert("RGB").resize((1080, 1256), Image.LANCZOS)
+        (strong(room) if name == "blush" else room).save(images / f"room_{name}.webp", quality=90 if name == "blush" else 86)
     for kind, size in (("corner", 160), ("pattern", 512)):
         for path in SRC.glob(f"{kind}-*.png"):
             name = path.stem.split("-")[1].replace("star", "starglow")
             picture = Image.open(path).convert("RGBA" if kind == "corner" else "RGB").resize((size, size), Image.LANCZOS)
-            picture.save(images / f"{kind}_{name}.webp", quality=90)
+            (strong(picture) if kind == "pattern" else picture).save(images / f"{kind}_{name}.webp", quality=90)
     for path in SRC.glob("icon-*.png"):
-        Image.open(path).convert("RGBA").resize((160, 160), Image.LANCZOS).save(images / f"{path.stem.replace('-', '_')}.webp", quality=90)
+        strong(Image.open(path).convert("RGBA").resize((160, 160), Image.LANCZOS)).save(images / f"{path.stem.replace('-', '_')}.webp", quality=90)
 
     moment_pictures()
     waving_bear()
@@ -178,8 +198,11 @@ def shared_art():
         left, right = box or (place["smallX"], place["smallX"] + 800)
         centre, feet, size = place["figure"]
         picture = Image.open(ROOT / f"mobile/assets/widgets/{design}_back.webp").convert("RGBA").resize((1600, 800), Image.LANCZOS)
-        picture.alpha_composite(Image.open(SRC / f"{figure}.png").convert("RGBA").resize((size, size), Image.LANCZOS),
+        picture.alpha_composite(strong(Image.open(SRC / f"{figure}.png").convert("RGBA").resize((size, size), Image.LANCZOS)),
                                 (centre - size // 2, feet - size * 960 // 1024))
+        front = ROOT / f"mobile/assets/widgets/{design}_front.webp"
+        if front.exists():
+            picture.alpha_composite(Image.open(front).convert("RGBA").resize((1600, 800), Image.LANCZOS))
         picture = picture.crop((left, 0, right, 800))
         mask = Image.new("L", picture.size)
         ImageDraw.Draw(mask).rounded_rectangle((0, 0, picture.width - 1, 799), 110, fill=255)
@@ -193,13 +216,14 @@ def moment_pictures():
                  "watching", "unwell", "none"):
         own = SRC / f"moment-{name}.png"
         picture = Image.open(own if own.exists() else SRC / f"icon-{name}.png").convert("RGBA")
-        picture.resize((192, 192), Image.LANCZOS).save(ROOT / f"mobile/assets/images/moment_{name}.webp", quality=90)
+        strong(picture.resize((192, 192), Image.LANCZOS)).save(ROOT / f"mobile/assets/images/moment_{name}.webp", quality=90)
+        strong(picture.resize((132, 132), Image.LANCZOS)).save(ROOT / f"mobile/ios/MolyWidget/Assets.xcassets/moment_{name}.imageset/moment_{name}.png")
 
 
 def waving_bear():
     """Says hi on the widget's button. Wider than high, so it is cut from the square icon."""
     icon = Image.open(SRC / "icon-hi.png").convert("RGBA")
-    bear = icon.crop((0, round(icon.height * 0.19), icon.width, round(icon.height * 0.81))).resize((200, 124), Image.LANCZOS)
+    bear = strong(icon.crop((0, round(icon.height * 0.19), icon.width, round(icon.height * 0.81))).resize((200, 124), Image.LANCZOS))
     bear.save(ROOT / "mobile/assets/images/gesture_hi.webp", quality=90)
     bear.save(ROOT / "mobile/ios/MolyWidget/Assets.xcassets/gesture_hi.imageset/gesture_hi.png")
 
@@ -214,7 +238,7 @@ def welcome_couple():
     picture = Image.new("RGBA", (wide, high), "#C9809F")
     picture.putalpha(shade.filter(ImageFilter.GaussianBlur(22)))
     picture.alpha_composite(couple, (left, 0))
-    picture.resize((926, 926 * high // wide), Image.LANCZOS).save(ROOT / "mobile/assets/images/couple.webp", quality=90)
+    strong(picture.resize((926, 926 * high // wide), Image.LANCZOS)).save(ROOT / "mobile/assets/images/couple.webp", quality=90)
 
 
 def launcher_icons():

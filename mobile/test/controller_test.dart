@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moly/core/catalog.g.dart';
 import 'package:moly/core/legal.dart';
@@ -112,6 +113,18 @@ void main() {
     expect(state.pair!.partner.status!.kind, StatusKind.sleeping);
   });
 
+  test('after each start the widget gets everything once, also without news', () async {
+    server.routes['GET /pair'] = (_) => (200, pairJson(revision: 5));
+    final (phone1, widget) = await phone(
+      server,
+      stored: {'profile': jsonEncode(profileJson), 'pair': jsonEncode(pairJson(revision: 5))},
+    );
+    expect(widget.shown?.revision, 5, reason: 'an update may paint the characters differently');
+    widget.shown = null;
+    await phone1.read(molyProvider.notifier).refresh();
+    expect(widget.shown, isNull, reason: 'nothing new');
+  });
+
   test('a lost answer is asked for once more with the same key, then reported', () async {
     server.routes['GET /pair'] = (_) => (200, pairJson());
     final (phone1, _) = await phone(server);
@@ -120,6 +133,29 @@ void main() {
     expect(sent, hasLength(2));
     expect(sent[0].headers['Idempotency-Key'], sent[1].headers['Idempotency-Key']);
     expect(phone1.read(molyProvider).pair!.me.status, isNull, reason: 'nothing may look shared when it was not');
+  });
+
+  test('an emailed code may take half a minute, everything else eight seconds', () async {
+    server.routes['GET /pair'] = (_) => (200, pairJson());
+    final (phone1, _) = await phone(server);
+    final moly = phone1.read(molyProvider.notifier);
+    (int, Json?)? late(RequestOptions request) =>
+        throw DioException.receiveTimeout(timeout: request.receiveTimeout!, requestOptions: request);
+    for (final (route, ask) in [
+      ('POST /auth/code', () => moly.requestCode('robin@example.com')),
+      ('POST /me/deletion-code', moly.requestDeletionCode),
+    ]) {
+      server.routes[route] = late;
+      await expectLater(ask(), failsWith(ApiFailure.slow), reason: route);
+      expect(server.to(route).last.receiveTimeout, const Duration(seconds: 30), reason: route);
+      // Without a connection nobody waits that long, and it is still called what it is.
+      expect(server.to(route).last.connectTimeout, const Duration(seconds: 8), reason: route);
+      server.routes[route] = (_) => null;
+      await expectLater(ask(), failsWith(ApiFailure.offline), reason: route);
+    }
+    server.routes['POST /auth/verify'] = late;
+    await expectLater(moly.verify('robin@example.com', '123456'), failsWith(ApiFailure.offline));
+    expect(server.to('POST /auth/verify').last.receiveTimeout, const Duration(seconds: 8));
   });
 
   test('disconnecting offline clears this phone at once and tells the server later', () async {

@@ -124,7 +124,7 @@ struct Words {
         what = gesture == nil ? Text(key, bundle: Self.bundle) : says
         until = status.flatMap { Self.withEnd.contains($0.kind) ? Text("until \(Self.clock($0.expiresAt))", bundle: Self.bundle) : nil }
         shared = gesture?.createdAt ?? status?.createdAt
-        switch card.together.map({ ($0.years, $0.days) }) {
+        switch (card.look.showDays ? card.together : nil).map({ ($0.years, $0.days) }) {
         case nil: (together, short) = (nil, nil)
         case (0, 0)?: (together, short) = (Text("together_today", bundle: Self.bundle), nil)
         case (0, let days)?: (together, short) = (Text("together_days \(days)", bundle: Self.bundle), Text("days \(days)", bundle: Self.bundle))
@@ -537,11 +537,11 @@ struct CardView: View {
 }
 
 private extension MolyTokens {
-    static let heart = Color(red: 0.85, green: 0.35, blue: 0.49)
-    static let paleHeart = Color(red: 1, green: 0.72, blue: 0.82)
+    static let heart = Color(red: 0.969, green: 0.031, blue: 0.408)
+    static let paleHeart = Color(red: 1, green: 0.612, blue: 0.788)
     /// Words that can be tapped, and on a dark scene the button itself with its words.
-    static let rose = Color(red: 0.69, green: 0.07, blue: 0.27)
-    static let candy = Color(red: 1, green: 0.8, blue: 0.875)
+    static let rose = Color(red: 0.761, green: 0, blue: 0.188)
+    static let candy = Color(red: 1, green: 0.718, blue: 0.855)
     static let plum = Color(red: 0.263, green: 0.114, blue: 0.243)
     /// About what shines through a panel in the moonlight.
     static let dusk = Color(red: 0.45, green: 0.36, blue: 0.58)
