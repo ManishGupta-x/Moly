@@ -142,7 +142,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         const Center(child: MolyWordmark(size: 22)),
         const SizedBox(height: MolyTokens.spaceXs),
         Text(
-          s.settingsVersion('$appVersion ($appBuild)'),
+          s.settingsVersion(appVersion),
           key: const ValueKey('version'),
           textAlign: TextAlign.center,
           style: context.text.bodySmall,

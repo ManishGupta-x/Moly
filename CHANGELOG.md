@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0, unreleased
+## 1.0, unreleased
 
 - Six more moments: in a meeting, studying, deep focus, on my way, taking a break, need a hug
 - Timers: see what is left, add 15 minutes, change the end, end now

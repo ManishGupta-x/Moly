@@ -2390,10 +2390,11 @@ void main() {
       r'^version: (.+)\+(\d+)$',
       multiLine: true,
     ).firstMatch(File('pubspec.yaml').readAsStringSync())!;
-    expect((appVersion, appBuild), (written[1], int.parse(written[2]!)));
+    expect(appVersion, written[1], reason: 'raise it with: dart run tool/raise_version.dart');
+    expect(appVersion.split('.').last, written[2], reason: 'the last number is the build');
     for (final state in [paired(pair()), MolyState(phase: Phase.exploring, profile: me, pair: pair())]) {
       await open(tester, state, '/settings');
-      final version = find.text('Version $appVersion ($appBuild)');
+      final version = find.text('Version $appVersion');
       await tester.scrollUntilVisible(version, 300, scrollable: find.byType(Scrollable).first);
       await tester.pumpAndSettle();
       expect(version.hitTestable(), findsOneWidget);

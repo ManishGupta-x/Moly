@@ -2,6 +2,8 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D50 · The version rises with every push (2027-01-01).** Asked for by the owner, so that a phone shows which build it has (Settings, at the end). `1.0.7`: the last number is also the build number, for Android, the iPhone and their widgets. Before a push: `dart run tool/raise_version.dart` in `mobile/`. Apple allows only whole numbers between the dots, so it isn't one long decimal.
+
 **D49 · Android's widget asks often while the phone is in use (2026-12-31).** The owner tried it on a real phone and waited for news in vain: half an hour, and often an hour, is not what a widget of two people is for.
 - *An alarm that doesn't wake the phone,* like the one in D16, one minute after the last. While the phone sleeps it waits and costs nothing. When somebody picks the phone up it is overdue and comes at once, and that is when somebody looks.
 - *Measured* on the Android 16 emulator with Moly closed: news after 62 and 110 seconds with the home screen in front, and 25 seconds after picking up a phone that had slept for a minute.
