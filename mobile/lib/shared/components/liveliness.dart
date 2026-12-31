@@ -1,0 +1,306 @@
+import 'dart:math';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/scheduler.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/model/models.dart';
+
+/// Whether large characters breathe and sway. Only `main` switches it on, and not for someone who wants less motion.
+final livelyProvider = Provider((_) => false);
+
+/// How someone in a pose moves. Rates are breaths or swings in a second, the rest parts of the figure's size.
+typedef Manner = ({double breath, double depth, double swing, double reach});
+
+/// What a small part of a drawing does by itself.
+enum Doing {
+  /// A hand that waves for a moment, and again after a while.
+  wave,
+
+  /// A heart, twice in a row and then a rest.
+  beat,
+
+  /// A phone that rings.
+  ring,
+
+  /// A pencil.
+  write,
+
+  /// Arms that ask for a hug.
+  reach,
+}
+
+/// A part that does something: what, where its middle is and how large it is, in parts of the picture's size.
+class Detail {
+  const Detail(this.doing, this.x, this.y, this.size);
+
+  final Doing doing;
+  final double x;
+  final double y;
+  final double size;
+
+  /// Where things are in the drawings. For a character that isn't listed the whole figure still moves.
+  static const _drawn = <String, Map<Pose, List<Detail>>>{
+    'bun': {
+      Pose.awake: [Detail(Doing.wave, 0.30, 0.49, 0.075)],
+      Pose.onMyWay: [Detail(Doing.wave, 0.24, 0.464, 0.075)],
+      Pose.inMeeting: [Detail(Doing.wave, 0.264, 0.493, 0.07)],
+      Pose.heartHug: [Detail(Doing.beat, 0.504, 0.615, 0.15)],
+      Pose.missingYou: [Detail(Doing.beat, 0.464, 0.607, 0.17)],
+      Pose.freeForCall: [Detail(Doing.ring, 0.657, 0.464, 0.08)],
+      Pose.studying: [Detail(Doing.write, 0.43, 0.61, 0.06)],
+      Pose.needHug: [Detail(Doing.reach, 0.314, 0.59, 0.10), Detail(Doing.reach, 0.686, 0.59, 0.10)],
+    },
+    'kit': {
+      Pose.awake: [Detail(Doing.wave, 0.696, 0.536, 0.07)],
+      Pose.onMyWay: [Detail(Doing.wave, 0.30, 0.464, 0.075)],
+      Pose.inMeeting: [Detail(Doing.wave, 0.271, 0.514, 0.07)],
+      Pose.heartHug: [Detail(Doing.beat, 0.51, 0.636, 0.15)],
+      Pose.missingYou: [Detail(Doing.beat, 0.5, 0.60, 0.15)],
+      Pose.freeForCall: [Detail(Doing.ring, 0.657, 0.50, 0.08)],
+      Pose.studying: [Detail(Doing.write, 0.443, 0.64, 0.06)],
+      Pose.needHug: [Detail(Doing.reach, 0.257, 0.60, 0.10), Detail(Doing.reach, 0.707, 0.593, 0.10)],
+    },
+  };
+
+  static List<Detail> of(Look look, Pose pose) => _drawn[look.choices['base']]?[pose] ?? const [];
+
+  /// Something that lasts [long] seconds, begins and ends softly, and comes back [every] so many seconds.
+  static double _now(double time, {required double every, required double long}) {
+    final since = time % every;
+    return since < long ? sin(pi * since / long) : 0;
+  }
+
+  /// How far it is moved, [time] seconds after the picture appeared.
+  Offset at(double px, double py, double time) {
+    final (dx, dy) = (px - x, py - y);
+    final near = exp(-(dx * dx + dy * dy) / (size * size));
+    if (near < 0.004) return Offset.zero;
+    // Turns around the wrist, which is below the hand.
+    Offset turned(double angle) => Offset(-angle * (dy - size), angle * dx) * near;
+    switch (doing) {
+      case Doing.wave:
+        return turned(0.34 * sin(2 * pi * 2.1 * (time % 5.6)) * _now(time, every: 5.6, long: 1.9));
+      case Doing.ring:
+        return turned(0.10 * sin(2 * pi * 8 * (time % 4.2)) * _now(time, every: 4.2, long: 0.9));
+      case Doing.write:
+        final hand = _now(time, every: 4.4, long: 2.8);
+        return Offset(0.007 * sin(2 * pi * 1.5 * time), 0.003 * sin(2 * pi * 3 * time)) * (hand * near);
+      case Doing.reach:
+        final open = 0.5 - 0.5 * cos(2 * pi * 0.42 * time);
+        return Offset(x < 0.5 ? -0.014 : 0.014, -0.012) * (open * near);
+      case Doing.beat:
+        final since = time % 1.2;
+        double knock(double when, double wide) => exp(-pow((since - when) / wide, 2)).toDouble();
+        return Offset(dx, dy) * (0.14 * (knock(0.14, 0.075) + 0.55 * knock(0.38, 0.09)) * near);
+    }
+  }
+}
+
+/// How a character moves while nothing happens, and how it springs when something does. The feet always stay where they
+/// are, and the higher a part is, the further it goes and the later it follows. So hair and head seem to have weight.
+class Liveliness extends ChangeNotifier {
+  Liveliness(Pose pose, {double beat = 0})
+    : _now = manners[pose]!,
+      _wanted = manners[pose]!,
+      _pace = 1 - 0.09 * beat,
+      _breath = beat * pi,
+      _swing = beat * 2.2;
+
+  static const manners = <Pose, Manner>{
+    Pose.neutral: (breath: 0.27, depth: 0.016, swing: 0.13, reach: 0.013),
+    Pose.awake: (breath: 0.32, depth: 0.017, swing: 0.24, reach: 0.020),
+    Pose.sleeping: (breath: 0.16, depth: 0.026, swing: 0.08, reach: 0.010),
+    Pose.missingYou: (breath: 0.22, depth: 0.017, swing: 0.14, reach: 0.017),
+    Pose.freeForCall: (breath: 0.30, depth: 0.016, swing: 0.22, reach: 0.018),
+    Pose.busy: (breath: 0.32, depth: 0.013, swing: 0.17, reach: 0.010),
+    Pose.inMeeting: (breath: 0.28, depth: 0.013, swing: 0.20, reach: 0.011),
+    Pose.studying: (breath: 0.24, depth: 0.014, swing: 0.11, reach: 0.011),
+    Pose.focusing: (breath: 0.22, depth: 0.013, swing: 0.08, reach: 0.007),
+    Pose.onMyWay: (breath: 0.62, depth: 0.014, swing: 0.62, reach: 0.017),
+    Pose.takingBreak: (breath: 0.22, depth: 0.018, swing: 0.13, reach: 0.014),
+    Pose.needHug: (breath: 0.30, depth: 0.017, swing: 0.32, reach: 0.021),
+    Pose.heartHug: (breath: 0.30, depth: 0.019, swing: 0.30, reach: 0.023),
+    Pose.phone: (breath: 0.25, depth: 0.014, swing: 0.11, reach: 0.010),
+  };
+
+  /// Where the feet are, from the top of the picture.
+  static const feet = 0.94;
+
+  Manner _now;
+  Manner _wanted;
+
+  /// No two people breathe alike.
+  final double _pace;
+  double _breath;
+  double _swing;
+
+  /// Above zero taller and slimmer, below zero shorter and wider, and how fast that changes.
+  double _stretch = 0;
+  double _speed = 0;
+
+  /// From now on like this. It goes over softly, and with a small spring.
+  set pose(Pose pose) {
+    _wanted = manners[pose]!;
+    spring();
+  }
+
+  /// Down a little and up again, as when someone is touched or changes how they sit.
+  void spring() => _speed = -0.9;
+
+  /// Seconds that it has lived so far.
+  double get age => _age;
+  double _age = 0;
+
+  void pass(double seconds) {
+    _age += seconds;
+    double near(double from, double to) => from + (to - from) * (1 - exp(-3 * seconds));
+    _now = (
+      breath: near(_now.breath, _wanted.breath),
+      depth: near(_now.depth, _wanted.depth),
+      swing: near(_now.swing, _wanted.swing),
+      reach: near(_now.reach, _wanted.reach),
+    );
+    _breath = (_breath + 2 * pi * _now.breath * _pace * seconds) % (2 * pi);
+    _swing = (_swing + 2 * pi * _now.swing * _pace * seconds) % (2 * pi);
+    // Small steps keep the spring steady, however long the last frame took.
+    for (var left = seconds; left > 0; left -= 0.004) {
+      final step = min(left, 0.004);
+      _speed += (-190 * _stretch - 11 * _speed) * step;
+      _stretch += _speed * step;
+    }
+    notifyListeners();
+  }
+
+  /// How far a point of the picture has moved. All of it in parts of the picture's size, from its top left corner.
+  Offset at(double x, double y) {
+    final high = max(0.0, (feet - y) / feet);
+    final aside = x - 0.5;
+    final breath = (0.5 - 0.5 * cos(_breath)) * _now.depth;
+    final chest = exp(-pow((high - 0.34) / 0.2, 2)) * min(1, high * 8); // widest when full of air
+    final sway = _now.reach * sin(_swing - 0.9 * high) * pow(high, 1.6);
+    return Offset(
+      sway + aside * (breath * 1.4 * chest - _stretch * 0.7 * min(1, high * 3)),
+      -(breath + _stretch) * high,
+    );
+  }
+}
+
+/// Draws a picture as if it were on soft cloth that follows a [Liveliness].
+class LivelyPicture extends StatefulWidget {
+  const LivelyPicture(this.image, {required this.life, this.details = const [], super.key});
+
+  /// Copied, because whoever made it may let it go while this one still fades out.
+  final ui.Image image;
+  final Liveliness life;
+  final List<Detail> details;
+
+  @override
+  State<LivelyPicture> createState() => _LivelyPictureState();
+}
+
+class _LivelyPictureState extends State<LivelyPicture> {
+  late final _image = widget.image.clone();
+  late final _since = widget.life.age;
+  late final _cloth = ui.ImageShader(
+    _image,
+    TileMode.clamp,
+    TileMode.clamp,
+    Matrix4.identity().storage,
+    filterQuality: FilterQuality.medium,
+  );
+
+  @override
+  void dispose() {
+    _cloth.dispose();
+    _image.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _Cloth(
+      _cloth,
+      Size(_image.width.toDouble(), _image.height.toDouble()),
+      widget.life,
+      widget.details,
+      since: _since,
+    ),
+    child: const SizedBox.expand(),
+  );
+}
+
+class _Cloth extends CustomPainter {
+  _Cloth(this.cloth, this.picture, this.life, this.details, {required this.since}) : super(repaint: life);
+
+  final ui.ImageShader cloth;
+  final Size picture;
+  final Liveliness life;
+  final List<Detail> details;
+
+  /// How old it was when this picture appeared.
+  final double since;
+
+  static const _across = 26, _down = 26;
+  static final _corners = Uint16List.fromList([
+    for (var y = 0; y < _down; y++)
+      for (var x = 0; x < _across; x++)
+        for (final (dx, dy) in const [(0, 0), (1, 0), (0, 1), (1, 0), (1, 1), (0, 1)])
+          (y + dy) * (_across + 1) + x + dx,
+  ]);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final side = size.shortestSide;
+    final from = Offset((size.width - side) / 2, (size.height - side) / 2);
+    final places = Float32List((_across + 1) * (_down + 1) * 2);
+    final parts = Float32List(places.length);
+    final time = life.age - since;
+    var i = 0;
+    for (var row = 0; row <= _down; row++) {
+      for (var column = 0; column <= _across; column++) {
+        final (x, y) = (column / _across, row / _down);
+        var moved = life.at(x, y);
+        for (final detail in details) {
+          moved += detail.at(x, y, time);
+        }
+        places[i] = from.dx + (x + moved.dx) * side;
+        parts[i++] = x * picture.width;
+        places[i] = from.dy + (y + moved.dy) * side;
+        parts[i++] = y * picture.height;
+      }
+    }
+    final mesh = ui.Vertices.raw(VertexMode.triangles, places, textureCoordinates: parts, indices: _corners);
+    canvas.drawVertices(mesh, BlendMode.srcOver, Paint()..shader = cloth);
+    mesh.dispose();
+  }
+
+  @override
+  bool shouldRepaint(_Cloth old) => old.cloth != cloth || old.life != life;
+}
+
+/// Lets time pass for a [Liveliness], as long as its page is in sight.
+mixin Living<T extends StatefulWidget> on State<T>, SingleTickerProviderStateMixin<T> {
+  Duration _last = Duration.zero;
+  late final Ticker _time = createTicker((now) {
+    // After a pause it goes on from where it was, instead of jumping.
+    passes(min((now - _last).inMicroseconds / 1e6, 0.05));
+    _last = now;
+  });
+
+  void passes(double seconds);
+
+  set living(bool on) {
+    if (on == _time.isActive) return;
+    _last = Duration.zero;
+    on ? _time.start() : _time.stop();
+  }
+
+  @override
+  void dispose() {
+    _time.dispose();
+    super.dispose();
+  }
+}

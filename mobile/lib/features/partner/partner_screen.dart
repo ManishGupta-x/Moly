@@ -63,7 +63,7 @@ class _PartnerScreenState extends ConsumerState<PartnerScreen> {
               child: MolyPostcard(
                 frame: ref.watch(styleProvider).frame,
                 signature: s.fromPartner(partner.nickname),
-                child: MolyCharacter(look: partner.look, pose: Pose.of(status)),
+                child: MolyCharacter(look: partner.look, pose: Pose.of(status), beat: 0),
               ),
             ),
           ),

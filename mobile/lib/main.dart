@@ -9,9 +9,11 @@ import 'core/state/appearance.dart';
 import 'core/state/guide.dart';
 import 'core/state/intro.dart';
 import 'core/storage/vault.dart';
+import 'shared/components/liveliness.dart';
 
 Future<void> main() async {
   final phone = WidgetsFlutterBinding.ensureInitialized().platformDispatcher.accessibilityFeatures;
+  final moves = !phone.disableAnimations && !phone.reduceMotion;
   EarlyLink.listen();
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(['Baloo 2'], await rootBundle.loadString('assets/fonts/Baloo2-OFL.txt'));
@@ -23,7 +25,8 @@ Future<void> main() async {
       overrides: [
         savedAppearancesProvider.overrideWithValue(looks ?? {}),
         guideProvider.overrideWith(() => Guide(guideDue)),
-        introProvider.overrideWith(() => Intro(plays: !phone.disableAnimations && !phone.reduceMotion)),
+        introProvider.overrideWith(() => Intro(plays: moves)),
+        livelyProvider.overrideWithValue(moves),
       ],
       child: const MolyApp(),
     ),

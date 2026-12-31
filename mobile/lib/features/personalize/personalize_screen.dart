@@ -504,7 +504,7 @@ class _Preview extends StatelessWidget {
             MolyPostcard(
               frame: style.frame,
               signature: Strings.of(context).fromPartner(partner.nickname),
-              child: MolyCharacter(look: partner.look, pose: Pose.of(partner.status)),
+              child: MolyCharacter(look: partner.look, pose: Pose.of(partner.status), beat: 0),
             ),
           ),
           _Show.widget => framed(

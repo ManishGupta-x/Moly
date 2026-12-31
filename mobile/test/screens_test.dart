@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -38,6 +39,7 @@ import 'package:moly/shared/components/moly_character.dart';
 import 'package:moly/shared/components/moly_page.dart';
 import 'package:moly/shared/components/legal.dart';
 import 'package:moly/shared/components/live_time.dart';
+import 'package:moly/shared/components/liveliness.dart';
 import 'package:moly/shared/components/moments.dart';
 import 'package:moly/shared/components/my_moment.dart';
 import 'package:moly/shared/components/names.dart';
@@ -330,6 +332,7 @@ void main() {
     void Function(StatusKind kind, Duration? duration)? onShare,
     bool intro = false,
     bool? guideDue,
+    bool lively = false,
     Access access = const Access(),
   }) async {
     FlutterSecureStorage.setMockInitialValues({});
@@ -346,6 +349,7 @@ void main() {
         manifestProvider.overrideWith((ref) => manifest),
         introProvider.overrideWith(() => Intro(plays: intro)),
         guideProvider.overrideWith(() => Guide(guideDue)),
+        livelyProvider.overrideWithValue(lively),
         widgetBridgeProvider.overrideWithValue(widgets ?? FakeWidget()),
       ],
     );
@@ -601,6 +605,94 @@ void main() {
         }
       }
     }, variant: phones);
+  });
+
+  group('the characters', () {
+    /// Whether anything still moves, a while after the page has come up.
+    Future<bool> moving(WidgetTester tester) async {
+      for (var i = 0; i < 12; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40))); // their pictures
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      return tester.binding.hasScheduledFrame;
+    }
+
+    testWidgets('breathe on the page in sight, and only there', (tester) async {
+      final router = await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null, lively: true);
+      expect(await moving(tester), isTrue);
+      expect(find.byType(LivelyPicture), findsNWidgets(2));
+      router.go('/widgets');
+      expect(await moving(tester), isFalse, reason: 'nobody sees them now');
+      router.go('/home');
+      expect(await moving(tester), isTrue);
+      unawaited(router.push('/settings'));
+      expect(await moving(tester), isFalse, reason: 'another page lies above');
+      await close(tester);
+    });
+
+    testWidgets('sit still for someone who asked for less motion', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        disableAnimations: true,
+      );
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null, lively: true);
+      expect(await moving(tester), isFalse);
+      expect(find.byType(LivelyPicture), findsNothing);
+      await close(tester);
+    });
+
+    test('keep their feet on the ground, and never jump', () {
+      for (final pose in Pose.values) {
+        final life = Liveliness(pose);
+        var last = life.at(0.5, 0.1);
+        var widest = 0.0;
+        for (var frame = 0; frame < 60 * 20; frame++) {
+          life.pass(1 / 60);
+          expect(life.at(0.4, Liveliness.feet).distance, 0, reason: '$pose');
+          final head = life.at(0.5, 0.1);
+          expect((head - last).distance, lessThan(0.002), reason: '$pose moves softly');
+          widest = max(widest, head.distance);
+          last = head;
+        }
+        expect(widest, inInclusiveRange(0.008, 0.045), reason: '$pose can be seen, and is not wild');
+      }
+    });
+
+    test('spring when they change, and come to rest again', () {
+      final (life, calm) = (Liveliness(Pose.neutral), Liveliness(Pose.neutral));
+      life.spring();
+      double apart() => (life.at(0.5, 0.1) - calm.at(0.5, 0.1)).distance;
+      var most = 0.0;
+      for (var frame = 0; frame < 90; frame++) {
+        life.pass(1 / 60);
+        calm.pass(1 / 60);
+        most = max(most, apart());
+      }
+      expect(most, greaterThan(0.02));
+      expect(apart(), lessThan(0.0005));
+    });
+
+    test('have a hand to wave, a heart to beat and a phone to ring', () {
+      for (final base in manifest.options['base']!) {
+        for (final (pose, doing) in const [
+          (Pose.awake, Doing.wave),
+          (Pose.heartHug, Doing.beat),
+          (Pose.freeForCall, Doing.ring),
+          (Pose.needHug, Doing.reach),
+        ]) {
+          final details = Detail.of(Look({'base': base}), pose);
+          expect(details.map((detail) => detail.doing), everyElement(doing), reason: '$base $pose');
+          expect(details, isNotEmpty);
+          for (final detail in details) {
+            double far(double x, double y) =>
+                [for (var t = 0.0; t < 6; t += 0.05) detail.at(x, y, t).distance].reduce(max);
+            expect(far(detail.x + 0.04, detail.y - 0.02), greaterThan(0.002), reason: '$base $pose moves');
+            expect(far(0.5, 0.94), lessThan(0.001), reason: 'and nothing far away does');
+          }
+        }
+      }
+      expect(Detail.of(Look(const {'base': 'somebody new'}), Pose.awake), isEmpty);
+    });
   });
 
   group('the opening', () {

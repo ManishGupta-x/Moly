@@ -109,7 +109,7 @@ class _NeedsPartner extends ConsumerWidget {
               Center(
                 child: SizedBox(
                   width: heroWidth(context) * 0.45,
-                  child: MolyCharacter(look: look, pose: Pose.missingYou),
+                  child: MolyCharacter(look: look, pose: Pose.missingYou, beat: 0),
                 ),
               ),
             Semantics(

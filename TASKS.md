@@ -65,7 +65,8 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [ ] The full app instead of a preview: the strip above the tabs is gone, the "Nothing sent" notes are left. Tapping something that needs an account opens sign-in at once, then continues there. Today a dialog comes first
 - [x] More gradient colors: behind every page and on the main buttons, in all twelve themes
 - [ ] More scrolling. Home and most pages scroll already, so first name the screens that feel too fixed
-- [ ] Smooth animations for characters and moment pictures. Today things only fade
+- [x] Smooth animations for the characters (D46)
+- [ ] Smooth animations for the pictures of the moments
 - [x] New app icon: the Blush heart, also on the opening screens and on widgets without a partner. Seen on a simulated iPhone, not yet on an Android phone
 - [ ] More colorful widgets. 0.2 has ten designs and twelve themes: look at them on a real phone and note what is still too plain
 

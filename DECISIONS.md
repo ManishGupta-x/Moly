@@ -2,6 +2,11 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D46 · Characters that breathe (2026-12-31).** Asked for by the owner: smoother character animations.
+- *The drawings stay the same.* Each one is laid over a fine grid that bends a little (`liveliness.dart`): the feet stay, the head goes furthest and follows a moment later. Every pose has its own calm or lively way. When a mood changes, or at a touch, there is a small spring.
+- *One small thing of its own* where the drawing offers it: a hand waves, a heart beats, a phone rings, a pencil writes, arms ask for a hug. Where these are is written down per drawing, so new artwork needs new numbers. Without them the whole figure still moves.
+- *Only where it can be seen.* Large characters on the page in sight. Not in small pictures, not on widgets, and not for someone who asked their phone for less motion.
+
 **D45 · A short guide for someone new (2026-12-31).** Asked for by the owner: a tutorial with "Skip", and pictures that show step by step how the widget gets onto the phone.
 - *Once, before home.* Whoever begins signed out on this phone gets it when they first reach home, as a guest or with a partner. People who already use Moly don't. Finished or skipped, it is over for good, also after signing out. The phone remembers it, no server is asked.
 - *Real pictures.* Screenshots of an iPhone (iOS 27) and an Android phone (16), with a frame around what to tap. Each step shows only the part of the phone where the finger goes, large enough to recognise it. The camera is drawn on top, because no screenshot has it. Each phone shows only its own: five steps on an iPhone, two on Android, where Moly itself asks the phone. When a system looks different one day, the pictures `guide_*.webp` have to be taken again.

@@ -93,7 +93,7 @@ class _PairScreenState extends ConsumerState<PairScreen> {
                       Center(
                         child: SizedBox(
                           width: heroWidth(context) * 0.8,
-                          child: MolyCharacter(look: state.profile!.look),
+                          child: MolyCharacter(look: state.profile!.look, beat: 0),
                         ),
                       ),
                     if (_entering) ...[

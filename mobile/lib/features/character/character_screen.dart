@@ -110,7 +110,7 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
                 builder: (context, _) => InRoom(
                   room: room,
                   top: 4, // beside the arrow, not below it
-                  child: MolyCharacter(look: look, pose: Pose.awake),
+                  child: MolyCharacter(look: look, pose: Pose.awake, beat: 0),
                 ),
               ),
               SliverToBoxAdapter(

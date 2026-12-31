@@ -146,7 +146,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
         Center(
           child: SizedBox(
             width: heroWidth(context) * 0.7,
-            child: MolyCharacter(look: ref.watch(molyProvider).profile!.look, pose: Pose.missingYou),
+            child: MolyCharacter(look: ref.watch(molyProvider).profile!.look, pose: Pose.missingYou, beat: 0),
           ),
         ),
         Text(s.inviteWaiting, textAlign: TextAlign.center),

@@ -163,6 +163,7 @@ class CoupleScene extends ConsumerWidget {
             child: MolyCharacter(
               look: outfit == null ? person.look : person.look.with_('outfitColor', outfit!),
               pose: Pose.of(person.status),
+              beat: partner ? 0 : 1,
             ),
           ),
         ),

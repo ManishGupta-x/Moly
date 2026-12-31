@@ -174,7 +174,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                     : InRoom(
                         room: tried ?? context.moly.palette.id,
                         top: 4,
-                        child: MolyCharacter(look: _dressed(moly.profile!.look, tried)),
+                        child: MolyCharacter(look: _dressed(moly.profile!.look, tried), beat: 0),
                       ),
               ),
               SliverToBoxAdapter(
