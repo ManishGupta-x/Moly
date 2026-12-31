@@ -122,14 +122,14 @@ String statusSays(Strings s, Status? status) => switch (status?.kind) {
   _ => statusText(s, status),
 };
 
-/// A line for the reader below it, for moments whose end doesn't matter.
-String? statusMore(Strings s, Status? status) => switch (status?.kind) {
-  _ when status == null => s.moreNone,
-  StatusKind.awake => s.moreAwake,
-  StatusKind.sleeping => s.moreSleeping,
-  StatusKind.missingYou => s.moreMissingYou,
-  StatusKind.needHug => s.moreNeedHug,
-  _ => null,
+/// What a partner who sent something would say.
+String? gestureSays(Strings s, GestureKind? kind) => switch (kind) {
+  GestureKind.missYouToo => s.sayMissYouToo,
+  GestureKind.hug => s.sayHug,
+  GestureKind.kiss => s.sayKiss,
+  GestureKind.freeNow => s.sayFreeNow,
+  GestureKind.busyNow => s.sayBusy,
+  null => null,
 };
 
 String statusText(Strings s, Status? status) =>

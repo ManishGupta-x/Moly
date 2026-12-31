@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D34 · The iPhone widget is a small chat, and can send a hug (2026-12-31).** After the owner's pictures. The partner says something in a bubble whose tail points at them, and below it is one button: "Send a hug". This replaces the one box of D32.
+
+- *The hug is the gesture that Moly already had.* It lasts four hours, never changes what the sender is doing, and is sent without opening Moly.
+- *The widget's key can now do two things* instead of one (D7): read the snapshot, and send a hug to the partner of this pair, at most as often as the app may write. If it leaked, someone could read one snapshot and send hugs. No other gesture, no moment and no setting can be changed with it.
+- *The button only says what happened.* "Hug sent" stands there for ten minutes after the server has confirmed it, "Try again" for a minute if it hasn't. After a lost answer the widget asks once more with the same key, so one tap is never two hugs.
+- *A hug that arrives is shown too,* for an hour or until a newer moment: "A hug for you!". So are the other gestures. Otherwise nobody would see it without opening Moly.
+- *Without the server's help* (an older one, or while sharing is paused) the button looks the same, and a tap opens the partner's page, where a hug can be sent as before. The snapshot's `canHug` decides.
+- *Left out:* the couple under one scarf from the owner's third picture. It shows one particular boy and girl, and not everybody's partner looks like that. The partner's own character stands there.
+- *The small widget* has the bubble but no button: there is no room for one that can be hit safely. A tap opens Moly.
+
 **D33 · Time together, after all (2026-12-30).** Asked for by the owner, with a picture. This overrules that part of D15. The shop, gifts and the "Online" dot stay out.
 
 - *One day for both.* It belongs to the couple, not to a person. Either of them can enter, change or remove it, and disconnecting erases it. Nobody has to: until then Home only offers it.
@@ -22,7 +32,7 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 **D31 · Pushes are quiet (2026-12-30).** Asked for by the owner: the widget should hear about news soon.
 
 - *No banner, no sound, no question for permission.* The plan wants no visible alerts. A push says "there is news" and nothing about whom or what, so Apple learns nothing either. *Still open: whether some moments, like "Missing you", should be allowed to show a notification. Only that is meant to arrive at once.*
-- *Two addresses on an iPhone:* the app's, and from iOS 26 on the widget's own, which also works after Moly was swiped away. Both go to the server with the app's key, because the widget's key can only read (D7).
+- *Two addresses on an iPhone:* the app's, and from iOS 26 on the widget's own, which also works after Moly was swiped away. Both go to the server with the app's key, because the widget's key can't change anything there (D7).
 - *Never real time.* Apple limits both kinds and promises no time. The refresh every 30 minutes stays, and so does asking every 20 seconds in the open app.
 - *Not done:* the sender on the server, which needs a paid Apple Developer account, and Android, which needs Firebase.
 
@@ -99,7 +109,7 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 
 **D8 · Failed changes are reported, never queued.** "I'm awake" arriving three hours late would be wrong. The one exception is disconnecting: it takes effect on this phone at once, and is repeated whenever Moly is open until the server knows, even after logging out and in again.
 
-**D7 · The widget has its own read-only token.** If it leaked, someone could read one snapshot. They couldn't write anything or see the account.
+**D7 · The widget has its own read-only token.** If it leaked, someone could read one snapshot. They couldn't write anything or see the account. *Since D34 it can also send a hug.*
 
 **D6 · Random tokens stored as hashes instead of JWT.** Logging out and disconnecting take effect immediately, and there is no signing key to protect. The cost is one indexed lookup per request.
 

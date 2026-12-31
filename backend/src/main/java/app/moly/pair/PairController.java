@@ -48,11 +48,16 @@ class PairController {
 		return pair.view(caller.userId());
 	}
 
-	/** The only call a widget token may make. */
+	/** Together with {@link #hug} the only calls a widget token may make. */
 	@GetMapping("/widget/snapshot")
 	WidgetSnapshot snapshot(@AuthenticationPrincipal Caller caller) {
-		var view = pair.view(caller.userId());
-		return new WidgetSnapshot(view.pairId(), view.revision(), view.serverTime(), view.togetherSince(), view.partner());
+		return WidgetSnapshot.of(pair.view(caller.userId()));
+	}
+
+	/** The button on a widget. The same gesture as from the app, and the only thing a widget can send. */
+	@PostMapping("/widget/hug")
+	WidgetSnapshot hug(@AuthenticationPrincipal Caller caller, @RequestHeader(KEY) String key, @Valid @RequestBody Hug body) {
+		return WidgetSnapshot.of(pair.interact(write(caller, body.pairId(), key), InteractionKind.HUG, null));
 	}
 
 	@PutMapping("/pair/status")
@@ -118,6 +123,9 @@ class PairController {
 
 	/** {@code replyToVersion} ties the gesture to the partner status being answered. It is refused once that has passed. */
 	record Interact(@NotNull UUID pairId, @NotNull InteractionKind kind, Long replyToVersion) {
+	}
+
+	record Hug(@NotNull UUID pairId) {
 	}
 
 	record Sharing(@NotNull UUID pairId, @NotNull Boolean paused) {

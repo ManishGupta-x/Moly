@@ -93,7 +93,7 @@ class ProfileController {
 				.optional().filter(look.choices().get("outfitColor")::equals).isPresent();
 	}
 
-	/** Replaces this installation's read-only widget token. */
+	/** Replaces this installation's widget token. */
 	@PostMapping("/widget-token")
 	TokenStore.WidgetToken widgetToken(@AuthenticationPrincipal Caller caller) {
 		return tokens.issueWidgetToken(caller.sessionId());

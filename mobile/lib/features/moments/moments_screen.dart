@@ -7,6 +7,7 @@ import '../../core/localization/strings.dart';
 import '../../core/model/models.dart';
 import '../../core/state/appearance.dart';
 import '../../core/state/moly_controller.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../shared/components/live_time.dart';
 import '../../shared/components/moly_page.dart';
@@ -14,6 +15,7 @@ import '../../shared/components/moments.dart';
 import '../../shared/components/my_moment.dart';
 import '../../shared/components/names.dart';
 import '../../shared/components/needs_partner.dart';
+import '../../shared/components/sections.dart';
 
 /// Every moment, and how long it lasts. Opening this or choosing something never shares by itself.
 class MomentsScreen extends ConsumerStatefulWidget {
@@ -59,12 +61,14 @@ class _MomentsScreenState extends ConsumerState<MomentsScreen> {
       _duration = null;
       _custom = false;
     });
-    // Brings the durations into view on a short screen, without scrolling by itself anywhere else.
+    // The durations are the last thing on the page. On a short screen they would stay unseen behind the button.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final target = _times.currentContext;
-      if (target != null) {
-        Scrollable.ensureVisible(target, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
-      }
+      final times = _times.currentContext;
+      if (times == null) return;
+      final page = Scrollable.of(times).position;
+      final still = MediaQuery.disableAnimationsOf(times);
+      if (still) return page.jumpTo(page.maxScrollExtent);
+      page.animateTo(page.maxScrollExtent, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
     });
   }
 
@@ -87,33 +91,38 @@ class _MomentsScreenState extends ConsumerState<MomentsScreen> {
         : ({...(kind.usual > const Duration(minutes: 60) ? _long : _short), usual!.inMinutes}.toList()..sort());
     return MolyPage(
       title: s.momentsTitle,
-      actions: [
-        if (kind != null)
-          ListenableBuilder(
-            listenable: _minutes,
-            builder: (context, _) {
-              final chosen = _chosen;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: MolyTokens.spaceSm,
-                children: [
-                  if (chosen != null)
-                    LiveLabel(
-                      key: ValueKey(chosen),
-                      (context, now) => s.visibleTo(clockTime(context, now.add(chosen)), pair.partner.nickname),
-                      lasts: (now) => Duration(seconds: 60 - now.second),
-                      align: TextAlign.center,
-                    ),
-                  MolyButton(
-                    s.share,
-                    key: const ValueKey('share'),
-                    onPressed: pair.paused || chosen == null ? null : _share,
-                  ),
-                ],
-              );
-            },
-          ),
-      ],
+      bar: kind == null
+          ? null
+          : FloatingBar(
+              child: ListenableBuilder(
+                listenable: _minutes,
+                builder: (context, _) {
+                  final chosen = _chosen;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: MolyTokens.spaceSm,
+                    children: [
+                      if (chosen != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: MolyTokens.spaceXs),
+                          child: LiveLabel(
+                            key: ValueKey(chosen),
+                            (context, now) => s.visibleTo(clockTime(context, now.add(chosen)), pair.partner.nickname),
+                            lasts: (now) => Duration(seconds: 60 - now.second),
+                            style: context.text.labelSmall,
+                            align: TextAlign.center,
+                          ),
+                        ),
+                      MolyButton(
+                        s.share,
+                        key: const ValueKey('share'),
+                        onPressed: pair.paused || chosen == null ? null : _share,
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
       children: [
         if (pair.paused) MolyPanel(child: Text(s.pausedBanner)),
         if (pair.me.status != null) const MyMoment(),
@@ -163,6 +172,7 @@ class _MomentsScreenState extends ConsumerState<MomentsScreen> {
               key: const ValueKey('custom-minutes'),
               controller: _minutes,
               autofocus: true,
+              scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 150), // the button floats above the keyboard
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
               decoration: InputDecoration(labelText: s.customMinutes, helperText: s.customInvalid, helperMaxLines: 3),

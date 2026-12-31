@@ -61,9 +61,11 @@ class _Fixed extends MolyController {
   Future<void> requestCode(String email) async => codes++;
 
   bool? verifiedAgreed;
+  final tried = <String>[];
 
   @override
   Future<bool> verify(String email, String code, {bool agreed = false}) async {
+    tried.add(code);
     verifiedAgreed = agreed;
     return false;
   }
@@ -1670,34 +1672,123 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('on an iPhone widget the name and the box begin at one place, and all words in the box at another', (
-    tester,
-  ) async {
+  testWidgets('an iPhone widget is a chat: name, bubble and a hug to send back, all from one edge', (tester) async {
     for (final kind in ['NEED_HUG', 'IN_MEETING']) {
       await open(tester, paired(pair(theirs: statusJson(kind), since: ago(1000))), '/widgets');
       final preview = find.byKey(const ValueKey('widget-preview'));
-      Rect at(Finder what) => tester.getRect(find.descendant(of: preview, matching: what).first);
-      final box = at(find.byKey(const ValueKey('widget-says')));
-      final name = at(find.text('Juno'));
-      expect(name.left, moreOrLessEquals(box.left, epsilon: 0.1));
-      final days = at(find.textContaining(RegExp(r'^\dy \d+d$')));
-      expect(days.center.dy, moreOrLessEquals(name.center.dy, epsilon: 0.6), reason: 'next to the name');
-      final words = at(find.text(kind == 'NEED_HUG' ? 'I need a hug' : 'In a meeting')).left;
-      expect(at(find.textContaining('ago')).left, moreOrLessEquals(words, epsilon: 0.1));
+      Finder inside(Finder what) => find.descendant(of: preview, matching: what);
+      Rect at(Finder what) => tester.getRect(inside(what).first);
+      final bubble = at(find.byKey(const ValueKey('widget-says')));
+      final hug = at(find.byKey(const ValueKey('widget-hug')));
+      expect(hug.left, moreOrLessEquals(bubble.left, epsilon: 0.1));
+      expect(hug.width, moreOrLessEquals(bubble.width, epsilon: 0.1));
+      final says = at(find.text(kind == 'NEED_HUG' ? 'I need a hug' : 'In a meeting'));
+      expect(says.center.dx, moreOrLessEquals(bubble.center.dx, epsilon: 0.6), reason: 'in the middle of the bubble');
+      expect(at(find.text('Send a hug')).center.dy, moreOrLessEquals(hug.center.dy, epsilon: 0.6));
       if (kind == 'IN_MEETING') {
-        expect(at(find.textContaining('Until')).left, moreOrLessEquals(words, epsilon: 0.1));
+        expect(at(find.textContaining('Until')).center.dx, moreOrLessEquals(bubble.center.dx, epsilon: 0.6));
       }
-      // As much room above the two as below them.
+      final (name, time) = (at(find.text('Juno')), at(find.textContaining(RegExp('ago|now'))));
+      expect(time.center.dy, moreOrLessEquals(name.center.dy, epsilon: 1), reason: 'next to the name');
+      expect(name.bottom, lessThan(bubble.top));
+      // Neither the bubble nor the button hides behind the days.
+      final days = at(find.textContaining(RegExp(r'^\dy \d+d$')));
+      expect(days.overlaps(bubble) || days.overlaps(hug), isFalse);
+      // As much room above the three as below them.
       final all = tester.getRect(preview);
-      expect(name.top - all.top, moreOrLessEquals(all.bottom - box.bottom, epsilon: 1));
-      expect(
-        find.descendant(of: preview, matching: find.textContaining('♡')),
-        findsNothing,
-        reason: 'the font has none',
-      );
+      expect(name.top - all.top, moreOrLessEquals(all.bottom - hug.bottom, epsilon: 3));
+      expect(inside(find.textContaining('♡')), findsNothing, reason: 'the font has none');
       await close(tester);
     }
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('a hug from the partner is what the widget says, until a newer moment comes', (tester) async {
+    Json at(String kind, Duration ago) => {
+      ...statusJson(kind),
+      'id': 'g1',
+      'createdAt': DateTime.now().toUtc().subtract(ago).toIso8601String(),
+    };
+    for (final (shared, sent, says) in [
+      (const Duration(minutes: 9), const Duration(minutes: 3), 'A hug for you!'),
+      (const Duration(minutes: 2), const Duration(minutes: 3), 'I miss you'),
+      (const Duration(hours: 2), const Duration(minutes: 70), 'I miss you'),
+    ]) {
+      final json = pairJson(theirs: at('MISSING_YOU', shared))..['reaction'] = at('HUG', sent);
+      await open(tester, paired(Pair.fromJson(json)), '/widgets');
+      final preview = find.byKey(const ValueKey('widget-preview'));
+      expect(find.descendant(of: preview, matching: find.text(says)), findsOneWidget);
+      await close(tester);
+    }
+    await open(tester, paired(pair()), '/widgets');
+    final preview = find.byKey(const ValueKey('widget-preview'));
+    expect(find.descendant(of: preview, matching: find.text('You & Juno')), findsOneWidget);
+    expect(find.descendant(of: preview, matching: find.text('No moment yet')), findsOneWidget);
+    expect(find.descendant(of: preview, matching: find.text('Send a hug')), findsOneWidget);
+    await close(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('sharing a moment: the button floats, stays in reach, and covers none of the times', (tester) async {
+    for (final text in [1.0, 2.0]) {
+      final kinds = [for (final kind in StatusKind.values) kind.wire];
+      final router = await open(tester, paired(Pair.fromJson(pairJson(kinds: kinds))), null, text: text);
+      unawaited(router.push('/moments'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FloatingBar), findsNothing, reason: 'nothing to share yet');
+      await tester.tap(find.byKey(const ValueKey('moment-MISSING_YOU')));
+      await tester.pumpAndSettle();
+      final bar = tester.getRect(find.byType(FloatingBar));
+      expect(find.byKey(const ValueKey('share')).hitTestable(), findsOneWidget);
+      expect(tester.getRect(find.byKey(const ValueKey('minutes-custom'))).bottom, lessThanOrEqualTo(bar.top));
+      await tester.drag(find.byType(Scrollable).last, const Offset(0, 2000));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byType(FloatingBar)), bar, reason: 'it stays where it is');
+      expect(tester.takeException(), isNull);
+      await close(tester);
+    }
+  });
+
+  testWidgets('a pasted code fills all six boxes, also in place of a wrong one, and is tried at once', (tester) async {
+    for (final (typed, pasted) in [
+      ('', '246802'),
+      ('13', '246 802'),
+      ('999999', 'Your Moly code is 246802. It expires in 10 minutes.'),
+      ('999999', '246-802\n'),
+    ]) {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async => switch (call.method) {
+          'Clipboard.getData' => {'text': pasted},
+          'Clipboard.hasStrings' => {'value': true},
+          _ => null,
+        },
+      );
+      await open(tester, const MolyState(phase: Phase.signedOut), '/sign-in');
+      final moly = _container.read(molyProvider.notifier) as _Fixed;
+      await tester.enterText(find.byKey(const ValueKey('email')), 'robin@example.com');
+      await tapper(tester)(find.byKey(const ValueKey('agree')));
+      await tapper(tester)(find.widgetWithText(MolyButton, 'Send code'));
+      final boxes = find.byKey(const ValueKey('code'));
+      await tester.enterText(boxes, typed);
+      expect(
+        find.descendant(of: boxes, matching: find.byType(InputDecorator)),
+        findsNothing,
+        reason: 'the field behind the boxes has no frame of its own',
+      );
+      expect(tester.widget<EditableText>(find.byType(EditableText)).style.color!.a, 0, reason: 'and no digits');
+      await tester.pumpAndSettle();
+      moly.tried.clear();
+      await tester.tap(find.descendant(of: boxes, matching: find.byType(TextField)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Paste'));
+      await tester.pumpAndSettle();
+      expect(moly.tried, ['246802'], reason: '$typed, then $pasted');
+      for (final digit in ['4', '6', '8', '0']) {
+        expect(find.descendant(of: boxes, matching: find.text(digit)), findsOneWidget);
+      }
+      await close(tester);
+    }
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null);
+  }, variant: const TargetPlatformVariant({TargetPlatform.iOS, TargetPlatform.android}));
 
   testWidgets('a full widget on an iPhone fits every design, moment and long name, and always says how old it is', (
     tester,

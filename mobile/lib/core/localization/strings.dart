@@ -577,7 +577,7 @@ abstract class Strings {
   /// No description provided for @saySleeping.
   ///
   /// In en, this message translates to:
-  /// **'Good night…'**
+  /// **'Good night'**
   String get saySleeping;
 
   /// No description provided for @sayBusy.
@@ -589,7 +589,7 @@ abstract class Strings {
   /// No description provided for @sayMissingYou.
   ///
   /// In en, this message translates to:
-  /// **'I miss you…'**
+  /// **'I miss you'**
   String get sayMissingYou;
 
   /// No description provided for @sayFreeForCall.
@@ -616,35 +616,41 @@ abstract class Strings {
   /// **'No moment yet'**
   String get sayNone;
 
-  /// No description provided for @moreAwake.
-  ///
-  /// In en, this message translates to:
-  /// **'Say hello?'**
-  String get moreAwake;
-
-  /// No description provided for @moreSleeping.
-  ///
-  /// In en, this message translates to:
-  /// **'Sweet dreams'**
-  String get moreSleeping;
-
-  /// No description provided for @moreMissingYou.
-  ///
-  /// In en, this message translates to:
-  /// **'Miss you too?'**
-  String get moreMissingYou;
-
-  /// No description provided for @moreNeedHug.
-  ///
-  /// In en, this message translates to:
-  /// **'Send one?'**
-  String get moreNeedHug;
-
   /// No description provided for @moreNone.
   ///
   /// In en, this message translates to:
   /// **'Say hi first?'**
   String get moreNone;
+
+  /// No description provided for @sayHug.
+  ///
+  /// In en, this message translates to:
+  /// **'A hug for you!'**
+  String get sayHug;
+
+  /// No description provided for @sayKiss.
+  ///
+  /// In en, this message translates to:
+  /// **'A kiss for you!'**
+  String get sayKiss;
+
+  /// No description provided for @sayMissYouToo.
+  ///
+  /// In en, this message translates to:
+  /// **'Miss you too!'**
+  String get sayMissYouToo;
+
+  /// No description provided for @sayFreeNow.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m free now!'**
+  String get sayFreeNow;
+
+  /// No description provided for @youAnd.
+  ///
+  /// In en, this message translates to:
+  /// **'You & {name}'**
+  String youAnd(String name);
 
   /// No description provided for @gestureMissYouToo.
   ///
@@ -1215,6 +1221,18 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Yesterday'**
   String get agoYesterday;
+
+  /// No description provided for @agoMinutesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}m ago'**
+  String agoMinutesShort(int count);
+
+  /// No description provided for @agoHoursShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}h ago'**
+  String agoHoursShort(int count);
 
   /// No description provided for @agoSecondsSpoken.
   ///

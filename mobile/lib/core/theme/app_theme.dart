@@ -140,8 +140,9 @@ bool _isRosy(MolyPalette palette) {
   return !palette.dark && hue > 325 && hue < 350;
 }
 
-const _roseTop = Color(0xFFE76183);
-const _roseBottom = Color(0xFFD54C73);
+/// The rosy buttons, in the app and on the widget.
+const roseTop = Color(0xFFE76183);
+const roseBottom = Color(0xFFD54C73);
 
 /// Deep enough for small words on it.
 const _roseFill = Color(0xFFC93F66);
@@ -187,7 +188,7 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
     scrim: const Color(0xFF1A0F16),
   );
   final fill = rosy ? _roseFill : primary;
-  final (Color, Color) main = rosy ? (_roseTop, _roseBottom) : (_lifted(primary, onPrimary), primary);
+  final (Color, Color) main = rosy ? (roseTop, roseBottom) : (_lifted(primary, onPrimary), primary);
   // It is lighter than the rounded font, so titles are a step bolder.
   final heading = phoneFont(MolyTokens.heading).copyWith(fontWeight: FontWeight.w700);
   final signature = phoneFont(MolyTokens.signature).copyWith(fontWeight: FontWeight.w700);

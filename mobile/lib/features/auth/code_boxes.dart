@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../shared/components/code_field.dart';
 import 'entry_page.dart';
 
 /// Six boxes for the six digits. Behind them is one ordinary field that nobody sees, so that pasting, the code offered
@@ -45,6 +46,16 @@ class _CodeBoxesState extends State<CodeBoxes> {
     }
   }
 
+  /// Every tap, also on a wrong code that is still there. By itself a phone only offers it when the caret is hit twice,
+  /// and here nobody sees where that is.
+  void _offerPaste() {
+    final field = _focus.context?.findAncestorStateOfType<EditableTextState>();
+    if (field == null || field.showToolbar()) return;
+    // The first time only `toggleToolbar` can make one. Where the phone has just shown it, it hides it instead.
+    field.toggleToolbar(false);
+    field.showToolbar();
+  }
+
   @override
   void dispose() {
     _blink.cancel();
@@ -78,23 +89,31 @@ class _CodeBoxesState extends State<CodeBoxes> {
             ),
           ),
           Positioned.fill(
-            child: Opacity(
-              opacity: 0,
-              alwaysIncludeSemantics: true,
+            // Not behind an `Opacity` of zero: what isn't painted at all takes Android's Paste menu with it.
+            child: TextSelectionTheme(
+              data: const TextSelectionThemeData(
+                selectionColor: Colors.transparent,
+                selectionHandleColor: Colors.transparent,
+              ),
               child: Semantics(
                 label: widget.label,
                 child: TextField(
                   controller: widget.controller,
                   focusNode: _focus,
                   showCursor: false,
+                  style: const TextStyle(color: Colors.transparent),
+                  magnifierConfiguration: TextMagnifierConfiguration.disabled,
                   keyboardType: TextInputType.number,
                   autofillHints: const [AutofillHints.oneTimeCode],
                   inputFormatters: [
+                    const PastedCode(CodeBoxes.count),
                     FilteringTextInputFormatter.digitsOnly,
                     LengthLimitingTextInputFormatter(CodeBoxes.count),
                   ],
+                  onTap: _offerPaste,
+                  onTapAlwaysCalled: true,
                   onChanged: widget.onChanged,
-                  decoration: const InputDecoration.collapsed(hintText: null),
+                  decoration: null, // the boxes are its frame
                 ),
               ),
             ),
