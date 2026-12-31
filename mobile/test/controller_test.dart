@@ -113,6 +113,18 @@ void main() {
     expect(state.pair!.partner.status!.kind, StatusKind.sleeping);
   });
 
+  test('after each start the widget gets everything once, also without news', () async {
+    server.routes['GET /pair'] = (_) => (200, pairJson(revision: 5));
+    final (phone1, widget) = await phone(
+      server,
+      stored: {'profile': jsonEncode(profileJson), 'pair': jsonEncode(pairJson(revision: 5))},
+    );
+    expect(widget.shown?.revision, 5, reason: 'an update may paint the characters differently');
+    widget.shown = null;
+    await phone1.read(molyProvider.notifier).refresh();
+    expect(widget.shown, isNull, reason: 'nothing new');
+  });
+
   test('a lost answer is asked for once more with the same key, then reported', () async {
     server.routes['GET /pair'] = (_) => (200, pairJson());
     final (phone1, _) = await phone(server);

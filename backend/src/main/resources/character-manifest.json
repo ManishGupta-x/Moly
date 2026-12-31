@@ -8,8 +8,8 @@
   },
   "defaults": { "base": "bun", "skin": "peach", "hairColor": "espresso", "outfitColor": "pink" },
   "tints": {
-    "skin": { "porcelain": "#FFE9DC", "peach": "#FFDCCB", "honey": "#F2C09A", "caramel": "#D69A6C", "chestnut": "#A86B45", "cocoa": "#7A4A32" },
-    "hairColor": { "espresso": "#5C3734", "ink": "#33303D", "chestnut": "#8C4B32", "honey": "#D9A05B", "rose": "#D9849B" },
-    "outfitColor": { "pink": "#F799B5", "charcoal": "#4A4450", "sage": "#9DB490", "cream": "#F3E3CB", "berry": "#B8405F" }
+    "skin": { "porcelain": "#FFE1CF", "peach": "#FFCFB9", "honey": "#F8B68A", "caramel": "#DE8C58", "chestnut": "#AA5C34", "cocoa": "#783E27" },
+    "hairColor": { "espresso": "#552425", "ink": "#282330", "chestnut": "#8D2E18", "honey": "#E88722", "rose": "#F05D89" },
+    "outfitColor": { "pink": "#FF71A7", "charcoal": "#3C3341", "sage": "#7DA975", "cream": "#F9DBB8", "berry": "#CA004A" }
   }
 }

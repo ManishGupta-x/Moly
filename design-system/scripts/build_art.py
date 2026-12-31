@@ -140,6 +140,8 @@ def process(job):
     layers = {k: tint_layer(px, m, prop, blush=k == "skin") for k, m in masks.items() if m.any()}
     if len(layers) != 3:
         raise SystemExit(f"{base}-{short}: only found {list(layers)}")
+    # Grey made strong, multiplied by a strong colour, is what was seen: the colours in the manifest are strong as well.
+    im, layers = strong(im), {k: strong(layer) for k, layer in layers.items()}
     target = OUT / base
     target.mkdir(parents=True, exist_ok=True)
     for suffix, picture in {"": im, **{f"_{k}": l for k, l in layers.items()}}.items():
@@ -154,7 +156,7 @@ TO_SRGB = np.array([[1.2249, -0.2251, 0], [-0.042, 1.0422, 0], [-0.0196, -0.0786
 
 
 def strong(picture):
-    """The same picture in the strong colours. For the room of Blush and the small drawings, not for characters."""
+    """The same picture in the strong colours. For the room of Blush, the small drawings, and characters with their clothes."""
     def light(c):
         return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
     px = np.asarray(picture).astype(float) / 255
@@ -179,7 +181,7 @@ def shared_art():
         for path in SRC.glob(f"{kind}-*.png"):
             name = path.stem.split("-")[1].replace("star", "starglow")
             picture = Image.open(path).convert("RGBA" if kind == "corner" else "RGB").resize((size, size), Image.LANCZOS)
-            picture.save(images / f"{kind}_{name}.webp", quality=90)
+            (strong(picture) if kind == "pattern" else picture).save(images / f"{kind}_{name}.webp", quality=90)
     for path in SRC.glob("icon-*.png"):
         strong(Image.open(path).convert("RGBA").resize((160, 160), Image.LANCZOS)).save(images / f"{path.stem.replace('-', '_')}.webp", quality=90)
 
@@ -196,8 +198,11 @@ def shared_art():
         left, right = box or (place["smallX"], place["smallX"] + 800)
         centre, feet, size = place["figure"]
         picture = Image.open(ROOT / f"mobile/assets/widgets/{design}_back.webp").convert("RGBA").resize((1600, 800), Image.LANCZOS)
-        picture.alpha_composite(Image.open(SRC / f"{figure}.png").convert("RGBA").resize((size, size), Image.LANCZOS),
+        picture.alpha_composite(strong(Image.open(SRC / f"{figure}.png").convert("RGBA").resize((size, size), Image.LANCZOS)),
                                 (centre - size // 2, feet - size * 960 // 1024))
+        front = ROOT / f"mobile/assets/widgets/{design}_front.webp"
+        if front.exists():
+            picture.alpha_composite(Image.open(front).convert("RGBA").resize((1600, 800), Image.LANCZOS))
         picture = picture.crop((left, 0, right, 800))
         mask = Image.new("L", picture.size)
         ImageDraw.Draw(mask).rounded_rectangle((0, 0, picture.width - 1, 799), 110, fill=255)
@@ -233,7 +238,7 @@ def welcome_couple():
     picture = Image.new("RGBA", (wide, high), "#C9809F")
     picture.putalpha(shade.filter(ImageFilter.GaussianBlur(22)))
     picture.alpha_composite(couple, (left, 0))
-    picture.resize((926, 926 * high // wide), Image.LANCZOS).save(ROOT / "mobile/assets/images/couple.webp", quality=90)
+    strong(picture.resize((926, 926 * high // wide), Image.LANCZOS)).save(ROOT / "mobile/assets/images/couple.webp", quality=90)
 
 
 def launcher_icons():

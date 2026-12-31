@@ -153,14 +153,20 @@ class WidgetBridge {
   Future<void> setDisplay(Json display) =>
       _inOrder(() => _invoke<void>('setDisplay', {'display': jsonEncode(display)}));
 
+  /// An empty file next to the pictures. Its name changes when the characters are painted differently, so that widgets
+  /// get them too. 2: the strong colours (D27).
+  static const _drawn = '.drawn-2';
+
   /// The widget only ever shows ready-made pictures: one PNG per pose for the partner's current look.
   Future<void> _drawPartner(Look look) async {
     final root = await _invoke<String>('artDirectory');
     if (root == null) return;
     final folder = Directory('$root/${look.key}');
-    // An update of the app can bring poses that the folder from before doesn't have.
-    if (Pose.values.every((pose) => File('${folder.path}/${pose.asset}.png').existsSync())) return;
+    // An update of the app can bring poses that the folder from before doesn't have, or the same ones drawn anew.
+    final needed = [_drawn, for (final pose in Pose.values) '${pose.asset}.png'];
+    if (needed.every((name) => File('${folder.path}/$name').existsSync())) return;
     final draft = Directory('$root/.draft')..createSync(recursive: true);
+    File('${draft.path}/$_drawn').createSync();
     for (final pose in Pose.values) {
       final image = await composeCharacter(look, pose, size: 512);
       final png = await image.toByteData(format: ui.ImageByteFormat.png);

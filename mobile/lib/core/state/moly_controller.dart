@@ -100,6 +100,9 @@ class MolyController extends Notifier<MolyState> {
   /// Rises when the account or pair on this phone changes, so late answers for the old one are dropped.
   int _generation = 0;
   Pair? _latest;
+
+  /// [_latest] is what this phone remembered from last time, maybe with an older version of Moly.
+  bool _remembered = false;
   Timer? _expiry;
   Timer? _poll;
 
@@ -562,10 +565,14 @@ class MolyController extends Notifier<MolyState> {
   void _accept(Pair pair, {bool fresh = true}) {
     final before = _latest;
     if (before != null && before.id == pair.id && pair.revision < before.revision) return;
+    final news = before?.id != pair.id || before?.revision != pair.revision;
+    // Once after each start also without news: an update may paint the characters differently.
+    final tells = news || _remembered;
     _latest = pair;
+    _remembered = !fresh;
     if (fresh) {
       unawaited(_vault.cachePair(pair.raw));
-      if (before?.id != pair.id || before?.revision != pair.revision) unawaited(_widget.show(pair));
+      if (tells) unawaited(_widget.show(pair));
       if (_widgetTokenFor != pair.id) {
         unawaited(_renewWidgetToken(pair.id));
         unawaited(_tellAddresses());
