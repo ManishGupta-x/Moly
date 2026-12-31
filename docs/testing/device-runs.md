@@ -69,6 +69,7 @@ The same two simulated iPhones, the practice server, and a third one for signing
 | Tap "Send a hug" on the wide widget, Moly in the background | Four times: sent at once, without opening Moly. Three times "Hug sent" stood there within a second. Once the widget only changed when the page was shown anew |
 | The partner | The open app showed the hug within 8 s, the widgets asked 2 s after the tap, with a push |
 | Nothing shared, tap "Say hi" | "Hi sent" within a second, "Alex says hi" in the open app of the other one 6 s later |
+| The age on the small widget while the Home Screen stays open, again | Seen once: it stopped at "27 seconds ago", and a minute later **the line was empty.** "2 minutes ago" stood there when the page was shown anew |
 | "Hug sent" runs out after ten minutes | Back to "Send a hug" by itself, on time, nobody touched the phone |
 | The age on the wide widget while the Home Screen stays open | **It can stop as well,** like the small one's the day before: "8 minutes ago" after ten. It was right again when the page was shown anew. Written as a duration instead of a date it stopped too, and a planned redraw changed the button next to it but not this text, which iOS itself counts. **Look at it on a real iPhone first of all.** If it stops there too, the ages have to be drawn in advance, which is heavy: one redraw is about 450 KB |
 | Share a moment | The durations and the button float together. All moments stay in sight above them, also while something is being shared, without scrolling |
