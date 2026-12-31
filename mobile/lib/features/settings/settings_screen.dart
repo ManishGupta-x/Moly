@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_version.dart';
 import '../../core/legal.dart';
 import '../../core/localization/strings.dart';
 import '../../core/network/api_client.dart';
@@ -114,7 +115,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ],
         MolyButton.soft(
           s.settingsLicences,
-          onPressed: () async => showLicensePage(context: context, applicationName: s.appName),
+          onPressed: () async =>
+              showLicensePage(context: context, applicationName: s.appName, applicationVersion: appVersion),
+        ),
+        const SizedBox(height: MolyTokens.spaceLg),
+        const Center(child: MolyWordmark(size: 22)),
+        const SizedBox(height: MolyTokens.spaceXs),
+        Text(
+          s.settingsVersion('$appVersion ($appBuild)'),
+          key: const ValueKey('version'),
+          textAlign: TextAlign.center,
+          style: context.text.bodySmall,
         ),
       ],
     );

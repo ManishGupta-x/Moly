@@ -41,7 +41,7 @@ class WidgetLook {
   final String color;
   final bool showName;
 
-  /// How long the two have been together. Only the iPhone's wide widget has room for it.
+  /// How long the two have been together. Only the wide widget has room for it.
   final bool showDays;
 
   /// Only the character on a plain colour.

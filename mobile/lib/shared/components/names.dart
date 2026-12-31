@@ -79,6 +79,8 @@ class PictureChoice extends StatelessWidget {
     this.namesPlan = true,
     this.aspectRatio = 1,
     this.signBelow = false,
+    this.editable = false,
+    this.spoken,
     super.key,
   });
 
@@ -89,6 +91,12 @@ class PictureChoice extends StatelessWidget {
 
   /// Puts the check or the lock next to the name, for pictures with words in every corner.
   final bool signBelow;
+
+  /// A small pencil next to the name: a tap changes what is shown.
+  final bool editable;
+
+  /// What a screen reader says instead of [label], where the picture tells more than the name.
+  final String? spoken;
 
   /// The plan that includes it, or null when it is open.
   final PlanLevel? locked;
@@ -114,7 +122,7 @@ class PictureChoice extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: lock == null ? label : '$label. ${s.includedIn(lock)}',
+      label: lock == null ? spoken ?? label : '$label. ${s.includedIn(lock)}',
       excludeSemantics: true,
       onTap: onTap,
       child: InkWell(
@@ -161,6 +169,7 @@ class PictureChoice extends StatelessWidget {
                     style: context.text.bodySmall!.copyWith(height: 1.15),
                   ),
                 ),
+                if (editable && !selected) Icon(Icons.edit_outlined, size: 14, color: context.colors.primary),
               ],
             ),
             if (lock != null && namesPlan)

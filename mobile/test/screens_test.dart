@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:moly/app.dart';
+import 'package:moly/core/app_version.dart';
 import 'package:moly/core/catalog.g.dart';
 import 'package:moly/core/character_art.dart';
 import 'package:moly/core/legal.dart';
@@ -886,13 +887,23 @@ void main() {
   });
 
   testWidgets('pulling the home page down stretches the room and brings the two closer', (tester) async {
-    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null);
+    await open(
+      tester,
+      paired(pair(theirs: statusJson('UNWELL'), mine: statusJson('IN_MEETING'), since: ago(1094), kinds: all)),
+      null,
+    );
+    tester.view.padding = const FakeViewPadding(top: 59, bottom: 34); // a usual iPhone, where both have a bubble
+    await tester.pumpAndSettle();
     Rect room() => tester.getRect(find.byType(CoupleScene));
     double apart() {
       final people = find.descendant(of: find.byType(CoupleScene), matching: find.byType(MolyCharacter));
       return tester.getCenter(people.last).dx - tester.getCenter(people.first).dx;
     }
 
+    double said() => tester
+        .getRect(find.descendant(of: find.byType(CoupleScene), matching: find.text('Not feeling well')).first)
+        .height;
+    final said0 = said();
     final (before, distance) = (room(), apart());
     final people = tester.elementList(find.byType(MolyCharacter)).toList();
     final finger = await tester.startGesture(tester.getCenter(find.byType(CustomScrollView)));
@@ -903,13 +914,14 @@ void main() {
     expect(room().top, 0, reason: 'no gap above the room');
     expect(room().height, greaterThan(before.height + 80));
     expect(apart(), lessThan(distance - 20));
+    expect(said(), moreOrLessEquals(said0, epsilon: 0.01), reason: 'what they say stays readable');
     expect(tester.elementList(find.byType(MolyCharacter)), people, reason: 'a person built anew would flicker');
     await finger.up();
     await tester.pumpAndSettle();
     expect(room(), before);
     expect(apart(), distance);
     await close(tester);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: const TargetPlatformVariant({TargetPlatform.iOS, TargetPlatform.android}));
 
   testWidgets('pulling the home page up past its end brings two hearts together', (tester) async {
     await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null);
@@ -942,10 +954,10 @@ void main() {
     expect(hearts, findsNothing);
     expect(position.pixels, position.maxScrollExtent);
     await close(tester);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: const TargetPlatformVariant({TargetPlatform.iOS, TargetPlatform.android}));
 
   group('a swipe to the right', () {
-    final iPhone = TargetPlatformVariant.only(TargetPlatform.iOS);
+    const phones = TargetPlatformVariant({TargetPlatform.iOS, TargetPlatform.android});
     Future<void> swipe(WidgetTester tester, Offset from, double far, {bool letGo = true}) async {
       final finger = await tester.startGesture(from);
       for (var i = 0; i < 10; i++) {
@@ -982,7 +994,7 @@ void main() {
       }
       expect(tester.state<NavigatorState>(find.byType(Navigator).first).userGestureInProgress, isFalse);
       await close(tester);
-    }, variant: iPhone);
+    }, variant: phones);
 
     testWidgets('takes the page along, and lets it return', (tester) async {
       final router = await open(tester, paired(pair()), '/home');
@@ -1014,7 +1026,58 @@ void main() {
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/home');
       await close(tester);
-    }, variant: iPhone);
+    }, variant: phones);
+
+    testWidgets('of Android itself takes the page along, from both sides', (tester) async {
+      final router = await open(tester, paired(pair()), '/home');
+      final wide = tester.view.physicalSize.width; // Android counts in pixels
+      Future<void> send(String method, [double? x, double progress = 0, int edge = 0]) async {
+        final call = MethodCall(
+          method,
+          x == null
+              ? null
+              : <String, Object?>{
+                  'touchOffset': [x, 700.0],
+                  'progress': progress,
+                  'swipeEdge': edge,
+                },
+        );
+        await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+          SystemChannels.backGesture.name,
+          SystemChannels.backGesture.codec.encodeMethodCall(call),
+          (_) {},
+        );
+        await tester.pump();
+      }
+
+      for (final (edge, commit) in [(0, false), (1, false), (0, true), (1, true)]) {
+        unawaited(router.push('/settings'));
+        await tester.pumpAndSettle();
+        final title = find.text('Settings');
+        final before = tester.getTopLeft(title).dx;
+        // It begins as a touch, which Android takes away from the app as soon as it is a gesture.
+        final finger = await tester.startGesture(Offset(edge == 0 ? 4 : 389, 500));
+        for (var i = 0; i < 4; i++) {
+          await finger.moveBy(Offset(edge == 0 ? 9 : -9, 0));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await send('startBackGesture', edge == 0 ? 0 : wide, 0, edge);
+        await finger.cancel();
+        await tester.pump();
+        await send('updateBackGestureProgress', edge == 0 ? wide / 4 : wide * 3 / 4, 0.3, edge);
+        final moved = tester.getTopLeft(title).dx - before;
+        expect(moved, moreOrLessEquals(393 / 4 * (edge == 0 ? 1 : -1), epsilon: 1.5), reason: 'with the finger');
+        await send(commit ? 'commitBackGesture' : 'cancelBackGesture');
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, commit ? '/home' : '/settings');
+        if (commit) continue;
+        expect(tester.getTopLeft(title).dx, before);
+        router.pop();
+        await tester.pumpAndSettle();
+      }
+      expect(tester.state<NavigatorState>(find.byType(Navigator).first).userGestureInProgress, isFalse);
+      await close(tester);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
     testWidgets('scrolls a row of pictures, and goes back from the edge', (tester) async {
       final router = await open(tester, paired(pair()), '/home');
@@ -1030,7 +1093,7 @@ void main() {
       await swipe(tester, Offset(6, row.dy), 200);
       expect(router.state.uri.path, '/home');
       await close(tester);
-    }, variant: iPhone);
+    }, variant: phones);
 
     testWidgets('does what the arrow does while signing in', (tester) async {
       final router = await open(tester, const MolyState(phase: Phase.signedOut), '/welcome');
@@ -1047,16 +1110,7 @@ void main() {
       await swipe(tester, const Offset(60, 330), 200);
       expect(router.state.uri.path, '/welcome');
       await close(tester);
-    }, variant: iPhone);
-
-    testWidgets('is left to the phone itself on Android', (tester) async {
-      final router = await open(tester, paired(pair()), '/home');
-      unawaited(router.push('/settings'));
-      await tester.pumpAndSettle();
-      await swipe(tester, const Offset(60, 420), 250);
-      expect(router.state.uri.path, '/settings');
-      await close(tester);
-    });
+    }, variant: phones);
   });
 
   testWidgets('pages come closer without sliding, dialogs keep their place', (tester) async {
@@ -1553,6 +1607,23 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('the settings end with the version of the app', (tester) async {
+    final written = RegExp(
+      r'^version: (.+)\+(\d+)$',
+      multiLine: true,
+    ).firstMatch(File('pubspec.yaml').readAsStringSync())!;
+    expect((appVersion, appBuild), (written[1], int.parse(written[2]!)));
+    for (final state in [paired(pair()), MolyState(phase: Phase.exploring, profile: me, pair: pair())]) {
+      await open(tester, state, '/settings');
+      final version = find.text('Version $appVersion ($appBuild)');
+      await tester.scrollUntilVisible(version, 300, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      expect(version.hitTestable(), findsOneWidget);
+      expect(tester.getTopLeft(version).dy, greaterThan(tester.getBottomLeft(find.text('Licences')).dy));
+      await close(tester);
+    }
+  });
+
   testWidgets('two widgets keep their own look, and only a real one counts as placed', (tester) async {
     final widgets = FakeWidget();
     PlacedWidget placed(int id, String design) =>
@@ -1563,11 +1634,14 @@ void main() {
     await tester.pumpAndSettle();
     final tap = tapper(tester);
     widgets.changes.clear();
-    await tap(find.text('Moonlight · Wide'));
+    expect(find.bySemanticsLabel('Moonlight · Wide'), findsOneWidget);
+    await tap(find.byKey(const ValueKey('placed-2')));
+    expect(find.text('Small').hitTestable(), findsNothing, reason: 'its size is changed on the home screen');
     await tap(find.byKey(const ValueKey('color-sage')));
     await tap(find.text('Apply'));
     expect(widgets.changes, [('look 2', const WidgetLook(design: 'moonlight', color: 'sage'))]);
     await tap(find.text('Cancel'));
+    expect(find.text('Small').hitTestable(), findsOneWidget);
     await tap(find.byKey(const ValueKey('design-storybook')));
     expect(find.byKey(const ValueKey('add-widget')), findsNothing);
     expect(find.text('Included in Pro'), findsWidgets);
@@ -1668,7 +1742,7 @@ void main() {
       of: find.byKey(const ValueKey('anniversary-wheel')),
       matching: find.byType(ListWheelScrollView),
     );
-    await tester.drag(wheels.last, const Offset(0, 32), warnIfMissed: false);
+    await tester.drag(wheels.last, const Offset(0, 44), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(find.textContaining(RegExp(r'^1y 26\dd$')), findsOneWidget);
     await tester.tap(find.text('Save'));

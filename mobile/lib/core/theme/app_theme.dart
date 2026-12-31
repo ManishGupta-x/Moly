@@ -416,7 +416,20 @@ class PageSteps extends StatelessWidget {
   );
 }
 
-/// Every page, back and all, uses [PageFade]. On iPhone a swipe goes back too, see [SwipeBack].
+/// Pages scroll the same way on every phone: a little past their ends, and softly back. What waits there, like the two
+/// hearts at the end of the home page, can't be seen where Android only stretches the page.
+class MolyScrolling extends MaterialScrollBehavior {
+  const MolyScrolling();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const BouncingScrollPhysics(parent: RangeMaintainingScrollPhysics());
+
+  @override
+  Widget buildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details) => child;
+}
+
+/// Every page, back and all, uses [PageFade]. A swipe goes back too, see [SwipeBack].
 class FadePages extends PageTransitionsBuilder {
   const FadePages();
 
@@ -435,8 +448,7 @@ class FadePages extends PageTransitionsBuilder {
     Widget child,
   ) {
     Widget page(Animation<double> animation) => PageFade(animation: animation, next: secondaryAnimation, child: child);
-    if (Theme.of(context).platform != TargetPlatform.iOS || route.isFirst) return page(animation);
-    return SwipeBack.route(route, builder: page);
+    return route.isFirst ? page(animation) : SwipeBack.route(route, builder: page);
   }
 }
 

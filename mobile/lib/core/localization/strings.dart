@@ -1558,6 +1558,18 @@ abstract class Strings {
   /// **'On your home screen'**
   String get widgetOnHome;
 
+  /// No description provided for @widgetNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New widget'**
+  String get widgetNew;
+
+  /// No description provided for @widgetDesign.
+  ///
+  /// In en, this message translates to:
+  /// **'Design'**
+  String get widgetDesign;
+
   /// No description provided for @widgetNumber.
   ///
   /// In en, this message translates to:
@@ -2529,6 +2541,12 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Licences'**
   String get settingsLicences;
+
+  /// No description provided for @settingsVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String settingsVersion(String version);
 
   /// No description provided for @legalTerms.
   ///

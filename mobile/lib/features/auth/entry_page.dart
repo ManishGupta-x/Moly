@@ -87,8 +87,7 @@ class EntryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final back = onBack;
-    if (back == null || Theme.of(context).platform != TargetPlatform.iOS) return _page(context);
-    return SwipeBack.to(back, child: _page(context));
+    return back == null ? _page(context) : SwipeBack.to(back, child: _page(context));
   }
 
   Widget _page(BuildContext context) {

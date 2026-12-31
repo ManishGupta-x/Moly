@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D43 · Android moves like the iPhone (2026-12-31).** Asked for by the owner, who missed the hearts at both ends of the home page.
+- *Pages go a little past their ends* on every phone (`MolyScrolling`). Android only stretches what is there, so nothing that waits past the end could be seen: the room that grows, the rising hearts, the two that meet at the bottom.
+- *A swipe goes back* from anywhere on a page, and the page follows the finger. Before, Android was left to itself. Its own gesture from both edges moves the page in the same way, on Android 14 and later. It begins as a touch that Android then takes away from the app, so that touch no longer counts (`_androids` in `swipe_back.dart`).
+- *What the two say* keeps its size while they come closer. The bubbles move to their sides instead of getting smaller.
+- *Widgets on the home screen* are shown as pictures of themselves instead of names on white chips. A tap changes one.
+- *The version* stands at the end of the settings, and a test keeps it equal to `pubspec.yaml`.
+
 **D42 · The Android widget is painted, and looks like the iPhone's (2026-12-31).** The owner asked for everything the iPhone widget has: the bubble, the drawings, the days, a button that sends a hug or a hi, and what the partner sent.
 - A home screen shows only the phone's own letters in an app's text (D14), so Moly paints the whole card with Baloo 2 into one picture (`CardPainter.kt`), with the numbers of `WidgetCard.swift`. Two things lie on top of it because a picture can't do them: the age, which the home screen counts itself (D21) and which therefore keeps the phone's own letters, and the button.
 - What D14 was afraid of: the text follows the size a person has set, gets smaller before a word is cut off, and one sentence on the card reads everything aloud.

@@ -103,6 +103,9 @@ The same evening, **with the iPhone's look** (D42), a wide and a small widget ne
 | A moment ends while Moly isn't running | Gone one second after its end, by itself. Android may take up to ten minutes for this |
 | A hug from the partner while Moly isn't running | There as soon as the widget asked the server. Android didn't let the refresh of every half hour be started early, so its own timing was not seen |
 | The widgets right after an update of Moly | Android's own loading circle for up to half a minute on the busy emulator, then as before |
+| Pull the home page down, and up past its end | The room grows, hearts rise, two hearts meet. **Miss, fixed:** "Not feeling well" became too small to read while the two came closer, on an iPhone too |
+| Android's own back gesture, from both edges | The page follows the finger. **Miss, fixed:** at first the page stayed, because the touch before the gesture let go of it |
+
 Not tried: a real phone, phones before Android 16, resized widgets, a hug that arrives by push (there is none on Android yet).
 
 Not measured yet: how long an ordinary, unforced background refresh takes on a **real** phone, Android or iPhone.

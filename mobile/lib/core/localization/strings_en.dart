@@ -839,6 +839,12 @@ class StringsEn extends Strings {
   String get widgetOnHome => 'On your home screen';
 
   @override
+  String get widgetNew => 'New widget';
+
+  @override
+  String get widgetDesign => 'Design';
+
+  @override
   String widgetNumber(String design, String size) {
     return '$design · $size';
   }
@@ -1390,6 +1396,11 @@ class StringsEn extends Strings {
 
   @override
   String get settingsLicences => 'Licences';
+
+  @override
+  String settingsVersion(String version) {
+    return 'Version $version';
+  }
 
   @override
   String get legalTerms => 'Terms of Use';

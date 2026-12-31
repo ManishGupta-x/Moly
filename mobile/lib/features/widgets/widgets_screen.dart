@@ -18,6 +18,7 @@ import '../../shared/components/needs_partner.dart';
 import '../../shared/components/room_header.dart';
 import '../../shared/components/sections.dart';
 import '../../shared/components/sliding_choice.dart';
+import '../../shared/components/soft_room.dart';
 import '../../shared/components/widget_picture.dart';
 
 /// Choose a design, see it with your own partner, then add it or change one that is already placed.
@@ -165,15 +166,18 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         // The size of a placed widget is changed on the home screen itself.
-                        if (_editing == null)
-                          Inset(
-                            child: SlidingChoice(
-                              name: 'size',
-                              selected: _size,
-                              options: {for (final size in WidgetSize.values) size: _sizeName(s, size)},
-                              onChoose: (size) => setState(() => _size = size),
-                            ),
-                          ),
+                        SoftRoom(
+                          child: _editing != null
+                              ? null
+                              : Inset(
+                                  child: SlidingChoice(
+                                    name: 'size',
+                                    selected: _size,
+                                    options: {for (final size in WidgetSize.values) size: _sizeName(s, size)},
+                                    onChoose: (size) => setState(() => _size = size),
+                                  ),
+                                ),
+                        ),
                         const SizedBox(height: MolyTokens.spaceLg),
                         Inset(
                           child: Semantics(
@@ -183,24 +187,45 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                         ),
                         if (placed.isNotEmpty) ...[
                           Inset(child: MolyHeading(s.widgetOnHome)),
-                          Inset(
-                            child: Wrap(
-                              spacing: MolyTokens.spaceSm,
-                              runSpacing: MolyTokens.spaceSm,
+                          // As they look there, next to each other. A tap changes one, another tap leaves it alone.
+                          SingleChildScrollView(
+                            key: const PageStorageKey('shelf-placed'),
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceGutter),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: 12,
                               children: [
                                 for (final widget in placed)
-                                  ChoiceChip(
-                                    label: Text(
-                                      s.widgetNumber(designName(s, widget.look.design), _sizeName(s, widget.size)),
+                                  SizedBox(
+                                    width: widget.size == WidgetSize.small ? 100 : 192,
+                                    child: PictureChoice(
+                                      key: ValueKey('placed-${widget.id}'),
+                                      label: designName(s, widget.look.design),
+                                      spoken: s.widgetNumber(
+                                        designName(s, widget.look.design),
+                                        _sizeName(s, widget.size),
+                                      ),
+                                      // Both are equally high.
+                                      aspectRatio: widget.size == WidgetSize.small ? 1 : 1.92,
+                                      signBelow: true,
+                                      editable: true,
+                                      selected: widget.id == _editing,
+                                      onTap: () => _edit(widget.id == _editing ? null : widget),
+                                      picture: WidgetPicture(
+                                        partner: partner,
+                                        look: widget.look,
+                                        size: widget.size,
+                                        hidden: _hidden,
+                                      ),
                                     ),
-                                    selected: widget.id == _editing,
-                                    onSelected: (on) => _edit(on ? widget : null),
                                   ),
                               ],
                             ),
                           ),
-                        ],
-                        const SizedBox(height: MolyTokens.spaceMd),
+                          Inset(child: MolyHeading(_editing == null ? s.widgetNew : s.widgetDesign)),
+                        ] else
+                          const SizedBox(height: MolyTokens.spaceMd),
                         Shelf(
                           key: ValueKey(('designs', _known)),
                           name: 'designs',
@@ -304,7 +329,11 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                                   key: const ValueKey('add-widget'),
                                   onPressed: _save,
                                 ),
-                              if (_editing != null) MolyButton.soft(s.cancel, onPressed: () async => _edit(null)),
+                              SoftRoom(
+                                child: _editing == null
+                                    ? null
+                                    : MolyButton.soft(s.cancel, onPressed: () async => _edit(null)),
+                              ),
                               Text(s.widgetsBody(partner.nickname), style: small, textAlign: TextAlign.center),
                             ],
                           ),
