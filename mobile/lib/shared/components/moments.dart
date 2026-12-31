@@ -52,7 +52,8 @@ extension StatusWords on StatusKind {
     StatusKind.busy => (Icons.work_rounded, const Color(0xFFA4573D)),
     StatusKind.inMeeting => (Icons.headset_mic_rounded, const Color(0xFF93509F)),
     StatusKind.studying => (Icons.menu_book_rounded, const Color(0xFF2B78A6)),
-    StatusKind.focusing => (Icons.center_focus_strong_rounded, const Color(0xFF4C5FAE)),
+    // Like the drawing and the character. A dot in a frame is how food is marked in India.
+    StatusKind.focusing => (Icons.headphones_rounded, const Color(0xFF4C5FAE)),
     StatusKind.onMyWay => (Icons.directions_walk_rounded, const Color(0xFF26837F)),
     StatusKind.travelling => (Icons.flight_rounded, const Color(0xFF2B78A6)),
     StatusKind.takingBreak => (Icons.local_cafe_rounded, const Color(0xFF9A6338)),
