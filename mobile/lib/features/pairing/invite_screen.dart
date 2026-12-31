@@ -74,7 +74,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
       await action(_invite!);
     } on ApiFailure catch (failure) {
       if (!mounted) return;
-      showNote(context, failureText(Strings.of(context), failure));
+      showNote(context, failureText(Strings.of(context), failure), kind: NoteKind.problem);
       unawaited(_check());
     }
   }

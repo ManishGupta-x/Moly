@@ -516,7 +516,7 @@ void main() {
     final box = find.byKey(const ValueKey('agree'));
     bool ticked() => tester.widget<Checkbox>(box).value!;
     final send = find.widgetWithText(MolyButton, 'Send code');
-    final reminder = find.text('Please tick the box to go on.');
+    final reminder = find.text('Please tick the box to go on');
     bool locked() => find.descendant(of: send, matching: find.byIcon(Icons.lock_outline_rounded)).evaluate().isNotEmpty;
     expect(ticked(), isFalse);
     expect(locked(), isTrue);
@@ -631,7 +631,7 @@ void main() {
     final create = find.widgetWithText(MolyButton, 'Create account');
     await tester.enterText(find.byKey(const ValueKey('name')), ' Robin ');
     await tap(create);
-    expect(find.text('Please tick the box to go on.'), findsOneWidget);
+    expect(find.text('Please tick the box to go on'), findsOneWidget);
     expect(moly.done, isEmpty);
     expect(find.text('Delete my account'), findsOneWidget);
     await tap(find.byKey(const ValueKey('agree')));
@@ -1968,9 +1968,89 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('an ended moment closes softly, and what is below glides up', (tester) async {
+    await open(tester, paired(pair(mine: statusJson('BUSY'), kinds: all)), null);
+    final moly = _container.read(molyProvider.notifier) as _Fixed;
+    final below = find.text('See all');
+    final (card, before) = (find.text('I’m busy').last, tester.getTopLeft(below).dy);
+    moly.show(paired(pair(kinds: all)));
+    await tester.pump();
+    expect(tester.getTopLeft(below).dy, moreOrLessEquals(before, epsilon: 1), reason: 'no jump');
+    final steps = [before];
+    for (var i = 0; i < 25; i++) {
+      await tester.pump(const Duration(milliseconds: 20));
+      steps.add(tester.getTopLeft(below).dy);
+      if (i == 3) expect(card, findsOneWidget, reason: 'it can still be seen while it closes');
+    }
+    expect(before - steps.last, greaterThan(60), reason: 'the room is closed in the end');
+    for (var i = 1; i < steps.length; i++) {
+      expect(steps[i - 1] - steps[i], inInclusiveRange(-0.01, 20), reason: 'step $i of $steps');
+    }
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('end-now')), findsNothing);
+
+    // A new one opens the same way, and one that is there from the start just stands there.
+    final closed = tester.getTopLeft(below).dy;
+    moly.show(paired(pair(mine: statusJson('EATING'), kinds: all)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.getTopLeft(below).dy - closed, inExclusiveRange(0.5, 60));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(below).dy, moreOrLessEquals(before, epsilon: 1));
+    await close(tester);
+  });
+
+  testWidgets('a message is a small card with a sign, and goes by itself', (tester) async {
+    await open(tester, paired(pair(mine: statusJson('BUSY'), kinds: all)), null);
+    await tester.tap(find.byKey(const ValueKey('end-now')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    final text = find.text('Moment ended');
+    expect(text, findsOneWidget);
+    final style = tester.widget<Text>(text).style!;
+    final card = tester.widget<Material>(find.ancestor(of: text, matching: find.byType(Material)).first);
+    expect(contrast(style.color!, card.color!), greaterThan(4.5));
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget, reason: 'it worked');
+    expect(tester.getRect(find.byWidget(card)).bottom, lessThan(tester.getRect(find.byType(SlidingTabs)).top - 6));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(text, findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('the days on an iPhone widget can be left out', (tester) async {
+    final widgets = FakeWidget();
+    final days = find.descendant(
+      of: find.byKey(const ValueKey('widget-preview')),
+      matching: find.textContaining(RegExp(r'^2y 36\dd$')),
+    );
+    final choice = find.byKey(const ValueKey('show-days'));
+    await open(
+      tester,
+      paired(pair(theirs: statusJson('BUSY'), since: ago(1094))),
+      '/widgets',
+      widgets: widgets,
+    );
+    tester.view.physicalSize = const Size(393, 2600);
+    await tester.pumpAndSettle();
+    expect(days, findsOneWidget);
+    await tapper(tester)(choice);
+    expect(days, findsNothing);
+    expect(widgets.worn?.showDays, isFalse, reason: 'and the widget on the Home Screen is told');
+    expect(WidgetLook.fromJson(widgets.worn!.toJson()), widgets.worn);
+    await tapper(tester)(choice);
+    expect(days, findsOneWidget);
+    await close(tester);
+
+    // Nothing to choose before the day is known.
+    await open(tester, paired(pair(theirs: statusJson('BUSY'))), '/widgets');
+    expect(choice, findsNothing);
+    await close(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('what I share is one low line, with everything one can do about it', (tester) async {
     final (card, extend, end) = (
-      find.byType(MyMoment),
+      find.descendant(of: find.byType(MyMoment), matching: find.byType(MolyPanel)),
       find.byKey(const ValueKey('extend')),
       find.byKey(const ValueKey('end-now')),
     );

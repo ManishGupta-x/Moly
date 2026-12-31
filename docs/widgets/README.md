@@ -17,7 +17,7 @@ Moments that people plan around (a meeting, free for a call, …) always print t
 
 Ten designs, defined once in [contracts/catalog.json](../../contracts/catalog.json): the painting, where the character and the words go, and the plan it belongs to. A widget is one picture without words (scene, character, whatever stands in front of the character) with real text on top, so text can be translated, enlarged and read aloud.
 
-- Every placed widget has its own design, color, nickname on or off, and "less decoration".
+- Every placed widget has its own design, color, nickname on or off, and "less decoration". On an iPhone also anniversary on or off. A new choice needs a default in `WidgetLook.init(from:)`, or the look somebody saved earlier can't be read any more.
 - Colors: as painted, like the app (also its timetable and dark mode), by moment, or one theme. The painting is recolored by code, the character never.
 - When a plan ends, the widget stays, in the closest free design.
 - With large text the ornament goes first, then the name, and only then the text gets smaller. The moment stays, with its end and its age. The small iPhone widget has room for one of the two: the end, or the age of a moment without one.
@@ -26,7 +26,7 @@ Ten designs, defined once in [contracts/catalog.json](../../contracts/catalog.js
 - The small iPhone widget is the partner, the name above the head, and one bubble (`caption` in Swift, `_note` in Dart). `smaller` moves the character down in scenes without a painted frame, so that the name never lies on the hair. Nothing shines through the bubble, because the partner is behind it. On a tinted Home Screen, where it has to be see-through, the character ends above it.
 - On a narrow paper the drawing becomes smaller before the words do. The tests draw every design with the longest words there are: look at `widgets.png` after changing anything.
 - Text goes through `line`, which gives it the height of its letters: Baloo asks for more room above and below, unevenly, and gaps then never look the same. Baloo has no heart either, so never write ♡ on a widget. `heart` draws the one from the name Moly.
-- How long the two have been together (D33) is only a number with a tiny calendar ("2y 2d"), in a corner of a wide widget where it covers neither a face nor any words (`sign`), or next to the name in Moonlight. A small widget only reads it aloud. `Together` counts it, once in Swift and once in Dart. At midnight it changes by itself.
+- How long the two have been together (D33) is only a number with a tiny calendar ("2y 2d"), in a corner of a wide widget where it covers neither a face nor any words (`sign`), or next to the name in Moonlight. A small widget only reads it aloud. "Show anniversary" leaves it out (D39). `Together` counts it, once in Swift and once in Dart. At midnight it changes by itself.
 
 | | Android | iPhone |
 |---|---|---|

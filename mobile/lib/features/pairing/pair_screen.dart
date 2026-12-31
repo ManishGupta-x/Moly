@@ -55,7 +55,7 @@ class _PairScreenState extends ConsumerState<PairScreen> {
       final invite = await _moly.createInvite();
       if (mounted) context.go('/invite?code=${invite['code']}');
     } on ApiFailure catch (failure) {
-      if (mounted) showNote(context, failureText(Strings.of(context), failure));
+      if (mounted) showNote(context, failureText(Strings.of(context), failure), kind: NoteKind.problem);
     }
   }
 

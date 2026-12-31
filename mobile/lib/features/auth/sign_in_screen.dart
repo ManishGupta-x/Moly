@@ -99,7 +99,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   Future<void> _verify() => _attempt(() async {
     final overlay = Overlay.of(context, rootOverlay: true); // outlives this page
     final kept = Strings.of(context).deleteCancelled;
-    if (await _moly.verify(_email.text.trim(), _code.text, agreed: _agreed)) showNoteIn(overlay, kept);
+    final verified = await _moly.verify(_email.text.trim(), _code.text, agreed: _agreed);
+    if (verified) showNoteIn(overlay, kept, kind: NoteKind.done);
   });
 
   @override
@@ -172,7 +173,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           TextButton(
             onPressed: () => _attempt(() async {
               await _moly.requestCode(_email.text.trim());
-              if (mounted) showNote(context, s.codeResent, low: true);
+              if (mounted) showNote(context, s.codeResent, kind: NoteKind.done, low: true);
             }),
             child: Text(s.codeResend),
           ),

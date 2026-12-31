@@ -37,6 +37,7 @@ struct LookIntent: WidgetConfigurationIntent {
     @Parameter(title: "Design", default: .chosen) var design: DesignChoice
     @Parameter(title: "Color", default: .signature) var color: ColorChoice
     @Parameter(title: "Show nickname", default: true) var showName: Bool
+    @Parameter(title: "Show anniversary", default: true) var showDays: Bool
     @Parameter(title: "Less decoration", default: false) var calm: Bool
 
     static var parameterSummary: some ParameterSummary {
@@ -47,13 +48,14 @@ struct LookIntent: WidgetConfigurationIntent {
                 \LookIntent.$design
                 \LookIntent.$color
                 \LookIntent.$showName
+                \LookIntent.$showDays
                 \LookIntent.$calm
             }
         }
     }
 
     func look(_ store: WidgetStore) -> WidgetLook {
-        design == .chosen ? store.look : WidgetLook(design: design.rawValue, color: color.rawValue, showName: showName, calm: calm)
+        design == .chosen ? store.look : WidgetLook(design: design.rawValue, color: color.rawValue, showName: showName, showDays: showDays, calm: calm)
     }
 }
 

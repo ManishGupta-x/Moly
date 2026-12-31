@@ -19,7 +19,11 @@ class MolyCharacter extends ConsumerWidget {
       child: AspectRatio(
         aspectRatio: 1,
         child: AnimatedSwitcher(
-          duration: context.feedback,
+          duration: context.feedback * 2,
+          // The next pose appears in front of the last one, which only goes then. Both half gone at the same time would
+          // let the room shine through the person.
+          switchInCurve: const Interval(0, 0.6, curve: Curves.easeOut),
+          switchOutCurve: const Interval(0, 0.5),
           child: image == null
               ? const SizedBox.expand()
               : RawImage(

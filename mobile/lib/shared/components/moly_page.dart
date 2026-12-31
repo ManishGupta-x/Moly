@@ -318,11 +318,14 @@ class MolyPanel extends StatelessWidget {
 
 OverlayEntry? _note;
 
-/// A short message above the bottom edge. It only fades, takes no space and closes by itself or with a tap.
+/// What a message is about: something worked, something to know, or something went wrong.
+enum NoteKind { done, info, problem }
+
+/// A short message on a small card above the bottom edge. It only fades, takes no space and closes by itself or with a tap.
 ///
 /// [low] where there are no tabs to stay clear of.
-void showNote(BuildContext context, String text, {bool low = false}) =>
-    showNoteIn(Overlay.of(context, rootOverlay: true), text, low: low);
+void showNote(BuildContext context, String text, {NoteKind kind = NoteKind.info, bool low = false}) =>
+    showNoteIn(Overlay.of(context, rootOverlay: true), text, kind: kind, low: low);
 
 /// Takes the message away when what it covers is needed.
 void hideNote() {
@@ -331,12 +334,13 @@ void hideNote() {
 }
 
 /// For messages that outlive the page they come from.
-void showNoteIn(OverlayState overlay, String text, {bool low = false}) {
+void showNoteIn(OverlayState overlay, String text, {NoteKind kind = NoteKind.info, bool low = false}) {
   hideNote();
   late final OverlayEntry entry;
   entry = OverlayEntry(
     builder: (_) => _Note(
       text,
+      kind: kind,
       low: low,
       onDone: () {
         if (_note != entry) return;
@@ -350,9 +354,10 @@ void showNoteIn(OverlayState overlay, String text, {bool low = false}) {
 }
 
 class _Note extends StatefulWidget {
-  const _Note(this.text, {required this.low, required this.onDone});
+  const _Note(this.text, {required this.kind, required this.low, required this.onDone});
 
   final String text;
+  final NoteKind kind;
   final bool low;
   final VoidCallback onDone;
 
@@ -361,7 +366,8 @@ class _Note extends StatefulWidget {
 }
 
 class _NoteState extends State<_Note> with SingleTickerProviderStateMixin {
-  late final _fade = AnimationController(vsync: this, duration: MolyTokens.feedback);
+  late final _fade = AnimationController(vsync: this, duration: const Duration(milliseconds: 260));
+  late final _soft = CurvedAnimation(parent: _fade, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
   Timer? _timer;
 
   @override
@@ -382,6 +388,7 @@ class _NoteState extends State<_Note> with SingleTickerProviderStateMixin {
   @override
   void dispose() {
     _timer?.cancel();
+    _soft.dispose();
     _fade.dispose();
     super.dispose();
   }
@@ -392,31 +399,70 @@ class _NoteState extends State<_Note> with SingleTickerProviderStateMixin {
     right: MolyTokens.spaceGutter,
     bottom: widget.low
         ? max(MediaQuery.viewInsetsOf(context).bottom + 4, MediaQuery.viewPaddingOf(context).bottom)
-        : max(MediaQuery.viewInsetsOf(context).bottom, MediaQuery.viewPaddingOf(context).bottom + 72) + 12,
+        : max(MediaQuery.viewInsetsOf(context).bottom, MediaQuery.viewPaddingOf(context).bottom + 72) + 24,
     child: FadeTransition(
-      opacity: _fade,
-      child: Center(
-        child: Semantics(
-          liveRegion: true,
-          child: GestureDetector(
-            onTap: _close,
-            child: Material(
-              color: context.colors.onSurface,
-              borderRadius: BorderRadius.circular(MolyTokens.radiusButton),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd, vertical: 12),
-                child: Text(
-                  widget.text,
-                  textAlign: TextAlign.center,
-                  style: context.text.bodyMedium!.copyWith(color: context.colors.surface),
-                ),
-              ),
-            ),
+      opacity: _soft,
+      child: ScaleTransition(
+        scale: Tween(begin: 0.94, end: 1.0).animate(_soft),
+        child: Center(
+          child: Semantics(
+            liveRegion: true,
+            child: GestureDetector(onTap: _close, child: _card(context)),
           ),
         ),
       ),
     ),
   );
+
+  /// Like the bar with the tabs: light, round and with a soft shadow. A sign says at a glance what it is about.
+  Widget _card(BuildContext context) {
+    final (sign, ground, front) = switch (widget.kind) {
+      NoteKind.done => (Icons.check_rounded, context.moly.fill, context.colors.onPrimary),
+      NoteKind.info => (
+        Icons.info_outline_rounded,
+        context.colors.primary.withValues(alpha: 0.12),
+        context.colors.primary,
+      ),
+      NoteKind.problem => (
+        Icons.priority_high_rounded,
+        context.colors.error.withValues(alpha: 0.12),
+        context.colors.error,
+      ),
+    };
+    return Container(
+      constraints: const BoxConstraints(minHeight: MolyTokens.minTapSize, maxWidth: 420),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(MolyTokens.radiusPanel),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.14), blurRadius: 22, offset: const Offset(0, 8))],
+      ),
+      child: Material(
+        color: context.colors.secondary,
+        borderRadius: BorderRadius.circular(MolyTokens.radiusPanel),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 10, 18, 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 10,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(color: ground, shape: BoxShape.circle),
+                child: SizedBox.square(dimension: 28, child: Icon(sign, size: 18, color: front)),
+              ),
+              Flexible(
+                child: Text(
+                  widget.text,
+                  style: context.text.labelMedium!.copyWith(
+                    color: context.colors.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Largest postcard or picture that still leaves room for the controls below it.

@@ -44,7 +44,7 @@ class WidgetPicture extends ConsumerWidget {
     final pair = ref.watch(molyProvider.select((moly) => iPhone ? moly.pair : null));
     final now = ref.read(molyProvider).now;
     final since = pair?.togetherSince;
-    final together = since == null ? null : Together(since, now.toLocal());
+    final together = since == null || !look.showDays ? null : Together(since, now.toLocal());
     final gesture = identical(pair?.partner, partner) ? _said(pair?.gesture, now) : null;
     final what = gestureSays(s, gesture?.kind) ?? statusText(s, partner.status);
     return Semantics(

@@ -90,7 +90,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
     if (_editing case final id?) {
       await _bridge.setLook(id, _look);
       ref.invalidate(placedWidgetsProvider);
-      if (mounted) showNote(context, s.widgetApplied);
+      if (mounted) showNote(context, s.widgetApplied, kind: NoteKind.done);
       return;
     }
     final asked = await _bridge.offerToPlace(_size, _look);
@@ -112,7 +112,8 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final partner = ref.watch(molyProvider).pair?.partner;
+    final pair = ref.watch(molyProvider).pair;
+    final partner = pair?.partner;
     if (partner == null) return const Scaffold();
     final level = ref.watch(accessProvider).level;
     final placed = ref.watch(placedWidgetsProvider).value ?? const <PlacedWidget>[];
@@ -120,7 +121,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
     ref.listen(placedWidgetsProvider, (before, after) {
       if (_asked && (after.value?.length ?? 0) > (before?.value?.length ?? 0)) {
         _asked = false;
-        showNote(context, s.widgetPlaced);
+        showNote(context, s.widgetPlaced, kind: NoteKind.done);
       }
     });
     final design = Catalog.widgets.firstWhere((d) => d.id == _look.design, orElse: () => Catalog.widgets.first);
@@ -265,6 +266,15 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                               value: _look.showName,
                               onChanged: (on) => _change(_look.copyWith(showName: on)),
                             ),
+                            // Nothing to show or hide before the day is known, and Android's widget has no days yet.
+                            if (_iPhone && pair?.togetherSince != null)
+                              SwitchListTile(
+                                key: const ValueKey('show-days'),
+                                title: Text(s.widgetDays, style: context.text.labelLarge),
+                                subtitle: Text(s.widgetDaysBody, style: small),
+                                value: _look.showDays,
+                                onChanged: (on) => _change(_look.copyWith(showDays: on)),
+                              ),
                             SwitchListTile(
                               title: Text(s.widgetCalm, style: context.text.labelLarge),
                               value: _look.calm,

@@ -152,6 +152,17 @@ import Testing
         #expect(display.changes(after: Date(timeIntervalSince1970: 0), calendar: calendar).sorted() == [4000, 28800, 79200].map(Date.init(timeIntervalSince1970:)))
     }
 
+    @Test func theDaysCanBeLeftOutAndAnOlderChoiceIsKept() throws {
+        store.save(snapshot(revision: 1, since: "2024-12-28"), startedIn: store.epoch)
+        #expect(Words(store.card(at: .now, look: WidgetLook())).short != nil)
+        let without = Words(store.card(at: .now, look: WidgetLook(showDays: false)))
+        #expect(without.short == nil && without.together == nil)
+        // Saved by a version that didn't know this choice yet.
+        let older = try JSONDecoder().decode(WidgetLook.self, from: Data(#"{"design":"moonlight","color":"sage","showName":false,"calm":false}"#.utf8))
+        #expect(older == WidgetLook(design: "moonlight", color: "sage", showName: false))
+        #expect(try JSONDecoder().decode(WidgetLook.self, from: JSONEncoder().encode(WidgetLook(showDays: false))) == WidgetLook(showDays: false))
+    }
+
     @Test func everyMomentHasWordsAPictureAndAPose() throws {
         #expect(Words.kinds.count == 17)
         #expect(Set(Words.kinds.keys) == Set(Words.pictures.keys))
@@ -187,7 +198,7 @@ import Testing
         }
         // Nothing shared yet, a hug from the partner, one that was sent, one that wasn't, and little to see.
         store.save(snapshot(revision: 50, kind: nil, since: "2024-12-28"), startedIn: store.epoch)
-        var others = ["moonlight", "pink_heart", "postcard", "bloom", "heart_locket"].map { store.card(at: .now, look: WidgetLook(design: $0)) }
+        var others = ["moonlight", "pink_heart", "postcard", "bloom", "heart_locket"].map { store.card(at: .now, look: WidgetLook(design: $0, showDays: $0 == "bloom")) }
         store.save(snapshot(revision: 51, since: "2024-12-28", gesture: "HUG"), startedIn: store.epoch)
         others += ["pink_heart", "night_garden", "moonlight"].map { store.card(at: .now, look: WidgetLook(design: $0)) }
         others[5].sent = Sent(kind: "HUG", at: .now, arrived: true)

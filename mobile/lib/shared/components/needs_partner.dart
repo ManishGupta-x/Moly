@@ -24,7 +24,9 @@ Future<bool> attempt(BuildContext context, WidgetRef ref, Future<void> Function(
     return false;
   }
   final note = previewing ? null : done;
-  if (context.mounted && (previewing || note != null)) showNote(context, note ?? Strings.of(context).previewOnly);
+  if (context.mounted && (previewing || note != null)) {
+    showNote(context, note ?? Strings.of(context).previewOnly, kind: note == null ? NoteKind.info : NoteKind.done);
+  }
   return true;
 }
 
@@ -33,7 +35,7 @@ void reportFailure(BuildContext context, ApiFailure failure, {bool sharing = fal
   if (failure.code == ApiFailure.needsPartner) {
     showNeedsPartner(context);
   } else {
-    showNote(context, failureText(Strings.of(context), failure, sharing: sharing));
+    showNote(context, failureText(Strings.of(context), failure, sharing: sharing), kind: NoteKind.problem);
   }
 }
 

@@ -2,6 +2,12 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D39 · The days on a widget are a choice, and nothing vanishes suddenly (2026-12-31).** Three wishes of the owner.
+
+- *"Show anniversary"* stands below "Show nickname" for the iPhone's wide widget, in Moly and under *Edit Widget*. It is on by default, and only there once the day is known. What a widget doesn't show, it doesn't read aloud either.
+- *An ended moment closes softly* (`SoftRoom`): it fades, the room closes, and the page glides up. The bubble above the head fades too. With "Reduce Motion" all of it changes at once.
+- *Messages* are a small light card like the tab bar, no longer a dark block, with a sign for done, to know, or gone wrong. "Moment ended" says enough.
+
 **D38 · Six more moments (2026-12-31).** Chosen by the owner from a list: Thinking of you, Love you, Eating, Working out, Watching a show, Not feeling well. V11 lets the database store them.
 
 - *The same switch as the last six* (`MOLY_NEW_MOMENTS`, D23): no released app knows either of them.

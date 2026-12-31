@@ -70,7 +70,7 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
       // The first time there is nothing to go back to. The router picks the right place.
       if (mounted) context.canPop() ? context.pop() : context.go('/');
     } on ApiFailure catch (failure) {
-      if (mounted) showNote(context, failureText(s, failure));
+      if (mounted) showNote(context, failureText(s, failure), kind: NoteKind.problem);
     }
   }
 

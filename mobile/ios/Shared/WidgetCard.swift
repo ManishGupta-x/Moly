@@ -124,7 +124,7 @@ struct Words {
         what = gesture == nil ? Text(key, bundle: Self.bundle) : says
         until = status.flatMap { Self.withEnd.contains($0.kind) ? Text("until \(Self.clock($0.expiresAt))", bundle: Self.bundle) : nil }
         shared = gesture?.createdAt ?? status?.createdAt
-        switch card.together.map({ ($0.years, $0.days) }) {
+        switch (card.look.showDays ? card.together : nil).map({ ($0.years, $0.days) }) {
         case nil: (together, short) = (nil, nil)
         case (0, 0)?: (together, short) = (Text("together_today", bundle: Self.bundle), nil)
         case (0, let days)?: (together, short) = (Text("together_days \(days)", bundle: Self.bundle), Text("days \(days)", bundle: Self.bundle))

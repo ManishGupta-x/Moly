@@ -134,11 +134,17 @@ class CoupleScene extends ConsumerWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if ((widest, person.status) case (final widest?, final status?))
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: widest),
-            child: _Bubble(status),
-          ),
+        AnimatedSwitcher(
+          duration: context.feedback * 2,
+          child: switch ((widest, person.status)) {
+            (final widest?, final status?) => ConstrainedBox(
+              key: ValueKey(status.kind),
+              constraints: BoxConstraints(maxWidth: widest),
+              child: _Bubble(status),
+            ),
+            _ => const SizedBox.shrink(),
+          },
+        ),
         Semantics(
           label: label,
           button: (partner ? onPartner : onMe) != null,

@@ -32,7 +32,7 @@ class TogetherScreen extends ConsumerWidget {
               await moly.share(StatusKind.awake);
               moly.celebrated();
             } on ApiFailure catch (failure) {
-              if (context.mounted) showNote(context, failureText(s, failure, sharing: true));
+              if (context.mounted) showNote(context, failureText(s, failure, sharing: true), kind: NoteKind.problem);
             }
           },
         ),

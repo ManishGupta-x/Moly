@@ -74,22 +74,34 @@ class HomeScreen extends ConsumerWidget {
                         _Banner(Icons.cloud_off_rounded, s.lastUpdated(clockTime(context, state.syncedAt!))),
                       if (pair.paused) _Banner(Icons.pause_circle_outline_rounded, s.pausedBanner),
                       if (gesture != null) _GestureNote(pair.partner.nickname, gesture),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: MolyTokens.spaceSm,
-                        children: [
-                          Expanded(
-                            child: _Caption(
-                              pair.partner.nickname,
-                              pair.partner.status,
-                              spoken: spoken,
-                              onTap: openPartner,
+                      // One line more or less moves what is below, softly.
+                      AnimatedSize(
+                        duration: context.feedback * 2,
+                        curve: Curves.easeInOutCubic,
+                        alignment: Alignment.topCenter,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: MolyTokens.spaceSm,
+                          children: [
+                            Expanded(
+                              child: _Caption(
+                                pair.partner.nickname,
+                                pair.partner.status,
+                                spoken: spoken,
+                                onTap: openPartner,
+                              ),
                             ),
-                          ),
-                          Expanded(
-                            child: _Caption(s.you, pair.me.status, spoken: spoken, onTap: openMoments, editable: true),
-                          ),
-                        ],
+                            Expanded(
+                              child: _Caption(
+                                s.you,
+                                pair.me.status,
+                                spoken: spoken,
+                                onTap: openMoments,
+                                editable: true,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: MolyTokens.spaceXs),
                       MolyButton(
@@ -99,8 +111,13 @@ class HomeScreen extends ConsumerWidget {
                         icon: const Icon(Icons.reply_rounded, size: 24),
                         onPressed: () async => openPartner(),
                       ),
-                      const KeepLook(),
-                      if (pair.me.status != null) const MyMoment(),
+                      const Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          KeepLook(),
+                          MyMoment(above: MolyTokens.spaceSm),
+                        ],
+                      ),
                       Padding(
                         padding: const EdgeInsets.only(top: MolyTokens.spaceXs),
                         child: Row(

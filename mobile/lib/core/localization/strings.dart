@@ -277,7 +277,7 @@ abstract class Strings {
   /// No description provided for @codeResent.
   ///
   /// In en, this message translates to:
-  /// **'A new code is on its way.'**
+  /// **'A new code is on its way'**
   String get codeResent;
 
   /// No description provided for @characterTitle.
@@ -1471,13 +1471,13 @@ abstract class Strings {
   /// No description provided for @endedNote.
   ///
   /// In en, this message translates to:
-  /// **'Ended. {name} sees no moment now.'**
-  String endedNote(String name);
+  /// **'Moment ended'**
+  String get endedNote;
 
   /// No description provided for @endMovedNote.
   ///
   /// In en, this message translates to:
-  /// **'Now until {time}.'**
+  /// **'Now until {time}'**
   String endMovedNote(String time);
 
   /// No description provided for @widgetsTitle.
@@ -1585,7 +1585,7 @@ abstract class Strings {
   /// No description provided for @widgetPlaced.
   ///
   /// In en, this message translates to:
-  /// **'It’s on your home screen.'**
+  /// **'It’s on your home screen'**
   String get widgetPlaced;
 
   /// No description provided for @widgetManual.
@@ -1611,6 +1611,18 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Show nickname'**
   String get widgetName;
+
+  /// No description provided for @widgetDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Show anniversary'**
+  String get widgetDays;
+
+  /// No description provided for @widgetDaysBody.
+  ///
+  /// In en, this message translates to:
+  /// **'On the wide widget'**
+  String get widgetDaysBody;
 
   /// No description provided for @widgetCalm.
   ///
@@ -2071,7 +2083,7 @@ abstract class Strings {
   /// No description provided for @scheduleNeedsPreset.
   ///
   /// In en, this message translates to:
-  /// **'Save a look first.'**
+  /// **'Save a look first'**
   String get scheduleNeedsPreset;
 
   /// No description provided for @apply.
@@ -2083,7 +2095,7 @@ abstract class Strings {
   /// No description provided for @applied.
   ///
   /// In en, this message translates to:
-  /// **'Saved on this phone.'**
+  /// **'Saved on this phone'**
   String get applied;
 
   /// No description provided for @reset.
@@ -2449,13 +2461,13 @@ abstract class Strings {
   /// No description provided for @planRestored.
   ///
   /// In en, this message translates to:
-  /// **'Your purchases are up to date.'**
+  /// **'Your purchases are up to date'**
   String get planRestored;
 
   /// No description provided for @planNothing.
   ///
   /// In en, this message translates to:
-  /// **'No purchase found for this account.'**
+  /// **'No purchase found for this account'**
   String get planNothing;
 
   /// No description provided for @planTerms.
@@ -2479,7 +2491,7 @@ abstract class Strings {
   /// No description provided for @planNeedsAccount.
   ///
   /// In en, this message translates to:
-  /// **'Sign in first, so your plan belongs to you.'**
+  /// **'Sign in first, so your plan belongs to you'**
   String get planNeedsAccount;
 
   /// No description provided for @planTestTitle.
@@ -2557,7 +2569,7 @@ abstract class Strings {
   /// No description provided for @agreeMissing.
   ///
   /// In en, this message translates to:
-  /// **'Please tick the box to go on.'**
+  /// **'Please tick the box to go on'**
   String get agreeMissing;
 
   /// No description provided for @settingsAbout.
