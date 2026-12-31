@@ -149,7 +149,7 @@ class StringsEn extends Strings {
   String get pairTitle => 'Find each other';
 
   @override
-  String get pairBody => 'Moly is only for the two of you. Pairing needs a yes from both.';
+  String get pairBody => 'Only for you two, once you both say yes.';
 
   @override
   String get pairCreate => 'Create an invite';
@@ -161,7 +161,13 @@ class StringsEn extends Strings {
   String get pairCodeLabel => 'Invite code';
 
   @override
+  String get pairCodeTitle => 'Enter your code';
+
+  @override
   String get pairCodeJoin => 'Join';
+
+  @override
+  String get pairPlace => 'Your person';
 
   @override
   String get disconnectPending =>
@@ -174,7 +180,13 @@ class StringsEn extends Strings {
   String get inviteTitle => 'Invite your person';
 
   @override
-  String get inviteBody => 'Share this code. It works once, for 15 minutes.';
+  String get inviteBody => 'Send them this code. It works once.';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get copied => 'Copied';
 
   @override
   String inviteCodeSpoken(String code) {
@@ -211,7 +223,7 @@ class StringsEn extends Strings {
 
   @override
   String get confirmBody =>
-      'You’ll share your characters, your moments and replies, and when you sent them. Anyone looking at a phone may see its widget.';
+      'You’ll share your characters, moments, replies and their times. Whoever sees your phone may see its widget.';
 
   @override
   String get confirmNoLocation => 'No location, no last seen';

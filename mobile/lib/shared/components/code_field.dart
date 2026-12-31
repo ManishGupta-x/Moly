@@ -57,3 +57,35 @@ class PastedCode extends TextInputFormatter {
           );
   }
 }
+
+/// The code of an invite: always in capitals, whatever the keyboard does. One that is pasted is found also in the middle
+/// of the message it came with.
+class InviteCode extends TextInputFormatter {
+  const InviteCode();
+
+  static const length = 8;
+
+  // As the server makes them, without letters that look like others.
+  static const _letter = '[2-9A-HJKMNP-TV-Z]';
+  static final _whole = RegExp('(?<![A-Za-z0-9])$_letter{4}[ -]?$_letter{4}(?![A-Za-z0-9])');
+
+  static String _plain(String text) => text.toUpperCase().replaceAll(RegExp('[^A-Z0-9]'), '');
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue before, TextEditingValue now) {
+    final added = now.text.startsWith(before.text) ? now.text.substring(before.text.length) : now.text;
+    if (added.length >= length) {
+      final pasted = _plain(_whole.allMatches(added).lastOrNull?[0] ?? added);
+      return pasted.length == length ? _end(pasted) : before; // a text without a code
+    }
+    final code = _plain(now.text);
+    // Only larger letters: the keyboard goes on with the word it is putting together.
+    if (code.length == now.text.length && code.length <= length) return now.copyWith(text: code);
+    return _end(code.length > length ? code.substring(0, length) : code);
+  }
+
+  static TextEditingValue _end(String code) => TextEditingValue(
+    text: code,
+    selection: TextSelection.collapsed(offset: code.length),
+  );
+}

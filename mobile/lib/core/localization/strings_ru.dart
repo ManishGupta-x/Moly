@@ -161,7 +161,13 @@ class StringsRu extends Strings {
   String get pairCodeLabel => 'Код приглашения';
 
   @override
+  String get pairCodeTitle => 'Enter your code';
+
+  @override
   String get pairCodeJoin => 'Войти';
+
+  @override
+  String get pairPlace => 'Your person';
 
   @override
   String get disconnectPending =>
@@ -175,6 +181,12 @@ class StringsRu extends Strings {
 
   @override
   String get inviteBody => 'Отправь этот код. Он работает один раз, 15 минут.';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get copied => 'Copied';
 
   @override
   String inviteCodeSpoken(String code) {

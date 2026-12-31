@@ -161,7 +161,13 @@ class StringsTr extends Strings {
   String get pairCodeLabel => 'Davet kodu';
 
   @override
+  String get pairCodeTitle => 'Enter your code';
+
+  @override
   String get pairCodeJoin => 'Katıl';
+
+  @override
+  String get pairPlace => 'Your person';
 
   @override
   String get disconnectPending =>
@@ -175,6 +181,12 @@ class StringsTr extends Strings {
 
   @override
   String get inviteBody => 'Bu kodu paylaş. Bir kez ve 15 dakika çalışır.';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get copied => 'Copied';
 
   @override
   String inviteCodeSpoken(String code) {

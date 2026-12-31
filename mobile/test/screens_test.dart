@@ -32,9 +32,11 @@ import 'package:moly/core/theme/app_theme.dart';
 import 'package:moly/core/theme/tokens.g.dart';
 import 'package:moly/features/auth/progress_track.dart';
 import 'package:moly/features/guide/guide_steps.dart';
+import 'package:moly/features/pairing/two_places.dart';
 import 'package:moly/features/partner/partner_screen.dart';
 import 'package:moly/features/settings/settings_screen.dart';
 import 'package:moly/features/shell/tab_shell.dart';
+import 'package:moly/shared/components/code_field.dart';
 import 'package:moly/shared/components/couple_scene.dart';
 import 'package:moly/shared/components/decide_bar.dart';
 import 'package:moly/shared/components/moly_character.dart';
@@ -61,8 +63,36 @@ class _Fixed extends MolyController {
   @override
   MolyState build() => fixed;
 
+  /// What the server knows about an invite, one answer after another. The last one stays.
+  static List<Invite> invites = [];
+
+  Invite? get _invite => invites.length > 1 ? invites.removeAt(0) : invites.firstOrNull;
+
   @override
-  Future<Invite?> currentInvite() async => null;
+  Future<Invite?> currentInvite() async => _invite;
+
+  @override
+  Future<Invite> invite(String id) async => _invite!;
+
+  /// The codes that were tried, and what trying one ends with. Null when it works.
+  final joined = <String>[];
+  ApiFailure? joinFails;
+
+  @override
+  Future<Invite> claimInvite(String code) async {
+    joined.add(code);
+    if (joinFails case final failure?) throw failure;
+    return invites.first;
+  }
+
+  @override
+  Future<Invite> confirmInvite(String id) async {
+    done.add('yes');
+    return _invite!;
+  }
+
+  @override
+  Future<void> closeInvite(String id) async => done.add('close');
 
   @override
   Future<void> requestDeletionCode() async {}
@@ -394,6 +424,148 @@ void main() {
       await close(tester);
     });
   }
+
+  Invite invited({bool someone = false, bool yes = false}) => Invite.fromJson({
+    'inviteId': 'i1',
+    'state': someone ? 'CONFIRMING' : 'WAITING',
+    'expiresAt': DateTime.now().toUtc().add(const Duration(minutes: 14, seconds: 30)).toIso8601String(),
+    'partner': someone ? {'nickname': 'Maximiliana-Alexandrine', 'look': look} : null,
+    'youConfirmed': yes,
+  });
+  final alone = MolyState(phase: Phase.unpaired, profile: me);
+  Finder letters() => find.descendant(of: find.byKey(const ValueKey('invite-code')), matching: find.byType(TextField));
+
+  for (final (name, path, invite) in [
+    ('entering a code', '/pair', null),
+    ('invite, waiting', '/invite?code=K7M4RX2P', invited()),
+    ('invite, somebody came', '/invite', invited(someone: true)),
+    ('invite, I said yes', '/invite', invited(someone: true, yes: true)),
+  ]) {
+    testWidgets('$name: readable, tappable, and fits on small phones and with large text', (tester) async {
+      final semantics = tester.ensureSemantics();
+      _Fixed.invites = [?invite];
+      addTearDown(() => _Fixed.invites = []);
+      for (final (size, text) in const [
+        (Size(393, 852), 1.0),
+        (Size(320, 568), 1.0),
+        (Size(740, 340), 1.0),
+        (Size(320, 568), 2.0),
+      ]) {
+        await open(tester, alone, path, size: size, text: text);
+        await tester.pump(const Duration(milliseconds: 600));
+        if (invite == null) {
+          final have = find.text('I have a code');
+          await tester.ensureVisible(have);
+          await tester.tap(have);
+          await tester.pump(const Duration(milliseconds: 600));
+          tester.view.viewInsets = const FakeViewPadding(bottom: 200);
+          await tester.pump(const Duration(milliseconds: 600));
+        }
+        expect(tester.takeException(), isNull, reason: '$size, $text');
+        if (text == 1 && size.width == 393) {
+          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        }
+        tester.view.resetViewInsets();
+        await close(tester);
+      }
+      semantics.dispose();
+    });
+  }
+
+  testWidgets('an invite code is typed in small letters and joins by itself in capitals', (tester) async {
+    _Fixed.invites = [invited(someone: true)];
+    addTearDown(() => _Fixed.invites = []);
+    final router = await open(tester, alone, null);
+    final moly = _container.read(molyProvider.notifier) as _Fixed;
+    _Fixed.invites = [];
+    final tap = tapper(tester);
+    router.go('/pair');
+    await tester.pumpAndSettle();
+    await tap(find.text('I have a code'));
+    final field = tester.widget<TextField>(letters());
+    expect(field.textCapitalization, TextCapitalization.characters);
+    expect(field.enableSuggestions, isTrue, reason: 'or Android takes it for a password and offers no capitals');
+    String shown() => field.controller!.text;
+    for (final (typed, code) in [('k', 'K'), ('K7', 'K7'), ('K7m', 'K7M'), ('K7M4 ', 'K7M4'), ('K7M4r', 'K7M4R')]) {
+      await tester.enterText(letters(), typed);
+      await tester.pump();
+      expect(shown(), code);
+    }
+    expect(moly.joined, isEmpty);
+    expect(find.text('Join'), findsOneWidget);
+    // The last letter joins. When that goes wrong, the code stays and the button tries again.
+    moly.joinFails = const ApiFailure('INVITE_CLOSED');
+    await tester.enterText(letters(), 'K7M4rx2p');
+    await tester.pumpAndSettle();
+    expect(moly.joined, ['K7M4RX2P']);
+    expect(shown(), 'K7M4RX2P');
+    expect(find.text(Strings.of(tester.element(find.text('Join'))).errorInviteClosed), findsOneWidget);
+    await tap(find.text('Join'));
+    expect(moly.joined, hasLength(2));
+    // The arrow goes back one step, and nothing stays behind.
+    await tap(find.byTooltip('Back'));
+    expect(find.text('Create an invite'), findsOneWidget);
+    await tap(find.text('I have a code'));
+    expect(tester.widget<TextField>(letters()).controller!.text, isEmpty);
+    // The whole message can be pasted.
+    moly.joinFails = null;
+    _Fixed.invites = [invited(someone: true)];
+    await tester.enterText(letters(), 'Want to pair up on Moly? My code is K7M4RX2P');
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(moly.joined.last, 'K7M4RX2P');
+    expect(router.state.uri.path, '/invite');
+    expect(find.text('Pair with Maximiliana-Alexandrine?'), findsOneWidget);
+    await close(tester);
+  });
+
+  test('a pasted invite is found in every form, and other texts are left out', () {
+    String after(String before, String pasted) => const InviteCode()
+        .formatEditUpdate(TextEditingValue(text: before), TextEditingValue(text: before + pasted))
+        .text;
+    for (final text in ['K7M4RX2P', 'k7m4rx2p', 'K7M4 RX2P', 'K7M4-RX2P', 'code: K7M4RX2P.', ' K7M4RX2P\n']) {
+      expect(after('', text), 'K7M4RX2P', reason: text);
+      expect(after('AB', text), 'K7M4RX2P', reason: 'in place of what was there');
+    }
+    expect(after('AB', 'see you at the station'), 'AB');
+    expect(after('', 'https://example.com/hello'), '');
+  });
+
+  testWidgets('an invite shows its code, copies it, and the free place fills when somebody comes', (tester) async {
+    addTearDown(() => _Fixed.invites = []);
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    final router = await open(tester, alone, '/pair');
+    _Fixed.invites = [invited(), invited(someone: true), invited(someone: true, yes: true)];
+    router.go('/invite?code=K7M4RX2P');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Your person'), findsOneWidget);
+    expect(find.textContaining('14:'), findsOneWidget, reason: 'how long it still works');
+    await tester.tap(find.byKey(const ValueKey('copy')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(copied, 'K7M4RX2P');
+    expect(find.text('Copied'), findsOneWidget);
+    // It asks every three seconds.
+    await tester.pump(const Duration(milliseconds: 2300));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Your person'), findsNothing);
+    expect(find.text('Pair with Maximiliana-Alexandrine?'), findsOneWidget);
+    final said = find.descendant(of: find.byType(TwoPlaces), matching: find.byIcon(Icons.check_rounded));
+    expect(said, findsNothing);
+    await tester.tap(find.text('Confirm pairing'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(said, findsOneWidget, reason: 'my yes is seen on my picture');
+    expect(find.text('Confirm pairing'), findsNothing);
+    await close(tester);
+  });
 
   testWidgets('delete account, code step: fits at 200% text, and six digits alone delete nothing', (tester) async {
     await open(tester, paired(pair()), '/delete-account', text: 2);
@@ -3125,7 +3297,9 @@ void main() {
     final look = me!.look;
     final cut = <String>{};
     for (final kind in [...StatusKind.values, const OwnMoment('Mommy’s warm meal', '🥞'), null]) {
-      final status = kind == null ? null : Status.fromJson(sharedJson(kind));
+      // It ends on another day, which takes the most room.
+      final end = DateTime.now().toUtc().add(const Duration(hours: 24)).toIso8601String();
+      final status = kind == null ? null : Status.fromJson({...sharedJson(kind), 'expiresAt': end});
       for (final design in Catalog.widgets) {
         for (final calm in [false, true]) {
           await tester.pumpWidget(

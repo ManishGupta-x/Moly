@@ -389,7 +389,7 @@ abstract class Strings {
   /// No description provided for @pairBody.
   ///
   /// In en, this message translates to:
-  /// **'Moly is only for the two of you. Pairing needs a yes from both.'**
+  /// **'Only for you two, once you both say yes.'**
   String get pairBody;
 
   /// No description provided for @pairCreate.
@@ -410,11 +410,23 @@ abstract class Strings {
   /// **'Invite code'**
   String get pairCodeLabel;
 
+  /// No description provided for @pairCodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your code'**
+  String get pairCodeTitle;
+
   /// No description provided for @pairCodeJoin.
   ///
   /// In en, this message translates to:
   /// **'Join'**
   String get pairCodeJoin;
+
+  /// No description provided for @pairPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Your person'**
+  String get pairPlace;
 
   /// No description provided for @disconnectPending.
   ///
@@ -437,8 +449,20 @@ abstract class Strings {
   /// No description provided for @inviteBody.
   ///
   /// In en, this message translates to:
-  /// **'Share this code. It works once, for 15 minutes.'**
+  /// **'Send them this code. It works once.'**
   String get inviteBody;
+
+  /// No description provided for @copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copy;
+
+  /// No description provided for @copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get copied;
 
   /// No description provided for @inviteCodeSpoken.
   ///
@@ -497,7 +521,7 @@ abstract class Strings {
   /// No description provided for @confirmBody.
   ///
   /// In en, this message translates to:
-  /// **'You’ll share your characters, your moments and replies, and when you sent them. Anyone looking at a phone may see its widget.'**
+  /// **'You’ll share your characters, moments, replies and their times. Whoever sees your phone may see its widget.'**
   String get confirmBody;
 
   /// No description provided for @confirmNoLocation.

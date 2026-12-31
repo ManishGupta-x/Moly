@@ -29,6 +29,8 @@
 - "Busy" and everything else with an end asks "For how long?" and says until when. Busy starts with one hour instead of two
 - Moonlight, the purple widget, has more room for its words, and the cat moved closer
 - Sharing a moment: how long and the button float together, always in reach, and nothing has to be scrolled
+- Finding each other has new pages: the two of you side by side, with a free place that fills when your person comes, the code in boxes with the time it still works, and a button to copy it
+- An invite code is always written in capitals, joins with its last letter, and can be pasted together with the message it came in
 - Signing in: a pasted code fills all six boxes, also in place of a wrong one. A tap on the boxes offers to paste
 - iPhone: quiet pushes can refresh the widget and the open app, once the server sends them
 - A swipe to the right goes back, from anywhere on a page, and the page follows the finger. On Android the phone's own swipe from an edge does the same

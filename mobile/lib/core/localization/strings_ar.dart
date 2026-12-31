@@ -161,7 +161,13 @@ class StringsAr extends Strings {
   String get pairCodeLabel => 'رمز الدعوة';
 
   @override
+  String get pairCodeTitle => 'Enter your code';
+
+  @override
   String get pairCodeJoin => 'انضمام';
+
+  @override
+  String get pairPlace => 'Your person';
 
   @override
   String get disconnectPending =>
@@ -175,6 +181,12 @@ class StringsAr extends Strings {
 
   @override
   String get inviteBody => 'هذا الرمز للمشاركة. يعمل مرة واحدة لمدة 15 دقيقة.';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get copied => 'Copied';
 
   @override
   String inviteCodeSpoken(String code) {

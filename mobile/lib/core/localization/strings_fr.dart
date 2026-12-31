@@ -161,7 +161,13 @@ class StringsFr extends Strings {
   String get pairCodeLabel => 'Code d’invitation';
 
   @override
+  String get pairCodeTitle => 'Enter your code';
+
+  @override
   String get pairCodeJoin => 'Rejoindre';
+
+  @override
+  String get pairPlace => 'Your person';
 
   @override
   String get disconnectPending =>
@@ -175,6 +181,12 @@ class StringsFr extends Strings {
 
   @override
   String get inviteBody => 'Partage ce code. Il marche une fois, pendant 15 minutes.';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get copied => 'Copied';
 
   @override
   String inviteCodeSpoken(String code) {

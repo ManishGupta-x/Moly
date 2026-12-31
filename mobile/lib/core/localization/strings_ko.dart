@@ -161,7 +161,13 @@ class StringsKo extends Strings {
   String get pairCodeLabel => '초대 코드';
 
   @override
+  String get pairCodeTitle => 'Enter your code';
+
+  @override
   String get pairCodeJoin => '연결';
+
+  @override
+  String get pairPlace => 'Your person';
 
   @override
   String get disconnectPending => '이 휴대폰에서 지난 연결이 끝났어요. 둘 다 끝나도록 온라인이 될 때까지 Moly를 켜 두세요.';
@@ -174,6 +180,12 @@ class StringsKo extends Strings {
 
   @override
   String get inviteBody => '이 코드를 보내세요. 15분 동안 한 번만 쓸 수 있어요.';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get copied => 'Copied';
 
   @override
   String inviteCodeSpoken(String code) {

@@ -161,7 +161,13 @@ class StringsJa extends Strings {
   String get pairCodeLabel => '招待コード';
 
   @override
+  String get pairCodeTitle => 'Enter your code';
+
+  @override
   String get pairCodeJoin => 'つながる';
+
+  @override
+  String get pairPlace => 'Your person';
 
   @override
   String get disconnectPending => 'このスマホでは前のペアが終わりました。二人とも終わるように、オンラインになるまでMolyを開いておいてください。';
@@ -174,6 +180,12 @@ class StringsJa extends Strings {
 
   @override
   String get inviteBody => 'このコードを送ってください。1回だけ、15分間使えます。';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get copied => 'Copied';
 
   @override
   String inviteCodeSpoken(String code) {

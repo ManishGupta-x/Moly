@@ -161,7 +161,13 @@ class StringsHi extends Strings {
   String get pairCodeLabel => 'न्योते का कोड';
 
   @override
+  String get pairCodeTitle => 'Enter your code';
+
+  @override
   String get pairCodeJoin => 'जुड़ें';
+
+  @override
+  String get pairPlace => 'Your person';
 
   @override
   String get disconnectPending =>
@@ -175,6 +181,12 @@ class StringsHi extends Strings {
 
   @override
   String get inviteBody => 'यह कोड भेजें। यह एक बार और 15 मिनट तक काम करता है।';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get copied => 'Copied';
 
   @override
   String inviteCodeSpoken(String code) {

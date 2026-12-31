@@ -91,7 +91,7 @@ class _MolyCharacterState extends ConsumerState<MolyCharacter> with SingleTicker
 
 /// Round portrait for lists and confirmation.
 class MolyAvatar extends StatelessWidget {
-  const MolyAvatar({required this.look, this.size = 112, this.close = false, super.key});
+  const MolyAvatar({required this.look, this.size = 112, this.close = false, this.ground, super.key});
 
   final Look look;
   final double size;
@@ -99,10 +99,13 @@ class MolyAvatar extends StatelessWidget {
   /// Only the face, for where the picture is small.
   final bool close;
 
+  /// Behind the character. Otherwise the colour of a card.
+  final Color? ground;
+
   @override
   Widget build(BuildContext context) => ClipOval(
     child: ColoredBox(
-      color: close ? context.moly.glow : context.colors.secondary,
+      color: ground ?? (close ? context.moly.glow : context.colors.secondary),
       child: SizedBox.square(
         dimension: size,
         // The face sits in the upper middle of every pose.

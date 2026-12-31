@@ -161,7 +161,13 @@ class StringsId extends Strings {
   String get pairCodeLabel => 'Kode undangan';
 
   @override
+  String get pairCodeTitle => 'Enter your code';
+
+  @override
   String get pairCodeJoin => 'Gabung';
+
+  @override
+  String get pairPlace => 'Your person';
 
   @override
   String get disconnectPending =>
@@ -175,6 +181,12 @@ class StringsId extends Strings {
 
   @override
   String get inviteBody => 'Bagikan kode ini. Berlaku sekali, selama 15 menit.';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get copied => 'Copied';
 
   @override
   String inviteCodeSpoken(String code) {

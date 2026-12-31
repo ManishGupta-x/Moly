@@ -161,7 +161,13 @@ class StringsZh extends Strings {
   String get pairCodeLabel => '邀请码';
 
   @override
+  String get pairCodeTitle => 'Enter your code';
+
+  @override
   String get pairCodeJoin => '加入';
+
+  @override
+  String get pairPlace => 'Your person';
 
   @override
   String get disconnectPending => '此手机上的配对已结束。联网前请保持 Moly 打开，这样双方都会结束。';
@@ -174,6 +180,12 @@ class StringsZh extends Strings {
 
   @override
   String get inviteBody => '分享这个码。只能用一次，15 分钟内有效。';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get copied => 'Copied';
 
   @override
   String inviteCodeSpoken(String code) {

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/strings.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/swipe_back.dart';
 import '../../core/theme/tokens.g.dart';
 import 'sections.dart';
 
@@ -19,6 +20,7 @@ class MolyPage extends StatelessWidget {
     this.bar,
     this.canGoBack = true,
     this.showSettings = false,
+    this.onBack,
     super.key,
   });
 
@@ -31,21 +33,39 @@ class MolyPage extends StatelessWidget {
   final bool canGoBack;
   final bool showSettings;
 
+  /// Where the arrow leads, and a swipe. Without it, to the page before.
+  final VoidCallback? onBack;
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Stack(
-      children: [
-        _page(context),
-        BottomBar(bar: bar),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final page = Scaffold(
+      body: Stack(
+        children: [
+          _page(context),
+          BottomBar(bar: bar),
+        ],
+      ),
+    );
+    return onBack == null ? page : SwipeBack.to(onBack!, child: page);
+  }
 
   Widget _page(BuildContext context) => SafeArea(
     bottom: false, // words may pass behind the tabs and the phone's own bar
     child: Column(
       children: [
-        MolyTopBar(canGoBack: canGoBack, showSettings: showSettings),
+        MolyTopBar(
+          canGoBack: canGoBack && onBack == null,
+          showSettings: showSettings,
+          leading: switch (onBack) {
+            null => null,
+            final back => RoundButton(
+              Icons.arrow_back_ios_new_rounded,
+              size: 20,
+              tooltip: Strings.of(context).back,
+              onPressed: back,
+            ),
+          },
+        ),
         Expanded(
           child: LayoutBuilder(
             builder: (context, box) => SingleChildScrollView(
