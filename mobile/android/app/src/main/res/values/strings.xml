@@ -7,7 +7,7 @@
     <string name="widget_open">Open Moly</string>
     <string name="status_awake">Awake</string>
     <string name="status_sleeping">Sleeping</string>
-    <string name="status_busy">Busy</string>
+    <string name="status_busy">I’m busy</string>
     <string name="status_missing_you">Missing you</string>
     <string name="status_free_for_call">Free for a call</string>
     <string name="status_in_meeting">In a meeting</string>

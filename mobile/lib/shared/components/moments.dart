@@ -38,7 +38,7 @@ extension StatusWords on StatusKind {
     StatusKind.freeForCall => (Icons.call_rounded, const Color(0xFF1F8767)),
     StatusKind.sleeping => (Icons.bedtime_rounded, const Color(0xFF705CBB)),
     StatusKind.awake => (Icons.wb_sunny_rounded, const Color(0xFFCB821B)),
-    StatusKind.busy => (Icons.laptop_mac_rounded, const Color(0xFF586A8E)),
+    StatusKind.busy => (Icons.work_rounded, const Color(0xFFA4573D)),
     StatusKind.inMeeting => (Icons.headset_mic_rounded, const Color(0xFF93509F)),
     StatusKind.studying => (Icons.menu_book_rounded, const Color(0xFF2B78A6)),
     StatusKind.focusing => (Icons.center_focus_strong_rounded, const Color(0xFF4C5FAE)),

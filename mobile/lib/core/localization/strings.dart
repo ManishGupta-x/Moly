@@ -541,7 +541,7 @@ abstract class Strings {
   /// No description provided for @statusBusy.
   ///
   /// In en, this message translates to:
-  /// **'Busy'**
+  /// **'I’m busy'**
   String get statusBusy;
 
   /// No description provided for @statusMissingYou.
@@ -583,7 +583,7 @@ abstract class Strings {
   /// No description provided for @sayBusy.
   ///
   /// In en, this message translates to:
-  /// **'Busy right now'**
+  /// **'I’m busy'**
   String get sayBusy;
 
   /// No description provided for @sayMissingYou.

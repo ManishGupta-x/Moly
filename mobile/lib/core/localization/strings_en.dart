@@ -249,7 +249,7 @@ class StringsEn extends Strings {
   String get statusSleeping => 'Sleeping';
 
   @override
-  String get statusBusy => 'Busy';
+  String get statusBusy => 'I’m busy';
 
   @override
   String get statusMissingYou => 'Missing you';
@@ -270,7 +270,7 @@ class StringsEn extends Strings {
   String get saySleeping => 'Good night';
 
   @override
-  String get sayBusy => 'Busy right now';
+  String get sayBusy => 'I’m busy';
 
   @override
   String get sayMissingYou => 'I miss you';

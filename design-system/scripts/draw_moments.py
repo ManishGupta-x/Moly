@@ -1,4 +1,4 @@
-"""Draws the moments that had no picture of their own: small bears that are busy with something, and a few things with a face.
+"""Draws the moments that had no picture of their own: small bears that are busy with something, a briefcase, and a few things with a face.
 
     python3 design-system/scripts/draw_moments.py
 
@@ -69,11 +69,13 @@ def round_box(x, y, w, h, r):
     return f"M{x+r} {y} H{x+w-r} Q{x+w} {y} {x+w} {y+r} V{y+h-r} Q{x+w} {y+h} {x+w-r} {y+h} H{x+r} Q{x} {y+h} {x} {y+h-r} V{y+r} Q{x} {y} {x+r} {y} Z"
 
 def busy():
-    s = bear("b", 256, 196, WHITE, "open")
-    s += shaded("lid", round_box(92, 284, 328, 166, 30), "#CBB9F4", "#AE97E4", -12, -14)
-    s += shaded("base", round_box(46, 440, 420, 44, 22), "#E3D8FB", "#C3B2EC", 0, -10)
-    s += heart(256, 370, .92) + shine(132, 390, .75)
-    return s + paw("p1", 138, 290, WHITE) + paw("p2", 374, 290, WHITE)
+    """A briefcase, after the owner's picture."""
+    grip = "M176 150 V118 Q176 78 216 78 H296 Q336 78 336 118 V150"
+    s = path(grip, width=50) + path(grip, width=24, line="#B05F43")
+    s += shaded("case", round_box(40, 138, 432, 318, 52), "#B96347", "#95472F", -14, -18)
+    s += shaded("flap", "M40 190 Q40 138 92 138 H420 Q472 138 472 190 V244 C472 292 400 314 256 314 C112 314 40 292 40 244 Z", "#CC7657", "#AE5B40", -6, -14)
+    s += shaded("clasp", round_box(210, 262, 92, 96, 22), "#FFD466", "#F3B03E", -6, -9, 12) + heart(256, 316, .42, width=0, glow=False)
+    return s + shine(100, 200, .9)
 
 def headset(name, colour, shade, mic):
     band = "M80 262 C80 190 150 156 256 156 C362 156 432 190 432 262"

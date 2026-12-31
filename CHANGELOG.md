@@ -19,7 +19,7 @@
 - iPhone: while nothing is shared, the widget says hi with one tap
 - iPhone: the small widget is calmer, with the name above the head, one bubble and no days
 - Home page: what you share is one low line with "+15m" and a cross, and a tap on the time moves the end
-- New drawings for seven moments: small bears that are busy, in a meeting, studying or in deep focus, and a sun, a bag and a cup with a face
+- New drawings for seven moments: a briefcase for "I'm busy", small bears that are in a meeting, studying or in deep focus, and a sun, a bag and a cup with a face
 - "Busy" and everything else with an end asks "For how long?" and says until when. Busy starts with one hour instead of two
 - Moonlight, the purple widget, has more room for its words, and the cat moved closer
 - Sharing a moment: how long and the button float together, always in reach, and nothing has to be scrolled

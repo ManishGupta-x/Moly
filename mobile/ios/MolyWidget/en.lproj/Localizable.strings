@@ -2,7 +2,7 @@
 "widget_open" = "Open Moly";
 "status_awake" = "Awake";
 "status_sleeping" = "Sleeping";
-"status_busy" = "Busy";
+"status_busy" = "I’m busy";
 "status_missing_you" = "Missing you";
 "status_free_for_call" = "Free for a call";
 "status_in_meeting" = "In a meeting";
@@ -15,7 +15,7 @@
 "status_none" = "No moment shared";
 "say_awake" = "I’m awake!";
 "say_sleeping" = "Good night";
-"say_busy" = "Busy right now";
+"say_busy" = "I’m busy";
 "say_missing_you" = "I miss you";
 "say_free_for_call" = "Free for a call?";
 "say_in_meeting" = "In a meeting";
@@ -31,7 +31,7 @@
 "say_kiss" = "A kiss for you!";
 "say_miss_you_too" = "Miss you too!";
 "say_free_now" = "I’m free now!";
-"say_busy_now" = "Busy right now";
+"say_busy_now" = "I’m busy";
 "send_hug" = "Send a hug";
 "hug_sent" = "Hug sent";
 "send_hi" = "Say hi";
