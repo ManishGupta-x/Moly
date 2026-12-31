@@ -67,7 +67,7 @@ class PlacedWidget {
 }
 
 /// Talks to the native home-screen widget. Native code keeps working while Flutter isn't running, so it gets
-/// its own display snapshot, its own token, which can only read that and send a hug, and finished pictures of the partner.
+/// its own display snapshot, its own read-only token and finished pictures of the partner.
 class WidgetBridge {
   const WidgetBridge();
 
@@ -89,7 +89,6 @@ class WidgetBridge {
         'serverTime': pair.raw['serverTime'],
         'togetherSince': pair.raw['togetherSince'],
         'partner': pair.raw['partner'],
-        'reaction': pair.raw['reaction'],
       }),
     });
   });

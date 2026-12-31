@@ -33,9 +33,8 @@ Built and tested on the development computer. Not on the test server, not in a s
 - [ ] iPhone widget: look at the pictures of the paid designs, which the first run replaced with free ones
 - [x] iPhone widget: on the Home Screen of two simulated iPhones, with every kind of refresh ([device-runs](docs/testing/device-runs.md))
 - [x] iPhone widget: a refusal while Moly renews its key doesn't wipe it, all widgets forget a partner together, a chosen design needs one tap, the pill fits its words
-- [ ] Android widget: a chat with a hug button like the iPhone's (D34), with the time together (D33). The server's part is there
-- [x] iPhone widget: send a hug from it, and see one that arrives (D34)
-- [ ] Server: run the tests with the anniversary and the hug from a widget in them. They were written without Java 25 at hand
+- [ ] Android widget: as full as the iPhone's (D32), with the time together (D33)
+- [ ] Server: run the tests with the anniversary in them. They were written without Java 25 at hand
 - [ ] Android widget: the same change for a refusal (`RefreshWorker.kt`) was written on a Mac that can't build Android. Build it and try it
 - [ ] Android: moment ends while the app is killed, with the new widget
 - [ ] Android: update from the old version, the placed widget keeps the postcard look

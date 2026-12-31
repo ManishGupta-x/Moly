@@ -27,13 +27,6 @@ String agoText(Strings s, DateTime shared, DateTime now, {bool spoken = false}) 
   return days.round() == 1 ? s.agoYesterday : DateFormat.MMMd(s.localeName).format(then);
 }
 
-/// `2m ago`, next to a name on a widget.
-String agoShort(Strings s, DateTime shared, DateTime now) => switch (now.difference(shared)) {
-  Duration(:final inMinutes, inHours: 0) when inMinutes > 0 => s.agoMinutesShort(inMinutes),
-  Duration(:final inHours, inDays: 0) when inHours > 0 => s.agoHoursShort(inHours),
-  _ => agoText(s, shared, now),
-};
-
 /// How long [agoText] stays true.
 Duration agoLasts(DateTime shared, DateTime now) {
   final passed = now.difference(shared);
@@ -77,14 +70,6 @@ class LiveLabel extends ConsumerStatefulWidget {
   LiveLabel.ago(DateTime shared, {TextStyle? style, Key? key})
     : this(
         (context, now) => agoText(Strings.of(context), shared, now),
-        lasts: (now) => agoLasts(shared, now),
-        style: style,
-        key: key,
-      );
-
-  LiveLabel.brief(DateTime shared, {TextStyle? style, Key? key})
-    : this(
-        (context, now) => agoShort(Strings.of(context), shared, now),
         lasts: (now) => agoLasts(shared, now),
         style: style,
         key: key,

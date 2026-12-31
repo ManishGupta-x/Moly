@@ -52,7 +52,7 @@ class HomeScreen extends ConsumerWidget {
             pair: pair,
             closeness: pull,
             behind: pull > 0 ? _RisingHearts(pull) : null,
-            between: counts && pair.togetherSince != null ? TogetherSign(pair) : null,
+            above: counts && pair.togetherSince != null ? TogetherSign(pair) : null,
             onPartner: openPartner,
             onMe: openMoments,
           ),

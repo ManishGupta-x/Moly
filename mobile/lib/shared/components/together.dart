@@ -1,4 +1,4 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoDatePicker, CupertinoDatePickerMode;
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoDatePicker, CupertinoDatePickerMode, CupertinoIcons;
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoTextThemeData, CupertinoTheme, CupertinoThemeData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,7 +29,7 @@ String togetherSpoken(Strings s, Together time) => switch ((time.years, time.day
   (final years, final days) => '${s.togetherFor} ${s.years(years)}, ${s.days(days)}',
 };
 
-/// A little heart and how long the two have been together, small enough for the gap between them. A tap changes the day.
+/// A little heart and how long the two have been together, small enough for the place above and between their heads. A tap changes the day.
 class TogetherSign extends ConsumerWidget {
   const TogetherSign(this.pair, {super.key});
 
@@ -227,7 +227,7 @@ class _AnniversaryDialogState extends State<_AnniversaryDialog> {
           IconButton(
             onPressed: () => Navigator.pop(context, (day: null)),
             tooltip: s.remove,
-            icon: const Icon(Icons.delete_outline_rounded),
+            icon: const Icon(CupertinoIcons.trash, size: 23), // Material's looks like a jar
           ),
         // Side by side, and below each other only for very large text.
         OverflowBar(

@@ -267,13 +267,13 @@ class StringsEn extends Strings {
   String get sayAwake => 'I’m awake!';
 
   @override
-  String get saySleeping => 'Good night';
+  String get saySleeping => 'Good night…';
 
   @override
   String get sayBusy => 'Busy right now';
 
   @override
-  String get sayMissingYou => 'I miss you';
+  String get sayMissingYou => 'I miss you…';
 
   @override
   String get sayFreeForCall => 'Free for a call?';
@@ -289,23 +289,6 @@ class StringsEn extends Strings {
 
   @override
   String get moreNone => 'Say hi first?';
-
-  @override
-  String get sayHug => 'A hug for you!';
-
-  @override
-  String get sayKiss => 'A kiss for you!';
-
-  @override
-  String get sayMissYouToo => 'Miss you too!';
-
-  @override
-  String get sayFreeNow => 'I’m free now!';
-
-  @override
-  String youAnd(String name) {
-    return 'You & $name';
-  }
 
   @override
   String get gestureMissYouToo => 'Miss you too';
@@ -641,16 +624,6 @@ class StringsEn extends Strings {
 
   @override
   String get agoYesterday => 'Yesterday';
-
-  @override
-  String agoMinutesShort(int count) {
-    return '${count}m ago';
-  }
-
-  @override
-  String agoHoursShort(int count) {
-    return '${count}h ago';
-  }
 
   @override
   String agoSecondsSpoken(int count) {

@@ -122,16 +122,6 @@ String statusSays(Strings s, Status? status) => switch (status?.kind) {
   _ => statusText(s, status),
 };
 
-/// What a partner who sent something would say.
-String? gestureSays(Strings s, GestureKind? kind) => switch (kind) {
-  GestureKind.missYouToo => s.sayMissYouToo,
-  GestureKind.hug => s.sayHug,
-  GestureKind.kiss => s.sayKiss,
-  GestureKind.freeNow => s.sayFreeNow,
-  GestureKind.busyNow => s.sayBusy,
-  null => null,
-};
-
 String statusText(Strings s, Status? status) =>
     status == null ? s.statusNone : status.kind?.label(s) ?? s.statusUnknown;
 

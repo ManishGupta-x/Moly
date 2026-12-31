@@ -60,15 +60,12 @@ The same evening, **with quiet pushes** (`simctl push` instead of Apple). The se
 
 This shows that the way through the app works. It says nothing about Apple: on a real iPhone Apple decides when a push arrives, holds some back, and allows a few an hour. The simulator can't deliver a push to the widget itself (iOS 26 and later), but it did get an address for that from Apple.
 
-## iPhone, 2026-12-31: hugs from the widget
+## iPhone, 2026-12-31
 
 The same two simulated iPhones, the practice server, and a third one for signing in.
 
 | Situation | Result |
 |---|---|
-| Tap "Send a hug" on the wide widget, Moly in the background | Three times: sent at once, without opening Moly. Twice "Hug sent" stood there within a second. **Once the widget stopped drawing** right after the tap, its age too, and was right as soon as the page was shown anew. iOS had already taken the new pictures by then. Look out for it on a real iPhone |
-| The partner's widgets | They asked for the news 2 s after the tap, with a push, or right after leaving Moly where it was open. "A hug for you!" on the wide and the small one |
-| Hug sent back | The button on the other phone offers the next one again |
 | Share a moment | The durations and the button float together. All moments stay in sight above them, also while something is being shared, without scrolling |
 | Paste a code: `246 802`, and a whole line of an email over a wrong code | All six boxes, and tried at once. **Miss:** a tap offered no "Paste" while a wrong code stood there. Fixed. On Android the menu would have stayed unseen, found by a test |
 

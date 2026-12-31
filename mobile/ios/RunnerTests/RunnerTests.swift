@@ -14,13 +14,11 @@ import Testing
         store.save(display: Data()) // or the timetable of another test comes first in the evening
     }
 
-    private func snapshot(pair: String = "p1", revision: Int, kind: String? = "AWAKE", since: String? = nil, gesture: String? = nil) -> Data {
-        let status = kind.map { #"{"kind":"\#($0)","createdAt":"2026-12-29T13:59:00Z","expiresAt":"2026-12-29T15:59:00.123456Z","version":1}"# }
-        let reaction = gesture.map { #"{"id":"1","kind":"\#($0)","createdAt":"2026-12-29T13:59:30Z","expiresAt":"2026-12-29T17:59:30Z"}"# }
-        return Data("""
-        {"pairId":"\(pair)","canHug":true,"reaction":\(reaction ?? "null"),"revision":\(revision),"togetherSince":\(since.map { "\"\($0)\"" } ?? "null"),"serverTime":"2026-12-29T14:00:00.123456789Z","partner":{"nickname":"Juno",
+    private func snapshot(pair: String = "p1", revision: Int, kind: String = "AWAKE", since: String? = nil) -> Data {
+        Data("""
+        {"pairId":"\(pair)","revision":\(revision),"togetherSince":\(since.map { "\"\($0)\"" } ?? "null"),"serverTime":"2026-12-29T14:00:00.123456789Z","partner":{"nickname":"Juno",
         "look":{"skin":"honey","base":"kit","outfitColor":"pink","hairColor":"ink"},"lookRevision":1,
-        "status":\(status ?? "null")}}
+        "status":{"kind":"\(kind)","createdAt":"2026-12-29T13:59:00Z","expiresAt":"2026-12-29T15:59:00.123456Z","version":1}}}
         """.utf8)
     }
 
@@ -70,35 +68,6 @@ import Testing
         #expect(abs(end.timeIntervalSince(store.savedAt) - 7140) < 1) // by this phone's clock, whatever the server's says
         #expect(store.card(at: end - 1, look: WidgetLook()).status?.kind == "AWAKE")
         #expect(store.card(at: end, look: WidgetLook()).status == nil)
-    }
-
-    @Test func aHugIsSaidForAnHourAndThenTheMomentAgain() throws {
-        store.save(snapshot(revision: 1, gesture: "HUG"), startedIn: store.epoch)
-        let sent = store.savedAt - 30
-        func gesture(_ date: Date) -> String? { store.card(at: date, look: WidgetLook()).gesture?.kind }
-        #expect(gesture(store.savedAt) == "HUG")
-        let end = try #require(store.changes(after: store.savedAt).first)
-        #expect(abs(end.timeIntervalSince(sent) - 3600) < 1)
-        #expect(gesture(end - 1) == "HUG")
-        #expect(gesture(end) == nil)
-        #expect(store.card(at: end, look: WidgetLook()).status?.kind == "AWAKE")
-        store.save(snapshot(revision: 2, gesture: "WAVE"), startedIn: store.epoch) // from a newer app
-        #expect(gesture(store.savedAt) == nil)
-    }
-
-    @Test func theButtonOnlySaysWhatHappened() async throws {
-        store.save(snapshot(revision: 1), startedIn: store.epoch)
-        await store.sendHug() // without a key there is nobody to ask
-        #expect(store.hug == nil)
-        store.saveAccess(baseUrl: "http://127.0.0.1:9", token: "key") // nobody listens there
-        await store.sendHug()
-        let failed = try #require(store.hug)
-        #expect(!failed.sent)
-        #expect(store.card(at: failed.at, look: WidgetLook()).hug == failed)
-        #expect(store.changes(after: failed.at).contains(failed.end))
-        #expect(store.card(at: failed.end, look: WidgetLook()).hug == nil)
-        store.clear(forgetToken: true)
-        #expect(store.hug == nil)
     }
 
     @Test func countsYearsAndDaysLikeTheApp() throws {
@@ -169,28 +138,16 @@ import Testing
             card.display = Display(level: 2) // whatever another test left behind
             return card
         }
-        // Nothing shared yet, a hug from the partner, one that was sent, one that wasn't, and little to see.
-        store.save(snapshot(revision: 50, kind: nil, since: "2024-12-28"), startedIn: store.epoch)
-        var others = ["pink_heart", "postcard", "bloom"].map { store.card(at: .now, look: WidgetLook(design: $0)) }
-        store.save(snapshot(revision: 51, since: "2024-12-28", gesture: "HUG"), startedIn: store.epoch)
-        others += ["pink_heart", "night_garden"].map { store.card(at: .now, look: WidgetLook(design: $0)) }
-        others[3].hug = Hug(at: .now, sent: true)
-        others[4].hug = Hug(at: .now, sent: false)
-        others.append(store.card(at: .now, look: WidgetLook(design: "simple", calm: true)))
-        for i in others.indices { others[i].display = Display(level: 2) }
-        func rows(_ cards: [Card]) -> some View {
-            VStack(spacing: 10) {
-                ForEach(cards.indices, id: \.self) { i in
-                    HStack(spacing: 10) {
-                        CardView(card: cards[i], small: false).frame(width: 338, height: 158).clipShape(RoundedRectangle(cornerRadius: 22))
-                        CardView(card: cards[i], small: true).frame(width: 158, height: 158).clipShape(RoundedRectangle(cornerRadius: 22))
-                        CardView(card: cards[i], small: false, bare: true).frame(width: 338, height: 158)
-                            .background(.gray, in: RoundedRectangle(cornerRadius: 22))
-                    }
+        let sheet = VStack(spacing: 10) {
+            ForEach(cards.indices, id: \.self) { i in
+                HStack(spacing: 10) {
+                    CardView(card: cards[i], small: false).frame(width: 338, height: 158).clipShape(RoundedRectangle(cornerRadius: 22))
+                    CardView(card: cards[i], small: true).frame(width: 158, height: 158).clipShape(RoundedRectangle(cornerRadius: 22))
+                    CardView(card: cards[i], small: false, bare: true).frame(width: 338, height: 158)
+                        .background(.gray, in: RoundedRectangle(cornerRadius: 22))
                 }
             }
         }
-        let sheet = HStack(alignment: .top, spacing: 10) { rows(cards); rows(others) }
         let renderer = ImageRenderer(content: sheet.padding(10).background(.white))
         renderer.scale = 2
         let png = try #require(renderer.uiImage?.pngData())

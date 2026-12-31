@@ -1599,7 +1599,7 @@ void main() {
     await close(tester);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  testWidgets('the days together stand between the two, and a button asks for the day before', (tester) async {
+  testWidgets('the days together stand above the two heads, and a button asks for the day before', (tester) async {
     final heart = find.byKey(const ValueKey('together'));
     await open(tester, paired(pair()), null);
     expect(heart, findsNothing, reason: 'an older server');
@@ -1630,6 +1630,14 @@ void main() {
     await open(tester, paired(pair(since: ago(268))), null);
     final counting = _container.read(molyProvider.notifier) as _Fixed;
     inTheMiddle();
+    final feet = tester.getRect(
+      find.descendant(of: find.byType(CoupleScene), matching: find.byType(MolyCharacter)).first,
+    );
+    expect(
+      tester.getRect(find.text('268d')).bottom,
+      lessThan(feet.bottom - feet.height * 0.85),
+      reason: 'above the heads',
+    );
     expect(find.textContaining('ogether'), findsNothing, reason: 'the heart says that');
     expect(find.text('Add anniversary'), findsNothing);
     expect(tester.getSize(find.text('268d')).height, lessThan(20), reason: 'very small');
@@ -1673,60 +1681,55 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('an iPhone widget is a chat: name, bubble and a hug to send back, all from one edge', (tester) async {
+  testWidgets('on an iPhone widget the name and the box begin at one place, and all words in the box at another', (
+    tester,
+  ) async {
     for (final kind in ['NEED_HUG', 'IN_MEETING']) {
       await open(tester, paired(pair(theirs: statusJson(kind), since: ago(1000))), '/widgets');
       final preview = find.byKey(const ValueKey('widget-preview'));
-      Finder inside(Finder what) => find.descendant(of: preview, matching: what);
-      Rect at(Finder what) => tester.getRect(inside(what).first);
-      final bubble = at(find.byKey(const ValueKey('widget-says')));
-      final hug = at(find.byKey(const ValueKey('widget-hug')));
-      expect(hug.left, moreOrLessEquals(bubble.left, epsilon: 0.1));
-      expect(hug.width, moreOrLessEquals(bubble.width, epsilon: 0.1));
-      final says = at(find.text(kind == 'NEED_HUG' ? 'I need a hug' : 'In a meeting'));
-      expect(says.center.dx, moreOrLessEquals(bubble.center.dx, epsilon: 0.6), reason: 'in the middle of the bubble');
-      expect(at(find.text('Send a hug')).center.dy, moreOrLessEquals(hug.center.dy, epsilon: 0.6));
-      if (kind == 'IN_MEETING') {
-        expect(at(find.textContaining('Until')).center.dx, moreOrLessEquals(bubble.center.dx, epsilon: 0.6));
-      }
-      final (name, time) = (at(find.text('Juno')), at(find.textContaining(RegExp('ago|now'))));
-      expect(time.center.dy, moreOrLessEquals(name.center.dy, epsilon: 1), reason: 'next to the name');
-      expect(name.bottom, lessThan(bubble.top));
-      // Neither the bubble nor the button hides behind the days.
+      Rect at(Finder what) => tester.getRect(find.descendant(of: preview, matching: what).first);
+      final box = at(find.byKey(const ValueKey('widget-says')));
+      final name = at(find.text('Juno'));
+      expect(name.left, moreOrLessEquals(box.left, epsilon: 0.1));
       final days = at(find.textContaining(RegExp(r'^\dy \d+d$')));
-      expect(days.overlaps(bubble) || days.overlaps(hug), isFalse);
-      // As much room above the three as below them.
+      expect(days.center.dy, moreOrLessEquals(name.center.dy, epsilon: 0.6), reason: 'next to the name');
+      final words = at(find.text(kind == 'NEED_HUG' ? 'I need a hug' : 'In a meeting')).left;
+      expect(at(find.textContaining('ago')).left, moreOrLessEquals(words, epsilon: 0.1));
+      if (kind == 'IN_MEETING') {
+        expect(at(find.textContaining('Until')).left, moreOrLessEquals(words, epsilon: 0.1));
+      }
+      // As much room above the two as below them.
       final all = tester.getRect(preview);
-      expect(name.top - all.top, moreOrLessEquals(all.bottom - hug.bottom, epsilon: 3));
-      expect(inside(find.textContaining('♡')), findsNothing, reason: 'the font has none');
+      expect(name.top - all.top, moreOrLessEquals(all.bottom - box.bottom, epsilon: 1));
+      expect(
+        find.descendant(of: preview, matching: find.textContaining('♡')),
+        findsNothing,
+        reason: 'the font has none',
+      );
       await close(tester);
     }
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  testWidgets('a hug from the partner is what the widget says, until a newer moment comes', (tester) async {
-    Json at(String kind, Duration ago) => {
-      ...statusJson(kind),
-      'id': 'g1',
-      'createdAt': DateTime.now().toUtc().subtract(ago).toIso8601String(),
-    };
-    for (final (shared, sent, says) in [
-      (const Duration(minutes: 9), const Duration(minutes: 3), 'A hug for you!'),
-      (const Duration(minutes: 2), const Duration(minutes: 3), 'I miss you'),
-      (const Duration(hours: 2), const Duration(minutes: 70), 'I miss you'),
-    ]) {
-      final json = pairJson(theirs: at('MISSING_YOU', shared))..['reaction'] = at('HUG', sent);
-      await open(tester, paired(Pair.fromJson(json)), '/widgets');
-      final preview = find.byKey(const ValueKey('widget-preview'));
-      expect(find.descendant(of: preview, matching: find.text(says)), findsOneWidget);
+  testWidgets('the days together never touch what the two say', (tester) async {
+    final touching = <String>[];
+    for (final kind in StatusKind.values) {
+      final status = statusJson(kind.wire);
+      await open(tester, paired(pair(theirs: status, mine: status, since: ago(1094))), null);
+      tester.view.padding = const FakeViewPadding(top: 59, bottom: 34); // a usual iPhone, where both have a bubble
+      await tester.pumpAndSettle();
+      final days = tester.getRect(find.textContaining(RegExp(r'^2y 36\dd$')));
+      final scene = find.byType(CoupleScene);
+      final said = find.descendant(of: scene, matching: find.text(kind.label(Strings.of(tester.element(scene)))));
+      expect(said, findsNWidgets(2));
+      for (final i in [0, 1]) {
+        final bubble = tester.getRect(find.ancestor(of: said.at(i), matching: find.byType(DecoratedBox)).first);
+        if (bubble.overlaps(days)) touching.add('${kind.wire} $i $bubble $days');
+      }
+      tester.view.resetPadding();
       await close(tester);
     }
-    await open(tester, paired(pair()), '/widgets');
-    final preview = find.byKey(const ValueKey('widget-preview'));
-    expect(find.descendant(of: preview, matching: find.text('You & Juno')), findsOneWidget);
-    expect(find.descendant(of: preview, matching: find.text('No moment yet')), findsOneWidget);
-    expect(find.descendant(of: preview, matching: find.text('Send a hug')), findsOneWidget);
-    await close(tester);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    expect(touching, isEmpty);
+  });
 
   testWidgets('sharing a moment: the times and the button float together, and nothing has to be scrolled', (
     tester,

@@ -20,7 +20,7 @@ class CoupleScene extends ConsumerWidget {
     this.room,
     this.closeness = 0,
     this.behind,
-    this.between,
+    this.above,
     this.outfit,
     this.onPartner,
     this.onMe,
@@ -39,8 +39,8 @@ class CoupleScene extends ConsumerWidget {
   /// Drawn in the room, but behind the two and what they say.
   final Widget? behind;
 
-  /// Small, in the gap between the two. It fades while they move closer together.
-  final Widget? between;
+  /// Small, in the middle above the two heads, next to what they say. It fades while they move closer together.
+  final Widget? above;
 
   /// Puts both in this outfit, to show it. Null for what they wear.
   final String? outfit;
@@ -52,6 +52,9 @@ class CoupleScene extends ConsumerWidget {
       size.height - _person(size) > 110 && MediaQuery.textScalerOf(context).scale(1) < 1.3;
 
   static double _person(Size size) => min(size.width * 0.5, size.height * 0.8);
+
+  /// How far the hair reaches above the feet, as a part of the picture's size.
+  static const _head = 0.88;
 
   /// All room pictures share this size, and the line where the feet stand.
   static const _width = 1290.0, _height = 1500.0, _feet = 1345.0;
@@ -101,16 +104,17 @@ class CoupleScene extends ConsumerWidget {
                 bottom: box.maxHeight - feet - size * 0.06,
                 child: _figure(context, pair.me, speaks, partner: false),
               ),
-              if (between case final between?)
+              if (above case final above?)
                 Positioned(
                   left: 0,
                   right: 0,
-                  bottom: box.maxHeight - feet + size * 0.3,
+                  // As high as the bubbles. In a low room it slides down between the heads, clear of the top bar.
+                  top: max(MediaQuery.paddingOf(context).top + 50, feet - size * _head - 50),
                   child: Opacity(
                     opacity: (1 - 3 * closeness).clamp(0, 1),
                     child: IgnorePointer(
                       ignoring: closeness > 0.3,
-                      child: Center(child: between),
+                      child: Center(child: above),
                     ),
                   ),
                 ),

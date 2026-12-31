@@ -2,15 +2,10 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
-**D34 · The iPhone widget is a small chat, and can send a hug (2026-12-31).** After the owner's pictures. The partner says something in a bubble whose tail points at them, and below it is one button: "Send a hug". This replaces the one box of D32.
+**D34 · No chat and no hug button on the widget (2026-12-31).** Tried after the owner's pictures, and taken back by the owner the same day, who liked the one box of D32 better: a speech bubble pointing at the character, a "Send a hug" button below it, and a hug from the partner shown for an hour.
 
-- *The hug is the gesture that Moly already had.* It lasts four hours, never changes what the sender is doing, and is sent without opening Moly.
-- *The widget's key can now do two things* instead of one (D7): read the snapshot, and send a hug to the partner of this pair, at most as often as the app may write. If it leaked, someone could read one snapshot and send hugs. No other gesture, no moment and no setting can be changed with it.
-- *The button only says what happened.* "Hug sent" stands there for ten minutes after the server has confirmed it, "Try again" for a minute if it hasn't. After a lost answer the widget asks once more with the same key, so one tap is never two hugs.
-- *A hug that arrives is shown too,* for an hour or until a newer moment: "A hug for you!". So are the other gestures. Otherwise nobody would see it without opening Moly.
-- *Without the server's help* (an older one, or while sharing is paused) the button looks the same, and a tap opens the partner's page, where a hug can be sent as before. The snapshot's `canHug` decides.
-- *Left out:* the couple under one scarf from the owner's third picture. It shows one particular boy and girl, and not everybody's partner looks like that. The partner's own character stands there.
-- *The small widget* has the bubble but no button: there is no room for one that can be hit safely. A tap opens Moly.
+- *The widget's key is read-only again* (D7), and the server lost the address for that hug, because nothing uses it any more.
+- *It worked,* and is in the history (commit b237d68) if the button is ever wanted without the bubble.
 
 **D33 · Time together, after all (2026-12-30).** Asked for by the owner, with a picture. This overrules that part of D15. The shop, gifts and the "Online" dot stay out.
 
@@ -19,7 +14,7 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 - *A calendar day without a time zone,* so both mean the same one. Each phone counts by its own midnight, and the iPhone widget has the next day ready before it begins.
 - *Never a streak.* It counts from a day, not from what people do in Moly, so nothing can be missed or broken.
 - *Older servers* don't mention the day, and then the app doesn't offer it. Older apps ignore it. The database only gets one more column (V9).
-- *A sign, not a sentence.* The owner found "Together for" too much text. On Home a tiny heart with "2y 2d" stands between the two characters, without a box around it, and fades when they move closer together. On the day itself it is a cake. People who listen still hear whole sentences.
+- *A sign, not a sentence.* The owner found "Together for" too much text. On Home a tiny heart with "2y 2d" stands in the middle above the two heads, without a box around it, and fades when they move closer together. In the corner across from the settings, and between the two bodies, the owner liked it less. On the day itself it is a cake. People who listen still hear whole sentences.
 - *Asked for in words* (2026-12-31): before anyone has entered the day, a small button between the two says "+ Add anniversary", and the window asks "When did you meet?". A heart with a plus alone, across from the settings, was not understood. A preview has no such button, because the way to a real partner comes first there.
 - *Android's* widget doesn't show it yet, and neither does its preview in the app.
 
@@ -33,7 +28,7 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 **D31 · Pushes are quiet (2026-12-30).** Asked for by the owner: the widget should hear about news soon.
 
 - *No banner, no sound, no question for permission.* The plan wants no visible alerts. A push says "there is news" and nothing about whom or what, so Apple learns nothing either. *Still open: whether some moments, like "Missing you", should be allowed to show a notification. Only that is meant to arrive at once.*
-- *Two addresses on an iPhone:* the app's, and from iOS 26 on the widget's own, which also works after Moly was swiped away. Both go to the server with the app's key, because the widget's key can't change anything there (D7).
+- *Two addresses on an iPhone:* the app's, and from iOS 26 on the widget's own, which also works after Moly was swiped away. Both go to the server with the app's key, because the widget's key can only read (D7).
 - *Never real time.* Apple limits both kinds and promises no time. The refresh every 30 minutes stays, and so does asking every 20 seconds in the open app.
 - *Not done:* the sender on the server, which needs a paid Apple Developer account, and Android, which needs Firebase.
 
@@ -110,7 +105,7 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 
 **D8 · Failed changes are reported, never queued.** "I'm awake" arriving three hours late would be wrong. The one exception is disconnecting: it takes effect on this phone at once, and is repeated whenever Moly is open until the server knows, even after logging out and in again.
 
-**D7 · The widget has its own read-only token.** If it leaked, someone could read one snapshot. They couldn't write anything or see the account. *Since D34 it can also send a hug.*
+**D7 · The widget has its own read-only token.** If it leaked, someone could read one snapshot. They couldn't write anything or see the account.
 
 **D6 · Random tokens stored as hashes instead of JWT.** Logging out and disconnecting take effect immediately, and there is no signing key to protect. The cost is one indexed lookup per request.
 
