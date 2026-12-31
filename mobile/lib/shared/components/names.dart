@@ -61,6 +61,13 @@ String groupName(Strings s, MomentGroup group) => switch (group) {
 String durationName(Strings s, Duration time) =>
     time.inMinutes % 60 == 0 ? s.hours(time.inHours) : s.minutes(time.inMinutes);
 
+/// `30m`, `4h` and `1h 30m`, where many stand in one row.
+String durationShort(Strings s, int minutes) => switch ((minutes ~/ 60, minutes % 60)) {
+  (0, final rest) => s.minutesShort(rest),
+  (final hours, 0) => s.hoursShort(hours),
+  (final hours, final rest) => '${s.hoursShort(hours)} ${s.minutesShort(rest)}',
+};
+
 /// Something to choose by its picture. Shows a check when chosen, and the plan it belongs to while that is missing.
 class PictureChoice extends StatelessWidget {
   const PictureChoice({

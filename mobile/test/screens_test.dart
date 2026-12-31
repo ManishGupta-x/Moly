@@ -1213,14 +1213,12 @@ void main() {
     tester.view.physicalSize = const Size(393, 1600);
     await tester.pumpAndSettle();
     await tapper(tester)(find.text('In a meeting'));
-    for (final (label, chosen) in [('15 min', false), ('30 min', true)]) {
+    for (final (label, chosen) in [('15m', false), ('30m', true)]) {
       final chip = find.widgetWithText(ChoiceChip, label);
       final text = tester.widget<RichText>(find.descendant(of: chip, matching: find.byType(RichText)));
-      final context = tester.element(chip);
-      expect(
-        contrast(text.text.style!.color!, chosen ? context.moly.fill : context.colors.secondary),
-        greaterThan(4.5),
-      );
+      final behind = tester.widget<ChoiceChip>(chip).color!.resolve({if (chosen) WidgetState.selected})!;
+      expect(behind == tester.element(chip).moly.fill, chosen);
+      expect(contrast(text.text.style!.color!, behind), greaterThan(4.5));
       expect(text.text.style!.fontFamily, phoneFont(MolyTokens.body).fontFamily);
     }
     await close(tester);
@@ -1601,7 +1599,7 @@ void main() {
     await close(tester);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  testWidgets('the day they count from is a small heart across from the settings', (tester) async {
+  testWidgets('the days together stand between the two, and a button asks for the day before', (tester) async {
     final heart = find.byKey(const ValueKey('together'));
     await open(tester, paired(pair()), null);
     expect(heart, findsNothing, reason: 'an older server');
@@ -1609,18 +1607,19 @@ void main() {
 
     await open(tester, paired(pair(theirs: statusJson('AWAKE'), counts: true)), null);
     final moly = _container.read(molyProvider.notifier) as _Fixed;
-    final settings = tester.getRect(find.byTooltip('Settings'));
-    void acrossFromSettings() {
+    // In the middle, and clear of both people's names and of the top bar.
+    void inTheMiddle() {
       final place = tester.getRect(heart);
-      expect(place.center.dy, moreOrLessEquals(settings.center.dy, epsilon: 0.1));
-      expect(place.left, moreOrLessEquals(393 - settings.right, epsilon: 2.1), reason: 'as far from the edge');
-      expect(place.right, lessThan(tester.getRect(find.byType(MolyWordmark)).left));
+      expect(place.center.dx, moreOrLessEquals(393 / 2, epsilon: 0.6));
+      expect(place.top, greaterThan(tester.getRect(find.byTooltip('Settings')).bottom));
+      expect(place.bottom, lessThanOrEqualTo(tester.getRect(find.text('Juno')).top + 14), reason: 'what can be tapped');
     }
 
-    acrossFromSettings();
-    expect(find.textContaining('nniversary'), findsNothing, reason: 'only the sign');
-    await tester.tap(find.byTooltip('Add your anniversary'));
+    inTheMiddle();
+    expect(tester.widget(heart), isA<TextButton>());
+    await tester.tap(find.text('Add anniversary'));
     await tester.pumpAndSettle();
+    expect(find.text('When did you meet?'), findsOneWidget);
     expect(find.text('today'), findsOneWidget);
     expect(find.byTooltip('Remove'), findsNothing);
     await tester.tap(find.text('Cancel'));
@@ -1630,8 +1629,10 @@ void main() {
 
     await open(tester, paired(pair(since: ago(268))), null);
     final counting = _container.read(molyProvider.notifier) as _Fixed;
-    acrossFromSettings();
+    inTheMiddle();
     expect(find.textContaining('ogether'), findsNothing, reason: 'the heart says that');
+    expect(find.text('Add anniversary'), findsNothing);
+    expect(tester.getSize(find.text('268d')).height, lessThan(20), reason: 'very small');
     await tester.tap(find.text('268d'));
     await tester.pumpAndSettle();
     // One year back on the wheel, on whichever side the year stands.
@@ -1727,24 +1728,58 @@ void main() {
     await close(tester);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  testWidgets('sharing a moment: the button floats, stays in reach, and covers none of the times', (tester) async {
-    for (final text in [1.0, 2.0]) {
-      final kinds = [for (final kind in StatusKind.values) kind.wire];
-      final router = await open(tester, paired(Pair.fromJson(pairJson(kinds: kinds))), null, text: text);
+  testWidgets('sharing a moment: the times and the button float together, and nothing has to be scrolled', (
+    tester,
+  ) async {
+    final kinds = [for (final kind in StatusKind.values) kind.wire];
+    for (final mine in [null, statusJson('MISSING_YOU'), statusJson('IN_MEETING')]) {
+      final router = await open(tester, paired(Pair.fromJson(pairJson(kinds: kinds, mine: mine))), null);
+      tester.view.padding = const FakeViewPadding(top: 59, bottom: 34); // a usual iPhone, 393 x 852
       unawaited(router.push('/moments'));
       await tester.pumpAndSettle();
       expect(find.byType(FloatingBar), findsNothing, reason: 'nothing to share yet');
-      await tester.tap(find.byKey(const ValueKey('moment-MISSING_YOU')));
+      // The very last one is the lowest.
+      final last = find.byKey(const ValueKey('moment-TAKING_BREAK'));
+      final before = tester.getRect(last);
+      await tester.tap(last);
       await tester.pumpAndSettle();
+      expect(tester.getRect(last), before, reason: 'the page stays where it is');
       final bar = tester.getRect(find.byType(FloatingBar));
-      expect(find.byKey(const ValueKey('share')).hitTestable(), findsOneWidget);
-      expect(tester.getRect(find.byKey(const ValueKey('minutes-custom'))).bottom, lessThanOrEqualTo(bar.top));
-      await tester.drag(find.byType(Scrollable).last, const Offset(0, 2000));
-      await tester.pumpAndSettle();
-      expect(tester.getRect(find.byType(FloatingBar)), bar, reason: 'it stays where it is');
+      expect(before.bottom, lessThanOrEqualTo(bar.top), reason: 'every moment can be seen above the bar');
+      for (final part in ['minutes-15', 'minutes-custom', 'share']) {
+        expect(find.byKey(ValueKey(part)).hitTestable(), findsOneWidget, reason: part);
+      }
+      final times = [
+        for (final chip in find.byType(ChoiceChip).evaluate())
+          tester.getRect(find.descendant(of: find.byWidget(chip.widget), matching: find.byType(Material)).first),
+      ];
+      for (var i = 1; i < times.length; i++) {
+        expect(times[i].left - times[i - 1].right, moreOrLessEquals(5, epsilon: 0.6), reason: 'even gaps');
+      }
+      expect(times.last.right, lessThanOrEqualTo(bar.right - 8), reason: 'all of them in one row');
       expect(tester.takeException(), isNull);
+      tester.view.resetPadding();
       await close(tester);
     }
+  });
+
+  testWidgets('sharing a moment on a small phone with large text: what was chosen moves out from under the bar', (
+    tester,
+  ) async {
+    final kinds = [for (final kind in StatusKind.values) kind.wire];
+    final router = await open(tester, paired(Pair.fromJson(pairJson(kinds: kinds))), null, text: 2);
+    unawaited(router.push('/moments'));
+    await tester.pumpAndSettle();
+    final last = find.byKey(const ValueKey('moment-TAKING_BREAK'));
+    await tester.ensureVisible(last);
+    await tester.pumpAndSettle();
+    await tester.tap(last);
+    await tester.pumpAndSettle();
+    final bar = tester.getRect(find.byType(FloatingBar));
+    expect(tester.getRect(last).bottom, lessThanOrEqualTo(bar.top));
+    expect(find.byKey(const ValueKey('share')).hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await close(tester);
   });
 
   testWidgets('a pasted code fills all six boxes, also in place of a wrong one, and is tried at once', (tester) async {

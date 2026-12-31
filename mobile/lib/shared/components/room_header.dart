@@ -13,10 +13,14 @@ class RoomHeader extends StatelessWidget {
     required this.builder,
     this.bar = const MolyTopBar(canGoBack: false, showSettings: true, leading: ConnectButton()),
     this.stays = false,
+    this.edge,
     super.key,
   });
 
   final Widget bar;
+
+  /// Small, in the middle of the lower edge, where the room has already faded out.
+  final Widget? edge;
 
   /// Becomes lower while the page is scrolled, and then stays, for something that has to be seen all the time. Only
   /// where the screen is high enough for both.
@@ -66,6 +70,7 @@ class RoomHeader extends StatelessWidget {
             child: IgnorePointer(child: DecoratedBox(decoration: _fade(context, 0.9, from: 0.2))),
           ),
           SafeArea(bottom: false, child: bar),
+          if (edge case final edge?) Positioned(left: 0, right: 0, bottom: 0, child: Center(child: edge)),
         ],
       ),
     ),

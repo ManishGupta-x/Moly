@@ -83,7 +83,7 @@ class MolyPage extends StatelessWidget {
                           children: actions,
                         ),
                       ),
-                      if (bar != null) SizedBox(height: MediaQuery.textScalerOf(context).scale(104)),
+                      if (bar != null) SizedBox(height: MediaQuery.textScalerOf(context).scale(148)),
                     ],
                   ),
                 ),

@@ -20,6 +20,7 @@ class CoupleScene extends ConsumerWidget {
     this.room,
     this.closeness = 0,
     this.behind,
+    this.between,
     this.outfit,
     this.onPartner,
     this.onMe,
@@ -37,6 +38,9 @@ class CoupleScene extends ConsumerWidget {
 
   /// Drawn in the room, but behind the two and what they say.
   final Widget? behind;
+
+  /// Small, in the gap between the two. It fades while they move closer together.
+  final Widget? between;
 
   /// Puts both in this outfit, to show it. Null for what they wear.
   final String? outfit;
@@ -97,6 +101,19 @@ class CoupleScene extends ConsumerWidget {
                 bottom: box.maxHeight - feet - size * 0.06,
                 child: _figure(context, pair.me, speaks, partner: false),
               ),
+              if (between case final between?)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: box.maxHeight - feet + size * 0.3,
+                  child: Opacity(
+                    opacity: (1 - 3 * closeness).clamp(0, 1),
+                    child: IgnorePointer(
+                      ignoring: closeness > 0.3,
+                      child: Center(child: between),
+                    ),
+                  ),
+                ),
             ],
           ),
         );

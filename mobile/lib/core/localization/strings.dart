@@ -1336,6 +1336,18 @@ abstract class Strings {
   /// **'No moment yet'**
   String get nothingYet;
 
+  /// No description provided for @minutesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}m'**
+  String minutesShort(int count);
+
+  /// No description provided for @hoursShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}h'**
+  String hoursShort(int count);
+
   /// No description provided for @howLong.
   ///
   /// In en, this message translates to:
@@ -1353,12 +1365,6 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Minutes, from 5 to 1440'**
   String get customMinutes;
-
-  /// No description provided for @customInvalid.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose between 5 minutes and 24 hours.'**
-  String get customInvalid;
 
   /// No description provided for @visibleTo.
   ///
@@ -2563,7 +2569,7 @@ abstract class Strings {
   /// No description provided for @anniversaryAdd.
   ///
   /// In en, this message translates to:
-  /// **'Add your anniversary'**
+  /// **'Add anniversary'**
   String get anniversaryAdd;
 
   /// No description provided for @anniversaryChange.
@@ -2581,7 +2587,7 @@ abstract class Strings {
   /// No description provided for @anniversaryTitle.
   ///
   /// In en, this message translates to:
-  /// **'Your anniversary'**
+  /// **'When did you meet?'**
   String get anniversaryTitle;
 
   /// No description provided for @anniversarySaved.

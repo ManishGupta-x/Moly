@@ -716,6 +716,16 @@ class StringsEn extends Strings {
   String get nothingYet => 'No moment yet';
 
   @override
+  String minutesShort(int count) {
+    return '${count}m';
+  }
+
+  @override
+  String hoursShort(int count) {
+    return '${count}h';
+  }
+
+  @override
   String get howLong => 'For how long?';
 
   @override
@@ -723,9 +733,6 @@ class StringsEn extends Strings {
 
   @override
   String get customMinutes => 'Minutes, from 5 to 1440';
-
-  @override
-  String get customInvalid => 'Choose between 5 minutes and 24 hours.';
 
   @override
   String visibleTo(String time, String name) {
@@ -1425,7 +1432,7 @@ class StringsEn extends Strings {
   }
 
   @override
-  String get anniversaryAdd => 'Add your anniversary';
+  String get anniversaryAdd => 'Add anniversary';
 
   @override
   String get anniversaryChange => 'Change the day';
@@ -1434,7 +1441,7 @@ class StringsEn extends Strings {
   String get anniversaryToday => 'Happy anniversary';
 
   @override
-  String get anniversaryTitle => 'Your anniversary';
+  String get anniversaryTitle => 'When did you meet?';
 
   @override
   String anniversarySaved(String name) {

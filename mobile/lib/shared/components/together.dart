@@ -29,10 +29,9 @@ String togetherSpoken(Strings s, Together time) => switch ((time.years, time.day
   (final years, final days) => '${s.togetherFor} ${s.years(years)}, ${s.days(days)}',
 };
 
-/// A small heart and how long the two have been together, as high as the round button across from it. Before anyone has
-/// entered the day it is only a heart with a plus.
-class TogetherButton extends ConsumerWidget {
-  const TogetherButton(this.pair, {super.key});
+/// A little heart and how long the two have been together, small enough for the gap between them. A tap changes the day.
+class TogetherSign extends ConsumerWidget {
+  const TogetherSign(this.pair, {super.key});
 
   final Pair pair;
 
@@ -40,36 +39,14 @@ class TogetherButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
     final since = pair.togetherSince;
+    if (since == null) return const SizedBox.shrink();
     void open() => changeAnniversary(context, ref);
-    final style = IconButton.styleFrom(
-      foregroundColor: context.colors.onSurface,
-      backgroundColor: context.colors.secondary.withValues(alpha: 0.78),
-      fixedSize: const Size.square(44),
-    );
-    if (since == null) {
-      return IconButton(
-        key: const ValueKey('together'),
-        onPressed: open,
-        tooltip: s.anniversaryAdd,
-        style: style,
-        icon: SizedBox.square(
-          dimension: 26,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned(left: 0, top: 2, child: Icon(Icons.favorite_rounded, size: 23, color: context.moly.heart)),
-              Positioned(
-                right: -3,
-                bottom: -1,
-                child: Icon(Icons.add_circle_rounded, size: 14, color: context.colors.onSurface),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
     Together time(DateTime now) => Together(since, now.toLocal());
     final today = time(ref.read(molyProvider).now);
+    // No box around it, only a soft light, so that it can be read in every room.
+    final light = [
+      for (final blur in const [3.0, 9.0]) Shadow(color: context.colors.surface, blurRadius: blur),
+    ];
     return Semantics(
       button: true,
       label: togetherSpoken(s, today),
@@ -77,45 +54,65 @@ class TogetherButton extends ConsumerWidget {
       excludeSemantics: true,
       onTap: open,
       child: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.3, // like the name next to it
-        child: InkWell(
+        maxScaleFactor: 1.3, // it stands in a picture
+        child: GestureDetector(
           key: const ValueKey('together'),
+          behavior: HitTestBehavior.opaque,
           onTap: open,
-          customBorder: const StadiumBorder(),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-            child: Container(
-              height: 44,
-              padding: const EdgeInsets.only(left: 11, right: 14),
-              decoration: ShapeDecoration(
-                color: context.colors.secondary.withValues(alpha: 0.78),
-                shape: const StadiumBorder(),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 5,
-                children: [
-                  Icon(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 1,
+              children: [
+                Transform.rotate(
+                  angle: 0.17, // like the one in the name
+                  child: Icon(
                     today.years > 0 && today.days == 0 ? Icons.cake_rounded : Icons.favorite_rounded,
-                    size: 19,
+                    size: 17,
                     color: context.moly.heart,
+                    shadows: light,
                   ),
-                  LiveLabel(
-                    (_, now) => togetherShort(s, time(now)) ?? s.today,
-                    lasts: (now) {
-                      final day = now.toLocal();
-                      return DateTime(day.year, day.month, day.day + 1).difference(day);
-                    },
-                    style: context.text.labelLarge!.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ),
+                ),
+                LiveLabel(
+                  (_, now) => togetherShort(s, time(now)) ?? s.today,
+                  lasts: (now) {
+                    final day = now.toLocal();
+                    return DateTime(day.year, day.month, day.day + 1).difference(day);
+                  },
+                  style: buttonFont(12.5).copyWith(color: context.colors.onSurface, shadows: light),
+                ),
+              ],
             ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Before anyone has entered the day.
+class AddAnniversary extends ConsumerWidget {
+  const AddAnniversary({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.3,
+    child: TextButton.icon(
+      key: const ValueKey('together'),
+      style: TextButton.styleFrom(
+        backgroundColor: context.colors.secondary,
+        minimumSize: const Size(0, 30), // what can be tapped is larger
+        padding: const EdgeInsets.only(left: 8, right: 12),
+        textStyle: buttonFont(12),
+        iconSize: 16,
+      ),
+      onPressed: () => changeAnniversary(context, ref),
+      icon: const Icon(Icons.add_rounded),
+      label: Transform.translate(offset: const Offset(-3, 0), child: Text(Strings.of(context).anniversaryAdd)),
+    ),
+  );
 }
 
 /// Asks for the day, and tells both phones.

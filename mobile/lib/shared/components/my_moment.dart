@@ -30,7 +30,10 @@ Future<bool> mayReplace(BuildContext context, WidgetRef ref, StatusKind kind, {b
 
 /// What I'm sharing right now, how long it still lasts, and everything one can do about it.
 class MyMoment extends ConsumerWidget {
-  const MyMoment({super.key});
+  const MyMoment({this.brief = false, super.key});
+
+  /// Only what it is and how to end it, where something else is chosen below.
+  final bool brief;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -57,7 +60,15 @@ class MyMoment extends ConsumerWidget {
       await attempt(context, ref, () => moly.changeEnd(status, until), done: s.endMovedNote(clockTime(context, until)));
     }
 
+    final end = _Small(
+      s.endNow,
+      key: const ValueKey('end-now'),
+      () => attempt(context, ref, moly.clearStatus, done: s.endedNote(pair.partner.nickname)),
+    );
+    final more = timed && pair.canChangeEnd && !brief;
+    final beside = !more && MediaQuery.textScalerOf(context).scale(1) < 1.3;
     return MolyPanel(
+      padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd, vertical: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: MolyTokens.spaceSm,
@@ -65,14 +76,17 @@ class MyMoment extends ConsumerWidget {
           Row(
             spacing: MolyTokens.spaceSm,
             children: [
-              MomentPicture(status.kind, size: 52),
+              MomentPicture(status.kind, size: 44),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(s.yourMoment, style: context.text.bodySmall),
-                    Text(statusText(s, status), style: context.text.titleMedium),
-                    if (timed) LiveLabel.left(status.expiresAt, style: context.text.labelLarge),
+                    Text(
+                      statusText(s, status),
+                      semanticsLabel: '${s.yourMoment}: ${statusText(s, status)}',
+                      style: context.text.titleMedium,
+                    ),
+                    if (more) LiveLabel.left(status.expiresAt, style: context.text.labelLarge),
                     if (timed)
                       Text(s.until(clockTime(context, status.expiresAt)), style: context.text.bodySmall)
                     else
@@ -80,27 +94,25 @@ class MyMoment extends ConsumerWidget {
                   ],
                 ),
               ),
+              if (beside) end,
             ],
           ),
-          Wrap(
-            spacing: MolyTokens.spaceSm,
-            runSpacing: MolyTokens.spaceXs,
-            children: [
-              if (timed && pair.canChangeEnd) ...[
-                _Small(
-                  s.addMinutes(15),
-                  key: const ValueKey('extend'),
-                  () => attempt(context, ref, () => moly.extend(status, const Duration(minutes: 15))),
-                ),
-                _Small(s.changeEnd, key: const ValueKey('change-end'), changeEnd),
+          if (!beside)
+            Wrap(
+              spacing: MolyTokens.spaceSm,
+              runSpacing: MolyTokens.spaceXs,
+              children: [
+                if (more) ...[
+                  _Small(
+                    s.addMinutes(15),
+                    key: const ValueKey('extend'),
+                    () => attempt(context, ref, () => moly.extend(status, const Duration(minutes: 15))),
+                  ),
+                  _Small(s.changeEnd, key: const ValueKey('change-end'), changeEnd),
+                ],
+                end,
               ],
-              _Small(
-                s.endNow,
-                key: const ValueKey('end-now'),
-                () => attempt(context, ref, moly.clearStatus, done: s.endedNote(pair.partner.nickname)),
-              ),
-            ],
-          ),
+            ),
         ],
       ),
     );

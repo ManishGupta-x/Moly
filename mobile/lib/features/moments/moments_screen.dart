@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -33,7 +36,8 @@ class _MomentsScreenState extends ConsumerState<MomentsScreen> {
   Duration? _duration;
   bool _custom = false;
   final _minutes = TextEditingController();
-  final _times = GlobalKey();
+  final _bar = GlobalKey();
+  final _times = <int, GlobalKey>{};
 
   static const _short = [15, 30, 45, 60, 90];
   static const _long = [30, 60, 120, 240, 480];
@@ -55,20 +59,28 @@ class _MomentsScreenState extends ConsumerState<MomentsScreen> {
         : Duration(minutes: minutes);
   }
 
-  void _choose(StatusKind kind) {
+  /// [tile] is what was tapped.
+  void _choose(StatusKind kind, BuildContext tile) {
     setState(() {
       _kind = kind;
       _duration = null;
       _custom = false;
     });
-    // The durations are the last thing on the page. On a short screen they would stay unseen behind the button.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final times = _times.currentContext;
-      if (times == null) return;
-      final page = Scrollable.of(times).position;
-      final still = MediaQuery.disableAnimationsOf(times);
-      if (still) return page.jumpTo(page.maxScrollExtent);
-      page.animateTo(page.maxScrollExtent, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
+      if (!mounted || !tile.mounted) return;
+      final usual = _times[_usual(kind).inMinutes]?.currentContext;
+      if (usual != null) unawaited(Scrollable.ensureVisible(usual, alignment: 0.5));
+      // On a low screen the button may cover what was just chosen.
+      Rect? place(BuildContext? part) => switch (part?.findRenderObject()) {
+        final RenderBox box when box.hasSize => box.localToGlobal(Offset.zero) & box.size,
+        _ => null,
+      };
+      final (chosen, bar) = (place(tile), place(_bar.currentContext));
+      if (chosen == null || bar == null || chosen.bottom <= bar.top - 8) return;
+      final page = Scrollable.of(tile).position;
+      final to = min(page.pixels + chosen.bottom - bar.top + 8, page.maxScrollExtent);
+      if (MediaQuery.disableAnimationsOf(context)) return page.jumpTo(to);
+      unawaited(page.animateTo(to, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic));
     });
   }
 
@@ -94,17 +106,33 @@ class _MomentsScreenState extends ConsumerState<MomentsScreen> {
       bar: kind == null
           ? null
           : FloatingBar(
+              key: _bar,
               child: ListenableBuilder(
                 listenable: _minutes,
                 builder: (context, _) {
                   final chosen = _chosen;
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: MolyTokens.spaceSm,
                     children: [
+                      _timesRow(s, choices, usual!),
+                      if (_custom)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(4, MolyTokens.spaceXs, 4, MolyTokens.spaceSm),
+                          child: TextField(
+                            key: const ValueKey('custom-minutes'),
+                            controller: _minutes,
+                            autofocus: true,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(4),
+                            ],
+                            decoration: InputDecoration(labelText: s.customMinutes, fillColor: _quiet(context)),
+                          ),
+                        ),
                       if (chosen != null)
                         Padding(
-                          padding: const EdgeInsets.only(top: MolyTokens.spaceXs),
+                          padding: const EdgeInsets.only(bottom: MolyTokens.spaceSm),
                           child: LiveLabel(
                             key: ValueKey(chosen),
                             (context, now) => s.visibleTo(clockTime(context, now.add(chosen)), pair.partner.nickname),
@@ -125,61 +153,93 @@ class _MomentsScreenState extends ConsumerState<MomentsScreen> {
             ),
       children: [
         if (pair.paused) MolyPanel(child: Text(s.pausedBanner)),
-        if (pair.me.status != null) const MyMoment(),
+        if (pair.me.status != null) const MyMoment(brief: true),
         for (final group in MomentGroup.values)
           if (pair.kinds.where((k) => k.group == group).toList() case final kinds when kinds.isNotEmpty) ...[
             MolyHeading(groupName(s, group)),
             TileGrid(
               children: [
                 for (final option in kinds)
-                  MomentTile(
-                    key: ValueKey('moment-${option.wire}'),
-                    kind: option,
-                    label: option.label(s),
-                    selected: option == kind,
-                    onTap: pair.paused ? null : () => _choose(option),
+                  Builder(
+                    builder: (tile) => MomentTile(
+                      key: ValueKey('moment-${option.wire}'),
+                      kind: option,
+                      label: option.label(s),
+                      selected: option == kind,
+                      onTap: pair.paused ? null : () => _choose(option, tile),
+                    ),
                   ),
               ],
             ),
           ],
-        if (kind != null) ...[
-          MolyHeading(s.howLong, key: _times),
-          Wrap(
-            spacing: MolyTokens.spaceSm,
-            runSpacing: MolyTokens.spaceSm,
+      ],
+    );
+  }
+
+  /// What lies on the bar and shouldn't look like a button of its own.
+  Color _quiet(BuildContext context) => Color.lerp(context.colors.surface, context.moly.glow, 0.45)!;
+
+  /// All durations in one row, so that nothing has to be scrolled to reach them.
+  Widget _timesRow(Strings s, Iterable<int> choices, Duration usual) {
+    Widget chip(Widget label, {required bool selected, required VoidCallback onSelected, Key? key, String? tooltip}) =>
+        ChoiceChip(
+          key: key,
+          // All at least as wide as what can be tapped, or the gaps between them would differ.
+          label: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 31),
+            child: Center(widthFactor: 1, heightFactor: 1, child: label),
+          ),
+          tooltip: tooltip,
+          selected: selected,
+          onSelected: (_) => setState(onSelected),
+          labelStyle: context.text.labelMedium!.copyWith(
+            fontWeight: FontWeight.w600,
+            color: selected ? context.colors.onPrimary : context.colors.onSurface,
+          ),
+          labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.all(5),
+          color: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected) ? context.moly.fill : _quiet(context),
+          ),
+        );
+    return Semantics(
+      label: s.howLong,
+      container: true,
+      explicitChildNodes: true,
+      child: Center(
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            spacing: 5,
             children: [
               for (final minutes in choices)
-                ChoiceChip(
-                  key: ValueKey('minutes-$minutes'),
-                  label: Text(durationName(s, Duration(minutes: minutes))),
-                  selected: !_custom && (_duration ?? usual)!.inMinutes == minutes,
-                  onSelected: (_) => setState(() {
-                    _custom = false;
-                    _duration = Duration(minutes: minutes);
-                  }),
+                KeyedSubtree(
+                  key: _times.putIfAbsent(minutes, GlobalKey.new),
+                  child: chip(
+                    key: ValueKey('minutes-$minutes'),
+                    Text(durationShort(s, minutes), semanticsLabel: durationName(s, Duration(minutes: minutes))),
+                    selected: !_custom && (_duration ?? usual).inMinutes == minutes,
+                    onSelected: () {
+                      _custom = false;
+                      _duration = Duration(minutes: minutes);
+                    },
+                  ),
                 ),
-              ChoiceChip(
+              chip(
                 key: const ValueKey('minutes-custom'),
-                label: Text(s.custom),
+                Icon(
+                  Icons.edit_rounded,
+                  size: 17,
+                  color: _custom ? context.colors.onPrimary : context.colors.onSurface,
+                ),
+                tooltip: s.custom,
                 selected: _custom,
-                onSelected: (_) => setState(() => _custom = true),
+                onSelected: () => _custom = true,
               ),
             ],
           ),
-          if (_custom) ...[
-            const SizedBox(height: MolyTokens.spaceMd),
-            TextField(
-              key: const ValueKey('custom-minutes'),
-              controller: _minutes,
-              autofocus: true,
-              scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 150), // the button floats above the keyboard
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
-              decoration: InputDecoration(labelText: s.customMinutes, helperText: s.customInvalid, helperMaxLines: 3),
-            ),
-          ],
-        ],
-      ],
+        ),
+      ),
     );
   }
 }

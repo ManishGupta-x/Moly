@@ -34,6 +34,7 @@ class HomeScreen extends ConsumerWidget {
     void openPartner() => context.push('/home/partner');
     void openMoments() => context.push('/moments');
     final gesture = pair.gesture;
+    final counts = pair.canCount && !state.previewing;
     final top = MediaQuery.paddingOf(context).top;
     // What the two say stands in their bubbles, or below them where the room is too small for that.
     final spoken = CoupleScene.speaks(
@@ -45,15 +46,13 @@ class HomeScreen extends ConsumerWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         RoomHeader(
-          bar: MolyTopBar(
-            canGoBack: false,
-            showSettings: true,
-            leading: pair.canCount && !state.previewing ? TogetherButton(pair) : const ConnectButton(),
-          ),
+          bar: MolyTopBar(canGoBack: false, showSettings: true, leading: counts ? null : const ConnectButton()),
+          edge: counts && pair.togetherSince == null ? const AddAnniversary() : null,
           builder: (context, pull) => CoupleScene(
             pair: pair,
             closeness: pull,
             behind: pull > 0 ? _RisingHearts(pull) : null,
+            between: counts && pair.togetherSince != null ? TogetherSign(pair) : null,
             onPartner: openPartner,
             onMe: openMoments,
           ),

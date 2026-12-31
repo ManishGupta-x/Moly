@@ -19,7 +19,8 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 - *A calendar day without a time zone,* so both mean the same one. Each phone counts by its own midnight, and the iPhone widget has the next day ready before it begins.
 - *Never a streak.* It counts from a day, not from what people do in Moly, so nothing can be missed or broken.
 - *Older servers* don't mention the day, and then the app doesn't offer it. Older apps ignore it. The database only gets one more column (V9).
-- *A sign, not a sentence.* The owner found "Together for" and "Add your anniversary" too much text. Home shows a small heart with "2y 2d" across from the settings, or a heart with a plus. On the day itself it is a cake. People who listen still hear whole sentences. A preview has no such button, because the way to a real partner stands there.
+- *A sign, not a sentence.* The owner found "Together for" too much text. On Home a tiny heart with "2y 2d" stands between the two characters, without a box around it, and fades when they move closer together. On the day itself it is a cake. People who listen still hear whole sentences.
+- *Asked for in words* (2026-12-31): before anyone has entered the day, a small button between the two says "+ Add anniversary", and the window asks "When did you meet?". A heart with a plus alone, across from the settings, was not understood. A preview has no such button, because the way to a real partner comes first there.
 - *Android's* widget doesn't show it yet, and neither does its preview in the app.
 
 **D32 · A full widget, without inventing anything (2026-12-30).** After the owner's picture. Every design shows a large name, a bubble with the drawing of the moment and what the partner says ("I miss you…"), a second line, and how long ago it was. Moonlight has the picture's list next to a line.
