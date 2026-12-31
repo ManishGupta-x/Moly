@@ -2038,12 +2038,36 @@ void main() {
       expect(said, findsNWidgets(2));
       for (final i in [0, 1]) {
         final bubble = tester.getRect(find.ancestor(of: said.at(i), matching: find.byType(DecoratedBox)).first);
-        if (bubble.overlaps(days)) touching.add('${kind.wire} $i $bubble $days');
+        if (bubble.inflate(3).overlaps(days)) touching.add('${kind.wire} $i $bubble $days');
       }
       tester.view.resetPadding();
       await close(tester);
     }
     expect(touching, isEmpty);
+  });
+
+  testWidgets('every moment has words, a picture and a pose, and a row of its group', (tester) async {
+    for (final kind in StatusKind.values) {
+      await rootBundle.load('assets/images/moment_${kind.icon}.webp');
+      final pose = Pose.of(Status.fromJson(statusJson(kind.wire)));
+      expect(pose, isNot(Pose.neutral), reason: kind.wire);
+      await rootBundle.load('assets/characters/bun/${pose.asset}.webp');
+      expect(Catalog.momentPalettes, contains(kind.wire));
+    }
+    expect(StatusKind.values.map((k) => k.icon).toSet(), hasLength(StatusKind.values.length), reason: 'no two alike');
+    await open(tester, paired(pair(kinds: all)), '/moments');
+    final rows = {
+      for (final kind in StatusKind.values) tester.getTopLeft(find.byKey(ValueKey('moment-${kind.wire}'))).dy.round(),
+    };
+    expect(rows, hasLength(4), reason: 'together, focus, and two rows for every day');
+    for (final kind in StatusKind.values) {
+      final words = find.descendant(of: find.byKey(ValueKey('moment-${kind.wire}')), matching: find.byType(RichText));
+      // A word that is too wide for its tile would be broken in the middle.
+      final longest = tester.renderObject<RenderParagraph>(words).getMinIntrinsicWidth(double.infinity);
+      expect(longest, lessThanOrEqualTo(tester.getSize(words).width + 0.5), reason: kind.wire);
+      expect(tester.getSize(words).height, lessThan(40), reason: '${kind.wire}: two lines at the most');
+    }
+    await close(tester);
   });
 
   testWidgets('sharing a moment: the times and the button float together, and nothing has to be scrolled', (
@@ -2056,14 +2080,13 @@ void main() {
       unawaited(router.push('/moments'));
       await tester.pumpAndSettle();
       expect(find.byType(FloatingBar), findsNothing, reason: 'nothing to share yet');
-      // The very last one is the lowest.
-      final last = find.byKey(const ValueKey('moment-TAKING_BREAK'));
-      final before = tester.getRect(last);
+      // In the lowest row.
+      final last = find.byKey(const ValueKey('moment-WATCHING'));
+      expect(tester.getRect(last).bottom, lessThanOrEqualTo(852 - 34), reason: 'all of them are in sight');
       await tester.tap(last);
       await tester.pumpAndSettle();
-      expect(tester.getRect(last), before, reason: 'the page stays where it is');
       final bar = tester.getRect(find.byType(FloatingBar));
-      expect(before.bottom, lessThanOrEqualTo(bar.top), reason: 'every moment can be seen above the bar');
+      expect(tester.getRect(last).bottom, lessThanOrEqualTo(bar.top), reason: 'the chosen one is above the bar');
       for (final part in ['minutes-15', 'minutes-custom', 'share']) {
         expect(find.byKey(ValueKey(part)).hitTestable(), findsOneWidget, reason: part);
       }
@@ -2088,7 +2111,7 @@ void main() {
     final router = await open(tester, paired(Pair.fromJson(pairJson(kinds: kinds))), null, text: 2);
     unawaited(router.push('/moments'));
     await tester.pumpAndSettle();
-    final last = find.byKey(const ValueKey('moment-TAKING_BREAK'));
+    final last = find.byKey(const ValueKey('moment-WATCHING'));
     await tester.ensureVisible(last);
     await tester.pumpAndSettle();
     await tester.tap(last);

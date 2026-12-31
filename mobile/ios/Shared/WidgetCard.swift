@@ -85,17 +85,27 @@ struct Words {
         "MISSING_YOU": "status_missing_you", "FREE_FOR_CALL": "status_free_for_call", "IN_MEETING": "status_in_meeting",
         "STUDYING": "status_studying", "FOCUSING": "status_focusing", "ON_MY_WAY": "status_on_my_way",
         "TAKING_BREAK": "status_taking_break", "NEED_HUG": "status_need_hug",
+        "THINKING_OF_YOU": "status_thinking_of_you", "LOVE_YOU": "status_love_you", "EATING": "status_eating",
+        "WORKING_OUT": "status_working_out", "WATCHING": "status_watching", "UNWELL": "status_unwell",
     ]
 
     /// The partner plans around the end of these. Same as StatusKind.hasEnd in Dart.
-    private static let withEnd: Set = ["BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "FREE_FOR_CALL", "ON_MY_WAY", "TAKING_BREAK"]
+    private static let withEnd: Set = ["BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "FREE_FOR_CALL", "ON_MY_WAY", "TAKING_BREAK", "EATING", "WORKING_OUT", "WATCHING"]
 
     /// How Moly's files call them. Same as StatusKind.icon in Dart.
-    private static let pictures = [
+    static let pictures = [
         "AWAKE": "awake", "SLEEPING": "sleeping", "BUSY": "busy", "MISSING_YOU": "missing", "FREE_FOR_CALL": "call",
         "IN_MEETING": "meeting", "STUDYING": "studying", "FOCUSING": "focusing", "ON_MY_WAY": "onway",
-        "TAKING_BREAK": "break", "NEED_HUG": "needhug",
+        "TAKING_BREAK": "break", "NEED_HUG": "needhug", "THINKING_OF_YOU": "thinking", "LOVE_YOU": "love",
+        "EATING": "eating", "WORKING_OUT": "gym", "WATCHING": "watching", "UNWELL": "unwell",
     ]
+
+    /// For moments without a pose of their own. Same as Pose.of in Dart.
+    static let poses = [
+        "THINKING_OF_YOU": "missing_you", "LOVE_YOU": "heart_hug", "EATING": "taking_break", "WORKING_OUT": "on_my_way",
+        "WATCHING": "phone", "UNWELL": "need_hug",
+    ]
+
     /// The same for what the partner may send, and the pose that goes with it.
     static let gestures: [String: (picture: String, pose: String)] = [
         "HUG": ("moment_needhug", "heart_hug"), "HI": ("gesture_hi", "awake"), "KISS": ("widget_neutral", "heart_hug"),
@@ -512,7 +522,7 @@ struct CardView: View {
         case _ where card.gesture != nil: pose = Words.gestures[card.gesture!.kind]?.pose ?? design.resting
         case nil: pose = design.resting
         case "MISSING_YOU" where design.resting == "heart_hug": pose = design.resting
-        case let kind?: pose = Words.kinds[kind] == nil ? "neutral" : kind.lowercased()
+        case let kind?: pose = Words.kinds[kind] == nil ? "neutral" : Words.poses[kind] ?? kind.lowercased()
         }
         guard let art = card.art else { return nil }
         // Until the app has drawn a changed look, the previous one is still the right person.

@@ -32,7 +32,8 @@
   },
   "momentPalettes": {
     "AWAKE": "blush", "MISSING_YOU": "blush", "NEED_HUG": "blush", "SLEEPING": "midnight", "FOCUSING": "midnight",
-    "BUSY": "lavender", "IN_MEETING": "lavender", "STUDYING": "lavender", "FREE_FOR_CALL": "sage", "ON_MY_WAY": "sage", "TAKING_BREAK": "sage"
+    "BUSY": "lavender", "IN_MEETING": "lavender", "STUDYING": "lavender", "FREE_FOR_CALL": "sage", "ON_MY_WAY": "sage", "TAKING_BREAK": "sage",
+    "THINKING_OF_YOU": "blush", "LOVE_YOU": "blush", "EATING": "sage", "WORKING_OUT": "sage", "WATCHING": "lavender", "UNWELL": "lavender"
   },
   "widgetUnits": "Pixels of a 1600 x 800 picture. figure: centre x, feet y, size. text: x, y, width, height. smallX: left edge of the 800 x 800 part that small widgets show. fallback: the free design shown when the plan ends.",
   "widgets": [

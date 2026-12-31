@@ -743,7 +743,7 @@
           },
           "kind" : {
             "type" : "string",
-            "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "ON_MY_WAY", "TAKING_BREAK", "NEED_HUG" ]
+            "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "ON_MY_WAY", "TAKING_BREAK", "NEED_HUG", "THINKING_OF_YOU", "LOVE_YOU", "EATING", "WORKING_OUT", "WATCHING", "UNWELL" ]
           },
           "durationMinutes" : {
             "type" : "integer",
@@ -822,7 +822,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "ON_MY_WAY", "TAKING_BREAK", "NEED_HUG" ]
+              "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "ON_MY_WAY", "TAKING_BREAK", "NEED_HUG", "THINKING_OF_YOU", "LOVE_YOU", "EATING", "WORKING_OUT", "WATCHING", "UNWELL" ]
             }
           }
         }
@@ -874,7 +874,7 @@
         "properties" : {
           "kind" : {
             "type" : "string",
-            "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "ON_MY_WAY", "TAKING_BREAK", "NEED_HUG" ]
+            "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "ON_MY_WAY", "TAKING_BREAK", "NEED_HUG", "THINKING_OF_YOU", "LOVE_YOU", "EATING", "WORKING_OUT", "WATCHING", "UNWELL" ]
           },
           "createdAt" : {
             "type" : "string",

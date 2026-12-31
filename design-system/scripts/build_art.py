@@ -189,7 +189,8 @@ def shared_art():
 
 def moment_pictures():
     """What people tap to share a moment, larger than the icons. A moment without a picture of its own shows its icon."""
-    for name in ("awake", "sleeping", "busy", "missing", "call", "meeting", "studying", "focusing", "onway", "break", "needhug", "none"):
+    for name in ("awake", "sleeping", "busy", "missing", "call", "meeting", "studying", "focusing", "onway", "break", "needhug", "thinking", "love", "eating", "gym",
+                 "watching", "unwell", "none"):
         own = SRC / f"moment-{name}.png"
         picture = Image.open(own if own.exists() else SRC / f"icon-{name}.png").convert("RGBA")
         picture.resize((192, 192), Image.LANCZOS).save(ROOT / f"mobile/assets/images/moment_{name}.webp", quality=90)

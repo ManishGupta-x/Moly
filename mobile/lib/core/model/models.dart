@@ -16,7 +16,13 @@ enum StatusKind {
   focusing('FOCUSING', Duration(minutes: 45), MomentGroup.focus),
   onMyWay('ON_MY_WAY', Duration(minutes: 30), MomentGroup.daily),
   takingBreak('TAKING_BREAK', Duration(minutes: 15), MomentGroup.daily),
-  needHug('NEED_HUG', Duration(minutes: 60), MomentGroup.together);
+  needHug('NEED_HUG', Duration(minutes: 60), MomentGroup.together),
+  thinkingOfYou('THINKING_OF_YOU', Duration(hours: 4), MomentGroup.together),
+  loveYou('LOVE_YOU', Duration(hours: 4), MomentGroup.together),
+  eating('EATING', Duration(minutes: 30), MomentGroup.daily),
+  workingOut('WORKING_OUT', Duration(minutes: 60), MomentGroup.focus),
+  watching('WATCHING', Duration(minutes: 60), MomentGroup.daily),
+  unwell('UNWELL', Duration(hours: 4), MomentGroup.daily);
 
   const StatusKind(this.wire, this.usual, this.group);
 
@@ -30,7 +36,8 @@ enum StatusKind {
   static const first = [awake, sleeping, busy, missingYou, freeForCall];
 
   /// The partner plans around when these end, so the end is shown next to how long ago it was shared.
-  bool get hasEnd => group == MomentGroup.focus || const [freeForCall, onMyWay, takingBreak].contains(this);
+  bool get hasEnd =>
+      group == MomentGroup.focus || const [freeForCall, onMyWay, takingBreak, eating, watching].contains(this);
 }
 
 /// The server refuses anything outside, and anything that would end later than a day after it was shared.
@@ -69,7 +76,7 @@ enum Pose {
   takingBreak,
   needHug,
 
-  /// Only on widgets, while nothing particular is shared.
+  /// On widgets while nothing particular is shared, and for moments without a pose of their own.
   heartHug,
   phone;
 
@@ -88,6 +95,13 @@ enum Pose {
     StatusKind.onMyWay => onMyWay,
     StatusKind.takingBreak => takingBreak,
     StatusKind.needHug => needHug,
+    // These have no pose of their own yet. The iPhone's and Android's widgets choose the same ones.
+    StatusKind.thinkingOfYou => missingYou,
+    StatusKind.loveYou => heartHug,
+    StatusKind.eating => takingBreak,
+    StatusKind.workingOut => onMyWay,
+    StatusKind.watching => phone,
+    StatusKind.unwell => needHug,
     null => neutral,
   };
 }

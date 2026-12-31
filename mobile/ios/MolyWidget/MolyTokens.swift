@@ -35,7 +35,7 @@ enum MolyTokens {
         "autumn": Palette(level: 2, widget: Color(red: 0.9647, green: 0.8667, blue: 0.7412), onWidget: Color(red: 0.2667, green: 0.1412, blue: 0.0588)),
         "winter": Palette(level: 2, widget: Color(red: 0.1843, green: 0.2431, blue: 0.3451), onWidget: Color(red: 0.9176, green: 0.9490, blue: 1.0000)),
     ]
-    static let momentPalettes = ["AWAKE": "blush", "MISSING_YOU": "blush", "NEED_HUG": "blush", "SLEEPING": "midnight", "FOCUSING": "midnight", "BUSY": "lavender", "IN_MEETING": "lavender", "STUDYING": "lavender", "FREE_FOR_CALL": "sage", "ON_MY_WAY": "sage", "TAKING_BREAK": "sage"]
+    static let momentPalettes = ["AWAKE": "blush", "MISSING_YOU": "blush", "NEED_HUG": "blush", "SLEEPING": "midnight", "FOCUSING": "midnight", "BUSY": "lavender", "IN_MEETING": "lavender", "STUDYING": "lavender", "FREE_FOR_CALL": "sage", "ON_MY_WAY": "sage", "TAKING_BREAK": "sage", "THINKING_OF_YOU": "blush", "LOVE_YOU": "blush", "EATING": "sage", "WORKING_OUT": "sage", "WATCHING": "lavender", "UNWELL": "lavender"]
     static let designs: [Design] = [
         Design(id: "pink_heart", level: 0, fallback: "pink_heart", figure: (1180, 745, 770), text: CGRect(x: 100, y: 80, width: 660, height: 640), smallX: 780, ink: Color(red: 0.2902, green: 0.1255, blue: 0.2118), clip: 800, resting: "heart_hug", centered: false, divider: false, flat: false, front: false),
         Design(id: "moonlight", level: 0, fallback: "moonlight", figure: (465, 715, 716), text: CGRect(x: 900, y: 80, width: 600, height: 640), smallX: 70, ink: Color(red: 1.0000, green: 1.0000, blue: 1.0000), clip: 800, resting: "phone", centered: false, divider: true, flat: false, front: true),

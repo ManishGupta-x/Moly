@@ -70,6 +70,8 @@ class CoupleScene extends ConsumerWidget {
         final size = _person(box.biggest);
         final speaks = bubbles && CoupleScene.speaks(context, box.biggest);
         final gap = max(0.0, box.maxWidth / 2 - size) * (0.35 + 0.65 * closeness) + size * 0.15 * closeness;
+        // What stands between the two bubbles keeps about sixty points for itself.
+        final widest = above == null ? size : min(size, box.maxWidth - 60 - 2 * gap - size);
         return ClipRect(
           child: Stack(
             children: [
@@ -96,13 +98,13 @@ class CoupleScene extends ConsumerWidget {
                 left: gap,
                 width: size,
                 bottom: box.maxHeight - feet - size * 0.06,
-                child: _figure(context, pair.partner, speaks, partner: true),
+                child: _figure(context, pair.partner, speaks ? widest : null, partner: true),
               ),
               Positioned(
                 right: gap,
                 width: size,
                 bottom: box.maxHeight - feet - size * 0.06,
-                child: _figure(context, pair.me, speaks, partner: false),
+                child: _figure(context, pair.me, speaks ? widest : null, partner: false),
               ),
               if (above case final above?)
                 Positioned(
@@ -125,13 +127,18 @@ class CoupleScene extends ConsumerWidget {
     );
   }
 
-  Widget _figure(BuildContext context, Person person, bool speaks, {required bool partner}) {
+  /// [widest] is the room for what they say. Null where the words belong next to the scene.
+  Widget _figure(BuildContext context, Person person, double? widest, {required bool partner}) {
     final s = Strings.of(context);
     final label = '${partner ? person.nickname : s.you}. ${statusText(s, person.status)}';
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (speaks && person.status != null) _Bubble(person.status!),
+        if ((widest, person.status) case (final widest?, final status?))
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: widest),
+            child: _Bubble(status),
+          ),
         Semantics(
           label: label,
           button: (partner ? onPartner : onMe) != null,
@@ -166,7 +173,7 @@ class _Bubble extends StatelessWidget {
         shadows: const [MolyTokens.postcardShadow],
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: 7,
@@ -178,11 +185,14 @@ class _Bubble extends StatelessWidget {
               color: (status.kind ?? StatusKind.missingYou).sign.$2,
             ),
             Flexible(
-              child: Text(
-                statusText(Strings.of(context), status),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.text.labelSmall!.copyWith(color: context.moly.onPostcard, fontWeight: FontWeight.w600),
+              // Long words become a little smaller and are never cut off.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  statusText(Strings.of(context), status),
+                  maxLines: 1,
+                  style: context.text.labelSmall!.copyWith(color: context.moly.onPostcard, fontWeight: FontWeight.w600),
+                ),
               ),
             ),
           ],

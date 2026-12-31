@@ -97,6 +97,8 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [x] Continue without signing in and explore the app
 - [x] In a meeting, with a timer
 - [x] More moments: studying, deep focus, on my way, taking a break, need a hug
+- [x] And six more: thinking of you, love you, eating, working out, watching a show, not feeling well (D38)
+- [ ] Poses of their own for those six. Until then the characters borrow one
 - [x] Pages and tabs fade, nothing slides
 - [x] Own pictures for the sun and every other moment, no emojis
 - [x] "10s ago" and "2 mins ago" instead of 21:09. The widget counts in minutes. Moments with an end also say until when

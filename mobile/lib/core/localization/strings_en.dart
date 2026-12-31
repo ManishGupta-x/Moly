@@ -285,6 +285,12 @@ class StringsEn extends Strings {
   String get sayNeedHug => 'I need a hug';
 
   @override
+  String get sayLoveYou => 'I love you';
+
+  @override
+  String get sayEating => 'I’m eating';
+
+  @override
   String get sayNone => 'No moments yet';
 
   @override
@@ -624,6 +630,24 @@ class StringsEn extends Strings {
 
   @override
   String get statusNeedHug => 'Need a hug';
+
+  @override
+  String get statusThinkingOfYou => 'Thinking of you';
+
+  @override
+  String get statusLoveYou => 'Love you';
+
+  @override
+  String get statusEating => 'Eating';
+
+  @override
+  String get statusWorkingOut => 'Working out';
+
+  @override
+  String get statusWatching => 'Watching a show';
+
+  @override
+  String get statusUnwell => 'Not feeling well';
 
   @override
   String get agoNow => 'Just now';

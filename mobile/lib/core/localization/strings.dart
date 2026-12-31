@@ -610,6 +610,18 @@ abstract class Strings {
   /// **'I need a hug'**
   String get sayNeedHug;
 
+  /// No description provided for @sayLoveYou.
+  ///
+  /// In en, this message translates to:
+  /// **'I love you'**
+  String get sayLoveYou;
+
+  /// No description provided for @sayEating.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m eating'**
+  String get sayEating;
+
   /// No description provided for @sayNone.
   ///
   /// In en, this message translates to:
@@ -1203,6 +1215,42 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Need a hug'**
   String get statusNeedHug;
+
+  /// No description provided for @statusThinkingOfYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking of you'**
+  String get statusThinkingOfYou;
+
+  /// No description provided for @statusLoveYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Love you'**
+  String get statusLoveYou;
+
+  /// No description provided for @statusEating.
+  ///
+  /// In en, this message translates to:
+  /// **'Eating'**
+  String get statusEating;
+
+  /// No description provided for @statusWorkingOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Working out'**
+  String get statusWorkingOut;
+
+  /// No description provided for @statusWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Watching a show'**
+  String get statusWatching;
+
+  /// No description provided for @statusUnwell.
+  ///
+  /// In en, this message translates to:
+  /// **'Not feeling well'**
+  String get statusUnwell;
 
   /// No description provided for @agoNow.
   ///

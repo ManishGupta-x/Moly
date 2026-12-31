@@ -158,6 +158,7 @@ class _MomentsScreenState extends ConsumerState<MomentsScreen> {
           if (pair.kinds.where((k) => k.group == group).toList() case final kinds when kinds.isNotEmpty) ...[
             MolyHeading(groupName(s, group)),
             TileGrid(
+              perRow: 5, // so that all of them stay in sight above the bar
               children: [
                 for (final option in kinds)
                   Builder(

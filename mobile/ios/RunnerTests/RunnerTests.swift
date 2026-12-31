@@ -152,6 +152,21 @@ import Testing
         #expect(display.changes(after: Date(timeIntervalSince1970: 0), calendar: calendar).sorted() == [4000, 28800, 79200].map(Date.init(timeIntervalSince1970:)))
     }
 
+    @Test func everyMomentHasWordsAPictureAndAPose() throws {
+        #expect(Words.kinds.count == 17)
+        #expect(Set(Words.kinds.keys) == Set(Words.pictures.keys))
+        #expect(Set(Words.kinds.keys) == Set(MolyTokens.momentPalettes.keys))
+        let people = Bundle.main.bundleURL.appendingPathComponent("Frameworks/App.framework/flutter_assets/assets/characters/bun")
+        for (kind, picture) in Words.pictures {
+            #expect(UIImage(named: "moment_\(picture)", in: Words.bundle, with: nil) != nil, "\(kind)")
+            for key in ["status_", "say_"].map({ $0 + kind.lowercased() }) {
+                #expect(Words.bundle.localizedString(forKey: key, value: nil, table: nil) != key)
+            }
+            let pose = Words.poses[kind] ?? kind.lowercased()
+            #expect(FileManager.default.fileExists(atPath: people.appendingPathComponent("\(pose).webp").path), "\(pose)")
+        }
+    }
+
     /// Draws every design, for looking at. check.sh says where to.
     @available(iOS 17, *) @MainActor
     @Test func drawsEveryDesign() throws {
@@ -159,7 +174,7 @@ import Testing
         let people = Bundle.main.bundleURL.appendingPathComponent("Frameworks/App.framework/flutter_assets/assets/characters/bun")
         let folder = store.artDirectory.appendingPathComponent("kit-ink-pink-honey")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        for pose in ["neutral", "in_meeting", "missing_you", "sleeping", "need_hug", "heart_hug", "phone", "awake", "taking_break", "free_for_call", "busy"] {
+        for pose in ["neutral", "in_meeting", "missing_you", "sleeping", "need_hug", "heart_hug", "phone", "awake", "taking_break", "free_for_call", "busy", "on_my_way"] {
             let picture = try #require(UIImage(contentsOfFile: people.appendingPathComponent("\(pose).webp").path), "\(pose)")
             try picture.pngData()!.write(to: folder.appendingPathComponent("\(pose).png"))
         }
@@ -183,7 +198,7 @@ import Testing
         others.append(store.card(at: .now, look: WidgetLook(design: "simple", calm: true)))
         for i in others.indices { others[i].display = Display(level: 2) }
         // The same designs with the longest words there are, which become smaller and are never cut off.
-        let long = ["FREE_FOR_CALL", "TAKING_BREAK", "BUSY"]
+        let long = ["FREE_FOR_CALL", "WATCHING", "UNWELL", "EATING", "LOVE_YOU", "WORKING_OUT", "THINKING_OF_YOU"]
         let full: [Card] = MolyTokens.designs.enumerated().map { i, design in
             store.save(snapshot(revision: 100 + i, kind: long[i % long.count], since: "2024-12-28", name: "Shashank"), startedIn: store.epoch)
             var card = store.card(at: .now, look: WidgetLook(design: design.id))

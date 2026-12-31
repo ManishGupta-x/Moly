@@ -11,6 +11,12 @@
 "status_on_my_way" = "On my way";
 "status_taking_break" = "Taking a break";
 "status_need_hug" = "Need a hug";
+"status_thinking_of_you" = "Thinking of you";
+"status_love_you" = "Love you";
+"status_eating" = "Eating";
+"status_working_out" = "Working out";
+"status_watching" = "Watching a show";
+"status_unwell" = "Not feeling well";
 "status_unknown" = "Sharing a moment";
 "status_none" = "No moment shared";
 "say_awake" = "I’m awake!";
@@ -24,6 +30,12 @@
 "say_on_my_way" = "On my way!";
 "say_taking_break" = "Taking a break";
 "say_need_hug" = "I need a hug";
+"say_thinking_of_you" = "Thinking of you";
+"say_love_you" = "I love you";
+"say_eating" = "I’m eating";
+"say_working_out" = "Working out";
+"say_watching" = "Watching a show";
+"say_unwell" = "Not feeling well";
 "say_unknown" = "Sharing a moment";
 "say_none" = "No moments yet";
 "say_hug" = "A hug for you!";
