@@ -40,7 +40,7 @@ import java.time.Instant
 /** The whole widget. Cells of a home screen come in many shapes, the card keeps close to the shape it was made for. */
 @Composable
 fun WidgetCard(content: WidgetContent, cell: DpSize, open: Intent) {
-    val context = LocalContext.current
+    val context = LocalContext.current.inMolysLanguage()
     val density = context.resources.displayMetrics.density
     val wide = cell.width >= 220.dp && cell.width / cell.height >= 1.05f
     val shape = if (wide) 1.48f..2.6f else 0.72f..1.35f

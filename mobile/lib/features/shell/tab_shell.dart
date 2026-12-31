@@ -111,7 +111,9 @@ class _SlidingTabsState extends State<SlidingTabs> {
             child: LayoutBuilder(
               builder: (context, box) {
                 final width = (box.maxWidth - 2 * _inset) / widget.tabs.length;
-                double under(double x) => ((x - _inset) / width - 0.5).clamp(0.0, widget.tabs.length - 1.0);
+                final mirrored = Directionality.of(context) == TextDirection.rtl;
+                double under(double x) =>
+                    (((mirrored ? box.maxWidth - x : x) - _inset) / width - 0.5).clamp(0.0, widget.tabs.length - 1.0);
                 return GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   excludeFromSemantics: true,
@@ -123,11 +125,11 @@ class _SlidingTabsState extends State<SlidingTabs> {
                   onHorizontalDragCancel: () => _dragging ? _letGo() : null,
                   child: Stack(
                     children: [
-                      AnimatedPositioned(
+                      AnimatedPositionedDirectional(
                         key: const ValueKey('highlight'),
                         duration: slide,
                         curve: Curves.easeOutCubic,
-                        left: _inset + at * width,
+                        start: _inset + at * width,
                         width: width,
                         top: _inset,
                         bottom: _inset,

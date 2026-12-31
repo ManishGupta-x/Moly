@@ -1,5 +1,7 @@
 package app.moly.moly.widget
 
+import android.content.res.Configuration
+import java.util.Locale
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -234,4 +236,11 @@ class WidgetStore(private val context: Context) {
         const val AES = "AES/GCM/NoPadding"
         val lock = Any()
     }
+}
+
+/** The same phone, with the words of the language that was chosen in Moly. */
+internal fun Context.inMolysLanguage(): Context {
+    val language = WidgetStore(this).display.language ?: return this
+    val here = Configuration(resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) }
+    return createConfigurationContext(here)
 }

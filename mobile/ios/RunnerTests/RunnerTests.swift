@@ -178,6 +178,17 @@ import Testing
         }
     }
 
+    @Test func speaksTheLanguageThatWasChosenInMoly() throws {
+        store.save(display: Data(#"{"light":"blush","dark":"midnight","mode":"system","schedule":[],"level":0,"until":null,"language":"zh"}"#.utf8))
+        #expect(store.display.locale.identifier.hasPrefix("zh"))
+        #expect(Display().locale == .current)
+        let english = try #require(NSDictionary(contentsOf: Words.bundle.bundleURL.appendingPathComponent("en.lproj/Localizable.strings")) as? [String: String])
+        for language in ["ar", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "pt", "ru", "tr", "zh-Hans"] {
+            let words = NSDictionary(contentsOf: Words.bundle.bundleURL.appendingPathComponent("\(language).lproj/Localizable.strings")) as? [String: String]
+            #expect(words.map { Set($0.keys) } == Set(english.keys), "\(language)")
+        }
+    }
+
     /// Draws every design, for looking at. check.sh says where to.
     @available(iOS 17, *) @MainActor
     @Test func drawsEveryDesign() throws {
@@ -208,6 +219,7 @@ import Testing
         others.append(store.card(at: .now, look: WidgetLook(design: "moonlight")))
         others.append(store.card(at: .now, look: WidgetLook(design: "simple", calm: true)))
         for i in others.indices { others[i].display = Display(level: 2) }
+        for (i, language) in [3: "hi", 4: "ja", 5: "ar", 8: "de"] { others[i].display.language = language }
         // The same designs with the longest words there are, which become smaller and are never cut off.
         let long = ["FREE_FOR_CALL", "WATCHING", "UNWELL", "EATING", "LOVE_YOU", "WORKING_OUT", "THINKING_OF_YOU", "TRAVELLING"]
         let full: [Card] = MolyTokens.designs.enumerated().map { i, design in

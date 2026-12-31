@@ -124,7 +124,7 @@ struct Words {
         let key: LocalizedStringKey = card.partner == nil ? "widget_open" : status.map { Self.kinds[$0.kind] ?? "status_unknown" } ?? "status_none"
         name = card.look.showName ? card.partner?.nickname : nil
         what = gesture == nil ? Text(key, bundle: Self.bundle) : says
-        until = status.flatMap { Self.withEnd.contains($0.kind) ? Text("until \(Self.clock($0.expiresAt))", bundle: Self.bundle) : nil }
+        until = status.flatMap { Self.withEnd.contains($0.kind) ? Text("until \(Self.clock($0.expiresAt, card.display.locale))", bundle: Self.bundle) : nil }
         shared = gesture?.createdAt ?? status?.createdAt
         switch (card.look.showDays ? card.together : nil).map({ ($0.years, $0.days) }) {
         case nil: (together, short) = (nil, nil)
@@ -135,16 +135,16 @@ struct Words {
             together = Text("together_years_days \(years) \(days)", bundle: Self.bundle)
             short = Text("years_days \(years) \(days)", bundle: Self.bundle)
         }
-        let since = shared.map { Text("shared_at \(Self.clock($0))", bundle: Self.bundle) }
+        let since = shared.map { Text("shared_at \(Self.clock($0, card.display.locale))", bundle: Self.bundle) }
         let parts = [name.map { Text(verbatim: $0) }, what, until, since, together].compactMap { $0 }
         spoken = parts.dropFirst().reduce(parts[0]) { $0 + Text(verbatim: ". ") + $1 }
     }
 
     /// `10:42` today, with the weekday otherwise, in this phone's time zone and clock style.
-    private static func clock(_ date: Date) -> String {
+    private static func clock(_ date: Date, _ locale: Locale) -> String {
         Calendar.current.isDateInToday(date)
-            ? date.formatted(date: .omitted, time: .shortened)
-            : date.formatted(.dateTime.weekday(.abbreviated).hour().minute())
+            ? date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale))
+            : date.formatted(.dateTime.weekday(.abbreviated).hour().minute().locale(locale))
     }
 
     /// iOS itself keeps this right while nothing of Moly is running.
@@ -159,9 +159,9 @@ struct Words {
 
     /// The same, as wide as its words. By itself a text that iOS keeps right takes all the width there is, which can be
     /// seen when something is drawn behind it. "59 minutes ago" is about as long as it gets, and stands there unseen.
-    @ViewBuilder static func steadyAgo(_ shared: Date) -> some View {
+    @ViewBuilder static func steadyAgo(_ shared: Date, _ locale: Locale) -> some View {
         if #available(iOS 18, *) {
-            Text((Date.now - 59 * 60).formatted(.relative(presentation: .numeric)))
+            Text((Date.now - 59 * 60).formatted(.relative(presentation: .numeric).locale(locale)))
                 .hidden().overlay(alignment: .leading) { ago(shared).multilineTextAlignment(.leading).minimumScaleFactor(0.7) }
         } else {
             ago(shared)
@@ -198,6 +198,13 @@ struct CardView: View {
     @ScaledMetric private var reading: CGFloat = 1
 
     var body: some View {
+        whole
+            .environment(\.locale, card.display.locale)
+            // It is a picture with its own places. In no language it is the other way round.
+            .environment(\.layoutDirection, .leftToRight)
+    }
+
+    private var whole: some View {
         GeometryReader { box in
             if let partner = card.partner {
                 scene(partner, box.size)
@@ -330,7 +337,7 @@ struct CardView: View {
                 w.what.font(baloo(19 * k, .bold)).lineLimit(2)
                 w.until?.font(baloo(13 * k, .medium)).lineLimit(1)
                 if let shared = w.shared {
-                    Words.steadyAgo(shared).font(baloo(12 * k, .semibold)).lineLimit(1)
+                    Words.steadyAgo(shared, card.display.locale).font(baloo(12 * k, .semibold)).lineLimit(1)
                         .padding(.horizontal, 9).padding(.vertical, 2).background(ink.opacity(0.14), in: Capsule())
                 }
             }

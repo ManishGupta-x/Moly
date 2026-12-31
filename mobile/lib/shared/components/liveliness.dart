@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -151,6 +153,9 @@ class Liveliness extends ChangeNotifier {
   /// Down a little and up again, as when someone is touched or changes how they sit.
   void spring() => _speed = -0.9;
 
+  /// Still springing.
+  bool get springs => _speed.abs() > 0.02 || _stretch.abs() > 0.002;
+
   /// Seconds that it has lived so far.
   double get age => _age;
   double _age = 0;
@@ -282,16 +287,27 @@ class _Cloth extends CustomPainter {
   bool shouldRepaint(_Cloth old) => old.cloth != cloth || old.life != life;
 }
 
-/// Lets time pass for a [Liveliness], as long as its page is in sight.
+/// Lets time pass, as long as its page is in sight. Calm movement takes every second frame, which can't be seen and
+/// spares the battery. A spring gets them all.
 mixin Living<T extends StatefulWidget> on State<T>, SingleTickerProviderStateMixin<T> {
   Duration _last = Duration.zero;
+  Timer? _rest;
   late final Ticker _time = createTicker((now) {
     // After a pause it goes on from where it was, instead of jumping.
     passes(min((now - _last).inMicroseconds / 1e6, 0.05));
     _last = now;
+    if (hurried || !_time.isActive) return;
+    _time.muted = true;
+    _rest = Timer(const Duration(milliseconds: 20), () {
+      // A page that went out of sight in the meantime wakes up by itself later.
+      if (mounted && TickerMode.getValuesNotifier(context).value.enabled) _time.muted = false;
+    });
   });
 
   void passes(double seconds);
+
+  /// Something quick is going on.
+  bool get hurried;
 
   set living(bool on) {
     if (on == _time.isActive) return;
@@ -299,8 +315,15 @@ mixin Living<T extends StatefulWidget> on State<T>, SingleTickerProviderStateMix
     on ? _time.start() : _time.stop();
   }
 
+  /// At once, without waiting for the next calm frame.
+  void hurry() {
+    _rest?.cancel();
+    if (TickerMode.getValuesNotifier(context).value.enabled) _time.muted = false;
+  }
+
   @override
   void dispose() {
+    _rest?.cancel();
     _time.dispose();
     super.dispose();
   }
@@ -335,6 +358,9 @@ class _LivelyAssetState extends ConsumerState<LivelyAsset> with SingleTickerProv
   void passes(double seconds) => _life.pass(seconds);
 
   @override
+  bool get hurried => _life.springs;
+
+  @override
   void dispose() {
     _stream?.removeListener(_listener);
     super.dispose();
@@ -352,7 +378,10 @@ class _LivelyAssetState extends ConsumerState<LivelyAsset> with SingleTickerProv
     living = alive && image != null;
     return image != null && alive
         ? Listener(
-            onPointerDown: (_) => _life.spring(),
+            onPointerDown: (_) {
+              _life.spring();
+              hurry();
+            },
             child: RepaintBoundary(child: LivelyPicture(image, life: _life)),
           )
         : DecoratedBox(
@@ -376,6 +405,7 @@ class LivelyThing extends ConsumerStatefulWidget {
 }
 
 class _LivelyThingState extends ConsumerState<LivelyThing> with SingleTickerProviderStateMixin, Living {
+  final _place = ValueNotifier(Matrix4.identity());
   double _stretch = 0;
   double _speed = 0;
   double _age = 0;
@@ -384,7 +414,10 @@ class _LivelyThingState extends ConsumerState<LivelyThing> with SingleTickerProv
   double _much = 0;
 
   @override
-  void passes(double seconds) => setState(() {
+  bool get hurried => _stretch.abs() > 0.002 || _speed.abs() > 0.02;
+
+  @override
+  void passes(double seconds) {
     for (var left = seconds; left > 0; left -= 0.004) {
       final step = min(left, 0.004);
       _speed += (-260 * _stretch - 11 * _speed) * step;
@@ -392,11 +425,19 @@ class _LivelyThingState extends ConsumerState<LivelyThing> with SingleTickerProv
     }
     _much += ((widget.sways ? 1 : 0) - _much) * (1 - exp(-4 * seconds));
     _age += seconds;
-    if (!widget.sways && _much < 0.01 && _stretch.abs() < 0.002 && _speed.abs() < 0.02) {
+    if (!widget.sways && _much < 0.01 && !hurried) {
       _much = _stretch = _speed = 0;
       living = false;
     }
-  });
+    _place.value = Matrix4.rotationZ(0.09 * _much * sin(2 * pi * 0.45 * _age))
+      ..scaleByDouble(1 - 0.8 * _stretch, 1 + _stretch + 0.025 * _much * sin(2 * pi * 0.9 * _age), 1, 1);
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+    _place.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -406,16 +447,65 @@ class _LivelyThingState extends ConsumerState<LivelyThing> with SingleTickerProv
       onPointerDown: (_) {
         _speed = -2.6;
         living = true;
+        hurry();
       },
-      child: Transform.rotate(
-        angle: 0.09 * _much * sin(2 * pi * 0.45 * _age),
-        child: Transform.scale(
-          scaleX: 1 - 0.8 * _stretch,
-          scaleY: 1 + _stretch + 0.025 * _much * sin(2 * pi * 0.9 * _age),
-          alignment: Alignment.bottomCenter,
-          child: widget.child,
-        ),
-      ),
+      child: _Moved(_place, child: RepaintBoundary(child: widget.child)),
     );
   }
+}
+
+/// Paints its child somewhere else, around its middle. Nothing is built or laid out for it, and a screen reader is not
+/// told of every step, as it would be with a [Transform].
+class _Moved extends SingleChildRenderObjectWidget {
+  const _Moved(this.place, {required super.child});
+
+  final ValueNotifier<Matrix4> place;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderMoved(place);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderMoved renderObject) => renderObject.place = place;
+}
+
+class _RenderMoved extends RenderProxyBox {
+  _RenderMoved(this._place);
+
+  ValueNotifier<Matrix4> _place;
+  set place(ValueNotifier<Matrix4> next) {
+    if (next == _place) return;
+    if (attached) _place.removeListener(markNeedsPaint);
+    _place = next;
+    if (attached) _place.addListener(markNeedsPaint);
+    markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _place.addListener(markNeedsPaint);
+  }
+
+  @override
+  void detach() {
+    _place.removeListener(markNeedsPaint);
+    super.detach();
+  }
+
+  @override
+  bool get isRepaintBoundary => true;
+
+  Matrix4 get _around {
+    final middle = size.center(Offset.zero);
+    return Matrix4.translationValues(middle.dx, middle.dy, 0)
+      ..multiply(_place.value)
+      ..translateByDouble(-middle.dx, -middle.dy, 0, 1);
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) => transform.multiply(_around);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      context.pushTransform(needsCompositing, offset, _around, super.paint);
 }

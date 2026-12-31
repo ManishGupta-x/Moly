@@ -5,8 +5,20 @@ import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
+import 'strings_ar.dart';
+import 'strings_de.dart';
 import 'strings_en.dart';
+import 'strings_es.dart';
+import 'strings_fr.dart';
 import 'strings_hi.dart';
+import 'strings_id.dart';
+import 'strings_it.dart';
+import 'strings_ja.dart';
+import 'strings_ko.dart';
+import 'strings_pt.dart';
+import 'strings_ru.dart';
+import 'strings_tr.dart';
+import 'strings_zh.dart';
 
 // ignore_for_file: type=lint
 
@@ -87,7 +99,22 @@ abstract class Strings {
   ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('hi')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('de'),
+    Locale('en'),
+    Locale('es'),
+    Locale('fr'),
+    Locale('hi'),
+    Locale('id'),
+    Locale('it'),
+    Locale('ja'),
+    Locale('ko'),
+    Locale('pt'),
+    Locale('ru'),
+    Locale('tr'),
+    Locale('zh'),
+  ];
 
   /// No description provided for @appName.
   ///
@@ -2216,7 +2243,7 @@ abstract class Strings {
   /// No description provided for @planFreeBody.
   ///
   /// In en, this message translates to:
-  /// **'All 11 moments, timers, replies, pairing and privacy. Both picture widgets.'**
+  /// **'All moments, timers, replies, pairing and privacy. Both picture widgets.'**
   String get planFreeBody;
 
   /// No description provided for @planMonthly.
@@ -2884,6 +2911,78 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'We couldn’t confirm that purchase. Nothing has changed.'**
   String get errorPurchase;
+
+  /// For the widgets only, see tool/widget_words.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Your partner’s character and the moment they shared. Updates when your phone refreshes.'**
+  String get widgetDescription;
+
+  /// For the widgets only, see tool/widget_words.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Open Moly'**
+  String get widgetOpen;
+
+  /// For the widgets only, see tool/widget_words.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Hug sent'**
+  String get hugSent;
+
+  /// For the widgets only, see tool/widget_words.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Hi sent'**
+  String get hiSent;
+
+  /// For the widgets only, see tool/widget_words.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Shared {time}'**
+  String sharedAt(String time);
+
+  /// For the widgets only, see tool/widget_words.dart
+  ///
+  /// In en, this message translates to:
+  /// **'{days}d together'**
+  String togetherDays(int days);
+
+  /// For the widgets only, see tool/widget_words.dart
+  ///
+  /// In en, this message translates to:
+  /// **'{years}y together'**
+  String togetherYears(int years);
+
+  /// For the widgets only, see tool/widget_words.dart
+  ///
+  /// In en, this message translates to:
+  /// **'{years}y {days}d together'**
+  String togetherYearsDays(int years, int days);
+
+  /// Android writes the age, like 12m. What stands behind it, with its space. Empty where the word would stand before it.
+  ///
+  /// In en, this message translates to:
+  /// **' ago'**
+  String get agoAfter;
+
+  /// For the widgets only, see tool/widget_words.dart
+  ///
+  /// In en, this message translates to:
+  /// **'As chosen in Moly'**
+  String get widgetAsChosen;
+
+  /// For the widgets only, see tool/widget_words.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Look'**
+  String get widgetLook;
+
+  /// For the widgets only, see tool/widget_words.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a design and colors for this widget.'**
+  String get widgetLookBody;
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {
@@ -2895,7 +2994,22 @@ class _StringsDelegate extends LocalizationsDelegate<Strings> {
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['en', 'hi'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>[
+    'ar',
+    'de',
+    'en',
+    'es',
+    'fr',
+    'hi',
+    'id',
+    'it',
+    'ja',
+    'ko',
+    'pt',
+    'ru',
+    'tr',
+    'zh',
+  ].contains(locale.languageCode);
 
   @override
   bool shouldReload(_StringsDelegate old) => false;
@@ -2904,10 +3018,34 @@ class _StringsDelegate extends LocalizationsDelegate<Strings> {
 Strings lookupStrings(Locale locale) {
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
+    case 'ar':
+      return StringsAr();
+    case 'de':
+      return StringsDe();
     case 'en':
       return StringsEn();
+    case 'es':
+      return StringsEs();
+    case 'fr':
+      return StringsFr();
     case 'hi':
       return StringsHi();
+    case 'id':
+      return StringsId();
+    case 'it':
+      return StringsIt();
+    case 'ja':
+      return StringsJa();
+    case 'ko':
+      return StringsKo();
+    case 'pt':
+      return StringsPt();
+    case 'ru':
+      return StringsRu();
+    case 'tr':
+      return StringsTr();
+    case 'zh':
+      return StringsZh();
   }
 
   throw FlutterError(

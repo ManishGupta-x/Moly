@@ -104,7 +104,7 @@ class AddAnniversary extends ConsumerWidget {
       style: TextButton.styleFrom(
         backgroundColor: context.colors.secondary,
         minimumSize: const Size(0, 30), // what can be tapped is larger
-        padding: const EdgeInsets.only(left: 8, right: 12),
+        padding: const EdgeInsetsDirectional.only(start: 8, end: 12),
         textStyle: buttonFont(12),
         iconSize: 16,
       ),

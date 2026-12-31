@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D47 · Fourteen languages (2026-12-31).** Asked for by the owner, because Moly goes out into the world: English, Spanish, Portuguese, French, German, Italian, Turkish, Russian, Indonesian, Hindi, Arabic, Chinese, Japanese and Korean.
+- *Where:* Settings, "Language". By itself Moly follows the phone. Android 13 and iPhones offer the same choice in their own settings.
+- *One source:* `mobile/lib/core/localization/app_*.arb`. The widgets' words come from there too, with `dart run tool/widget_words.dart` in `mobile/`. A test fails when that was forgotten, when a text is missing, or when a page doesn't fit on the smallest phone in any language.
+- *Nobody's gender is assumed.* The wording avoids it where a language would show it.
+- *Arabic* goes from right to left. The room, the widgets, the name Moly and codes keep their sides, so that each name stands below its own character.
+- *Not translated:* the terms and the privacy policy, as the owner decided, the pictures in the guide, and the emails with the code.
+- *Not checked yet* by people who speak these languages. That comes before a launch in their countries.
+
 **D46 · Characters that breathe (2026-12-31).** Asked for by the owner: smoother character animations.
 - *The drawings stay the same.* Each one is laid over a fine grid that bends a little (`liveliness.dart`): the feet stay, the head goes furthest and follows a moment later. Every pose has its own calm or lively way. When a mood changes, or at a touch, there is a small spring.
 - *One small thing of its own* where the drawing offers it: a hand waves, a heart beats, a phone rings, a pencil writes, arms ask for a hug. Where these are is written down per drawing, so new artwork needs new numbers. Without them the whole figure still moves.

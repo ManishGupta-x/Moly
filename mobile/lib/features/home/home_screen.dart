@@ -80,6 +80,7 @@ class HomeScreen extends ConsumerWidget {
                         curve: Curves.easeInOutCubic,
                         alignment: Alignment.topCenter,
                         child: Row(
+                          textDirection: TextDirection.ltr, // each name below its own character
                           crossAxisAlignment: CrossAxisAlignment.start,
                           spacing: MolyTokens.spaceSm,
                           children: [

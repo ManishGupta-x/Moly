@@ -129,6 +129,16 @@ struct Display: Decodable {
     var level = 0
     /// Milliseconds since 1970, null for a plan without an end.
     var until: Double?
+    /// Chosen in Moly, like `hi`. Null follows the phone.
+    var language: String?
+
+    /// That language with this phone's region and clock.
+    var locale: Locale {
+        guard let language, #available(iOS 16, *) else { return .current }
+        var parts = Locale.Components(locale: .current)
+        parts.languageComponents = Locale.Language.Components(identifier: language == "zh" ? "zh-Hans" : language)
+        return Locale(components: parts)
+    }
 
     private var end: Date? { until.map { Date(timeIntervalSince1970: $0 / 1000) } }
 

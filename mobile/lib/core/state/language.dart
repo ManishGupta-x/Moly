@@ -9,7 +9,22 @@ class LanguageChoice extends Notifier<String?> {
   LanguageChoice([this.stored]);
 
   /// What each one calls itself, so that it can be found whatever language Moly is in.
-  static const names = {'en': 'English', 'hi': 'हिन्दी'};
+  static const names = {
+    'en': 'English',
+    'es': 'Español',
+    'pt': 'Português',
+    'fr': 'Français',
+    'de': 'Deutsch',
+    'it': 'Italiano',
+    'tr': 'Türkçe',
+    'ru': 'Русский',
+    'id': 'Bahasa Indonesia',
+    'hi': 'हिन्दी',
+    'ar': 'العربية',
+    'zh': '简体中文',
+    'ja': '日本語',
+    'ko': '한국어',
+  };
 
   /// Read once before the first frame.
   final String? stored;

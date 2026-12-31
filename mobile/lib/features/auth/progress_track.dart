@@ -29,46 +29,52 @@ class ProgressTrack extends StatelessWidget {
           Expanded(
             child: SizedBox(
               height: 24,
-              child: TweenAnimationBuilder(
-                tween: Tween<double>(begin: 0, end: 1),
-                duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 1000),
-                builder: (context, t, _) {
-                  // Waits until the page is there, then goes, then beats once.
-                  final way = Curves.easeInOutCubic.transform(const Interval(0.22, 0.8).transform(t));
-                  final beat = sin(pi * const Interval(0.72, 1).transform(t));
-                  final at = (from + (step - from) * way) / of;
-                  return LayoutBuilder(
-                    builder: (context, box) => Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        for (final (width, color) in [
-                          (box.maxWidth, Colors.white.withValues(alpha: 0.8)),
-                          (box.maxWidth * at, _done),
-                        ])
+              // It fills up the way people read.
+              child: Transform.flip(
+                flipX: Directionality.of(context) == TextDirection.rtl,
+                child: TweenAnimationBuilder(
+                  tween: Tween<double>(begin: 0, end: 1),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 1000),
+                  builder: (context, t, _) {
+                    // Waits until the page is there, then goes, then beats once.
+                    final way = Curves.easeInOutCubic.transform(const Interval(0.22, 0.8).transform(t));
+                    final beat = sin(pi * const Interval(0.72, 1).transform(t));
+                    final at = (from + (step - from) * way) / of;
+                    return LayoutBuilder(
+                      builder: (context, box) => Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          for (final (width, color) in [
+                            (box.maxWidth, Colors.white.withValues(alpha: 0.8)),
+                            (box.maxWidth * at, _done),
+                          ])
+                            Positioned(
+                              left: 0,
+                              top: 9.25,
+                              width: width,
+                              height: 5.5,
+                              child: DecoratedBox(
+                                decoration: ShapeDecoration(color: color, shape: const StadiumBorder()),
+                              ),
+                            ),
                           Positioned(
-                            left: 0,
-                            top: 9.25,
-                            width: width,
-                            height: 5.5,
-                            child: DecoratedBox(
-                              decoration: ShapeDecoration(color: color, shape: const StadiumBorder()),
+                            left: box.maxWidth * at - 10,
+                            top: 2,
+                            child: Transform.rotate(
+                              angle: 0.2,
+                              child: Transform.scale(
+                                scale: 1 + 0.35 * beat,
+                                child: const Icon(Icons.favorite_rounded, size: 20, color: _done),
+                              ),
                             ),
                           ),
-                        Positioned(
-                          left: box.maxWidth * at - 10,
-                          top: 2,
-                          child: Transform.rotate(
-                            angle: 0.2,
-                            child: Transform.scale(
-                              scale: 1 + 0.35 * beat,
-                              child: const Icon(Icons.favorite_rounded, size: 20, color: _done),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
+                        ],
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
           ),

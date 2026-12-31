@@ -10,6 +10,7 @@ import '../platform/widget_bridge.dart';
 import '../storage/vault.dart';
 import '../theme/tokens.g.dart';
 import 'access.dart';
+import 'language.dart';
 import 'moly_controller.dart';
 
 enum BrightnessMode { system, light, dark }
@@ -344,6 +345,7 @@ final widgetDisplayProvider = Provider<void>((ref) {
   final phase = ref.watch(molyProvider.select((s) => s.phase));
   final appearance = ref.watch(appearanceProvider);
   final access = ref.watch(accessProvider);
+  final language = ref.watch(languageProvider);
   if (phase != Phase.paired) return;
   Json colors(Style style) => {'light': style.light, 'dark': style.dark, 'mode': style.mode.name};
   final timetable = access.level.index >= Catalog.schedule.index ? appearance.schedule : const <int, String>{};
@@ -358,6 +360,7 @@ final widgetDisplayProvider = Provider<void>((ref) {
       ],
       'level': access.level.index,
       'until': access.until?.millisecondsSinceEpoch,
+      'language': language,
     }),
   );
 });

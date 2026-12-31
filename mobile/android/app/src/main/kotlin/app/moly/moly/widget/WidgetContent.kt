@@ -104,7 +104,8 @@ class WidgetContent(
             "WATCHING" to "phone", "UNWELL" to "need_hug", "TRAVELLING" to "on_my_way",
         )
 
-        fun load(context: Context, look: WidgetLook): WidgetContent {
+        fun load(phone: Context, look: WidgetLook): WidgetContent {
+            val context = phone.inMolysLanguage()
             val store = WidgetStore(context)
             val snapshot = store.snapshot()
             val blush = MolyTokens.palettes.getValue("blush")

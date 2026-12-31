@@ -1190,7 +1190,7 @@ class StringsEn extends Strings {
   String get planFree => 'Nothing to pay';
 
   @override
-  String get planFreeBody => 'All 11 moments, timers, replies, pairing and privacy. Both picture widgets.';
+  String get planFreeBody => 'All moments, timers, replies, pairing and privacy. Both picture widgets.';
 
   @override
   String get planMonthly => 'Monthly';
@@ -1587,4 +1587,49 @@ class StringsEn extends Strings {
 
   @override
   String get errorPurchase => 'We couldn’t confirm that purchase. Nothing has changed.';
+
+  @override
+  String get widgetDescription =>
+      'Your partner’s character and the moment they shared. Updates when your phone refreshes.';
+
+  @override
+  String get widgetOpen => 'Open Moly';
+
+  @override
+  String get hugSent => 'Hug sent';
+
+  @override
+  String get hiSent => 'Hi sent';
+
+  @override
+  String sharedAt(String time) {
+    return 'Shared $time';
+  }
+
+  @override
+  String togetherDays(int days) {
+    return '${days}d together';
+  }
+
+  @override
+  String togetherYears(int years) {
+    return '${years}y together';
+  }
+
+  @override
+  String togetherYearsDays(int years, int days) {
+    return '${years}y ${days}d together';
+  }
+
+  @override
+  String get agoAfter => ' ago';
+
+  @override
+  String get widgetAsChosen => 'As chosen in Moly';
+
+  @override
+  String get widgetLook => 'Look';
+
+  @override
+  String get widgetLookBody => 'Choose a design and colors for this widget.';
 }

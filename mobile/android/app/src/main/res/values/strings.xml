@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- WRITTEN by tool/widget_words.dart from lib/core/localization/app_en.arb. Do not edit. -->
 <resources>
-    <string name="app_name">Moly</string>
+    <string name="app_name" translatable="false">Moly</string>
     <string name="widget_small">Moly, small</string>
     <string name="widget_medium">Moly, wide</string>
-    <string name="widget_description">Your partner’s character and the moment they shared. Updates when your phone refreshes.</string>
-    <string name="widget_open">Open Moly</string>
     <string name="status_awake">Awake</string>
     <string name="status_sleeping">Sleeping</string>
     <string name="status_busy">I’m busy</string>
@@ -25,27 +24,42 @@
     <string name="status_unwell">Not feeling well</string>
     <string name="status_unknown">Sharing a moment</string>
     <string name="status_none">No moment shared</string>
-    <!-- What the partner would say. Same words as in the iPhone's Localizable.strings. -->
     <string name="say_awake">I’m awake!</string>
     <string name="say_sleeping">Good night</string>
+    <string name="say_busy">I’m busy</string>
     <string name="say_missing_you">I miss you</string>
     <string name="say_free_for_call">Free for a call?</string>
+    <string name="say_in_meeting">In a meeting</string>
+    <string name="say_studying">Studying</string>
+    <string name="say_focusing">Deep focus</string>
     <string name="say_on_my_way">On my way!</string>
     <string name="say_travelling">I’m travelling</string>
+    <string name="say_taking_break">Taking a break</string>
     <string name="say_need_hug">I need a hug</string>
+    <string name="say_thinking_of_you">Thinking of you</string>
     <string name="say_love_you">I love you</string>
     <string name="say_eating">I’m eating</string>
+    <string name="say_working_out">Working out</string>
+    <string name="say_watching">Watching a show</string>
+    <string name="say_unwell">Not feeling well</string>
+    <string name="say_unknown">Sharing a moment</string>
     <string name="say_none">No moments yet</string>
-    <string name="say_hug">A hug for you!</string>
-    <string name="say_hi">Hi!</string>
-    <string name="say_kiss">A kiss for you!</string>
-    <string name="say_miss_you_too">Miss you too!</string>
-    <string name="say_free_now">I’m free now!</string>
+    <string name="widget_description">Your partner’s character and the moment they shared. Updates when your phone refreshes.</string>
+    <string name="widget_open">Open Moly</string>
     <string name="send_hug">Send a hug</string>
     <string name="hug_sent">Hug sent</string>
     <string name="send_hi">Say hi</string>
     <string name="hi_sent">Hi sent</string>
     <string name="send_failed">Try again</string>
+    <string name="say_hug">A hug for you!</string>
+    <string name="say_hi">Hi!</string>
+    <string name="say_kiss">A kiss for you!</string>
+    <string name="say_miss_you_too">Miss you too!</string>
+    <string name="say_free_now">I’m free now!</string>
+    <string name="say_busy_now">I’m busy</string>
+    <string name="ago">" ago"</string>
+    <string name="shared_at">Shared %1$s</string>
+    <string name="until">Until %1$s</string>
     <string name="together_today">Together since today</string>
     <string name="together_days">%1$dd together</string>
     <string name="together_years">%1$dy together</string>
@@ -53,8 +67,4 @@
     <string name="days">%1$dd</string>
     <string name="years">%1$dy</string>
     <string name="years_days">%1$dy %2$dd</string>
-    <!-- After an age such as "12m". The space belongs to it. -->
-    <string name="ago">" ago"</string>
-    <string name="shared_at">Shared %1$s</string>
-    <string name="until">Until %1$s</string>
 </resources>

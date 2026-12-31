@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -48,6 +49,7 @@ import 'package:moly/shared/components/room_header.dart';
 import 'package:moly/shared/components/sections.dart';
 import 'package:moly/shared/components/widget_picture.dart';
 
+import '../tool/widget_words.dart';
 import 'fakes.dart';
 
 /// The app with a fixed state: no network, no storage.
@@ -615,6 +617,8 @@ void main() {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40))); // their pictures
         await tester.pump(const Duration(milliseconds: 100));
       }
+      // Between two frames of calm movement nothing is planned for a moment.
+      await tester.binding.delayed(const Duration(milliseconds: 40));
       return tester.binding.hasScheduledFrame;
     }
 
@@ -655,18 +659,25 @@ void main() {
         ),
       );
       final box = find.byType(ColoredBox);
+      double height() {
+        final drawn = tester.renderObject<RenderBox>(box).getTransformTo(null);
+        return MatrixUtils.transformRect(drawn, Offset.zero & const Size.square(50)).height;
+      }
+
       await show(sways: false);
       expect(tester.binding.hasScheduledFrame, isFalse);
       await tester.tap(box);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pump(const Duration(milliseconds: 50));
-      expect(tester.getRect(box).height, lessThan(48));
+      expect(height(), lessThan(48));
       await tester.pumpAndSettle();
-      expect(tester.getRect(box).height, closeTo(50, 0.2));
+      expect(height(), closeTo(50, 0.2));
       await show(sways: true);
       await tester.pump(const Duration(milliseconds: 100));
+      await tester.binding.delayed(const Duration(milliseconds: 40));
       expect(tester.binding.hasScheduledFrame, isTrue);
+      await tester.pumpWidget(const SizedBox());
     });
 
     test('eating has a drawing of its own, for both', () {
@@ -1960,19 +1971,132 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('Hindi fits on the smallest phone', (tester) async {
-    for (final path in ['/home', '/widgets', '/personalize', '/settings', '/moments?kind=BUSY', '/guide', '/plans']) {
-      await open(
-        tester,
-        paired(pair(theirs: statusJson('AWAKE'), kinds: all)),
-        path,
-        size: const Size(320, 568),
-      );
-      _container.read(languageProvider.notifier).choose('hi');
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: path);
-      await close(tester);
+  group('in every language', () {
+    for (final path in const [
+      '/home',
+      '/home/partner',
+      '/widgets',
+      '/personalize',
+      '/settings',
+      '/moments?kind=BUSY',
+      '/guide',
+      '/guide?part=steps&at=1',
+      '/plans',
+      '/character',
+      '/delete-account',
+    ]) {
+      testWidgets('$path fits on the smallest phone', (tester) async {
+        await open(
+          tester,
+          paired(pair(theirs: statusJson('AWAKE'), mine: statusJson('BUSY'), kinds: all)),
+          path,
+          size: const Size(320, 568),
+        );
+        for (final language in LanguageChoice.names.keys) {
+          _container.read(languageProvider.notifier).choose(language);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 700));
+          expect(tester.takeException(), isNull, reason: language);
+        }
+        await close(tester);
+      });
     }
+    for (final path in const ['/welcome', '/sign-in?new=1']) {
+      testWidgets('$path fits on the smallest phone', (tester) async {
+        await open(tester, const MolyState(phase: Phase.signedOut), path, size: const Size(320, 568));
+        for (final language in LanguageChoice.names.keys) {
+          _container.read(languageProvider.notifier).choose(language);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 700));
+          expect(tester.takeException(), isNull, reason: language);
+        }
+        await close(tester);
+      });
+    }
+
+    testWidgets('Arabic goes from right to left, but nobody changes places', (tester) async {
+      final router = await open(tester, paired(pair(theirs: statusJson('AWAKE'), kinds: all)), null);
+      _container.read(languageProvider.notifier).choose('ar');
+      await tester.pumpAndSettle();
+      final people = find.descendant(of: find.byType(CoupleScene), matching: find.byType(MolyCharacter));
+      expect(tester.getCenter(find.text('Juno').first).dx, lessThan(200));
+      expect(tester.getCenter(find.text('أنا')).dx, greaterThan(200));
+      expect(tester.getCenter(people.first).dx, lessThan(200), reason: 'the partner sits on the left');
+      // The tabs begin on the right, and the light goes with them.
+      final light = find.byKey(const ValueKey('highlight'));
+      final home = find.descendant(of: find.byType(SlidingTabs), matching: find.text('الرئيسية'));
+      expect(tester.getRect(light).contains(tester.getCenter(home)), isTrue);
+      final widgets = find.descendant(of: find.byType(SlidingTabs), matching: find.text('التزيين'));
+      await tester.tap(widgets);
+      await tester.pumpAndSettle();
+      expect(_place(router), '/personalize');
+      expect(tester.getRect(light).contains(tester.getCenter(widgets)), isTrue);
+      // A finger that is drawn along the bar takes the light with it.
+      final finger = await tester.startGesture(tester.getCenter(widgets));
+      await finger.moveBy(const Offset(60, 0));
+      await finger.moveTo(tester.getCenter(home));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(_place(router), '/home');
+      router.go('/widgets');
+      await tester.pumpAndSettle();
+      final wide = find.byKey(const ValueKey('size-medium'));
+      final mark = find.descendant(
+        of: find.ancestor(of: wide, matching: find.byType(Stack)).first,
+        matching: find.byType(AnimatedPositionedDirectional),
+      );
+      final marked = tester.getRect(find.descendant(of: mark, matching: find.byType(DecoratedBox)));
+      expect(marked.contains(tester.getCenter(wide)), isTrue, reason: 'the pink lies behind the chosen word');
+      await close(tester);
+    });
+
+    test('there is a name to choose it by', () {
+      expect({for (final locale in Strings.supportedLocales) locale.languageCode}, LanguageChoice.names.keys.toSet());
+    });
+
+    test('every text is there, with the same places to fill in', () {
+      Json words(String language) =>
+          jsonDecode(File('lib/core/localization/app_$language.arb').readAsStringSync()) as Json;
+      final english = words('en')..removeWhere((key, _) => key.startsWith('@'));
+      Set<String> places(Object? text) => {
+        for (final match in RegExp(r'\{([A-Za-z]+)[,}]').allMatches('$text')) match[1]!,
+      };
+      for (final language in LanguageChoice.names.keys) {
+        final here = words(language);
+        for (final MapEntry(:key, value: text) in english.entries) {
+          expect(here, contains(key), reason: language);
+          expect(places(here[key]), places(text), reason: '$language $key');
+        }
+      }
+    });
+
+    test('what people say is short enough for a widget, where words are never cut off', () {
+      // Letters of Chinese, Japanese and Korean are twice as wide. Marks above and below take no room.
+      int wide(String text) => text.runes.fold(
+        0,
+        (sum, rune) =>
+            sum +
+            (RegExp(r'\p{Mn}|\p{Mc}', unicode: true).hasMatch(String.fromCharCode(rune))
+                ? 0
+                : rune > 0x2E7F
+                ? 2
+                : 1),
+      );
+      for (final language in LanguageChoice.names.keys) {
+        final words = jsonDecode(File('lib/core/localization/app_$language.arb').readAsStringSync()) as Json;
+        for (final MapEntry(:key, :value) in words.entries) {
+          if (!RegExp('^(say|status|send(Hug|Hi)|hugSent|hiSent)').hasMatch(key)) continue;
+          expect(wide(value as String), lessThanOrEqualTo(24), reason: '$language $key: $value');
+          if (key.startsWith('say')) expect(wide(value), lessThanOrEqualTo(19), reason: '$language $key: $value');
+        }
+      }
+    });
+
+    test('the widgets have the same words. After a change: dart run tool/widget_words.dart', () {
+      for (final MapEntry(key: path, value: text) in widgetFiles(Directory.current).entries) {
+        expect(File(path).readAsStringSync(), text, reason: path);
+      }
+    });
   });
 
   testWidgets('the settings end with the version of the app', (tester) async {

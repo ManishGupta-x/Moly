@@ -110,6 +110,7 @@ class MolyWordmark extends StatelessWidget {
   Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
     maxScaleFactor: 1.3, // it is a picture more than a word
     child: Row(
+      textDirection: TextDirection.ltr, // a name looks the same in every language
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
@@ -269,7 +270,10 @@ class _MolyButtonState extends State<MolyButton> {
           ?widget.icon,
         Flexible(child: Text(widget.label, textAlign: TextAlign.center)),
         if (widget.onward && !locked)
-          const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.arrow_forward_rounded, size: 24)),
+          const Padding(
+            padding: EdgeInsetsDirectional.only(start: 6),
+            child: Icon(Icons.arrow_forward_rounded, size: 24),
+          ),
       ],
     );
     if (!widget._primary) return ElevatedButton(onPressed: onPressed, child: child);
@@ -442,7 +446,7 @@ class _NoteState extends State<_Note> with SingleTickerProviderStateMixin {
         color: context.colors.secondary,
         borderRadius: BorderRadius.circular(MolyTokens.radiusPanel),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 10, 18, 10),
+          padding: const EdgeInsetsDirectional.fromSTEB(10, 10, 18, 10),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             spacing: 10,

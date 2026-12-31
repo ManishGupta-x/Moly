@@ -189,6 +189,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Row(
+                            textDirection: TextDirection.ltr, // a name
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               for (final (i, letter) in s.appName.characters.indexed)

@@ -125,7 +125,7 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [ ] Confirmation email after an account deletion
 - [ ] Data export
 - [x] A way in without an account, and a widget hint on home after pairing
-- [ ] App settings: language, about
+- [x] App settings: language (D47), about
 - [x] Terms of use and privacy policy in the app. New accounts have to tick the terms (D26)
 - [ ] **Before anyone outside the test signs up:** fill in everything in double brackets in `mobile/assets/legal`, and have a lawyer read both texts. Until then both pages say that they are a draft
 - [ ] Keep on the server which terms an account agreed to, and when. So far only the phone knows
@@ -154,5 +154,6 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [ ] Real devices: Pixel, Samsung and one maker with strict battery saving, following Plan.md §7
 - [ ] TalkBack and VoiceOver with someone who uses them
 - [x] Dark mode: Midnight and other dark themes
-- [ ] Second language, including one written right to left
+- [x] Thirteen more languages, one of them written right to left (D47)
+- [ ] Have each language read by someone who speaks it
 - [ ] Load test

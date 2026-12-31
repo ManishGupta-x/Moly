@@ -28,9 +28,15 @@ class _MolyCharacterState extends ConsumerState<MolyCharacter> with SingleTicker
   void passes(double seconds) => _life.pass(seconds);
 
   @override
+  bool get hurried => _life.springs;
+
+  @override
   void didUpdateWidget(MolyCharacter old) {
     super.didUpdateWidget(old);
-    if (old.pose != widget.pose) _life.pose = widget.pose;
+    if (old.pose != widget.pose) {
+      _life.pose = widget.pose;
+      hurry();
+    }
   }
 
   @override
@@ -72,7 +78,10 @@ class _MolyCharacterState extends ConsumerState<MolyCharacter> with SingleTicker
     return ExcludeSemantics(
       child: alive
           ? Listener(
-              onPointerDown: (_) => _life.spring(),
+              onPointerDown: (_) {
+                _life.spring();
+                hurry();
+              },
               child: RepaintBoundary(child: figure),
             )
           : figure,

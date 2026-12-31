@@ -33,8 +33,12 @@ class WidgetPicture extends ConsumerWidget {
 
   static Size box(bool small) => small ? const Size(164, 164) : const Size(344, 172);
 
+  /// It is a picture of the widget, which has its own places. In no language it is the other way round.
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) =>
+      Directionality(textDirection: TextDirection.ltr, child: _card(context, ref));
+
+  Widget _card(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
     final design = Catalog.widgets.firstWhere((d) => d.id == look.design, orElse: () => Catalog.widgets.first);
     final small = size == WidgetSize.small;

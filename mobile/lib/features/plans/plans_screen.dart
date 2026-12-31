@@ -262,7 +262,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                               for (final design in Catalog.widgets)
                                 if (design.level == _plan.level)
                                   Padding(
-                                    padding: const EdgeInsets.only(right: 12),
+                                    padding: const EdgeInsetsDirectional.only(end: 12),
                                     child: WidgetPicture(
                                       partner:
                                           pair?.partner ??
@@ -603,7 +603,7 @@ class _Compare extends StatelessWidget {
               Expanded(
                 flex: 40,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(MolyTokens.spaceMd, 8, 4, 8),
+                  padding: const EdgeInsetsDirectional.fromSTEB(MolyTokens.spaceMd, 8, 4, 8),
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(label, style: words.copyWith(fontWeight: FontWeight.w400)),

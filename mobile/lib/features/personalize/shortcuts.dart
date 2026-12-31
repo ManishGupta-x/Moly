@@ -89,7 +89,7 @@ class ShortcutRows extends StatelessWidget {
       child: Text(s.shortcutRemove, style: context.text.labelLarge!.copyWith(color: context.colors.onPrimary)),
     ),
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(
+      padding: const EdgeInsetsDirectional.fromSTEB(
         MolyTokens.spaceMd,
         MolyTokens.spaceXs,
         MolyTokens.spaceXs,

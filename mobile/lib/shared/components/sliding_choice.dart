@@ -62,10 +62,10 @@ class SlidingChoice<T extends Enum> extends StatelessWidget {
           final width = (box.maxWidth - 2 * _inset) / options.length;
           return Stack(
             children: [
-              AnimatedPositioned(
+              AnimatedPositionedDirectional(
                 duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 320),
                 curve: Curves.easeOutCubic,
-                left: _inset + at * width,
+                start: _inset + at * width,
                 width: width,
                 top: _inset,
                 bottom: _inset,

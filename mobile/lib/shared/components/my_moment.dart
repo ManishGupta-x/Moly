@@ -135,12 +135,12 @@ class _Card extends ConsumerWidget {
       ],
     );
     return MolyPanel(
-      padding: const EdgeInsets.fromLTRB(
+      padding: const EdgeInsetsDirectional.fromSTEB(
         MolyTokens.spaceMd,
         MolyTokens.spaceSm,
         MolyTokens.spaceSm,
         MolyTokens.spaceSm,
-      ),
+      ).resolve(Directionality.of(context)),
       child: LayoutBuilder(
         builder: (context, room) {
           // The time itself is what one taps to move the end.
@@ -172,7 +172,7 @@ class _Card extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     left,
-                    Align(alignment: Alignment.centerRight, child: buttons),
+                    Align(alignment: AlignmentDirectional.centerEnd, child: buttons),
                   ],
                 );
         },

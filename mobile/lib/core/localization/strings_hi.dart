@@ -670,7 +670,7 @@ class StringsHi extends Strings {
 
   @override
   String agoHours(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count घंटे पहले', one: '1 घंटे पहले');
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count घंटे पहले', one: '1 घंटा पहले');
     return '$_temp0';
   }
 
@@ -690,7 +690,7 @@ class StringsHi extends Strings {
 
   @override
   String agoHoursSpoken(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count घंटे पहले', one: '1 घंटे पहले');
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count घंटे पहले', one: '1 घंटा पहले');
     return '$_temp0';
   }
 
@@ -1189,7 +1189,7 @@ class StringsHi extends Strings {
   String get planFree => 'कुछ नहीं देना';
 
   @override
-  String get planFreeBody => 'सभी 11 पल, टाइमर, जवाब, जोड़ी और प्राइवेसी। दोनों तस्वीर वाले विजेट।';
+  String get planFreeBody => 'सभी पल, टाइमर, जवाब, जोड़ी और प्राइवेसी। दोनों तस्वीर वाले विजेट।';
 
   @override
   String get planMonthly => 'हर महीने';
@@ -1586,4 +1586,48 @@ class StringsHi extends Strings {
 
   @override
   String get errorPurchase => 'हम उस ख़रीद की पुष्टि नहीं कर पाए। कुछ नहीं बदला।';
+
+  @override
+  String get widgetDescription => 'पार्टनर का कैरेक्टर और साझा किया गया पल। फ़ोन के रिफ़्रेश होने पर बदलता है।';
+
+  @override
+  String get widgetOpen => 'Moly खोलें';
+
+  @override
+  String get hugSent => 'झप्पी भेज दी';
+
+  @override
+  String get hiSent => 'हाय भेज दिया';
+
+  @override
+  String sharedAt(String time) {
+    return '$time बजे साझा किया';
+  }
+
+  @override
+  String togetherDays(int days) {
+    return '$days दिन से साथ';
+  }
+
+  @override
+  String togetherYears(int years) {
+    return '$years साल से साथ';
+  }
+
+  @override
+  String togetherYearsDays(int years, int days) {
+    return '$years साल $days दिन से साथ';
+  }
+
+  @override
+  String get agoAfter => ' पहले';
+
+  @override
+  String get widgetAsChosen => 'जैसा Moly में चुना';
+
+  @override
+  String get widgetLook => 'रूप';
+
+  @override
+  String get widgetLookBody => 'इस विजेट का डिज़ाइन और रंग चुनें।';
 }
