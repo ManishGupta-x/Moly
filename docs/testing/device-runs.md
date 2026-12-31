@@ -77,4 +77,19 @@ The same two simulated iPhones, the practice server, and a third one for signing
 
 Not tried: the lock-screen widget, tinted and clear Home Screens, a restart of the phone, a real iPhone.
 
+## Android, 2026-12-31
+
+An emulated phone (Android 16, 1080 x 2400), debug build, the practice server, and a script as the second person. The first build since the iPhone's design was changed.
+
+| Situation | Result |
+|---|---|
+| Signing up, the character, pairing with a code | As on the iPhone |
+| Paste a whole line of the email into the boxes | One tap on them offers "Paste", all six are filled and tried at once |
+| "I'm busy" for an hour, a hug to the partner, the page with all moments | As on the iPhone, all 17 in sight |
+| Add the wide widget from Moly | The phone's own window shows it as chosen, and Moly says that it is there |
+| The partner shares something new while Moly is open | The widget has it too, with the right pose for a moment that has none of its own |
+| Errors in the phone's log | None |
+
+The widget still has the look from before the iPhone's (D32, D34). Not tried: the small one, a real phone, refreshing while Moly is closed.
+
 Not measured yet: how long an ordinary, unforced background refresh takes on a **real** phone, Android or iPhone.
