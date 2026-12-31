@@ -5,6 +5,7 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 **D46 · Characters that breathe (2026-12-31).** Asked for by the owner: smoother character animations.
 - *The drawings stay the same.* Each one is laid over a fine grid that bends a little (`liveliness.dart`): the feet stay, the head goes furthest and follows a moment later. Every pose has its own calm or lively way. When a mood changes, or at a touch, there is a small spring.
 - *One small thing of its own* where the drawing offers it: a hand waves, a heart beats, a phone rings, a pencil writes, arms ask for a hug. Where these are is written down per drawing, so new artwork needs new numbers. Without them the whole figure still moves.
+- *Eating* has a drawing of its own: the break pose with `assets/source/eating-bowl.svg` over the mug, behind the hands, and cut out of the colour layers.
 - *Only where it can be seen.* Large characters on the page in sight. Not in small pictures, not on widgets, and not for someone who asked their phone for less motion.
 
 **D45 · A short guide for someone new (2026-12-31).** Asked for by the owner: a tutorial with "Skip", and pictures that show step by step how the widget gets onto the phone.

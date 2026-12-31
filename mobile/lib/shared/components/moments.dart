@@ -6,6 +6,7 @@ import '../../core/model/models.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import 'liveliness.dart';
 
 /// Words and pictures for everything the server only names.
 extension StatusWords on StatusKind {
@@ -308,7 +309,7 @@ class PictureTile extends StatelessWidget {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  picture,
+                  LivelyThing(sways: selected, child: picture),
                   if (busy) const SizedBox.square(dimension: 50, child: CircularProgressIndicator(strokeWidth: 2.5)),
                 ],
               ),

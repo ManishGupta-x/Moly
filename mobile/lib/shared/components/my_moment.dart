@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import 'how_long.dart';
 import 'live_time.dart';
+import 'liveliness.dart';
 import 'moly_page.dart';
 import 'moments.dart';
 import 'names.dart';
@@ -111,7 +112,7 @@ class _Card extends ConsumerWidget {
     final what = Row(
       spacing: 12,
       children: [
-        MomentPicture(status.kind, size: 40),
+        LivelyThing(sways: true, child: MomentPicture(status.kind, size: 40)),
         Expanded(child: words),
       ],
     );

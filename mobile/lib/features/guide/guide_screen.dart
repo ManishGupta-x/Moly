@@ -11,6 +11,7 @@ import '../../core/state/guide.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../shared/components/liveliness.dart';
 import '../../shared/components/couple_scene.dart';
 import '../../shared/components/moly_page.dart';
 import '../../shared/components/moments.dart';
@@ -385,7 +386,7 @@ class _Love extends StatelessWidget {
               ],
             ),
             child: Center(
-              child: Image.asset('assets/images/couple.webp', width: side * 0.8, excludeFromSemantics: true),
+              child: SizedBox.square(dimension: side * 0.8, child: const LivelyAsset('assets/images/couple.webp')),
             ),
           ),
         ),

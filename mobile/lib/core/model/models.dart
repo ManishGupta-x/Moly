@@ -76,6 +76,7 @@ enum Pose {
   focusing,
   onMyWay,
   takingBreak,
+  eating,
   needHug,
 
   /// On widgets while nothing particular is shared, and for moments without a pose of their own.
@@ -96,12 +97,12 @@ enum Pose {
     StatusKind.focusing => focusing,
     StatusKind.onMyWay => onMyWay,
     StatusKind.takingBreak => takingBreak,
+    StatusKind.eating => eating,
     StatusKind.needHug => needHug,
     // These have no pose of their own yet. The iPhone's and Android's widgets choose the same ones.
     StatusKind.thinkingOfYou => missingYou,
     StatusKind.loveYou => heartHug,
     StatusKind.travelling => onMyWay,
-    StatusKind.eating => takingBreak,
     StatusKind.workingOut => onMyWay,
     StatusKind.watching => phone,
     StatusKind.unwell => needHug,

@@ -8,6 +8,7 @@ import '../../core/localization/strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/swipe_back.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../shared/components/liveliness.dart';
 import '../../shared/components/moly_page.dart';
 import 'progress_track.dart';
 
@@ -412,7 +413,7 @@ class _Couple extends StatelessWidget {
                     top: 10,
                     width: 216,
                     height: 212,
-                    child: Image.asset('assets/images/couple.webp', fit: BoxFit.contain),
+                    child: LivelyAsset('assets/images/couple.webp'),
                   ),
                 ],
               ),

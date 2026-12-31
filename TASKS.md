@@ -66,7 +66,7 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [x] More gradient colors: behind every page and on the main buttons, in all twelve themes
 - [ ] More scrolling. Home and most pages scroll already, so first name the screens that feel too fixed
 - [x] Smooth animations for the characters (D46)
-- [ ] Smooth animations for the pictures of the moments
+- [x] Smooth animations for the pictures of the moments (D46)
 - [x] New app icon: the Blush heart, also on the opening screens and on widgets without a partner. Seen on a simulated iPhone, not yet on an Android phone
 - [ ] More colorful widgets. 0.2 has ten designs and twelve themes: look at them on a real phone and note what is still too plain
 
@@ -83,7 +83,7 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [ ] Paid plans: Plus, Pro and Lifetime are built, with a test shop only. Real buying is missing
 - [ ] RevenueCat handles the subscriptions, instead of our own receipt checks with Google and Apple
 - [ ] Hearts as the currency in the app
-- [ ] Buy with hearts: clothes, new avatars, new phones. Clothes are only colors today, a new shape needs all fourteen poses
+- [ ] Buy with hearts: clothes, new avatars, new phones. Clothes are only colors today, a new shape needs all fifteen poses
 - [ ] Jewelry and other gifts for the partner, bought with hearts
 - [ ] Gift a membership to the partner or to friends. A plan already covers the partner while paired. Check what the stores allow
 
@@ -100,7 +100,7 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [x] In a meeting, with a timer
 - [x] More moments: studying, deep focus, on my way, taking a break, need a hug
 - [x] And six more: thinking of you, love you, eating, working out, watching a show, not feeling well (D38)
-- [ ] Poses of their own for those six. Until then the characters borrow one
+- [ ] Poses of their own for those six and for travelling. Eating has one, the others borrow
 - [x] Pages and tabs fade, nothing slides
 - [x] Own pictures for the sun and every other moment, no emojis
 - [x] "10s ago" and "2 mins ago" instead of 21:09. The widget counts in minutes. Moments with an end also say until when
@@ -137,7 +137,7 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [x] iPhone: quiet pushes that refresh the widget and the open app, tried between two simulators (D31)
 - [ ] Server: APNs sender behind `PushSender`, a column for the widget's own address, no more than about three background pushes an hour
 - [ ] Android: FCM sender behind `PushSender`, token registration in the app, stale-token cleanup
-- [ ] More hairstyles (each one is a new set of fourteen poses)
+- [ ] More hairstyles (each one is a new set of fifteen poses)
 - [ ] Android widget: instrumented tests for `WidgetStore` and drawing. So far only checked by hand
 - [x] Release signing for Android reads `android/key.properties`
 - [ ] Create the upload key, after the owner's yes

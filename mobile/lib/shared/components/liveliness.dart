@@ -121,6 +121,7 @@ class Liveliness extends ChangeNotifier {
     Pose.focusing: (breath: 0.22, depth: 0.013, swing: 0.08, reach: 0.007),
     Pose.onMyWay: (breath: 0.62, depth: 0.014, swing: 0.62, reach: 0.017),
     Pose.takingBreak: (breath: 0.22, depth: 0.018, swing: 0.13, reach: 0.014),
+    Pose.eating: (breath: 0.30, depth: 0.017, swing: 0.24, reach: 0.016),
     Pose.needHug: (breath: 0.30, depth: 0.017, swing: 0.32, reach: 0.021),
     Pose.heartHug: (breath: 0.30, depth: 0.019, swing: 0.30, reach: 0.023),
     Pose.phone: (breath: 0.25, depth: 0.014, swing: 0.11, reach: 0.010),
@@ -253,8 +254,8 @@ class _Cloth extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final side = size.shortestSide;
-    final from = Offset((size.width - side) / 2, (size.height - side) / 2);
+    final shown = applyBoxFit(BoxFit.contain, picture, size).destination;
+    final from = Offset((size.width - shown.width) / 2, (size.height - shown.height) / 2);
     final places = Float32List((_across + 1) * (_down + 1) * 2);
     final parts = Float32List(places.length);
     final time = life.age - since;
@@ -266,9 +267,9 @@ class _Cloth extends CustomPainter {
         for (final detail in details) {
           moved += detail.at(x, y, time);
         }
-        places[i] = from.dx + (x + moved.dx) * side;
+        places[i] = from.dx + (x + moved.dx) * shown.width;
         parts[i++] = x * picture.width;
-        places[i] = from.dy + (y + moved.dy) * side;
+        places[i] = from.dy + (y + moved.dy) * shown.height;
         parts[i++] = y * picture.height;
       }
     }
@@ -302,5 +303,119 @@ mixin Living<T extends StatefulWidget> on State<T>, SingleTickerProviderStateMix
   void dispose() {
     _time.dispose();
     super.dispose();
+  }
+}
+
+/// A picture from the app's own files that lives like a character, where there is one of the two together. As a
+/// background it has no size of its own.
+class LivelyAsset extends ConsumerStatefulWidget {
+  const LivelyAsset(this.name, {super.key});
+
+  final String name;
+
+  @override
+  ConsumerState<LivelyAsset> createState() => _LivelyAssetState();
+}
+
+class _LivelyAssetState extends ConsumerState<LivelyAsset> with SingleTickerProviderStateMixin, Living {
+  final _life = Liveliness(Pose.heartHug);
+  late final _source = AssetImage(widget.name);
+  ImageStream? _stream;
+  late final _listener = ImageStreamListener((info, _) {
+    if (!mounted) return info.dispose();
+    setState(() {
+      _image?.dispose();
+      _image = info.image.clone();
+    });
+    info.dispose();
+  });
+  ui.Image? _image;
+
+  @override
+  void passes(double seconds) => _life.pass(seconds);
+
+  @override
+  void dispose() {
+    _stream?.removeListener(_listener);
+    super.dispose();
+    _image?.dispose();
+    _life.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final alive = ref.watch(livelyProvider) && !MediaQuery.disableAnimationsOf(context);
+    if (alive && _stream == null) {
+      _stream = _source.resolve(createLocalImageConfiguration(context))..addListener(_listener);
+    }
+    final image = _image;
+    living = alive && image != null;
+    return image != null && alive
+        ? Listener(
+            onPointerDown: (_) => _life.spring(),
+            child: RepaintBoundary(child: LivelyPicture(image, life: _life)),
+          )
+        : DecoratedBox(
+            decoration: BoxDecoration(
+              image: DecorationImage(image: _source, fit: BoxFit.contain),
+            ),
+            child: const SizedBox.expand(),
+          );
+  }
+}
+
+/// A small thing that springs at a touch, and sways gently while it matters.
+class LivelyThing extends ConsumerStatefulWidget {
+  const LivelyThing({required this.child, this.sways = false, super.key});
+
+  final Widget child;
+  final bool sways;
+
+  @override
+  ConsumerState<LivelyThing> createState() => _LivelyThingState();
+}
+
+class _LivelyThingState extends ConsumerState<LivelyThing> with SingleTickerProviderStateMixin, Living {
+  double _stretch = 0;
+  double _speed = 0;
+  double _age = 0;
+
+  /// How much of the swaying there is. It comes and goes softly.
+  double _much = 0;
+
+  @override
+  void passes(double seconds) => setState(() {
+    for (var left = seconds; left > 0; left -= 0.004) {
+      final step = min(left, 0.004);
+      _speed += (-260 * _stretch - 11 * _speed) * step;
+      _stretch += _speed * step;
+    }
+    _much += ((widget.sways ? 1 : 0) - _much) * (1 - exp(-4 * seconds));
+    _age += seconds;
+    if (!widget.sways && _much < 0.01 && _stretch.abs() < 0.002 && _speed.abs() < 0.02) {
+      _much = _stretch = _speed = 0;
+      living = false;
+    }
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!ref.watch(livelyProvider) || MediaQuery.disableAnimationsOf(context)) return widget.child;
+    if (widget.sways) living = true;
+    return Listener(
+      onPointerDown: (_) {
+        _speed = -2.6;
+        living = true;
+      },
+      child: Transform.rotate(
+        angle: 0.09 * _much * sin(2 * pi * 0.45 * _age),
+        child: Transform.scale(
+          scaleX: 1 - 0.8 * _stretch,
+          scaleY: 1 + _stretch + 0.025 * _much * sin(2 * pi * 0.9 * _age),
+          alignment: Alignment.bottomCenter,
+          child: widget.child,
+        ),
+      ),
+    );
   }
 }

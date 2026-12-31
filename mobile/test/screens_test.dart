@@ -642,6 +642,42 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('a drawing springs at a touch and rests again, and sways while its moment is shared', (tester) async {
+      Future<void> show({required bool sways}) => tester.pumpWidget(
+        ProviderScope(
+          overrides: [livelyProvider.overrideWithValue(true)],
+          child: Center(
+            child: LivelyThing(
+              sways: sways,
+              child: const SizedBox.square(dimension: 50, child: ColoredBox(color: Colors.pink)),
+            ),
+          ),
+        ),
+      );
+      final box = find.byType(ColoredBox);
+      await show(sways: false);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      await tester.tap(box);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(tester.getRect(box).height, lessThan(48));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(box).height, closeTo(50, 0.2));
+      await show(sways: true);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.binding.hasScheduledFrame, isTrue);
+    });
+
+    test('eating has a drawing of its own, for both', () {
+      expect(Pose.of(Status.fromJson(statusJson('EATING'))), Pose.eating);
+      for (final base in manifest.options['base']!) {
+        for (final layer in ['', '_skin', '_hairColor', '_outfitColor']) {
+          expect(File('assets/characters/$base/eating$layer.webp').existsSync(), isTrue);
+        }
+      }
+    });
+
     test('keep their feet on the ground, and never jump', () {
       for (final pose in Pose.values) {
         final life = Liveliness(pose);

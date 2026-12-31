@@ -185,7 +185,7 @@ import Testing
         let people = Bundle.main.bundleURL.appendingPathComponent("Frameworks/App.framework/flutter_assets/assets/characters/bun")
         let folder = store.artDirectory.appendingPathComponent("kit-ink-pink-honey")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        for pose in ["neutral", "in_meeting", "missing_you", "sleeping", "need_hug", "heart_hug", "phone", "awake", "taking_break", "free_for_call", "busy", "on_my_way"] {
+        for pose in ["neutral", "in_meeting", "missing_you", "sleeping", "need_hug", "heart_hug", "phone", "awake", "taking_break", "eating", "free_for_call", "busy", "on_my_way"] {
             let picture = try #require(UIImage(contentsOfFile: people.appendingPathComponent("\(pose).webp").path), "\(pose)")
             try picture.pngData()!.write(to: folder.appendingPathComponent("\(pose).png"))
         }

@@ -100,7 +100,7 @@ class WidgetContent(
 
         /** For moments without a pose of their own. Same as Pose.of in Dart. */
         private val poses = mapOf(
-            "THINKING_OF_YOU" to "missing_you", "LOVE_YOU" to "heart_hug", "EATING" to "taking_break", "WORKING_OUT" to "on_my_way",
+            "THINKING_OF_YOU" to "missing_you", "LOVE_YOU" to "heart_hug", "WORKING_OUT" to "on_my_way",
             "WATCHING" to "phone", "UNWELL" to "need_hug", "TRAVELLING" to "on_my_way",
         )
 

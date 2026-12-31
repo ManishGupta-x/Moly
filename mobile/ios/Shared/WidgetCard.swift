@@ -104,7 +104,7 @@ struct Words {
 
     /// For moments without a pose of their own. Same as Pose.of in Dart.
     static let poses = [
-        "THINKING_OF_YOU": "missing_you", "LOVE_YOU": "heart_hug", "EATING": "taking_break", "WORKING_OUT": "on_my_way",
+        "THINKING_OF_YOU": "missing_you", "LOVE_YOU": "heart_hug", "WORKING_OUT": "on_my_way",
         "WATCHING": "phone", "UNWELL": "need_hug", "TRAVELLING": "on_my_way",
     ]
 
