@@ -25,6 +25,7 @@ import 'package:moly/core/state/moly_controller.dart';
 import 'package:moly/core/theme/app_theme.dart';
 import 'package:moly/core/theme/tokens.g.dart';
 import 'package:moly/features/auth/progress_track.dart';
+import 'package:moly/features/partner/partner_screen.dart';
 import 'package:moly/features/settings/settings_screen.dart';
 import 'package:moly/features/shell/tab_shell.dart';
 import 'package:moly/shared/components/couple_scene.dart';
@@ -88,6 +89,9 @@ class _Fixed extends MolyController {
 
   @override
   Future<void> clearStatus() async => done.add('end');
+
+  @override
+  Future<void> send(GestureKind kind) async => state.previewing ? super.send(kind) : done.add('send ${kind.wire}');
 
   @override
   Future<void> agree() async => done.add('agree');
@@ -750,7 +754,7 @@ void main() {
     expect(find.text('Preview only · Nothing sent'), findsOneWidget);
     await tap(find.text('Try another'));
     expect(find.text('Juno sent you a hug'), findsOneWidget);
-    await tap(find.text('Reply to Juno'));
+    await tap(find.text('Send Juno some love'));
     expect(router.state.uri.path, '/home/partner');
     await tap(find.byKey(const ValueKey('send-KISS')));
     expect(find.text('Preview only · Nothing sent'), findsOneWidget);
@@ -794,7 +798,7 @@ void main() {
     await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
-    final home = find.text('Reply to Juno', skipOffstage: false);
+    final home = find.text('Send Juno some love', skipOffstage: false);
     final left = tester.getTopLeft(home);
     await tester.tap(find.text('Personalize').last);
     for (var i = 0; i < 6; i++) {
@@ -1965,6 +1969,58 @@ void main() {
     expect((_container.read(molyProvider.notifier) as _Fixed).done, ['change end 45']);
     expect(sent, isEmpty);
     await tester.pump(const Duration(seconds: 10));
+    await close(tester);
+  });
+
+  testWidgets('love is sent from below the moments, with one tap, and never looks like a chat', (tester) async {
+    final router = await open(tester, paired(pair(theirs: statusJson('SLEEPING'), kinds: all)), null);
+    final button = find.byKey(const ValueKey('send-love'));
+    await tester.scrollUntilVisible(button, 200, scrollable: find.byType(Scrollable).first);
+    expect(tester.getTopLeft(button).dy, greaterThan(tester.getBottomLeft(find.byType(MomentTile).last).dy));
+    expect(find.textContaining('Reply'), findsNothing);
+    expect(find.descendant(of: button, matching: find.text('Send Juno some love')), findsOneWidget);
+    await tester.pumpAndSettle();
+    await tapper(tester)(button);
+    expect(router.state.uri.path, '/home/partner');
+
+    final page = find.byType(PartnerScreen);
+    Finder on(Finder what) => find.descendant(of: page, matching: what);
+    expect(on(find.text('Sleeping')), findsOneWidget);
+    expect(on(find.text('From Juno')), findsOneWidget);
+    expect(on(find.textContaining('♡')), findsNothing);
+    final tiles = on(find.byType(PictureTile));
+    expect(tiles, findsNWidgets(4));
+    expect({for (final tile in tiles.evaluate()) tester.getTopLeft(find.byWidget(tile.widget)).dy}, hasLength(1));
+    expect(tester.getRect(tiles.last).bottom, lessThan(852), reason: 'without scrolling');
+    final moly = _container.read(molyProvider.notifier) as _Fixed;
+    await tapper(tester)(find.byKey(const ValueKey('send-HUG')));
+    expect(moly.done, ['send HUG']);
+    expect(on(find.text('Hi')), findsOneWidget, reason: 'being busy is no love');
+    expect(on(find.text('Busy now')), findsNothing);
+    final note = find.text('Sent to Juno');
+    expect(note, findsOneWidget);
+    expect(
+      tester.getTopLeft(note).dy,
+      greaterThan(tester.getBottomLeft(tiles.last).dy),
+      reason: 'it covers none of them',
+    );
+    router.pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(note, findsNothing, reason: 'it would lie on the tabs of the page before');
+    await tester.pumpAndSettle();
+    await close(tester);
+
+    // Nobody shares anything: the page says so, and love can be sent all the same. An older server doesn't know "Hi".
+    await open(tester, paired(pair()), '/home/partner');
+    expect(on(find.text('No moments yet')), findsOneWidget);
+    expect(tiles, findsNWidgets(4));
+    expect(on(find.text('Hi')), findsNothing);
+    await close(tester);
+
+    // Someone who is free for a call can still be told that it doesn't fit.
+    await open(tester, paired(pair(theirs: statusJson('FREE_FOR_CALL'), kinds: all)), '/home/partner');
+    expect(on(find.text('Busy now')), findsOneWidget);
     await close(tester);
   });
 

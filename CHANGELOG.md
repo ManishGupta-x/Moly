@@ -19,6 +19,7 @@
 - iPhone: while nothing is shared, the widget says hi with one tap
 - iPhone: the small widget is calmer, with the name above the head, one bubble and no days
 - Home page: what you share is one low line with "+15m" and a cross, and a tap on the time moves the end
+- "Send … some love" below the moments takes the place of "Reply to …", and the partner's page sends a kiss, a hug, "miss you too" or "hi" with one tap
 - iPhone: "Show anniversary" can be switched off for a widget
 - An ended moment closes softly, and messages are a small light card with a sign
 - Six more moments: thinking of you, love you, eating, working out, watching a show, not feeling well

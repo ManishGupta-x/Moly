@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D40 · "Send Sam some love" instead of "Reply" (2026-12-31).** The owner read "Reply to Sam" as the way into a chat, and there is none. The button also stood in the middle of the home page.
+
+- *It stands below "Share a moment"* now, with a heart, and says the same whether or not the partner shares something.
+- *The partner's page* has the postcard, what they share in the same low card as on Home, and four drawings that are sent with one tap. Before it had one big button and three small ones of different heights. The postcard has soft corners and Moly's own heart.
+- *"Hi" takes the place of "Busy now"* there, because being busy is no love. Someone who is free for a call can still be told so. A server that doesn't know "Hi" gets the old four.
+- *Kiss, hug, "miss you too" and the phone* are drawn like the moments.
+
 **D39 · The days on a widget are a choice, and nothing vanishes suddenly (2026-12-31).** Three wishes of the owner.
 
 - *"Show anniversary"* stands below "Show nickname" for the iPhone's wide widget, in Moly and under *Edit Widget*. It is on by default, and only there once the day is known. What a widget doesn't show, it doesn't read aloud either.

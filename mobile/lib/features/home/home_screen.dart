@@ -103,14 +103,6 @@ class HomeScreen extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      const SizedBox(height: MolyTokens.spaceXs),
-                      MolyButton(
-                        pair.partner.status == null
-                            ? s.seePartner(pair.partner.nickname)
-                            : s.replyTo(pair.partner.nickname),
-                        icon: const Icon(Icons.reply_rounded, size: 24),
-                        onPressed: () async => openPartner(),
-                      ),
                       const Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -144,6 +136,14 @@ class HomeScreen extends ConsumerWidget {
                         ),
                       ),
                       _Favorites(pair),
+                      const SizedBox(height: MolyTokens.spaceMd),
+                      // Not "reply": there are only small gestures behind it, and no chat.
+                      MolyButton(
+                        s.sendLove(pair.partner.nickname),
+                        key: const ValueKey('send-love'),
+                        icon: const Icon(Icons.favorite_rounded, size: 21),
+                        onPressed: () async => openPartner(),
+                      ),
                       if (state.previewing) _SamplePanel(pair.partner.nickname),
                       MolyHeading(s.tabWidgets, body: s.widgetHint(pair.partner.nickname)),
                       _WidgetTeaser(pair.partner),

@@ -2,7 +2,7 @@
 
     python3 design-system/scripts/draw_moments.py
 
-Writes assets/source/moment-*.svg, in the lines and colours of moment-needhug.png. The .png next to each is the same drawing,
+Writes assets/source/moment-*.svg, and icon-*.svg for two of the gestures, in the lines and colours of moment-needhug.png. The .png next to each is the same drawing,
 512 pixels wide, saved by a browser. build_art.py makes the pictures for the apps from those.
 """
 import pathlib
@@ -192,8 +192,25 @@ def unwell():
     stick = '<g transform="translate(288 322) rotate(-16)">' + shaded("stick", round_box(-8, -15, 142, 30, 15), "#FFFFFF", "#E2E2EA", 0, -5, 11) + '<path d="M26 0 H88" stroke="#FB6B7B" stroke-width="9" stroke-linecap="round"/><circle cx="112" cy="0" r="5" fill="#FB6B7B"/></g>'
     return s + stick + shaded("wrap", wrap, "#FFC0CC", "#F2A0B2", -10, -14) + path("M256 402 C246 430 248 456 256 484", width=11) + heart(156, 440, .42, width=0, glow=False, fill="#FB8490") + heart(366, 440, .42, width=0, glow=False, fill="#FB8490")
 
+def kiss():
+    """A bear that winks and blows a kiss."""
+    s = bear("k", 214, 290, WHITE, "open", size=1.06)
+    # The right eye winks, and the mouth is small and round.
+    s += f'<g transform="translate(214 290) scale(1.06)"><ellipse cx="66" cy="8" rx="24" ry="26" fill="{WHITE["fill"]}"/>' + path("M44 14 Q66 -10 88 14", width=12)
+    s += f'<rect x="-34" y="38" width="68" height="36" fill="{WHITE["fill"]}"/>' + path("M-4 46 C14 42 14 58 -2 58 C14 58 14 76 -4 72", width=10) + "</g>"
+    return s + heart(424, 176, 1.1, turn=10) + heart(452, 66, .66, "#FFB9C4", turn=-12) + heart(352, 92, .46, "#FFB9C4", turn=6) + paw("p9", 330, 424, WHITE, 24)
+
+def misstoo():
+    """Two hearts that lean on each other."""
+    def one(name, x, y, size, turn, fill, shade, face):
+        d = "M0 150 C-52 104 -150 40 -150 -44 C-150 -108 -102 -138 -64 -138 C-32 -138 -10 -120 0 -94 C10 -120 32 -138 64 -138 C102 -138 150 -108 150 -44 C150 40 52 104 0 150 Z"
+        return (f'<g transform="translate({x} {y}) rotate({turn}) scale({size})">' + shaded(name, d, fill, shade, -10, -14, 13 / size) + shine(-104, -62, .9)
+                + f'<g transform="translate({face} 0)">' + eye(-50, -26, "glad", -1) + eye(50, -26, "glad", 1) + cheek(-88, 10, 6) + cheek(88, 10, -6) + path("M-22 6 Q0 32 22 6", width=11) + "</g></g>")
+    return one("h1", 172, 256, 1.04, -9, "#FB8795", "#E9667C", -14) + one("h2", 384, 334, .78, 11, "#FFB9C6", "#F595A8", 0) + heart(350, 92, .6, "#FB8490", turn=8)
+
+GESTURES = dict(kiss=kiss, misstoo=misstoo)
 ALL = dict(thinking=thinking, love=love, eating=eating, gym=gym, watching=watching, unwell=unwell, busy=busy, meeting=meeting, studying=studying, focusing=focusing, onway=onway, awake=awake) | {"break": rest}
 if __name__ == "__main__":
     source = pathlib.Path(__file__).parents[2] / "assets/source"
-    for name, draw in ALL.items():
-        (source / f"moment-{name}.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">{draw()}</svg>\n')
+    for name, draw in [(f"moment-{n}", d) for n, d in ALL.items()] + [(f"icon-{n}", d) for n, d in GESTURES.items()]:
+        (source / f"{name}.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">{draw()}</svg>\n')

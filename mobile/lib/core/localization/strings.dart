@@ -784,17 +784,11 @@ abstract class Strings {
   /// **'Offline · last updated {time}'**
   String lastUpdated(String time);
 
-  /// No description provided for @replyTo.
+  /// No description provided for @sendLove.
   ///
   /// In en, this message translates to:
-  /// **'Reply to {name}'**
-  String replyTo(String name);
-
-  /// No description provided for @seePartner.
-  ///
-  /// In en, this message translates to:
-  /// **'Send {name} something'**
-  String seePartner(String name);
+  /// **'Send {name} some love'**
+  String sendLove(String name);
 
   /// No description provided for @fromPartner.
   ///
@@ -802,11 +796,11 @@ abstract class Strings {
   /// **'From {name}'**
   String fromPartner(String name);
 
-  /// No description provided for @sent.
+  /// No description provided for @sentTo.
   ///
   /// In en, this message translates to:
-  /// **'Sent. It appears when their phone refreshes.'**
-  String get sent;
+  /// **'Sent to {name}'**
+  String sentTo(String name);
 
   /// No description provided for @editCharacter.
   ///

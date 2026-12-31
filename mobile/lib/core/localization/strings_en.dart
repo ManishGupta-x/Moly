@@ -390,13 +390,8 @@ class StringsEn extends Strings {
   }
 
   @override
-  String replyTo(String name) {
-    return 'Reply to $name';
-  }
-
-  @override
-  String seePartner(String name) {
-    return 'Send $name something';
+  String sendLove(String name) {
+    return 'Send $name some love';
   }
 
   @override
@@ -405,7 +400,9 @@ class StringsEn extends Strings {
   }
 
   @override
-  String get sent => 'Sent. It appears when their phone refreshes.';
+  String sentTo(String name) {
+    return 'Sent to $name';
+  }
 
   @override
   String get editCharacter => 'Edit my character';

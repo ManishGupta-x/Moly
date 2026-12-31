@@ -119,8 +119,14 @@ String receivedText(Strings s, String name, GestureKind? kind) => switch (kind) 
 };
 
 /// The gentlest fitting answer comes first (Plan.md, everyday behaviour), after the person's own favourite.
-List<GestureKind> repliesTo(StatusKind? status, {GestureKind? favorite}) {
-  final fitting = _fitting(status);
+///
+/// With [hi], waving takes the place of "Busy now", which only answers someone who is free for a call. Older servers don't
+/// know it.
+List<GestureKind> repliesTo(StatusKind? status, {GestureKind? favorite, bool hi = false}) {
+  final fitting = [
+    for (final kind in _fitting(status))
+      hi && kind == GestureKind.busyNow && status != StatusKind.freeForCall ? GestureKind.hi : kind,
+  ];
   return favorite == null ? fitting : [favorite, ...fitting.where((kind) => kind != favorite)].take(4).toList();
 }
 
@@ -236,11 +242,38 @@ class MomentTile extends StatelessWidget {
   final bool busy;
 
   @override
+  Widget build(BuildContext context) =>
+      PictureTile(picture: MomentPicture(kind, size: 50), label: label, selected: selected, busy: busy, onTap: onTap);
+}
+
+/// A drawing with its word below, to tap.
+class PictureTile extends StatelessWidget {
+  const PictureTile({
+    required this.picture,
+    required this.label,
+    required this.onTap,
+    this.spoken,
+    this.selected = false,
+    this.busy = false,
+    super.key,
+  });
+
+  /// 50 points wide and high.
+  final Widget picture;
+  final String label;
+
+  /// What a screen reader says, where the word alone is too short.
+  final String? spoken;
+  final VoidCallback? onTap;
+  final bool selected;
+  final bool busy;
+
+  @override
   Widget build(BuildContext context) => Semantics(
     button: true,
     selected: selected,
     enabled: onTap != null,
-    label: label,
+    label: spoken ?? label,
     excludeSemantics: true,
     onTap: onTap,
     child: InkWell(
@@ -261,7 +294,7 @@ class MomentTile extends StatelessWidget {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  MomentPicture(kind, size: 50),
+                  picture,
                   if (busy) const SizedBox.square(dimension: 50, child: CircularProgressIndicator(strokeWidth: 2.5)),
                 ],
               ),
