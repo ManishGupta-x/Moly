@@ -34,7 +34,7 @@
 - A swipe to the right goes back, from anywhere on a page, and the page follows the finger. On Android the phone's own swipe from an edge does the same
 - Android: pulling the home page brings out the hearts, like on an iPhone
 - Android: the widgets on your home screen are shown as pictures, and a tap changes one
-- "See all" has a small arrow
+- "See all" has a small arrow, and the names of moments keep clear of each other
 - The settings end with the version of the app
 - After an update, widgets get the newly painted characters as soon as Moly is opened, also without news
 - Terms of use and a privacy policy, still drafts. New accounts agree to the terms first

@@ -33,6 +33,7 @@ import 'package:moly/shared/components/couple_scene.dart';
 import 'package:moly/shared/components/moly_character.dart';
 import 'package:moly/shared/components/moly_page.dart';
 import 'package:moly/shared/components/legal.dart';
+import 'package:moly/shared/components/live_time.dart';
 import 'package:moly/shared/components/moments.dart';
 import 'package:moly/shared/components/my_moment.dart';
 import 'package:moly/shared/components/names.dart';
@@ -2284,6 +2285,55 @@ void main() {
       expect(tester.getSize(words).height, lessThan(40), reason: '${kind.wire}: two lines at the most');
     }
     await close(tester);
+  });
+
+  testWidgets('until when stays together, also where it needs a line of its own', (tester) async {
+    for (final wide in [393.0, 360.0, 320.0]) {
+      await open(
+        tester,
+        paired(pair(theirs: statusJson('TAKING_BREAK'), kinds: all)),
+        null,
+        size: Size(wide, 900),
+      );
+      final line = find.descendant(of: find.byType(LiveLabel), matching: find.textContaining('· Until'));
+      final words = tester.renderObject<RenderParagraph>(
+        find.descendant(of: line.first, matching: find.byType(RichText)),
+      );
+      final text = words.text.toPlainText();
+      final from = text.indexOf('Until');
+      final tops = words
+          .getBoxesForSelection(TextSelection(baseOffset: from, extentOffset: text.length))
+          .map((box) => box.top.round())
+          .toSet();
+      expect(tops, hasLength(1), reason: '$wide: "$text"');
+      await close(tester);
+    }
+  });
+
+  testWidgets('the names of moments keep clear of each other, on narrow phones too', (tester) async {
+    for (final wide in [430.0, 393.0, 360.0, 320.0]) {
+      await open(tester, paired(pair(kinds: all)), '/moments', size: Size(wide, 1200));
+      // Where the letters are. A name of two lines is as wide as its tile, whatever stands in it.
+      Rect letters(StatusKind kind) {
+        final words = tester.renderObject<RenderParagraph>(
+          find.descendant(of: find.byKey(ValueKey('moment-${kind.wire}')), matching: find.byType(RichText)),
+        );
+        return words
+            .getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: words.text.toPlainText().length))
+            .map((box) => box.toRect().shift(words.localToGlobal(Offset.zero)))
+            .reduce((a, b) => a.expandToInclude(b));
+      }
+
+      for (final (i, kind) in StatusKind.values.indexed) {
+        for (final other in StatusKind.values.skip(i + 1)) {
+          final (a, b) = (letters(kind), letters(other));
+          if (a.bottom <= b.top || b.bottom <= a.top) continue;
+          final gap = a.left < b.left ? b.left - a.right : a.left - b.right;
+          expect(gap, greaterThanOrEqualTo(7), reason: '$wide: ${kind.name} and ${other.name}');
+        }
+      }
+      await close(tester);
+    }
   });
 
   testWidgets('sharing a moment: the times and the button float together, and nothing has to be scrolled', (

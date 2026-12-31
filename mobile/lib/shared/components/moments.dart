@@ -29,11 +29,14 @@ extension StatusWords on StatusKind {
     StatusKind.unwell => s.statusUnwell,
   };
 
-  /// What a tap on it says. Shorter and warmer than the name where there is something better.
+  /// What stands below its picture on a tile, the same everywhere. Shorter and warmer than the name where there is
+  /// something better.
   String action(Strings s) => switch (this) {
     StatusKind.missingYou => s.shareMissingYou,
     StatusKind.freeForCall => s.shareFreeForCall,
     StatusKind.sleeping => s.shareSleeping,
+    StatusKind.watching => s.shareWatching,
+    StatusKind.unwell => s.shareUnwell,
     _ => label(s),
   };
 
@@ -243,8 +246,14 @@ class MomentTile extends StatelessWidget {
   final bool busy;
 
   @override
-  Widget build(BuildContext context) =>
-      PictureTile(picture: MomentPicture(kind, size: 50), label: label, selected: selected, busy: busy, onTap: onTap);
+  Widget build(BuildContext context) => PictureTile(
+    picture: MomentPicture(kind, size: 50),
+    label: label,
+    spoken: kind.label(Strings.of(context)),
+    selected: selected,
+    busy: busy,
+    onTap: onTap,
+  );
 }
 
 /// A drawing with its word below, to tap.
@@ -300,7 +309,11 @@ class PictureTile extends StatelessWidget {
                 ],
               ),
             ),
-            Text(label, textAlign: TextAlign.center, style: context.text.labelSmall),
+            // Never touches the words of its neighbour, however little room there is.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Text(label, textAlign: TextAlign.center, style: context.text.labelSmall),
+            ),
           ],
         ),
       ),

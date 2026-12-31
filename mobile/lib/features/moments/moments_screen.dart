@@ -165,7 +165,7 @@ class _MomentsScreenState extends ConsumerState<MomentsScreen> {
                     builder: (tile) => MomentTile(
                       key: ValueKey('moment-${option.wire}'),
                       kind: option,
-                      label: option.label(s),
+                      label: option.action(s),
                       selected: option == kind,
                       onTap: pair.paused ? null : () => _choose(option, tile),
                     ),

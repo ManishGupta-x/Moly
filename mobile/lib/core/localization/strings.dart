@@ -1378,6 +1378,18 @@ abstract class Strings {
   /// **'Good night'**
   String get shareSleeping;
 
+  /// No description provided for @shareWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Watching'**
+  String get shareWatching;
+
+  /// No description provided for @shareUnwell.
+  ///
+  /// In en, this message translates to:
+  /// **'Unwell'**
+  String get shareUnwell;
+
   /// No description provided for @nothingYet.
   ///
   /// In en, this message translates to:

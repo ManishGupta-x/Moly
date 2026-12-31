@@ -263,6 +263,8 @@
   "shareMissingYou": "Miss you",
   "shareFreeForCall": "Free to call?",
   "shareSleeping": "Good night",
+  "shareWatching": "Watching",
+  "shareUnwell": "Unwell",
   "nothingYet": "No moments yet",
   "minutesShort": "{count}m",
   "@minutesShort": { "placeholders": { "count": { "type": "int" } } },

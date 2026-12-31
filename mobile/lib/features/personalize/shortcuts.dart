@@ -110,7 +110,7 @@ class ShortcutRows extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
                   onPressed: () => _pick(context),
-                  child: Text(kind.label(s)),
+                  child: Text(kind.action(s)),
                 ),
                 TextButton(
                   style: TextButton.styleFrom(
@@ -198,7 +198,7 @@ class _PickerState extends State<_Picker> {
                         MomentTile(
                           key: ValueKey('pick-${kind.wire}'),
                           kind: kind,
-                          label: kind.label(s),
+                          label: kind.action(s),
                           selected: _chosen.contains(kind),
                           onTap: (_chosen.contains(kind) ? _chosen.length == 1 : full) ? null : () => _tap(kind),
                         ),

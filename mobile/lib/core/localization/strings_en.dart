@@ -733,6 +733,12 @@ class StringsEn extends Strings {
   String get shareSleeping => 'Good night';
 
   @override
+  String get shareWatching => 'Watching';
+
+  @override
+  String get shareUnwell => 'Unwell';
+
+  @override
   String get nothingYet => 'No moments yet';
 
   @override
