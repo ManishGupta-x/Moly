@@ -162,7 +162,8 @@ class TimerTest extends ApiTest {
 			db.sql("""
 					alter table current_status add constraint current_status_kind_check check (kind in ('AWAKE', 'SLEEPING',
 					  'MISSING_YOU', 'FREE_FOR_CALL', 'BUSY', 'IN_MEETING', 'STUDYING', 'FOCUSING', 'ON_MY_WAY', 'TAKING_BREAK',
-					  'NEED_HUG', 'THINKING_OF_YOU', 'LOVE_YOU', 'EATING', 'WORKING_OUT', 'WATCHING', 'UNWELL'))""").update();
+					  'NEED_HUG', 'THINKING_OF_YOU', 'LOVE_YOU', 'EATING', 'WORKING_OUT', 'WATCHING', 'UNWELL',
+					  'TRAVELLING'))""").update();
 		}
 	}
 }

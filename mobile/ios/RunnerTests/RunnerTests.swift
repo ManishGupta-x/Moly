@@ -164,7 +164,7 @@ import Testing
     }
 
     @Test func everyMomentHasWordsAPictureAndAPose() throws {
-        #expect(Words.kinds.count == 17)
+        #expect(Words.kinds.count == 18)
         #expect(Set(Words.kinds.keys) == Set(Words.pictures.keys))
         #expect(Set(Words.kinds.keys) == Set(MolyTokens.momentPalettes.keys))
         let people = Bundle.main.bundleURL.appendingPathComponent("Frameworks/App.framework/flutter_assets/assets/characters/bun")
@@ -209,7 +209,7 @@ import Testing
         others.append(store.card(at: .now, look: WidgetLook(design: "simple", calm: true)))
         for i in others.indices { others[i].display = Display(level: 2) }
         // The same designs with the longest words there are, which become smaller and are never cut off.
-        let long = ["FREE_FOR_CALL", "WATCHING", "UNWELL", "EATING", "LOVE_YOU", "WORKING_OUT", "THINKING_OF_YOU"]
+        let long = ["FREE_FOR_CALL", "WATCHING", "UNWELL", "EATING", "LOVE_YOU", "WORKING_OUT", "THINKING_OF_YOU", "TRAVELLING"]
         let full: [Card] = MolyTokens.designs.enumerated().map { i, design in
             store.save(snapshot(revision: 100 + i, kind: long[i % long.count], since: "2024-12-28", name: "Shashank"), startedIn: store.epoch)
             var card = store.card(at: .now, look: WidgetLook(design: design.id))

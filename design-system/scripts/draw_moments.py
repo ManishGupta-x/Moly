@@ -192,6 +192,20 @@ def unwell():
     stick = '<g transform="translate(288 322) rotate(-16)">' + shaded("stick", round_box(-8, -15, 142, 30, 15), "#FFFFFF", "#E2E2EA", 0, -5, 11) + '<path d="M26 0 H88" stroke="#FB6B7B" stroke-width="9" stroke-linecap="round"/><circle cx="112" cy="0" r="5" fill="#FB6B7B"/></g>'
     return s + stick + shaded("wrap", wrap, "#FFC0CC", "#F2A0B2", -10, -14) + path("M256 402 C246 430 248 456 256 484", width=11) + heart(156, 440, .42, width=0, glow=False, fill="#FB8490") + heart(366, 440, .42, width=0, glow=False, fill="#FB8490")
 
+def travelling():
+    """A small aeroplane that is glad to fly, above a cloud."""
+    cloud = "M-66 52 C-104 52 -116 6 -84 -8 C-88 -48 -40 -66 -16 -44 C6 -76 62 -64 64 -26 C104 -26 112 38 72 52 Z"
+    s = '<g transform="translate(60 12) scale(.87) rotate(-13 256 256)">'
+    s += path("M4 214 H-26", width=15) + path("M14 296 H-32", width=15)
+    s += shaded("far", "M214 186 L186 88 Q182 68 204 68 H232 Q246 68 254 80 L334 186 Z", "#8CC4EC", "#6FA9DA", -6, -8)
+    s += shaded("fin", "M52 262 L34 118 Q32 96 54 96 H84 Q102 96 110 112 L182 226 Z", "#FB8795", "#E9667C", -8, -8)
+    s += shaded("hull", "M44 262 C44 208 140 168 284 168 C420 168 492 214 492 268 C492 330 414 366 284 366 C134 366 44 326 44 262 Z", "#FFFDFB", "#DCE3F6", -8, -26)
+    for x in (116, 180): s += shaded(f"pane{x}", f"M{x-23} 250 A23 23 0 1 1 {x+23} 250 A23 23 0 1 1 {x-23} 250 Z", "#BDE3FA", "#8CC4EC", -5, -6, 11)
+    s += eye(322, 254, "glad", -1) + eye(436, 254, "glad", 1) + cheek(286, 298, 6, .9) + cheek(462, 296, -6, .8) + path("M352 278 Q379 316 406 278 Z", "#F9777F", 10)
+    s += shaded("near", "M150 318 L84 452 Q76 474 100 474 H138 Q154 474 166 460 L296 330 Q250 306 150 318 Z", "#BDE3FA", "#8CC4EC", -10, -10) + "</g>"
+    s += '<g transform="translate(412 424) scale(.88)">' + shaded("cloud", cloud, "#FFFDFB", "#E6E3F8", -5, -9, 12) + "</g>"
+    return s + heart(446, 76, .62, turn=12)
+
 def kiss():
     """A bear that winks and blows a kiss."""
     s = bear("k", 214, 290, WHITE, "open", size=1.06)
@@ -209,7 +223,7 @@ def misstoo():
     return one("h1", 172, 256, 1.04, -9, "#FB8795", "#E9667C", -14) + one("h2", 384, 334, .78, 11, "#FFB9C6", "#F595A8", 0) + heart(350, 92, .6, "#FB8490", turn=8)
 
 GESTURES = dict(kiss=kiss, misstoo=misstoo)
-ALL = dict(thinking=thinking, love=love, eating=eating, gym=gym, watching=watching, unwell=unwell, busy=busy, meeting=meeting, studying=studying, focusing=focusing, onway=onway, awake=awake) | {"break": rest}
+ALL = dict(thinking=thinking, love=love, eating=eating, gym=gym, watching=watching, unwell=unwell, travelling=travelling, busy=busy, meeting=meeting, studying=studying, focusing=focusing, onway=onway, awake=awake) | {"break": rest}
 if __name__ == "__main__":
     source = pathlib.Path(__file__).parents[2] / "assets/source"
     for name, draw in [(f"moment-{n}", d) for n, d in ALL.items()] + [(f"icon-{n}", d) for n, d in GESTURES.items()]:

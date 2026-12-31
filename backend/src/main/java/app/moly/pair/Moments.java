@@ -21,6 +21,7 @@ public final class Moments {
 		STUDYING(Duration.ofMinutes(60)),
 		FOCUSING(Duration.ofMinutes(45)),
 		ON_MY_WAY(Duration.ofMinutes(30)),
+		TRAVELLING(Duration.ofHours(4)),
 		TAKING_BREAK(Duration.ofMinutes(15)),
 		NEED_HUG(Duration.ofMinutes(60)),
 		THINKING_OF_YOU(Duration.ofHours(4)),

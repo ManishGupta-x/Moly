@@ -8,7 +8,7 @@ import org.springframework.validation.annotation.Validated;
 /**
  * @param secret   server-only secret that keys code digests and device-token encryption (MOLY_SECRET)
  * @param mailFrom sender address of sign-in codes (MOLY_MAIL_FROM)
- * @param newMoments whether the moments from V7 and V11 may be shared (MOLY_NEW_MOMENTS). Reading them always works
+ * @param newMoments whether the moments from V7, V11 and V12 may be shared (MOLY_NEW_MOMENTS). Reading them always works
  */
 @Validated
 @ConfigurationProperties("moly")

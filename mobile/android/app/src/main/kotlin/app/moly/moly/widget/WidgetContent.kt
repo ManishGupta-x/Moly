@@ -70,6 +70,7 @@ class WidgetContent(
             "STUDYING" to Moment(R.string.status_studying, R.string.status_studying, "moment_studying"),
             "FOCUSING" to Moment(R.string.status_focusing, R.string.status_focusing, "moment_focusing"),
             "ON_MY_WAY" to Moment(R.string.status_on_my_way, R.string.say_on_my_way, "moment_onway"),
+            "TRAVELLING" to Moment(R.string.status_travelling, R.string.say_travelling, "moment_travelling"),
             "TAKING_BREAK" to Moment(R.string.status_taking_break, R.string.status_taking_break, "moment_break"),
             "NEED_HUG" to Moment(R.string.status_need_hug, R.string.say_need_hug, "moment_needhug"),
             "THINKING_OF_YOU" to Moment(R.string.status_thinking_of_you, R.string.status_thinking_of_you, "moment_thinking"),
@@ -94,13 +95,13 @@ class WidgetContent(
 
         /** The partner plans around the end of these. Same as StatusKind.hasEnd in Dart. */
         private val withEnd = setOf(
-            "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "FREE_FOR_CALL", "ON_MY_WAY", "TAKING_BREAK", "EATING", "WORKING_OUT", "WATCHING",
+            "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "FREE_FOR_CALL", "ON_MY_WAY", "TRAVELLING", "TAKING_BREAK", "EATING", "WORKING_OUT", "WATCHING",
         )
 
         /** For moments without a pose of their own. Same as Pose.of in Dart. */
         private val poses = mapOf(
             "THINKING_OF_YOU" to "missing_you", "LOVE_YOU" to "heart_hug", "EATING" to "taking_break", "WORKING_OUT" to "on_my_way",
-            "WATCHING" to "phone", "UNWELL" to "need_hug",
+            "WATCHING" to "phone", "UNWELL" to "need_hug", "TRAVELLING" to "on_my_way",
         )
 
         fun load(context: Context, look: WidgetLook): WidgetContent {

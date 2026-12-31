@@ -14,6 +14,7 @@
     <string name="status_studying">Studying</string>
     <string name="status_focusing">Deep focus</string>
     <string name="status_on_my_way">On my way</string>
+    <string name="status_travelling">Travelling</string>
     <string name="status_taking_break">Taking a break</string>
     <string name="status_need_hug">Need a hug</string>
     <string name="status_thinking_of_you">Thinking of you</string>
@@ -30,6 +31,7 @@
     <string name="say_missing_you">I miss you</string>
     <string name="say_free_for_call">Free for a call?</string>
     <string name="say_on_my_way">On my way!</string>
+    <string name="say_travelling">I’m travelling</string>
     <string name="say_need_hug">I need a hug</string>
     <string name="say_love_you">I love you</string>
     <string name="say_eating">I’m eating</string>

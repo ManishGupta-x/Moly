@@ -282,6 +282,9 @@ class StringsEn extends Strings {
   String get sayOnMyWay => 'On my way!';
 
   @override
+  String get sayTravelling => 'I’m travelling';
+
+  @override
   String get sayNeedHug => 'I need a hug';
 
   @override
@@ -624,6 +627,9 @@ class StringsEn extends Strings {
 
   @override
   String get statusOnMyWay => 'On my way';
+
+  @override
+  String get statusTravelling => 'Travelling';
 
   @override
   String get statusTakingBreak => 'Taking a break';

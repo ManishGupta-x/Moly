@@ -87,10 +87,11 @@ struct Words {
         "TAKING_BREAK": "status_taking_break", "NEED_HUG": "status_need_hug",
         "THINKING_OF_YOU": "status_thinking_of_you", "LOVE_YOU": "status_love_you", "EATING": "status_eating",
         "WORKING_OUT": "status_working_out", "WATCHING": "status_watching", "UNWELL": "status_unwell",
+        "TRAVELLING": "status_travelling",
     ]
 
     /// The partner plans around the end of these. Same as StatusKind.hasEnd in Dart.
-    private static let withEnd: Set = ["BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "FREE_FOR_CALL", "ON_MY_WAY", "TAKING_BREAK", "EATING", "WORKING_OUT", "WATCHING"]
+    private static let withEnd: Set = ["BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "FREE_FOR_CALL", "ON_MY_WAY", "TRAVELLING", "TAKING_BREAK", "EATING", "WORKING_OUT", "WATCHING"]
 
     /// How Moly's files call them. Same as StatusKind.icon in Dart.
     static let pictures = [
@@ -98,12 +99,13 @@ struct Words {
         "IN_MEETING": "meeting", "STUDYING": "studying", "FOCUSING": "focusing", "ON_MY_WAY": "onway",
         "TAKING_BREAK": "break", "NEED_HUG": "needhug", "THINKING_OF_YOU": "thinking", "LOVE_YOU": "love",
         "EATING": "eating", "WORKING_OUT": "gym", "WATCHING": "watching", "UNWELL": "unwell",
+        "TRAVELLING": "travelling",
     ]
 
     /// For moments without a pose of their own. Same as Pose.of in Dart.
     static let poses = [
         "THINKING_OF_YOU": "missing_you", "LOVE_YOU": "heart_hug", "EATING": "taking_break", "WORKING_OUT": "on_my_way",
-        "WATCHING": "phone", "UNWELL": "need_hug",
+        "WATCHING": "phone", "UNWELL": "need_hug", "TRAVELLING": "on_my_way",
     ]
 
     /// The same for what the partner may send, and the pose that goes with it.

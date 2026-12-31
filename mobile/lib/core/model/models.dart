@@ -15,6 +15,7 @@ enum StatusKind {
   studying('STUDYING', Duration(minutes: 60), MomentGroup.focus),
   focusing('FOCUSING', Duration(minutes: 45), MomentGroup.focus),
   onMyWay('ON_MY_WAY', Duration(minutes: 30), MomentGroup.daily),
+  travelling('TRAVELLING', Duration(hours: 4), MomentGroup.daily),
   takingBreak('TAKING_BREAK', Duration(minutes: 15), MomentGroup.daily),
   needHug('NEED_HUG', Duration(minutes: 60), MomentGroup.together),
   thinkingOfYou('THINKING_OF_YOU', Duration(hours: 4), MomentGroup.together),
@@ -37,7 +38,8 @@ enum StatusKind {
 
   /// The partner plans around when these end, so the end is shown next to how long ago it was shared.
   bool get hasEnd =>
-      group == MomentGroup.focus || const [freeForCall, onMyWay, takingBreak, eating, watching].contains(this);
+      group == MomentGroup.focus ||
+      const [freeForCall, onMyWay, travelling, takingBreak, eating, watching].contains(this);
 }
 
 /// The server refuses anything outside, and anything that would end later than a day after it was shared.
@@ -98,6 +100,7 @@ enum Pose {
     // These have no pose of their own yet. The iPhone's and Android's widgets choose the same ones.
     StatusKind.thinkingOfYou => missingYou,
     StatusKind.loveYou => heartHug,
+    StatusKind.travelling => onMyWay,
     StatusKind.eating => takingBreak,
     StatusKind.workingOut => onMyWay,
     StatusKind.watching => phone,

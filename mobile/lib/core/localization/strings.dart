@@ -604,6 +604,12 @@ abstract class Strings {
   /// **'On my way!'**
   String get sayOnMyWay;
 
+  /// No description provided for @sayTravelling.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m travelling'**
+  String get sayTravelling;
+
   /// No description provided for @sayNeedHug.
   ///
   /// In en, this message translates to:
@@ -1203,6 +1209,12 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'On my way'**
   String get statusOnMyWay;
+
+  /// No description provided for @statusTravelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Travelling'**
+  String get statusTravelling;
 
   /// No description provided for @statusTakingBreak.
   ///

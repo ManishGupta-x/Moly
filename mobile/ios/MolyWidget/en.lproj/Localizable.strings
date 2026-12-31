@@ -17,6 +17,7 @@
 "status_working_out" = "Working out";
 "status_watching" = "Watching a show";
 "status_unwell" = "Not feeling well";
+"status_travelling" = "Travelling";
 "status_unknown" = "Sharing a moment";
 "status_none" = "No moment shared";
 "say_awake" = "I’m awake!";
@@ -36,6 +37,7 @@
 "say_working_out" = "Working out";
 "say_watching" = "Watching a show";
 "say_unwell" = "Not feeling well";
+"say_travelling" = "I’m travelling";
 "say_unknown" = "Sharing a moment";
 "say_none" = "No moments yet";
 "say_hug" = "A hug for you!";

@@ -2,6 +2,8 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D44 · Travelling (2026-12-31).** Asked for by the owner, next to "On my way": that one is the way to each other, this one is a trip. A small aeroplane with a face, usually four hours, always with an end. V12 lets the database store it, behind the same switch as the other new moments. An app or a widget from before shows it as "Sharing a moment". The characters wave with their bag, as for "On my way".
+
 **D43 · Android moves like the iPhone (2026-12-31).** Asked for by the owner, who missed the hearts at both ends of the home page.
 - *Pages go a little past their ends* on every phone (`MolyScrolling`). Android only stretches what is there, so nothing that waits past the end could be seen: the room that grows, the rising hearts, the two that meet at the bottom.
 - *A swipe goes back* from anywhere on a page, and the page follows the finger. Before, Android was left to itself. Its own gesture from both edges moves the page in the same way, on Android 14 and later. It begins as a touch that Android then takes away from the app, so that touch no longer counts (`_androids` in `swipe_back.dart`).

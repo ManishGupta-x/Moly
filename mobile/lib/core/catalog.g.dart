@@ -51,7 +51,7 @@ abstract final class Catalog {
   static const customAccent = PlanLevel.devoted;
   static const schedule = PlanLevel.devoted;
   static const scheduledLooks = 4;
-  static const momentPalettes = {'AWAKE': 'blush', 'MISSING_YOU': 'blush', 'NEED_HUG': 'blush', 'SLEEPING': 'midnight', 'FOCUSING': 'midnight', 'BUSY': 'lavender', 'IN_MEETING': 'lavender', 'STUDYING': 'lavender', 'FREE_FOR_CALL': 'sage', 'ON_MY_WAY': 'sage', 'TAKING_BREAK': 'sage', 'THINKING_OF_YOU': 'blush', 'LOVE_YOU': 'blush', 'EATING': 'sage', 'WORKING_OUT': 'sage', 'WATCHING': 'lavender', 'UNWELL': 'lavender'};
+  static const momentPalettes = {'AWAKE': 'blush', 'MISSING_YOU': 'blush', 'NEED_HUG': 'blush', 'SLEEPING': 'midnight', 'FOCUSING': 'midnight', 'BUSY': 'lavender', 'IN_MEETING': 'lavender', 'STUDYING': 'lavender', 'FREE_FOR_CALL': 'sage', 'ON_MY_WAY': 'sage', 'TRAVELLING': 'sage', 'TAKING_BREAK': 'sage', 'THINKING_OF_YOU': 'blush', 'LOVE_YOU': 'blush', 'EATING': 'sage', 'WORKING_OUT': 'sage', 'WATCHING': 'lavender', 'UNWELL': 'lavender'};
   static const offers = [
     Offer('smitten_monthly', 'smitten', PlanLevel.smitten, 'month'),
     Offer('smitten_yearly', 'smitten', PlanLevel.smitten, 'year'),
