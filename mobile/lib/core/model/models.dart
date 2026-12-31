@@ -8,7 +8,7 @@ enum MomentGroup { together, focus, daily }
 enum StatusKind {
   awake('AWAKE', Duration(hours: 2), MomentGroup.daily),
   sleeping('SLEEPING', Duration(hours: 8), MomentGroup.daily),
-  busy('BUSY', Duration(hours: 2), MomentGroup.focus),
+  busy('BUSY', Duration(hours: 1), MomentGroup.focus),
   missingYou('MISSING_YOU', Duration(hours: 4), MomentGroup.together),
   freeForCall('FREE_FOR_CALL', Duration(minutes: 30), MomentGroup.together),
   inMeeting('IN_MEETING', Duration(minutes: 30), MomentGroup.focus),

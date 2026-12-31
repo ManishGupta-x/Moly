@@ -6,6 +6,7 @@ import '../../core/model/models.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import 'how_long.dart';
 import 'live_time.dart';
 import 'moly_page.dart';
 import 'moments.dart';
@@ -29,6 +30,18 @@ Future<bool> mayReplace(BuildContext context, WidgetRef ref, StatusKind kind, {b
   );
 }
 
+/// Asks how much longer something runs that is already shared.
+Future<void> moveEnd(BuildContext context, WidgetRef ref, Status status) async {
+  final until = await askHowLong(context, status.kind!, ends: status.expiresAt);
+  if (until == null || !context.mounted) return;
+  await attempt(
+    context,
+    ref,
+    () => ref.read(molyProvider.notifier).changeEnd(status, until),
+    done: Strings.of(context).endMovedNote(clockTime(context, until)),
+  );
+}
+
 /// What I'm sharing right now, how long it still lasts, and everything one can do about it.
 class MyMoment extends ConsumerWidget {
   const MyMoment({this.brief = false, super.key});
@@ -45,21 +58,6 @@ class MyMoment extends ConsumerWidget {
     if (pair == null || status == null) return const SizedBox.shrink();
     final moly = ref.read(molyProvider.notifier);
     final timed = status.kind?.hasEnd ?? false;
-
-    Future<void> changeEnd() async {
-      final ends = status.expiresAt.toLocal();
-      final time = await showTimePicker(
-        context: context,
-        initialTime: TimeOfDay.fromDateTime(ends),
-        helpText: s.changeEnd,
-      );
-      if (time == null || !context.mounted) return;
-      final now = state.now.toLocal();
-      var until = DateTime(now.year, now.month, now.day, time.hour, time.minute);
-      // A quarter past midnight, chosen in the evening, is tomorrow.
-      if (!until.isAfter(now)) until = DateTime(now.year, now.month, now.day + 1, time.hour, time.minute);
-      await attempt(context, ref, () => moly.changeEnd(status, until), done: s.endMovedNote(clockTime(context, until)));
-    }
 
     final more = timed && pair.canChangeEnd && !brief;
     final quiet = context.text.bodySmall;
@@ -130,7 +128,7 @@ class MyMoment extends ConsumerWidget {
                   child: InkWell(
                     key: const ValueKey('change-end'),
                     borderRadius: BorderRadius.circular(MolyTokens.radiusPanel - MolyTokens.spaceSm),
-                    onTap: changeEnd,
+                    onTap: () => moveEnd(context, ref, status),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: MolyTokens.minTapSize),
                       child: what,

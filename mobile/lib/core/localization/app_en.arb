@@ -261,6 +261,7 @@
   "hoursShort": "{count}h",
   "@hoursShort": { "placeholders": { "count": { "type": "int" } } },
   "howLong": "For how long?",
+  "untilWhen": "Until when?",
   "custom": "Custom",
   "customMinutes": "Minutes, from 5 to 1440",
   "visibleTo": "Until {time} · visible to {name}",

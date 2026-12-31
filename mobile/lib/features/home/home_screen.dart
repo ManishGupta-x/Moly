@@ -12,6 +12,7 @@ import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../shared/components/couple_scene.dart';
+import '../../shared/components/how_long.dart';
 import '../../shared/components/keep_look.dart';
 import '../../shared/components/live_time.dart';
 import '../../shared/components/moly_page.dart';
@@ -430,14 +431,17 @@ class _FavoritesState extends ConsumerState<_Favorites> {
 
   Future<void> _share(StatusKind kind) async {
     if (_sending != null) return;
-    // How long a meeting lasts is different every time.
-    if (kind == StatusKind.inMeeting) {
-      await context.push('/moments?kind=${kind.wire}');
-      return;
-    }
+    final running = widget.pair.me.status;
+    if (kind.hasEnd && running?.kind == kind && widget.pair.canChangeEnd) return moveEnd(context, ref, running!);
     if (!await mayReplace(context, ref, kind) || !mounted) return;
+    var duration = ref.read(appearanceProvider).usual(kind);
+    // The other one plans around the end of these, so nobody should have to guess it.
+    if (kind.hasEnd) {
+      final until = await askHowLong(context, kind, usual: duration);
+      if (until == null || !mounted) return;
+      duration = minutesUntil(until, ref.read(molyProvider).now);
+    }
     setState(() => _sending = kind);
-    final duration = ref.read(appearanceProvider).usual(kind);
     await attempt(context, ref, () => ref.read(molyProvider.notifier).share(kind, duration: duration));
     if (mounted) setState(() => _sending = null);
   }

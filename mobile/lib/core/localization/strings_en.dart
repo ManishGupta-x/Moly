@@ -725,6 +725,9 @@ class StringsEn extends Strings {
   String get howLong => 'For how long?';
 
   @override
+  String get untilWhen => 'Until when?';
+
+  @override
   String get custom => 'Custom';
 
   @override

@@ -83,7 +83,8 @@ class _Fixed extends MolyController {
   Future<void> extend(Status status, Duration by) async => done.add('extend ${by.inMinutes}');
 
   @override
-  Future<void> changeEnd(Status status, DateTime until) async => done.add('change end');
+  Future<void> changeEnd(Status status, DateTime until) async =>
+      done.add('change end ${(until.difference(state.now).inSeconds / 60).round()}');
 
   @override
   Future<void> clearStatus() async => done.add('end');
@@ -1860,6 +1861,113 @@ void main() {
     }
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
+  testWidgets('Busy asks for how long, says until when, and starts with an hour', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final sent = <(StatusKind, int)>[];
+    await open(tester, paired(pair(kinds: all)), null, onShare: (kind, time) => sent.add((kind, time!.inMinutes)));
+    final tap = tapper(tester);
+    final (busy, done) = (find.byKey(const ValueKey('share-BUSY')), find.byKey(const ValueKey('how-long-done')));
+    String until(int minutes) =>
+        'Until ${clockTime(tester.element(done), DateTime.now().add(Duration(minutes: minutes)))}';
+    void says(int minutes) => expect(
+      [until(minutes), until(minutes + 1)], // the clock may have moved on meanwhile
+      contains(tester.widget<Text>(find.textContaining('Until ')).data),
+    );
+    bool chosen(int minutes) => tester.widget<ChoiceChip>(find.byKey(ValueKey('last-$minutes'))).selected;
+
+    await tap(busy);
+    expect(sent, isEmpty, reason: 'nothing is shared before it is confirmed');
+    expect((find.text('For how long?').evaluate().length, chosen(60), chosen(30)), (1, true, false));
+    says(60);
+    Rect chip(int minutes) => tester.getRect(find.byKey(ValueKey('last-$minutes')));
+    for (final (above, below) in [(15, 60), (30, 90), (45, 120)]) {
+      expect(chip(above).left, moreOrLessEquals(chip(below).left, epsilon: 0.1), reason: '$above above $below');
+      expect(chip(above).right, moreOrLessEquals(chip(below).right, epsilon: 0.1), reason: '$above above $below');
+    }
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await tap(find.byKey(const ValueKey('last-30')));
+    expect((chosen(60), chosen(30)), (false, true));
+    says(30);
+    await tap(find.text('Cancel'));
+    expect(sent, isEmpty);
+
+    await tap(busy);
+    await tap(find.byKey(const ValueKey('last-30')));
+    await tap(done);
+    expect(sent, [(StatusKind.busy, 30)]);
+
+    // An exact time, for a meeting that ends at three.
+    await tap(find.byKey(const ValueKey('share-IN_MEETING')));
+    await tap(find.byKey(const ValueKey('until')));
+    expect(find.text('Until when?'), findsOneWidget);
+    final colors = Theme.of(tester.element(find.text('PM'))).colorScheme;
+    final marked = [
+      for (final half in ['AM', 'PM'])
+        tester.renderObject<RenderParagraph>(find.text(half)).text.style!.color == colors.onPrimary,
+    ];
+    expect(marked.where((m) => m), hasLength(1), reason: 'AM or PM');
+    await tap(find.text('OK'));
+    expect(chosen(30), isFalse, reason: 'it is an exact time now');
+    await tap(done);
+    expect(sent.last.$1, StatusKind.inMeeting);
+    expect(sent.last.$2, inInclusiveRange(29, 31));
+
+    // What has no end is still shared with one tap.
+    await tap(find.byKey(const ValueKey('share-MISSING_YOU')));
+    expect(find.text('For how long?'), findsNothing);
+    expect(sent.last.$1, StatusKind.missingYou);
+    semantics.dispose();
+    await close(tester);
+  });
+
+  testWidgets('for how long: fits small phones and large text', (tester) async {
+    for (final (size, text) in const [
+      (Size(320, 568), 1.0),
+      (Size(320, 568), 2.0),
+      (Size(360, 780), 1.0),
+      (Size(393, 852), 1.3),
+      (Size(852, 393), 1.0),
+    ]) {
+      await open(
+        tester,
+        paired(pair(kinds: all)),
+        null,
+        size: size,
+        text: text,
+      );
+      await tapper(tester)(find.byKey(const ValueKey('share-BUSY')));
+      expect(find.text('For how long?'), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: '$size, $text');
+      for (final word in ['Cancel', 'Share', '30m', '1h 30m']) {
+        final label = find.descendant(
+          of: find.descendant(of: find.byType(AlertDialog), matching: find.text(word)),
+          matching: find.byType(RichText),
+        );
+        expect(tester.renderObject<RenderParagraph>(label).didExceedMaxLines, isFalse, reason: '$word, $size, $text');
+      }
+      await close(tester);
+    }
+  });
+
+  testWidgets('tapping what already runs changes its end instead of starting anew', (tester) async {
+    final sent = <StatusKind>[];
+    await open(
+      tester,
+      paired(pair(mine: statusJson('BUSY'), kinds: all)),
+      null,
+      onShare: (kind, _) => sent.add(kind),
+    );
+    final tap = tapper(tester);
+    await tap(find.byKey(const ValueKey('share-BUSY')));
+    await tap(find.byKey(const ValueKey('last-45')));
+    await tap(find.byKey(const ValueKey('how-long-done')));
+    expect((_container.read(molyProvider.notifier) as _Fixed).done, ['change end 45']);
+    expect(sent, isEmpty);
+    await tester.pump(const Duration(seconds: 10));
+    await close(tester);
+  });
+
   testWidgets('what I share is one low line, with everything one can do about it', (tester) async {
     final (card, extend, end) = (
       find.byType(MyMoment),
@@ -1883,17 +1991,15 @@ void main() {
         expect(moly.done, ['extend 15', 'end']);
         await tester.pump(const Duration(seconds: 10)); // the note has gone
         await tester.tap(find.text('1h 58m left'));
-        await tester.pump(const Duration(milliseconds: 600));
-        expect(find.text('Change end time'), findsOneWidget, reason: 'the time opens the clock');
-        final colors = Theme.of(tester.element(find.text('PM'))).colorScheme;
-        final marked = [
-          for (final half in ['AM', 'PM'])
-            tester.renderObject<RenderParagraph>(find.text(half)).text.style!.color == colors.onPrimary,
-        ];
-        expect(marked.where((m) => m), hasLength(1), reason: 'AM or PM');
-        await tester.tap(find.text('OK'));
-        await tester.pump(const Duration(milliseconds: 600));
-        expect(moly.done.last, 'change end');
+        await tester.pumpAndSettle();
+        expect(find.text('For how long?'), findsOneWidget, reason: 'the time asks for a length');
+        final save = find.byKey(const ValueKey('how-long-done'));
+        expect(tester.widget<FilledButton>(save).onPressed, isNull, reason: 'nothing was changed yet');
+        await tester.tap(find.byKey(const ValueKey('last-30')));
+        await tester.pumpAndSettle();
+        await tester.tap(save);
+        await tester.pumpAndSettle();
+        expect(moly.done.last, 'change end 30');
         await tester.pump(const Duration(seconds: 10));
       }
       await close(tester);

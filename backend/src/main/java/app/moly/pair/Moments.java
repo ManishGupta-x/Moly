@@ -16,7 +16,7 @@ public final class Moments {
 		SLEEPING(Duration.ofHours(8)),
 		MISSING_YOU(Duration.ofHours(4)),
 		FREE_FOR_CALL(Duration.ofMinutes(30)),
-		BUSY(Duration.ofHours(2)),
+		BUSY(Duration.ofHours(1)),
 		IN_MEETING(Duration.ofMinutes(30)),
 		STUDYING(Duration.ofMinutes(60)),
 		FOCUSING(Duration.ofMinutes(45)),

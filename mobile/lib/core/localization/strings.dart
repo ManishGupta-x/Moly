@@ -1354,6 +1354,12 @@ abstract class Strings {
   /// **'For how long?'**
   String get howLong;
 
+  /// No description provided for @untilWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'Until when?'**
+  String get untilWhen;
+
   /// No description provided for @custom.
   ///
   /// In en, this message translates to:

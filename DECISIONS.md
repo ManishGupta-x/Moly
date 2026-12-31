@@ -2,7 +2,13 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
-**D35 · What I share is one low line (2026-12-31).** The owner found the card on the home page big and not nice. It has the drawing, the name with the time left, "+15m" and a cross. Tapping the time opens the clock, so "Change end time" needs no button. "Until 2:40 PM" stands above it under "You" already. Every part is still at least 48 points high to the finger, and has its full words for a screen reader. On the smallest phones, and with large text, the two buttons go below.
+**D36 · What has an end asks for how long, and says until when (2026-12-31).** The owner couldn't tell whether the clock meant "until then", and couldn't choose half an hour. Now one window asks "For how long?" with 15 minutes to 2 hours, and says below what that means: "Until 1:52 PM". Tapping that line is the way to an exact time.
+
+- *It comes before sharing,* for Busy, a meeting, studying, focus, a call, being on the way and a break: the other one plans around their end. The usual length is chosen already, so it is one tap more. Everything else is still shared with one tap.
+- *Tapping what already runs* moves its end instead of starting it anew.
+- *Busy starts with one hour,* no longer two. A length someone has set as their own usual one stays.
+
+**D35 · What I share is one low line (2026-12-31).** The owner found the card on the home page big and not nice. It has the drawing, the name with the time left, "+15m" and a cross. Tapping the time asks for how long (D36), so "Change end time" needs no button. "Until 2:40 PM" stands above it under "You" already. Every part is still at least 48 points high to the finger, and has its full words for a screen reader. On the smallest phones, and with large text, the two buttons go below.
 
 **D34 · The wide iPhone widget is a soft chat, and can send a hug (2026-12-31).** After the owner's pictures, in two rounds. The first was a white bubble with a filled button, which the owner took back the same day. The second is the box of D32 with a small tail towards the character, a pale "Send a hug" below it, and the days with a tiny calendar in a corner. The scene shines through both.
 
