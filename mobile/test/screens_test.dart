@@ -1891,6 +1891,26 @@ void main() {
     expect(cut, isEmpty);
   }, variant: const TargetPlatformVariant({TargetPlatform.iOS, TargetPlatform.android}));
 
+  testWidgets('in Moonlight the list begins where the name does, without a line beside it', (tester) async {
+    for (final status in [null, statusJson('AWAKE')]) {
+      await open(tester, paired(pair(theirs: status, since: ago(1000))), '/widgets');
+      tester.view.physicalSize = const Size(393, 2600); // the preview stays in sight
+      await tester.pumpAndSettle();
+      await tapper(tester)(find.byKey(const ValueKey('design-moonlight')));
+      final preview = find.byKey(const ValueKey('widget-preview'));
+      Finder inside(Finder what) => find.descendant(of: preview, matching: what);
+      final name = tester.getRect(inside(find.text('Juno')));
+      final picture = tester.getRect(inside(find.byType(MomentPicture)));
+      expect(picture.left, moreOrLessEquals(name.left, epsilon: 0.1));
+      final lines = tester.widgetList<Container>(inside(find.byType(Container))).where((box) {
+        final look = box.decoration;
+        return look is BoxDecoration && look.border != null;
+      });
+      expect(lines, isEmpty);
+      await close(tester);
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('neither the check nor a lock covers any words of a design', (tester) async {
     await open(
       tester,

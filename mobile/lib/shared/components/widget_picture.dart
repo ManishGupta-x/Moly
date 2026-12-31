@@ -186,7 +186,7 @@ class WidgetPicture extends ConsumerWidget {
           _title(look.showName ? partner.nickname : s.appName, 13, ink, time: together)
         else
           _Fitting('${look.showName ? partner.nickname : s.appName} ♡', _text(ink, 13, 600)),
-        if (design.divider) Container(height: 1, color: ink.withValues(alpha: 0.35)),
+        if (design.divider && !iPhone) Container(height: 1, color: ink.withValues(alpha: 0.35)),
         Text(statusText(s, status), maxLines: 2, overflow: TextOverflow.ellipsis, style: _text(ink, 19, 700)),
         if (until != null) Text(until, maxLines: 1, style: _text(ink, 13, 500)),
         if (status != null)
@@ -288,22 +288,17 @@ class WidgetPicture extends ConsumerWidget {
           ),
         ),
         if (design.divider)
-          Container(
-            padding: EdgeInsets.only(left: gap),
-            decoration: BoxDecoration(
-              border: Border(left: BorderSide(width: 1.5, color: ink.withValues(alpha: 0.4))),
-            ),
-            child: Column(
-              spacing: 6,
-              children: [
-                row(MomentPicture(status?.kind, size: 28), _line(statusSays(s, status), 17, 700, ink)),
-                if (until != null) row(sign(Icons.hourglass_bottom_rounded), _line(until, 13, 500, ink)),
-                if (status != null)
-                  row(sign(Icons.schedule_rounded), _ago(status.createdAt, _even(ink, 13, 500)))
-                else
-                  row(sign(Icons.favorite_rounded), _line(s.moreNone, 13, 500, ink)),
-              ],
-            ),
+          // A short list instead of the box. Its pictures begin where the name does.
+          Column(
+            spacing: 6,
+            children: [
+              row(MomentPicture(status?.kind, size: 28), _line(statusSays(s, status), 17, 700, ink)),
+              if (until != null) row(sign(Icons.hourglass_bottom_rounded), _line(until, 13, 500, ink)),
+              if (status != null)
+                row(sign(Icons.schedule_rounded), _ago(status.createdAt, _even(ink, 13, 500)))
+              else
+                row(sign(Icons.favorite_rounded), _line(s.moreNone, 13, 500, ink)),
+            ],
           )
         else
           Container(

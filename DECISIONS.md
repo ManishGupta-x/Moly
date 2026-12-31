@@ -21,6 +21,7 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 **D32 · A full widget, without inventing anything (2026-12-30).** After the owner's picture. Every design shows a large name, a bubble with the drawing of the moment and what the partner says ("I miss you…"), a second line, and how long ago it was. Moonlight has the picture's list next to a line.
 
 - *Left out:* the "Online" dot of the picture (D15: no last seen). The time stands there instead.
+- *No line in Moonlight* (2026-12-31). The line beside its list came from the owner's picture and was found disturbing on the widget. The list stays, and its pictures begin where the name does.
 - *Later the same day:* one box instead of a bubble and a pill, and no second line such as "Send one?" any more. Only "No moment yet" still has one.
 - *No word is ever cut off* (2026-12-31). Long ones become smaller, down to three fifths. The preview in the app used to cut them off where the real widget didn't. What the partner says has no dots at the end any more ("I miss you"), because they looked cut off too. Tests go through every design, moment and size.
 - *"Less decoration"* keeps the old, quiet widget.

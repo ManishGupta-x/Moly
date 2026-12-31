@@ -197,7 +197,7 @@ struct CardView: View {
             } else {
                 Group {
                     if design.centered { centred(words, k) }
-                    else if card.look.calm { beside(words, k, divider: false, ink) }
+                    else if card.look.calm { beside(words, k, ink) }
                     else { full(words, k, design, ink, room: right - left) }
                 }
                 .frame(width: right - left, height: area.height * place.sy, alignment: design.centered ? .center : .leading)
@@ -249,11 +249,10 @@ struct CardView: View {
         }
     }
 
-    private func beside(_ w: Words, _ k: CGFloat, divider: Bool, _ ink: Color) -> some View {
-        func lines(name: Bool, divider: Bool) -> some View {
+    private func beside(_ w: Words, _ k: CGFloat, _ ink: Color) -> some View {
+        func lines(name: Bool) -> some View {
             VStack(alignment: .leading, spacing: 4) {
                 if name { title(w, 13 * k, ink) }
-                if divider { ink.opacity(0.35).frame(height: 1) }
                 w.what.font(baloo(19 * k, .bold)).lineLimit(2)
                 w.until?.font(baloo(13 * k, .medium)).lineLimit(1)
                 if let shared = w.shared {
@@ -263,9 +262,8 @@ struct CardView: View {
             }
         }
         return ViewThatFits(in: .vertical) {
-            lines(name: true, divider: divider)
-            lines(name: true, divider: false)
-            lines(name: false, divider: false).minimumScaleFactor(0.5)
+            lines(name: true)
+            lines(name: false).minimumScaleFactor(0.5)
         }
     }
 
@@ -295,7 +293,7 @@ struct CardView: View {
             .padding(edge).frame(maxWidth: .infinity, alignment: .leading)
             .background(panel, in: RoundedRectangle(cornerRadius: (wide ? 18 : 14) * k))
         }
-        /// A list next to a line, like in a diary.
+        /// A short list instead of the box. Its pictures begin where the name does.
         var list: some View {
             let accent = light ? MolyTokens.paleHeart : MolyTokens.heart
             func row(_ name: String, _ text: some View) -> some View {
@@ -304,15 +302,11 @@ struct CardView: View {
                     line(text, 13 * k, .medium)
                 }
             }
-            return HStack(spacing: gap) {
-                Capsule().fill(ink.opacity(0.4)).frame(width: 1.5)
-                VStack(alignment: .leading, spacing: 6 * k) {
-                    HStack(spacing: gap) { drawing.frame(width: 28 * k, height: 28 * k); line(w.says, 17 * k, .bold) }
-                    if let until = w.until { row("hourglass", until) }
-                    if let shared = w.shared { row("clock", Words.ago(shared)) } else if let more = w.more { row("heart.fill", more) }
-                }
+            return VStack(alignment: .leading, spacing: 6 * k) {
+                HStack(spacing: gap) { drawing.frame(width: 28 * k, height: 28 * k); line(w.says, 17 * k, .bold) }
+                if let until = w.until { row("hourglass", until) }
+                if let shared = w.shared { row("clock", Words.ago(shared)) } else if let more = w.more { row("heart.fill", more) }
             }
-            .fixedSize(horizontal: false, vertical: true)
         }
         return ViewThatFits(in: .vertical) {
             ForEach([12, 5], id: \.self) { gap in // with an end, the lines hardly fit on some of the papers
@@ -323,7 +317,7 @@ struct CardView: View {
             }
             // Large text first drops the name. How old a moment is always stays.
             box
-            beside(w, k, divider: false, ink)
+            beside(w, k, ink)
         }
     }
 
