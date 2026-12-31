@@ -253,6 +253,15 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
       style: button(back: Colors.transparent, front: scheme.primary),
     ),
     iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(foregroundColor: scheme.onSurface)),
+    // AM or PM is marked like the chosen hour. By itself the two would look alike here.
+    timePickerTheme: TimePickerThemeData(
+      dayPeriodColor: WidgetStateColor.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? scheme.primary : Colors.transparent,
+      ),
+      dayPeriodTextColor: WidgetStateColor.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? scheme.onPrimary : scheme.onSurface,
+      ),
+    ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
       fillColor: scheme.secondary,

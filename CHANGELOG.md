@@ -18,6 +18,7 @@
 - iPhone: a hug or kiss that arrives is on the widget for an hour
 - iPhone: while nothing is shared, the widget says hi with one tap
 - iPhone: the small widget is calmer, with the name above the head, one bubble and no days
+- Home page: what you share is one low line with "+15m" and a cross, and a tap on the time moves the end
 - Moonlight, the purple widget, has more room for its words, and the cat moved closer
 - Sharing a moment: how long and the button float together, always in reach, and nothing has to be scrolled
 - Signing in: a pasted code fills all six boxes, also in place of a wrong one. A tap on the boxes offers to paste

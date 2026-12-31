@@ -9,6 +9,7 @@ import '../../core/theme/tokens.g.dart';
 import 'live_time.dart';
 import 'moly_page.dart';
 import 'moments.dart';
+import 'names.dart';
 import 'needs_partner.dart';
 
 /// Asks before a new moment takes the place of a different one. True when it may go ahead.
@@ -60,70 +61,112 @@ class MyMoment extends ConsumerWidget {
       await attempt(context, ref, () => moly.changeEnd(status, until), done: s.endMovedNote(clockTime(context, until)));
     }
 
-    final end = _Small(
-      s.endNow,
-      key: const ValueKey('end-now'),
-      () => attempt(context, ref, moly.clearStatus, done: s.endedNote(pair.partner.nickname)),
-    );
     final more = timed && pair.canChangeEnd && !brief;
-    final beside = !more && MediaQuery.textScalerOf(context).scale(1) < 1.3;
-    return MolyPanel(
-      padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd, vertical: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: MolyTokens.spaceSm,
-        children: [
+    final quiet = context.text.bodySmall;
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          statusText(s, status),
+          semanticsLabel: '${s.yourMoment}: ${statusText(s, status)}',
+          style: context.text.titleMedium,
+        ),
+        if (more)
           Row(
-            spacing: MolyTokens.spaceSm,
+            mainAxisSize: MainAxisSize.min,
+            spacing: MolyTokens.spaceXs,
             children: [
-              MomentPicture(status.kind, size: 44),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      statusText(s, status),
-                      semanticsLabel: '${s.yourMoment}: ${statusText(s, status)}',
-                      style: context.text.titleMedium,
-                    ),
-                    if (more) LiveLabel.left(status.expiresAt, style: context.text.labelLarge),
-                    if (timed)
-                      Text(s.until(clockTime(context, status.expiresAt)), style: context.text.bodySmall)
-                    else
-                      LiveLabel.ago(status.createdAt, style: context.text.bodySmall),
-                  ],
-                ),
-              ),
-              if (beside) end,
+              Flexible(child: LiveLabel.left(status.expiresAt, style: quiet)),
+              Icon(Icons.edit_outlined, size: 14, color: context.colors.primary),
             ],
+          )
+        else if (timed)
+          Text(s.until(clockTime(context, status.expiresAt)), style: quiet)
+        else
+          LiveLabel.ago(status.createdAt, style: quiet),
+      ],
+    );
+    final what = Row(
+      spacing: 12,
+      children: [
+        MomentPicture(status.kind, size: 40),
+        Expanded(child: words),
+      ],
+    );
+    final buttons = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (more)
+          _Small(
+            key: const ValueKey('extend'),
+            label: s.addMinutes(15),
+            onPressed: () => attempt(context, ref, () => moly.extend(status, const Duration(minutes: 15))),
+            child: Text('+${durationShort(s, 15)}'),
           ),
-          if (!beside)
-            Wrap(
-              spacing: MolyTokens.spaceSm,
-              runSpacing: MolyTokens.spaceXs,
-              children: [
-                if (more) ...[
-                  _Small(
-                    s.addMinutes(15),
-                    key: const ValueKey('extend'),
-                    () => attempt(context, ref, () => moly.extend(status, const Duration(minutes: 15))),
+        _Small(
+          key: const ValueKey('end-now'),
+          label: s.endNow,
+          onPressed: () => attempt(context, ref, moly.clearStatus, done: s.endedNote(pair.partner.nickname)),
+          child: const Icon(Icons.close_rounded, size: 20),
+        ),
+      ],
+    );
+    return MolyPanel(
+      padding: const EdgeInsets.fromLTRB(
+        MolyTokens.spaceMd,
+        MolyTokens.spaceSm,
+        MolyTokens.spaceSm,
+        MolyTokens.spaceSm,
+      ),
+      child: LayoutBuilder(
+        builder: (context, room) {
+          // The time itself is what one taps to move the end.
+          final left = !more
+              ? what
+              : Semantics(
+                  button: true,
+                  hint: s.changeEnd,
+                  child: InkWell(
+                    key: const ValueKey('change-end'),
+                    borderRadius: BorderRadius.circular(MolyTokens.radiusPanel - MolyTokens.spaceSm),
+                    onTap: changeEnd,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: MolyTokens.minTapSize),
+                      child: what,
+                    ),
                   ),
-                  _Small(s.changeEnd, key: const ValueKey('change-end'), changeEnd),
-                ],
-                end,
-              ],
-            ),
-        ],
+                );
+          // Beside each other, unless a small phone or large text leaves the words too little room.
+          final needs = MediaQuery.textScalerOf(context).scale(more ? 270 : 180);
+          return room.maxWidth >= needs
+              ? Row(
+                  children: [
+                    Expanded(child: left),
+                    buttons,
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    left,
+                    Align(alignment: Alignment.centerRight, child: buttons),
+                  ],
+                );
+        },
       ),
     );
   }
 }
 
+/// Small and soft to look at, and still easy to hit.
 class _Small extends StatefulWidget {
-  const _Small(this.label, this.onPressed, {super.key});
+  const _Small({required this.label, required this.onPressed, required this.child, super.key});
 
+  /// Read aloud, and shown while it is held.
   final String label;
   final Future<void> Function() onPressed;
+  final Widget child;
 
   @override
   State<_Small> createState() => _SmallState();
@@ -133,21 +176,34 @@ class _SmallState extends State<_Small> {
   bool _busy = false;
 
   @override
-  Widget build(BuildContext context) => OutlinedButton(
-    style: OutlinedButton.styleFrom(
-      textStyle: buttonFont(),
-      foregroundColor: context.colors.onSurface,
-      side: BorderSide(color: context.colors.onSurface.withValues(alpha: 0.4)),
-      padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd),
-      minimumSize: const Size(MolyTokens.minTapSize, MolyTokens.minTapSize),
+  Widget build(BuildContext context) => Tooltip(
+    message: widget.label,
+    excludeFromSemantics: true,
+    child: Semantics(
+      label: widget.label,
+      excludeSemantics: true,
+      button: true,
+      enabled: !_busy,
+      onTap: _busy ? null : _press,
+      child: TextButton(
+        style: TextButton.styleFrom(
+          textStyle: buttonFont(14),
+          foregroundColor: context.colors.primary,
+          backgroundColor: context.colors.primary.withValues(alpha: 0.09),
+          shape: const StadiumBorder(),
+          padding: EdgeInsets.symmetric(horizontal: widget.child is Icon ? 0 : 12),
+          minimumSize: const Size.square(36),
+          tapTargetSize: MaterialTapTargetSize.padded,
+        ),
+        onPressed: _busy ? null : _press,
+        child: widget.child,
+      ),
     ),
-    onPressed: _busy
-        ? null
-        : () async {
-            setState(() => _busy = true);
-            await widget.onPressed();
-            if (mounted) setState(() => _busy = false);
-          },
-    child: Text(widget.label),
   );
+
+  Future<void> _press() async {
+    setState(() => _busy = true);
+    await widget.onPressed();
+    if (mounted) setState(() => _busy = false);
+  }
 }

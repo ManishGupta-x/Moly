@@ -8,6 +8,7 @@ import '../../core/localization/strings.dart';
 import '../../core/model/models.dart';
 import '../../core/state/moly_controller.dart';
 import 'moments.dart';
+import 'names.dart';
 
 /// `10s ago`, `2 mins ago`. Counts from when something was shared, never from when this phone heard about it.
 String agoText(Strings s, DateTime shared, DateTime now, {bool spoken = false}) {
@@ -39,10 +40,11 @@ Duration agoLasts(DateTime shared, DateTime now) {
   return Duration(microseconds: unit.inMicroseconds - passed.inMicroseconds % unit.inMicroseconds);
 }
 
-/// `24:18`, and `2 h 5 min` for longer ones. Never below zero.
-String leftText(Strings s, DateTime end, DateTime now) {
+/// `24:18`, and `2 hours 5 min` for longer ones, or `2h 5m` where there is little room. Never below zero.
+String leftText(Strings s, DateTime end, DateTime now, {bool short = false}) {
   final seconds = end.difference(now).inMilliseconds <= 0 ? 0 : (end.difference(now).inMilliseconds / 1000).ceil();
   if (seconds < 3600) return '${seconds ~/ 60}:${'${seconds % 60}'.padLeft(2, '0')}';
+  if (short) return durationShort(s, seconds ~/ 60);
   final (hours, minutes) = (seconds ~/ 3600, seconds % 3600 ~/ 60);
   return minutes == 0 ? s.hours(hours) : '${s.hours(hours)} ${s.minutes(minutes)}';
 }
@@ -86,7 +88,7 @@ class LiveLabel extends ConsumerStatefulWidget {
 
   LiveLabel.left(DateTime end, {TextStyle? style, Key? key})
     : this(
-        (context, now) => Strings.of(context).timeLeft(leftText(Strings.of(context), end, now)),
+        (context, now) => Strings.of(context).timeLeft(leftText(Strings.of(context), end, now, short: true)),
         lasts: (now) => leftLasts(end, now),
         style: style,
         key: key,

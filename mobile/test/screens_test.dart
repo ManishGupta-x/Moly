@@ -32,6 +32,7 @@ import 'package:moly/shared/components/moly_character.dart';
 import 'package:moly/shared/components/moly_page.dart';
 import 'package:moly/shared/components/legal.dart';
 import 'package:moly/shared/components/moments.dart';
+import 'package:moly/shared/components/my_moment.dart';
 import 'package:moly/shared/components/names.dart';
 import 'package:moly/shared/components/room_header.dart';
 import 'package:moly/shared/components/sections.dart';
@@ -77,6 +78,15 @@ class _Fixed extends MolyController {
 
   @override
   Future<void> setAnniversary(DateTime? day) async => days.add(day);
+
+  @override
+  Future<void> extend(Status status, Duration by) async => done.add('extend ${by.inMinutes}');
+
+  @override
+  Future<void> changeEnd(Status status, DateTime until) async => done.add('change end');
+
+  @override
+  Future<void> clearStatus() async => done.add('end');
 
   @override
   Future<void> agree() async => done.add('agree');
@@ -1849,6 +1859,65 @@ void main() {
       await close(tester);
     }
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('what I share is one low line, with everything one can do about it', (tester) async {
+    final (card, extend, end) = (
+      find.byType(MyMoment),
+      find.byKey(const ValueKey('extend')),
+      find.byKey(const ValueKey('end-now')),
+    );
+    for (final kind in StatusKind.values.where((k) => k.hasEnd)) {
+      final mine = statusJson(kind.wire, left: const Duration(hours: 1, minutes: 58, seconds: 30));
+      await open(tester, paired(pair(mine: mine, kinds: all)), null);
+      expect(tester.getSize(card).height, lessThan(80), reason: kind.wire);
+      for (final part in [extend, end]) {
+        expect(tester.getCenter(part).dy, moreOrLessEquals(tester.getCenter(card).dy, epsilon: 1), reason: kind.wire);
+      }
+      expect(find.descendant(of: card, matching: find.text('1h 58m left')), findsOneWidget);
+      if (kind == StatusKind.values.firstWhere((k) => k.hasEnd)) {
+        final moly = _container.read(molyProvider.notifier) as _Fixed;
+        await tester.tap(extend);
+        await tester.pump();
+        await tester.tap(end);
+        await tester.pump();
+        expect(moly.done, ['extend 15', 'end']);
+        await tester.pump(const Duration(seconds: 10)); // the note has gone
+        await tester.tap(find.text('1h 58m left'));
+        await tester.pump(const Duration(milliseconds: 600));
+        expect(find.text('Change end time'), findsOneWidget, reason: 'the time opens the clock');
+        final colors = Theme.of(tester.element(find.text('PM'))).colorScheme;
+        final marked = [
+          for (final half in ['AM', 'PM'])
+            tester.renderObject<RenderParagraph>(find.text(half)).text.style!.color == colors.onPrimary,
+        ];
+        expect(marked.where((m) => m), hasLength(1), reason: 'AM or PM');
+        await tester.tap(find.text('OK'));
+        await tester.pump(const Duration(milliseconds: 600));
+        expect(moly.done.last, 'change end');
+        await tester.pump(const Duration(seconds: 10));
+      }
+      await close(tester);
+    }
+
+    // A moment without an end can only be ended.
+    await open(tester, paired(pair(mine: statusJson('MISSING_YOU'), kinds: all)), null);
+    expect(tester.getSize(card).height, lessThan(80));
+    expect((extend.evaluate().length, end.evaluate().length), (0, 1));
+    await close(tester);
+
+    // The smallest phone puts the buttons below rather than cutting off a word.
+    await open(
+      tester,
+      paired(pair(mine: statusJson('IN_MEETING'), kinds: all)),
+      null,
+      size: const Size(320, 568),
+    );
+    expect(
+      tester.getTopLeft(end).dy,
+      greaterThan(tester.getBottomLeft(find.descendant(of: card, matching: find.textContaining('left'))).dy - 1),
+    );
+    await close(tester);
+  });
 
   testWidgets('the days together never touch what the two say', (tester) async {
     final touching = <String>[];
