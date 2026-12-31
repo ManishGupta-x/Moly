@@ -34,6 +34,7 @@
 - A swipe to the right goes back, from anywhere on a page, and the page follows the finger. On Android the phone's own swipe from an edge does the same
 - Android: pulling the home page brings out the hearts, like on an iPhone
 - Android: the widgets on your home screen are shown as pictures, and a tap changes one
+- Android: "Add widget" and "Apply" float above the tabs, always in reach
 - One more moment: travelling
 - A short guide for someone new, with "Skip" on every page: sharing a moment, sending love, and how the widget gets onto the home screen, step by step with real pictures of the phone. It can be opened again from the settings
 - Fixed: whoever looked around first and then signed in to an account with a partner stayed on the page with the code

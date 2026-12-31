@@ -212,13 +212,16 @@ class FloatingBar extends StatelessWidget {
   );
 }
 
-/// Puts a [FloatingBar] at the lower edge of a page without tabs, for the page's [Stack]. Words that pass behind it
-/// fade out.
+/// Puts a [FloatingBar] at the lower edge of a page, above the tabs if there are any, for the page's [Stack]. It is
+/// always in reach, however long the page is. Words that pass behind it fade out.
 class BottomBar extends StatelessWidget {
   const BottomBar({required this.bar, super.key});
 
   /// Null while there is nothing to do.
   final Widget? bar;
+
+  /// How high a bar with one row is. A page leaves this free below its last line, and messages stand this much higher.
+  static const room = 74.0;
 
   @override
   Widget build(BuildContext context) {
@@ -241,7 +244,7 @@ class BottomBar extends StatelessWidget {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      stops: const [0, 0.5],
+                      stops: [0, 59 / (below + 84)], // nothing shows between the bar and the tabs
                       colors: [ground.withValues(alpha: 0), ground],
                     ),
                   ),

@@ -12,6 +12,7 @@ import '../../core/state/appearance.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../shared/components/decide_bar.dart';
 import '../../shared/components/moly_page.dart';
 import '../../shared/components/names.dart';
 import '../../shared/components/needs_partner.dart';
@@ -37,6 +38,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
   /// The placed widget being changed, or null for a new one.
   int? _editing;
   bool _manual = false;
+  final _steps = GlobalKey();
   bool _hidden = false;
   bool _asked = false;
   bool _touched = false;
@@ -45,6 +47,9 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
   bool _known = false;
 
   bool get _iPhone => Theme.of(context).platform == TargetPlatform.iOS;
+
+  /// Keeps messages clear of the bar.
+  double get _lift => _iPhone ? 0 : BottomBar.room;
   WidgetBridge get _bridge => ref.read(widgetBridgeProvider);
 
   @override
@@ -92,7 +97,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
     if (_editing case final id?) {
       await _bridge.setLook(id, _look);
       ref.invalidate(placedWidgetsProvider);
-      if (mounted) showNote(context, s.widgetApplied, kind: NoteKind.done);
+      if (mounted) showNote(context, s.widgetApplied, kind: NoteKind.done, lift: _lift);
       return;
     }
     final asked = await _bridge.offerToPlace(_size, _look);
@@ -102,11 +107,30 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
       _manual = !asked;
     });
     if (asked) {
-      showNote(context, s.widgetAsked);
-    } else if (_iPhone) {
+      showNote(context, s.widgetAsked, lift: _lift);
+    } else if (!_iPhone) {
+      _showManual();
+    } else {
       // An iPhone can't ask. Its widgets are added by hand, and pictures show how.
       unawaited(context.push('/guide?part=steps'));
     }
+  }
+
+  /// The steps stand at the end of the page, and the button that leads to them doesn't.
+  void _showManual() {
+    setState(() => _manual = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_steps.currentContext case final steps?) {
+        unawaited(
+          Scrollable.ensureVisible(
+            steps,
+            alignment: 0.4,
+            duration: MediaQuery.disableAnimationsOf(steps) ? Duration.zero : const Duration(milliseconds: 420),
+            curve: Curves.easeInOutCubic,
+          ),
+        );
+      }
+    });
   }
 
   Future<void> _hide(bool hidden) async {
@@ -127,7 +151,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
     ref.listen(placedWidgetsProvider, (before, after) {
       if (_asked && (after.value?.length ?? 0) > (before?.value?.length ?? 0)) {
         _asked = false;
-        showNote(context, s.widgetPlaced, kind: NoteKind.done);
+        showNote(context, s.widgetPlaced, kind: NoteKind.done, lift: _lift);
       }
     });
     final design = Catalog.widgets.firstWhere((d) => d.id == _look.design, orElse: () => Catalog.widgets.first);
@@ -325,20 +349,11 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             spacing: MolyTokens.spaceSm,
                             children: [
-                              if (locked) ...[
+                              if (_iPhone && locked) ...[
                                 Text(s.includedIn(planName(s, needed.name)), textAlign: TextAlign.center),
                                 MolyButton(s.seePlans, onPressed: () => context.push('/plans?plan=${needed.name}')),
-                              ] else
-                                MolyButton(
-                                  _editing == null ? s.widgetAdd : s.apply,
-                                  key: const ValueKey('add-widget'),
-                                  onPressed: _save,
-                                ),
-                              SoftRoom(
-                                child: _editing == null
-                                    ? null
-                                    : MolyButton.soft(s.cancel, onPressed: () async => _edit(null)),
-                              ),
+                              ] else if (_iPhone)
+                                MolyButton(s.widgetAdd, key: const ValueKey('add-widget'), onPressed: _save),
                               Text(s.widgetsBody(partner.nickname), style: small, textAlign: TextAlign.center),
                             ],
                           ),
@@ -352,15 +367,17 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                           ),
                         ] else if (_manual) ...[
                           Inset(child: MolyHeading(s.widgetManualTitle)),
-                          CardList(children: [_Steps(s.widgetManual)]),
+                          CardList(key: _steps, children: [_Steps(s.widgetManual)]),
                         ] else
                           Center(
-                            child: TextButton(
-                              onPressed: () => setState(() => _manual = true),
-                              child: Text(s.widgetManualTitle),
-                            ),
+                            child: TextButton(onPressed: _showManual, child: Text(s.widgetManualTitle)),
                           ),
-                        SizedBox(height: MediaQuery.paddingOf(context).bottom + MolyTokens.spaceLg),
+                        SizedBox(
+                          height:
+                              MediaQuery.paddingOf(context).bottom +
+                              MolyTokens.spaceLg +
+                              (_iPhone ? 0 : MediaQuery.textScalerOf(context).scale(BottomBar.room)),
+                        ),
                       ],
                     ),
                   ),
@@ -369,6 +386,19 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
             ],
           ),
           const ClockFade(),
+          // On Android each widget is added or changed by itself. That is always in reach.
+          if (!_iPhone)
+            BottomBar(
+              bar: DecideBar(
+                key: ValueKey((_editing != null, locked)),
+                label: _editing == null ? s.widgetAdd : s.apply,
+                keepKey: const ValueKey('add-widget'),
+                hint: locked ? s.includedIn(planName(s, needed.name)) : null,
+                plan: locked ? needed : null,
+                onKeep: _save,
+                onCancel: _editing == null ? null : () => _edit(null),
+              ),
+            ),
         ],
       ),
     );

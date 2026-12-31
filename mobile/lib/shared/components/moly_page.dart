@@ -323,9 +323,9 @@ enum NoteKind { done, info, problem }
 
 /// A short message on a small card above the bottom edge. It only fades, takes no space and closes by itself or with a tap.
 ///
-/// [low] where there are no tabs to stay clear of.
-void showNote(BuildContext context, String text, {NoteKind kind = NoteKind.info, bool low = false}) =>
-    showNoteIn(Overlay.of(context, rootOverlay: true), text, kind: kind, low: low);
+/// [low] where there are no tabs to stay clear of. [lift] where something else floats above them.
+void showNote(BuildContext context, String text, {NoteKind kind = NoteKind.info, bool low = false, double lift = 0}) =>
+    showNoteIn(Overlay.of(context, rootOverlay: true), text, kind: kind, low: low, lift: lift);
 
 /// Takes the message away when what it covers is needed.
 void hideNote() {
@@ -334,7 +334,7 @@ void hideNote() {
 }
 
 /// For messages that outlive the page they come from.
-void showNoteIn(OverlayState overlay, String text, {NoteKind kind = NoteKind.info, bool low = false}) {
+void showNoteIn(OverlayState overlay, String text, {NoteKind kind = NoteKind.info, bool low = false, double lift = 0}) {
   hideNote();
   late final OverlayEntry entry;
   entry = OverlayEntry(
@@ -342,6 +342,7 @@ void showNoteIn(OverlayState overlay, String text, {NoteKind kind = NoteKind.inf
       text,
       kind: kind,
       low: low,
+      lift: lift,
       onDone: () {
         if (_note != entry) return;
         entry.remove();
@@ -354,11 +355,12 @@ void showNoteIn(OverlayState overlay, String text, {NoteKind kind = NoteKind.inf
 }
 
 class _Note extends StatefulWidget {
-  const _Note(this.text, {required this.kind, required this.low, required this.onDone});
+  const _Note(this.text, {required this.kind, required this.low, required this.lift, required this.onDone});
 
   final String text;
   final NoteKind kind;
   final bool low;
+  final double lift;
   final VoidCallback onDone;
 
   @override
@@ -399,7 +401,8 @@ class _NoteState extends State<_Note> with SingleTickerProviderStateMixin {
     right: MolyTokens.spaceGutter,
     bottom: widget.low
         ? max(MediaQuery.viewInsetsOf(context).bottom + 4, MediaQuery.viewPaddingOf(context).bottom)
-        : max(MediaQuery.viewInsetsOf(context).bottom, MediaQuery.viewPaddingOf(context).bottom + 72) + 24,
+        : max(MediaQuery.viewInsetsOf(context).bottom, MediaQuery.viewPaddingOf(context).bottom + 72 + widget.lift) +
+              24,
     child: FadeTransition(
       opacity: _soft,
       child: ScaleTransition(

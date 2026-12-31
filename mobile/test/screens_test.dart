@@ -33,6 +33,7 @@ import 'package:moly/features/partner/partner_screen.dart';
 import 'package:moly/features/settings/settings_screen.dart';
 import 'package:moly/features/shell/tab_shell.dart';
 import 'package:moly/shared/components/couple_scene.dart';
+import 'package:moly/shared/components/decide_bar.dart';
 import 'package:moly/shared/components/moly_character.dart';
 import 'package:moly/shared/components/moly_page.dart';
 import 'package:moly/shared/components/legal.dart';
@@ -1860,6 +1861,58 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('on Android adding and applying float above the tabs, wherever the page is', (tester) async {
+    final widgets = FakeWidget()
+      ..onHome = [
+        PlacedWidget.fromJson(const {'id': 7, 'size': 'medium', 'design': 'pink_heart', 'color': 'signature'}),
+      ];
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/widgets', widgets: widgets);
+    await tester.pumpAndSettle();
+    final bar = find.byType(DecideBar);
+    final page = find.byKey(const PageStorageKey('widgets'));
+    final add = find.text('Add widget');
+    expect(add.hitTestable(), findsOneWidget, reason: 'without scrolling');
+    expect(tester.getRect(bar).bottom, lessThan(tester.getRect(find.byType(SlidingTabs)).bottom - 68));
+    await tester.drag(page, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(add.hitTestable(), findsOneWidget);
+
+    // A message stands above the bar, not on it.
+    await tester.tap(add);
+    await tester.pump(const Duration(milliseconds: 400));
+    final note = find.text('Your phone is asking whether to add it.');
+    expect(tester.getRect(note).bottom, lessThan(tester.getRect(bar).top));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    // The last words of the page are not hidden behind it.
+    await tester.drag(page, const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.text('Add it yourself')).bottom, lessThan(tester.getRect(bar).top));
+
+    // Changing a placed one: both ways out are there at once.
+    await tester.drag(page, const Offset(0, 3000));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('placed-7')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('placed-7')));
+    await tester.pumpAndSettle();
+    expect(find.text('Apply').hitTestable(), findsOneWidget);
+    expect(add, findsNothing);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(add.hitTestable(), findsOneWidget);
+
+    // A phone that can't ask: the steps are far below, and come into view.
+    widgets.canPlace = false;
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    final steps = tester.getRect(find.textContaining('Drag a widget'));
+    expect(steps.top, greaterThan(100));
+    expect(steps.bottom, lessThan(tester.getRect(bar).top));
+    await close(tester);
+  });
+
   testWidgets('on an iPhone a design is saved as soon as it is chosen', (tester) async {
     final widgets = FakeWidget()
       ..onHome = null
@@ -1873,6 +1926,7 @@ void main() {
     expect(shown().design, 'simple', reason: 'begins with what the widgets wear');
     expect(find.byKey(const ValueKey('design-simple')).hitTestable(), findsOneWidget, reason: 'and shows it');
     expect(shown().color, 'winter');
+    expect(find.byType(DecideBar), findsNothing, reason: 'there is nothing to apply');
     await tap(find.byKey(const ValueKey('color-signature')));
     widgets.changes.clear();
     await tap(find.byKey(const ValueKey('design-bloom')));

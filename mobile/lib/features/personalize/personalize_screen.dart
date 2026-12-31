@@ -13,6 +13,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../shared/components/couple_scene.dart';
 import '../../shared/components/moly_character.dart';
+import '../../shared/components/decide_bar.dart';
 import '../../shared/components/moly_page.dart';
 import '../../shared/components/moly_postcard.dart';
 import '../../shared/components/moments.dart';
@@ -426,21 +427,16 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
             ],
           ),
           const ClockFade(),
-          Positioned(
-            left: 18,
-            right: 18,
-            bottom: MediaQuery.paddingOf(context).bottom + MolyTokens.spaceXs,
-            child: AnimatedSwitcher(
-              duration: context.feedback,
-              child: _draft == null
-                  ? const SizedBox(width: double.infinity)
-                  : _Decide(
-                      hint: blocked == null ? null : s.lockedApply(planName(s, blocked.name)),
-                      onCancel: () => setState(() => _draft = null),
-                      onApply: blocked == null ? _apply : null,
-                      plan: blocked,
-                    ),
-            ),
+          BottomBar(
+            bar: _draft == null
+                ? null
+                : DecideBar(
+                    label: s.apply,
+                    hint: blocked == null ? null : s.lockedApply(planName(s, blocked.name)),
+                    plan: blocked,
+                    onKeep: _apply,
+                    onCancel: () => setState(() => _draft = null),
+                  ),
           ),
         ],
       ),
@@ -463,42 +459,6 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
     if (reply == null) return;
     final kind = GestureKind.values.where((k) => k.wire == reply).firstOrNull;
     _edit(_now.copyWith(reply: () => kind));
-  }
-}
-
-/// Keep what is being tried, or not. Floats above the tabs.
-class _Decide extends StatelessWidget {
-  const _Decide({required this.hint, required this.onCancel, required this.onApply, required this.plan});
-
-  /// Why it can't be kept.
-  final String? hint;
-  final VoidCallback onCancel;
-
-  /// Null when it belongs to a plan. Then the plans are offered instead.
-  final Future<void> Function()? onApply;
-
-  /// The plan it belongs to.
-  final PlanLevel? plan;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    return FloatingBar(
-      hint: hint,
-      child: Row(
-        spacing: MolyTokens.spaceSm,
-        children: [
-          Expanded(
-            child: TextButton(key: const ValueKey('cancel'), onPressed: onCancel, child: Text(s.cancel)),
-          ),
-          Expanded(
-            child: onApply == null
-                ? MolyButton(s.seePlans, onPressed: () => context.push('/plans?plan=${plan!.name}'))
-                : MolyButton(s.apply, key: const ValueKey('apply'), onPressed: onApply),
-          ),
-        ],
-      ),
-    );
   }
 }
 
