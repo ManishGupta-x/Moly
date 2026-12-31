@@ -596,8 +596,8 @@ class CardPainter(
         private val dark = ink.isLight
         val fill = fill ?: Color.White.copy(alpha = if (dark) 0.17f else if (onPaper) 0.62f else 0.5f)
         val line = if (dark) Color.Transparent else HEART.copy(alpha = 0.24f)
-        val tap = if (dark) Color(0xFFFFCCDF) else this.fill
-        val link = if (dark) Color(0xFF431D3E) else Color(0xFFB01245)
+        val tap = if (dark) Color(0xFFFFB7DA) else this.fill
+        val link = if (dark) Color(0xFF431D3E) else Color(0xFFC20030)
         val rim = if (dark) Color.Transparent else if (onPaper || fill != null) HEART.copy(alpha = 0.4f) else Color.White.copy(alpha = 0.9f)
 
         /** How much of the button is left once it was used. */
@@ -615,8 +615,8 @@ class CardPainter(
         /** From the edge of a small widget to the name and to what it says. */
         const val EDGE = 9f
 
-        val HEART = Color(0xFFD9597D)
-        val PALE_HEART = Color(0xFFFFB8D1)
+        val HEART = Color(0xFFF70868)
+        val PALE_HEART = Color(0xFFFF9CC9)
         val DUSK = Color(0xFF735C94)
 
         /** This nearly black ink is only used where the words stand on painted paper. */

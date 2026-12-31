@@ -160,11 +160,12 @@ void main() {
     for (final palette in molyPalettes.values) {
       expect(contrast(palette.onSurface, palette.surface), greaterThan(4.5), reason: palette.id);
       expect(contrast(palette.onSurface, molyGlow(palette)), greaterThan(4.5), reason: palette.id);
-      expect(contrast(palette.primary, molyGlow(palette)), greaterThan(4.5), reason: palette.id);
+      expect(contrast(molyPrimary(palette), molyGlow(palette)), greaterThan(4.5), reason: palette.id);
       final theme = molyTheme(palette);
       final colors = theme.colorScheme;
       final moly = theme.extension<MolyStyle>()!;
       expect(contrast(colors.primary, moly.glow), greaterThan(4.5), reason: palette.id);
+      expect(contrast(colors.error, moly.glow), greaterThan(4.5), reason: palette.id);
       expect(contrast(colors.primary, palette.surface), greaterThan(4.5), reason: palette.id);
       expect(contrast(colors.onPrimary, moly.fill), greaterThan(4.5), reason: palette.id);
       // The words of a main button are large and bold, for which 3 is enough.

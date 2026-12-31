@@ -15,7 +15,7 @@ import 'progress_track.dart';
 abstract final class EntryColors {
   static const ink = Color(0xFF2E2324);
   static const quiet = Color(0xFF6A5359);
-  static const edge = Color(0xFFEFCDD7);
+  static const edge = Color(0xFFFCBCCE);
 }
 
 const _ink = EntryColors.ink;
@@ -124,7 +124,7 @@ class EntryPage extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     stops: [0, 0.5, 0.7, 1],
-                    colors: [Color(0xFFFFC5DB), Color(0xFFFFE8EF), Color(0xFFFFF6F9), Colors.white],
+                    colors: [Color(0xFFFFAED5), Color(0xFFFFDFEC), Color(0xFFFFF2F8), Colors.white],
                   ),
                 ),
               ),

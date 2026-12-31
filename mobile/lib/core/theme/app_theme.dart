@@ -36,6 +36,7 @@ class MolyStyle extends ThemeExtension<MolyStyle> {
 
   /// The main colour, a little brighter. For signs, not for words.
   Color get heart {
+    if (_isRosy(palette)) return _roseBottom;
     final color = HSLColor.fromColor(palette.primary);
     return palette.dark ? palette.primary : color.withLightness(min(1, color.lightness + 0.14)).toColor();
   }
@@ -120,6 +121,7 @@ TextStyle phoneFont(TextStyle style) {
 /// The palette's panel colour, only livelier. In the dark it is calm enough as it is.
 Color molyGlow(MolyPalette palette) {
   if (palette.dark) return palette.secondary;
+  if (palette.id == 'blush') return _blushGlow;
   final color = HSLColor.fromColor(palette.secondary);
   return color.withSaturation(min(1, color.saturation * 1.4)).withLightness(color.lightness - 0.01).toColor();
 }
@@ -140,14 +142,17 @@ bool _isRosy(MolyPalette palette) {
   return !palette.dark && hue > 325 && hue < 350;
 }
 
-const _roseTop = Color(0xFFFA5582);
-const _roseBottom = Color(0xFFE73D72);
+const _roseTop = Color(0xFFFF116E);
+const _roseBottom = Color(0xFFF2005E);
 
 /// Deep enough for small words on it.
-const _roseFill = Color(0xFFDA2E65);
+const _roseFill = Color(0xFFE20050);
 
 /// Blush's red, for words and lines on a light ground.
-const _raspberry = Color(0xFFB3154C);
+const _raspberry = Color(0xFFB40038);
+
+/// Behind everything in Blush. As strong as the red words on it allow.
+const _blushGlow = Color(0xFFFFBFD0);
 
 /// The palette's main colour, for words and lines. Blush has it from the owner's later design.
 Color molyPrimary(MolyPalette palette) => palette.id == 'blush' ? _raspberry : palette.primary;
@@ -175,7 +180,7 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
     onSecondary: palette.onSecondary,
     secondaryContainer: soft,
     onSecondaryContainer: palette.onSecondary,
-    error: palette.error,
+    error: palette.id == 'blush' ? _raspberry : palette.error,
     onError: palette.dark ? palette.surface : Colors.white,
     surface: palette.surface,
     onSurface: palette.onSurface,

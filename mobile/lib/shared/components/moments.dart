@@ -39,7 +39,7 @@ extension StatusWords on StatusKind {
 
   /// A plain sign in its own colour, for where a drawing would be too small to see: in a bubble.
   (IconData, Color) get sign => switch (this) {
-    StatusKind.missingYou => (Icons.favorite_rounded, const Color(0xFFD9446B)),
+    StatusKind.missingYou => (Icons.favorite_rounded, const Color(0xFFF90054)),
     StatusKind.needHug => (Icons.diversity_1_rounded, const Color(0xFFB8622F)),
     StatusKind.freeForCall => (Icons.call_rounded, const Color(0xFF1F8767)),
     StatusKind.sleeping => (Icons.bedtime_rounded, const Color(0xFF705CBB)),
@@ -51,7 +51,7 @@ extension StatusWords on StatusKind {
     StatusKind.onMyWay => (Icons.directions_walk_rounded, const Color(0xFF26837F)),
     StatusKind.takingBreak => (Icons.local_cafe_rounded, const Color(0xFF9A6338)),
     StatusKind.thinkingOfYou => (Icons.cloud_rounded, const Color(0xFF6F86C9)),
-    StatusKind.loveYou => (Icons.volunteer_activism_rounded, const Color(0xFFCC3A5E)),
+    StatusKind.loveYou => (Icons.volunteer_activism_rounded, const Color(0xFFE70047)),
     StatusKind.eating => (Icons.ramen_dining_rounded, const Color(0xFFBF6A22)),
     StatusKind.workingOut => (Icons.fitness_center_rounded, const Color(0xFF7A62C4)),
     StatusKind.watching => (Icons.live_tv_rounded, const Color(0xFF93509F)),

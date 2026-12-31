@@ -16,7 +16,7 @@ class ProgressTrack extends StatelessWidget {
   /// The step that someone comes from. Zero in the beginning.
   final int from;
 
-  static const _done = Color(0xFFD64D70);
+  static const _done = Color(0xFFF4005A);
 
   @override
   Widget build(BuildContext context) {

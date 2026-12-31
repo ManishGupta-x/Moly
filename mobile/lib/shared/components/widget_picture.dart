@@ -650,7 +650,7 @@ class _Panel {
                 : 0.5,
           ),
       line = dark ? null : _Hearts.color.withValues(alpha: 0.24),
-      link = dark ? const Color(0xFF431D3E) : const Color(0xFFB01245),
+      link = dark ? const Color(0xFF431D3E) : const Color(0xFFC20030),
       rim = dark
           ? null
           : onPaper || fill != null
@@ -664,7 +664,7 @@ class _Panel {
   final Color? line, rim;
   final bool _dark;
 
-  Color get tap => _dark ? const Color(0xFFFFCCDF) : fill;
+  Color get tap => _dark ? const Color(0xFFFFB7DA) : fill;
 
   /// About what shines through a panel in the moonlight.
   static const dusk = Color(0xFF735C94);
@@ -865,10 +865,10 @@ class _Hearts extends StatelessWidget {
   ];
   static const _square = [(0.88, 0.15, 0.14, 14), (0.09, 0.44, 0.10, -14), (0.94, 0.47, 0.08, 12)];
 
-  static const color = Color(0xFFD9597D);
+  static const color = Color(0xFFF70868);
 
   /// Next to words of this colour.
-  static Color on(Color ink) => ink.computeLuminance() > 0.5 ? const Color(0xFFFFB8D1) : color;
+  static Color on(Color ink) => ink.computeLuminance() > 0.5 ? const Color(0xFFFF9CC9) : color;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
