@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/localization/strings.dart';
 import 'core/routing/router.dart';
 import 'core/state/appearance.dart';
+import 'core/state/language.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/tokens.g.dart';
 
@@ -31,6 +32,10 @@ class MolyApp extends ConsumerWidget {
         child: child!,
       ),
       routerConfig: ref.watch(routerProvider),
+      locale: switch (ref.watch(languageProvider)) {
+        null => null,
+        final language => Locale(language),
+      },
       localizationsDelegates: Strings.localizationsDelegates,
       supportedLocales: Strings.supportedLocales,
       debugShowCheckedModeBanner: false,

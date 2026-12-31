@@ -24,6 +24,7 @@ import 'package:moly/core/state/access.dart';
 import 'package:moly/core/state/appearance.dart';
 import 'package:moly/core/state/guide.dart';
 import 'package:moly/core/state/intro.dart';
+import 'package:moly/core/state/language.dart';
 import 'package:moly/core/state/moly_controller.dart';
 import 'package:moly/core/storage/vault.dart';
 import 'package:moly/core/theme/app_theme.dart';
@@ -1905,6 +1906,37 @@ void main() {
     expect(name.hitTestable(), findsOneWidget);
     expect(find.text('What does your partner call you?').hitTestable(), findsOneWidget);
     await close(tester);
+  });
+
+  testWidgets('the language is chosen in the settings, holds at once and is kept', (tester) async {
+    await open(tester, paired(pair()), '/settings');
+    final tap = tapper(tester);
+    await tap(find.byKey(const ValueKey('language')));
+    await tap(find.text('हिन्दी'));
+    expect(find.text('सेटिंग्स'), findsOneWidget);
+    expect(await _container.read(vaultProvider).language, 'hi');
+    await tap(find.byKey(const ValueKey('language')));
+    await tap(find.text('English').last);
+    expect(find.text('Settings'), findsOneWidget);
+    await tap(find.byKey(const ValueKey('language')));
+    await tap(find.text('Like my phone').last);
+    expect(await _container.read(vaultProvider).language, isNull);
+    await close(tester);
+  });
+
+  testWidgets('Hindi fits on the smallest phone', (tester) async {
+    for (final path in ['/home', '/widgets', '/personalize', '/settings', '/moments?kind=BUSY', '/guide', '/plans']) {
+      await open(
+        tester,
+        paired(pair(theirs: statusJson('AWAKE'), kinds: all)),
+        path,
+        size: const Size(320, 568),
+      );
+      _container.read(languageProvider.notifier).choose('hi');
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: path);
+      await close(tester);
+    }
   });
 
   testWidgets('the settings end with the version of the app', (tester) async {

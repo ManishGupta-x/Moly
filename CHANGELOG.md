@@ -36,6 +36,7 @@
 - Android: the widgets on your home screen are shown as pictures, and a tap changes one
 - Android: "Add widget" and "Apply" float above the tabs, always in reach
 - One more moment: travelling
+- Moly in Hindi. The language is chosen in the settings, or follows the phone. Widgets are still in English
 - The characters are alive: they breathe and sway, wave, let their heart beat and spring a little when their mood changes or someone touches them
 - A short guide for someone new, with "Skip" on every page: sharing a moment, sending love, and how the widget gets onto the home screen, step by step with real pictures of the phone. It can be opened again from the settings
 - Fixed: whoever looked around first and then signed in to an account with a partner stayed on the page with the code

@@ -54,6 +54,10 @@ class _LegalScreenState extends State<LegalScreen> {
         ),
         const SizedBox(height: MolyTokens.spaceMd),
         if (text != null) ...[
+          if (s.localeName != 'en') ...[
+            MolyPanel(child: Text(s.legalEnglish)),
+            const SizedBox(height: MolyTokens.spaceSm),
+          ],
           if (LegalText.isDraft(text)) ...[
             MolyPanel(child: Text(s.legalDraft)),
             const SizedBox(height: MolyTokens.spaceMd),

@@ -1440,6 +1440,12 @@ class StringsEn extends Strings {
   String get settingsAbout => 'About';
 
   @override
+  String get language => 'Language';
+
+  @override
+  String get legalEnglish => 'This text is only in English.';
+
+  @override
   String get guide => 'How Moly works';
 
   @override

@@ -7,6 +7,7 @@ import '../../core/legal.dart';
 import '../../core/localization/strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/state/appearance.dart';
+import '../../core/state/language.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
@@ -88,6 +89,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         MolyButton.soft(s.plans, onPressed: () => context.push('/plans')),
         const SizedBox(height: MolyTokens.spaceSm),
         Text(s.settingsAccessibility, style: context.text.bodySmall),
+        MolyHeading(s.language),
+        MolyButton.soft(
+          LanguageChoice.names[ref.watch(languageProvider)] ?? s.brightnessSystem,
+          key: const ValueKey('language'),
+          icon: const Icon(Icons.language_rounded, size: 20),
+          onPressed: () async {
+            final chosen = await pickOne(
+              context,
+              title: s.language,
+              options: {'': s.brightnessSystem, ...LanguageChoice.names},
+              selected: ref.read(languageProvider) ?? '',
+            );
+            if (chosen != null) ref.read(languageProvider.notifier).choose(chosen.isEmpty ? null : chosen);
+          },
+        ),
         MolyHeading(guest ? s.characters : s.settingsAccount),
         MolyButton.soft(s.editCharacter, onPressed: () => context.push('/character')),
         const SizedBox(height: MolyTokens.spaceSm),

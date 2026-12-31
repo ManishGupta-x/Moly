@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'strings_en.dart';
+import 'strings_hi.dart';
 
 // ignore_for_file: type=lint
 
@@ -86,7 +87,7 @@ abstract class Strings {
   ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('hi')];
 
   /// No description provided for @appName.
   ///
@@ -2614,6 +2615,18 @@ abstract class Strings {
   /// **'About'**
   String get settingsAbout;
 
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// No description provided for @legalEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'This text is only in English.'**
+  String get legalEnglish;
+
   /// No description provided for @guide.
   ///
   /// In en, this message translates to:
@@ -2882,7 +2895,7 @@ class _StringsDelegate extends LocalizationsDelegate<Strings> {
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en', 'hi'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_StringsDelegate old) => false;
@@ -2893,6 +2906,8 @@ Strings lookupStrings(Locale locale) {
   switch (locale.languageCode) {
     case 'en':
       return StringsEn();
+    case 'hi':
+      return StringsHi();
   }
 
   throw FlutterError(

@@ -58,6 +58,10 @@ class Vault {
   };
   Future<void> saveGuideDue(bool due) => _storage.write(key: 'guide', value: due ? 'due' : 'seen');
 
+  /// The language chosen for Moly. Null follows the phone. It belongs to the phone, not to an account.
+  Future<String?> get language => _storage.read(key: 'language');
+  Future<void> saveLanguage(String? language) => _storage.write(key: 'language', value: language);
+
   /// Forgets the account. A pending disconnection survives, so that it is finished after the next sign-in.
   Future<void> clear() async {
     for (final key in ['access', 'refresh', 'pair', 'profile', 'access-level', 'agreement']) {

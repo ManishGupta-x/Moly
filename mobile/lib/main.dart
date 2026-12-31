@@ -8,6 +8,7 @@ import 'core/routing/router.dart';
 import 'core/state/appearance.dart';
 import 'core/state/guide.dart';
 import 'core/state/intro.dart';
+import 'core/state/language.dart';
 import 'core/storage/vault.dart';
 import 'shared/components/liveliness.dart';
 
@@ -19,12 +20,13 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(['Baloo 2'], await rootBundle.loadString('assets/fonts/Baloo2-OFL.txt'));
   });
   const vault = Vault();
-  final (looks, guideDue) = await (vault.appearances, vault.guideDue).wait;
+  final (looks, guideDue, language) = await (vault.appearances, vault.guideDue, vault.language).wait;
   runApp(
     ProviderScope(
       overrides: [
         savedAppearancesProvider.overrideWithValue(looks ?? {}),
         guideProvider.overrideWith(() => Guide(guideDue)),
+        languageProvider.overrideWith(() => LanguageChoice(language)),
         introProvider.overrideWith(() => Intro(plays: moves)),
         livelyProvider.overrideWithValue(moves),
       ],

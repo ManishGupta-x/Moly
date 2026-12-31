@@ -510,6 +510,8 @@
   "@agreeTerms": { "placeholders": { "age": { "type": "int" }, "terms": { "type": "String" } } },
   "agreeMissing": "Please tick the box to go on",
   "settingsAbout": "About",
+  "language": "Language",
+  "legalEnglish": "This text is only in English.",
   "guide": "How Moly works",
   "guideSkip": "Skip",
   "guideNext": "Next",
