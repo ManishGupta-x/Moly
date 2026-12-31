@@ -65,6 +65,7 @@ extension GestureWords on GestureKind {
   String label(Strings s) => switch (this) {
     GestureKind.missYouToo => s.gestureMissYouToo,
     GestureKind.hug => s.gestureHug,
+    GestureKind.hi => s.gestureHi,
     GestureKind.kiss => s.gestureKiss,
     GestureKind.freeNow => s.gestureFreeNow,
     GestureKind.busyNow => s.gestureBusyNow,
@@ -73,6 +74,7 @@ extension GestureWords on GestureKind {
   String action(Strings s) => switch (this) {
     GestureKind.missYouToo => s.sendMissYouToo,
     GestureKind.hug => s.sendHug,
+    GestureKind.hi => s.sendHi,
     GestureKind.kiss => s.sendKiss,
     GestureKind.freeNow => s.sendFreeNow,
     GestureKind.busyNow => s.sendBusyNow,
@@ -81,6 +83,7 @@ extension GestureWords on GestureKind {
   String get icon => switch (this) {
     GestureKind.missYouToo => 'misstoo',
     GestureKind.hug => 'hug',
+    GestureKind.hi => 'hi',
     GestureKind.kiss => 'kiss',
     GestureKind.freeNow => 'call',
     GestureKind.busyNow => 'busy',
@@ -90,6 +93,7 @@ extension GestureWords on GestureKind {
 String receivedText(Strings s, String name, GestureKind? kind) => switch (kind) {
   GestureKind.missYouToo => s.receivedMissYouToo(name),
   GestureKind.hug => s.receivedHug(name),
+  GestureKind.hi => s.receivedHi(name),
   GestureKind.kiss => s.receivedKiss(name),
   GestureKind.freeNow => s.receivedFreeNow(name),
   GestureKind.busyNow => s.receivedBusyNow(name),
@@ -126,6 +130,7 @@ String statusSays(Strings s, Status? status) => switch (status?.kind) {
 String? gestureSays(Strings s, GestureKind? kind) => switch (kind) {
   GestureKind.missYouToo => s.sayMissYouToo,
   GestureKind.hug => s.sayHug,
+  GestureKind.hi => s.sayHi,
   GestureKind.kiss => s.sayKiss,
   GestureKind.freeNow => s.sayFreeNow,
   GestureKind.busyNow => s.sayBusy,

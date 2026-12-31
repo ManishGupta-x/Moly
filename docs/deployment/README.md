@@ -74,11 +74,16 @@ Builds contain the address, so do this before anyone outside the test gets the a
 
 ## Going back
 
-The expansion adds three database changes, V7 to V9. They only allow more, or add a table or a column, so the version before them runs on the same database. **Never go back by deleting people's data.**
+The expansion adds four database changes, V7 to V10. They only allow more, or add a table or a column, so the version before them runs on the same database. **Never go back by deleting people's data.**
 
 1. Set `MOLY_NEW_MOMENTS=false` in `.env` and run `deploy.sh` again. Nobody can share a new kind any more.
 2. Wait until the last shared one has ended, at most 24 hours. The version before doesn't know the new kinds and would fail on them.
 3. `deploy.sh ubuntu@SERVER VERSION`.
+4. End every "hi" that is still running (V10). It has no switch, and the version before would fail for that couple until it ends, at most four hours. On the server, once the version before is running. This deletes nothing:
+
+```bash
+sudo docker compose -f /opt/moly/compose.yaml exec -T db psql -U moly -d moly -c "update interactions set expires_at = now() where kind = 'HI' and expires_at > now()"
+```
 
 Looks and purchases stay in the database and are there again after the next update.
 

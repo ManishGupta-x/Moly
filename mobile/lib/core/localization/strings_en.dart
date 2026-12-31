@@ -285,13 +285,16 @@ class StringsEn extends Strings {
   String get sayNeedHug => 'I need a hug';
 
   @override
-  String get sayNone => 'No moment yet';
+  String get sayNone => 'No moments yet';
 
   @override
   String get moreNone => 'Say hi first?';
 
   @override
   String get sayHug => 'A hug for you!';
+
+  @override
+  String get sayHi => 'Hi!';
 
   @override
   String get sayKiss => 'A kiss for you!';
@@ -309,6 +312,9 @@ class StringsEn extends Strings {
   String get gestureHug => 'Hug';
 
   @override
+  String get gestureHi => 'Hi';
+
+  @override
   String get gestureKiss => 'Kiss';
 
   @override
@@ -324,6 +330,9 @@ class StringsEn extends Strings {
   String get sendHug => 'Send a hug';
 
   @override
+  String get sendHi => 'Say hi';
+
+  @override
   String get sendKiss => 'Send a kiss';
 
   @override
@@ -335,6 +344,11 @@ class StringsEn extends Strings {
   @override
   String receivedMissYouToo(String name) {
     return '$name misses you too';
+  }
+
+  @override
+  String receivedHi(String name) {
+    return '$name says hi';
   }
 
   @override
@@ -698,7 +712,7 @@ class StringsEn extends Strings {
   String get shareSleeping => 'Good night';
 
   @override
-  String get nothingYet => 'No moment yet';
+  String get nothingYet => 'No moments yet';
 
   @override
   String minutesShort(int count) {

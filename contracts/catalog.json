@@ -37,7 +37,7 @@
   "widgetUnits": "Pixels of a 1600 x 800 picture. figure: centre x, feet y, size. text: x, y, width, height. smallX: left edge of the 800 x 800 part that small widgets show. fallback: the free design shown when the plan ends.",
   "widgets": [
     { "id": "pink_heart", "level": "fond", "figure": [1180, 745, 770], "text": [100, 80, 660, 640], "smallX": 780, "ink": "#4A2036", "resting": "heart_hug" },
-    { "id": "moonlight", "level": "fond", "figure": [470, 745, 760], "text": [900, 80, 600, 640], "smallX": 70, "ink": "#FFFFFF", "resting": "phone", "divider": true },
+    { "id": "moonlight", "level": "fond", "figure": [465, 715, 716], "text": [900, 80, 600, 640], "smallX": 70, "ink": "#FFFFFF", "resting": "phone", "divider": true },
     { "id": "bloom", "level": "fond", "figure": [800, 625, 500], "clip": 560, "text": [250, 620, 1100, 170], "smallX": 400, "ink": "#4A2036", "centered": true },
     { "id": "postcard", "level": "fond", "figure": [420, 650, 580], "text": [800, 100, 690, 600], "smallX": 60, "ink": "#292519" },
     { "id": "simple", "level": "fond", "figure": [1210, 742, 730], "text": [90, 70, 780, 660], "smallX": 800, "flat": true },

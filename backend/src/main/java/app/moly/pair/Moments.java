@@ -44,6 +44,7 @@ public final class Moments {
 		MISS_YOU_TOO(Duration.ofHours(4)),
 		HUG(Duration.ofHours(4)),
 		KISS(Duration.ofHours(4)),
+		HI(Duration.ofHours(4)),
 		FREE_NOW(Duration.ofMinutes(15)),
 		BUSY_NOW(Duration.ofMinutes(30));
 

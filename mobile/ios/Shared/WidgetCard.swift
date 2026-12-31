@@ -14,8 +14,8 @@ struct Card: TimelineEntry {
     /// What the partner sent after that, like a hug.
     var gesture: Snapshot.Reaction?
     /// The answer that just went back.
-    var hug: Hug?
-    var canHug = false
+    var sent: Sent?
+    var canSend = false
     /// Nil while neither has entered their day.
     var together: Together?
     var art: URL?
@@ -36,8 +36,8 @@ extension WidgetStore {
         }.flatMap { $0.expiresAt > date && $0.createdAt > news && Words.gestures[$0.kind] != nil ? $0 : nil }
         return Card(
             date: date, look: look, display: display, partner: snapshot.partner, status: status, gesture: gesture,
-            hug: hug.flatMap { $0.end > date && $0.at > max(news, gesture?.createdAt ?? .distantPast) ? $0 : nil },
-            canHug: snapshot.canHug == true,
+            sent: sent.flatMap { $0.end > date && $0.at > max(news, gesture?.createdAt ?? .distantPast) ? $0 : nil },
+            canSend: snapshot.canSend == true,
             together: Together(since: snapshot.togetherSince, on: date), art: artDirectory
         )
     }
@@ -45,10 +45,10 @@ extension WidgetStore {
     /// Then the widget says again what the partner is up to. Moly itself keeps a gesture for longer.
     private static let gestureLasts: TimeInterval = 60 * 60
 
-    /// When a widget changes without any news: a moment, a gesture or a plan ends, the button offers the next hug, a new
+    /// When a widget changes without any news: a moment, a gesture or a plan ends, the button can be used again, a new
     /// day together begins, or the app's colours follow their timetable.
     func changes(after date: Date) -> [Date] {
-        var ends = [hug?.end]
+        var ends = [sent?.end]
         if let snapshot {
             let ahead = snapshot.serverTime.timeIntervalSince(savedAt)
             ends.append(snapshot.partner.status.map { $0.expiresAt - ahead })
@@ -74,6 +74,8 @@ struct Words {
     let says: Text
     let more: Text?
     let picture: String
+    /// Nothing is shared, and nothing was sent.
+    let quiet: Bool
 
     /// The app only borrows them to draw widgets in its tests.
     static let bundle = Bundle.main.builtInPlugInsURL.flatMap { Bundle(url: $0.appendingPathComponent("MolyWidget.appex")) } ?? .main
@@ -97,7 +99,7 @@ struct Words {
     ]
     /// The same for what the partner may send, and the pose that goes with it.
     static let gestures: [String: (picture: String, pose: String)] = [
-        "HUG": ("moment_needhug", "heart_hug"), "KISS": ("widget_neutral", "heart_hug"),
+        "HUG": ("moment_needhug", "heart_hug"), "HI": ("gesture_hi", "awake"), "KISS": ("widget_neutral", "heart_hug"),
         "MISS_YOU_TOO": ("widget_neutral", "heart_hug"), "FREE_NOW": ("moment_call", "awake"), "BUSY_NOW": ("moment_busy", "busy"),
     ]
 
@@ -106,7 +108,8 @@ struct Words {
         let status = gesture == nil ? card.status : nil
         let known = gesture?.kind.lowercased() ?? status.map { Self.pictures[$0.kind] == nil ? "unknown" : $0.kind.lowercased() } ?? "none"
         says = Text(LocalizedStringKey("say_" + known), bundle: Self.bundle)
-        picture = gesture.flatMap { Self.gestures[$0.kind]?.picture } ?? status.flatMap { Self.pictures[$0.kind] }.map { "moment_\($0)" } ?? "widget_neutral"
+        picture = gesture.flatMap { Self.gestures[$0.kind]?.picture } ?? status.flatMap { Self.pictures[$0.kind] }.map { "moment_\($0)" } ?? (known == "none" ? "moment_none" : "widget_neutral")
+        quiet = known == "none"
         let key: LocalizedStringKey = card.partner == nil ? "widget_open" : status.map { Self.kinds[$0.kind] ?? "status_unknown" } ?? "status_none"
         name = card.look.showName ? card.partner?.nickname : nil
         what = gesture == nil ? Text(key, bundle: Self.bundle) : says
@@ -158,12 +161,17 @@ struct Words {
 
 /// The button on the widget. It works without opening Moly.
 @available(iOS 17, *)
-struct HugIntent: AppIntent {
+struct GestureIntent: AppIntent {
     static let title: LocalizedStringResource = "Send a hug"
     static let isDiscoverable = false
 
+    @Parameter(title: "Gesture") var kind: String
+
+    init() {}
+    init(_ kind: String) { self.kind = kind }
+
     func perform() async -> some IntentResult {
-        await WidgetStore().sendHug()
+        await WidgetStore().send(kind)
         return .result()
     }
 }
@@ -231,7 +239,7 @@ struct CardView: View {
                 if small, captioned && words.name != nil || words.short != nil {
                     corner(tag(words, k, named: captioned, ground), .topLeading)
                 } else if talks {
-                    if let short = words.short { corner(days(short, 13 * k, ground, paper: palette.widget), design.sign) }
+                    if let short = words.short, let place = design.sign { corner(days(short, 13 * k, ground, paper: palette.widget), place) }
                     if design.centered { corner(who(words, 14 * k, ground), .topLeading) }
                 }
                 if captioned {
@@ -246,7 +254,7 @@ struct CardView: View {
                     switch (design.centered, talks) {
                     case (true, true): row(words, k, Panel(ground, fill: paper, bare: bare))
                     case (true, false): centred(words, k).accessibilityHidden(true)
-                    case (false, true): talk(words, k, ink, Panel(ink, onPaper: design.onPaper, bare: bare), room: right - left, height: area.height * place.sy, tail: toTheRight ? .right : .left)
+                    case (false, true): talk(words, k, ink, Panel(ink, onPaper: design.onPaper, bare: bare), design.sign == nil ? .roomy : .usual, room: right - left, height: area.height * place.sy, tail: toTheRight ? .right : .left)
                     case (false, false): beside(words, k, ink)
                     }
                 }
@@ -330,81 +338,111 @@ struct CardView: View {
         }
     }
 
-    /// Like a chat: whose widget it is, what they say in a bubble that points at them, and a hug to send back. All three
-    /// start at the same edge, and the bubble and the button are equally wide, whatever is said.
-    private func talk(_ w: Words, _ k: CGFloat, _ ink: Color, _ panel: Panel, room: CGFloat, height: CGFloat, tail: Bubble.Tail) -> some View {
-        let u = min(1.16 * k, height / 117)
+    /// Like a chat: whose widget it is, what they say in a bubble that points at them, and a hug to send back, or a "hi"
+    /// where nobody has said anything yet. The bubble and the button are equally wide, whatever is said.
+    private func talk(_ w: Words, _ k: CGFloat, _ ink: Color, _ panel: Panel, _ m: Measure, room: CGFloat, height: CGFloat, tail: Bubble.Tail) -> some View {
+        let u = min(1.16 * k, height / m.height)
         // On a narrow paper the drawing makes room for the words.
         let narrow = min(1, room / (152 * u))
-        // Where there is more room than that, a heart in the scene begins before the bubble ends.
-        let name = who(w, 21 * u, ink).frame(maxWidth: room > 155 * k ? 146 * k : nil, alignment: .leading).accessibilityHidden(true)
+        // Where the days have a corner of their own and there is most room, a heart in the scene begins before the bubble ends.
+        let widest = m == .usual && room > 155 * k ? 146 * k : nil
+        let first = HStack(spacing: 6 * u) {
+            if m == .roomy { // a long name and its heart become smaller together
+                ViewThatFits(in: .horizontal) {
+                    ForEach([m.name, 19, 16.5, 14], id: \.self) { size in who(w, size * u, ink) }
+                }
+            } else {
+                who(w, m.name * u, ink).frame(maxWidth: widest, alignment: .leading)
+            }
+            if m == .roomy, let short = w.short {
+                Spacer(minLength: 0)
+                days(short, 12.5 * u, panel.ink, paper: MolyTokens.dusk)
+                    .padding(.horizontal, 8 * u).frame(height: 21 * u).background(panel.fill, in: Capsule())
+                    .layoutPriority(1)
+            }
+        }
+        .padding(.leading, m.inset * u).padding(.trailing, m.inset * 0.3 * u)
+        .accessibilityHidden(true)
         return ViewThatFits(in: .vertical) {
-            VStack(alignment: .leading, spacing: 5 * u) {
-                name.padding(.bottom, 1 * u)
-                says(w, u, narrow, panel, tail)
-                button(u, panel)
+            VStack(alignment: .leading, spacing: m.gap * u) {
+                first.padding(.bottom, 1 * u)
+                says(w, u, narrow, panel, m, tail)
+                button(w, panel, m, height: m.button * u)
             }
             // Large text first drops the name. How old a moment is always stays.
-            VStack(spacing: 5 * u) { says(w, u, narrow, panel, tail); button(u, panel) }
-            says(w, u, narrow, panel, tail)
+            VStack(spacing: m.gap * u) { says(w, u, narrow, panel, m, tail); button(w, panel, m, height: m.button * u) }
+            says(w, u, narrow, panel, m, tail)
             beside(w, k, ink)
         }
         .frame(width: room, alignment: .leading)
     }
 
-    private func says(_ w: Words, _ u: CGFloat, _ narrow: CGFloat, _ panel: Panel, _ tail: Bubble.Tail) -> some View {
+    private func drawing(_ w: Words, _ side: CGFloat, _ ink: Color) -> some View {
+        Image(w.picture, bundle: Words.bundle).keepingColors.scaledToFit().frame(width: side, height: side).overlay {
+            if w.quiet { // the letter is asleep
+                Text(verbatim: "z").font(baloo(side * 0.32, .bold)).foregroundStyle(ink).rotationEffect(.degrees(-6))
+                    .offset(x: side * 0.42, y: side * -0.44)
+            }
+        }
+    }
+
+    private func says(_ w: Words, _ u: CGFloat, _ narrow: CGFloat, _ panel: Panel, _ m: Measure, _ tail: Bubble.Tail) -> some View {
         let quiet = 11.5 * u * max(0.9, narrow)
-        return HStack(spacing: 8 * u * narrow) {
-            Image(w.picture, bundle: Words.bundle).keepingColors.scaledToFit().frame(width: 38 * u * narrow, height: 38 * u * narrow)
+        return HStack(spacing: (w.quiet ? 10 : 8) * u * narrow) {
+            drawing(w, (w.quiet ? 35 : 38) * u * narrow, panel.ink)
             VStack(alignment: .leading, spacing: 0) {
-                line(w.says, 16.5 * u * max(0.9, narrow), .bold, height: 1.15)
-                if let second = w.more { line(second, quiet, .medium, height: 1.15).foregroundStyle(soft(panel.ink)) }
+                line(w.says, (w.quiet ? 15.5 : 16.5) * u * max(0.9, narrow), .bold, height: 1.15)
+                if let until = w.until { line(until, quiet, .medium, height: 1.15).foregroundStyle(soft(panel.ink)) }
                 if let shared = w.shared { line(Words.ago(shared), quiet, .medium, height: 1.15).foregroundStyle(soft(panel.ink)) }
             }
         }
-        .padding(.horizontal, 10 * u * narrow).padding(.vertical, 6 * u)
-        .frame(maxWidth: .infinity, minHeight: 52 * u, alignment: .leading)
-        .bubble(panel, w.shared == nil ? nil : tail, radius: 17 * u)
+        .padding(.horizontal, 10 * u * narrow).padding(.vertical, (w.quiet ? 4 : 6) * u)
+        .frame(maxWidth: .infinity, minHeight: (w.quiet ? m.bubble : 52) * u, alignment: .leading)
+        .bubble(panel, w.quiet ? nil : tail, radius: m.round * u)
         .accessibilityHidden(true)
     }
 
     /// The same next to each other, where the partner sits in the middle.
     private func row(_ w: Words, _ k: CGFloat, _ panel: Panel) -> some View {
         HStack(spacing: 8 * k) {
-            HStack(spacing: 6 * k) {
-                Image(w.picture, bundle: Words.bundle).keepingColors.scaledToFit().frame(width: 26 * k, height: 26 * k)
+            HStack(spacing: (w.quiet ? 8 : 6) * k) {
+                drawing(w, 26 * k, panel.ink)
                 VStack(alignment: .leading, spacing: 0) {
                     line(w.says, 13.5 * k, .bold, height: 1.15)
                     if let shared = w.shared { line(age(shared, until: w.until), 10 * k, .medium, height: 1.15).foregroundStyle(soft(panel.ink)) }
-                    else if let more = w.more { line(more, 10 * k, .medium, height: 1.15).foregroundStyle(soft(panel.ink)) }
                 }
             }
             .padding(.horizontal, 9 * k)
             .frame(width: 160 * k, height: 38 * k, alignment: .leading)
-            .bubble(panel, w.shared == nil ? nil : .up(0.86), radius: 15 * k)
+            .bubble(panel, w.quiet ? nil : .up(0.86), radius: 15 * k)
             .accessibilityHidden(true)
-            button(0.96 * k, panel, height: 38 * k).frame(width: 112 * k)
+            button(w, panel, .usual, height: 38 * k, words: 26 * k).frame(width: 112 * k)
         }
     }
 
-    /// Sends a hug right from here where the server takes it. Elsewhere a tap opens Moly, which can send one too.
-    @ViewBuilder private func button(_ u: CGFloat, _ panel: Panel, height: CGFloat? = nil) -> some View {
-        let sent = card.hug?.sent == true
-        let key: LocalizedStringKey = sent ? "hug_sent" : card.hug == nil ? "send_hug" : "hug_failed"
-        let label = HStack(spacing: 6 * u) {
-            Image("moment_needhug", bundle: Words.bundle).keepingColors.scaledToFit().frame(width: 23 * u, height: 23 * u)
-            line(Text(key, bundle: Words.bundle), 14 * u, .bold)
+    /// Sends a hug, or says hi, right from here where the server takes it. Elsewhere a tap opens Moly, which can send
+    /// something too. [words] is the height that the words and the drawing are made for.
+    @ViewBuilder private func button(_ w: Words, _ panel: Panel, _ m: Measure, height: CGFloat, words: CGFloat? = nil) -> some View {
+        let kind = card.sent?.kind ?? (w.quiet ? "HI" : "HUG")
+        let sent = card.sent?.arrived == true, h = words ?? height
+        let key: LocalizedStringKey = card.sent?.arrived == false ? "send_failed"
+            : kind == "HI" ? (sent ? "hi_sent" : "send_hi") : sent ? "hug_sent" : "send_hug"
+        let shape = RoundedRectangle(cornerRadius: min(m.corner / m.button * height, height / 2), style: .continuous)
+        let label = HStack(spacing: h * (kind == "HI" ? 0.28 : 0.23)) {
+            Image(kind == "HI" ? "gesture_hi" : "moment_needhug", bundle: Words.bundle).keepingColors.scaledToFit()
+                .frame(height: h * 0.88)
+            line(Text(key, bundle: Words.bundle), h * 0.53, .bold)
         }
-        .padding(.horizontal, 9 * u)
-        .frame(maxWidth: .infinity, minHeight: height ?? 26 * u)
+        .padding(.horizontal, h * 0.34)
+        .frame(maxWidth: .infinity, minHeight: height)
         .foregroundStyle(panel.link)
-        .background(panel.fill.opacity(sent ? 0.5 : 1), in: Capsule())
-        .overlay { Capsule().strokeBorder(panel.rim.opacity(sent ? 0 : 1), lineWidth: 1) }
-        .contentShape(Capsule())
+        .background(panel.tap.opacity(sent ? panel.used : 1), in: shape)
+        .overlay { shape.strokeBorder(panel.rim.opacity(sent ? 0 : 1), lineWidth: 1) }
+        .contentShape(shape)
         if sent {
             label.accessibilityElement(children: .ignore).accessibilityLabel(Text(key, bundle: Words.bundle))
-        } else if card.canHug {
-            Button(intent: HugIntent()) { label }.buttonStyle(.plain)
+        } else if card.canSend {
+            Button(intent: GestureIntent(kind)) { label }.buttonStyle(.plain)
         } else {
             label.accessibilityHidden(true)
         }
@@ -415,7 +453,7 @@ struct CardView: View {
             // Three lines would run into the edge. The age and the end share one.
             VStack(spacing: 1 * k) {
                 HStack(spacing: 5 * k) {
-                    if !card.look.calm { Image(w.picture, bundle: Words.bundle).keepingColors.scaledToFit().frame(width: 17 * k, height: 17 * k) }
+                    if !card.look.calm { drawing(w, 17 * k, .primary) }
                     line(w.says, 13 * k, .bold)
                 }
                 line(age(shared, until: until), 10 * k, .medium, height: 1.1).multilineTextAlignment(.center)
@@ -427,7 +465,7 @@ struct CardView: View {
 
     private func sideBySide(_ w: Words, _ k: CGFloat) -> some View {
         HStack(spacing: 6 * k) {
-            if !card.look.calm { Image(w.picture, bundle: Words.bundle).keepingColors.scaledToFit().frame(width: (small ? 22 : 30) * k) }
+            if !card.look.calm { drawing(w, (small ? 22 : 30) * k, .primary) }
             VStack(alignment: card.look.calm ? .center : .leading, spacing: 0) {
                 ViewThatFits(in: .horizontal) {
                     if let name = w.name, w.shared != nil, !small { line(Text(verbatim: "\(name) · ") + w.says, 14 * k, .bold) }
@@ -446,7 +484,7 @@ struct CardView: View {
 
     private func caption(_ w: Words, _ k: CGFloat, _ ink: Color) -> some View {
         HStack(spacing: 8 * k) {
-            if !card.look.calm { Image(w.picture, bundle: Words.bundle).keepingColors.scaledToFit().frame(width: 32 * k, height: 32 * k) }
+            if !card.look.calm { drawing(w, 32 * k, ink) }
             VStack(alignment: .leading, spacing: 1 * k) {
                 line(w.says, 14 * k, .bold)
                 if let second = w.until ?? (w.shared == nil ? w.more : nil) { line(second, 11 * k, .medium).foregroundStyle(soft(ink)) }
@@ -500,8 +538,12 @@ struct CardView: View {
 private extension MolyTokens {
     static let heart = Color(red: 0.85, green: 0.35, blue: 0.49)
     static let paleHeart = Color(red: 1, green: 0.72, blue: 0.82)
-    /// Words that can be tapped.
+    /// Words that can be tapped, and on a dark scene the button itself with its words.
     static let rose = Color(red: 0.69, green: 0.07, blue: 0.27)
+    static let candy = Color(red: 1, green: 0.8, blue: 0.875)
+    static let plum = Color(red: 0.263, green: 0.114, blue: 0.243)
+    /// About what shines through a panel in the moonlight.
+    static let dusk = Color(red: 0.45, green: 0.36, blue: 0.58)
 }
 
 private extension Color {
@@ -516,21 +558,23 @@ private extension Design {
     /// The nearly black ink is only used where the words stand on painted paper.
     var onPaper: Bool { ink == Color(red: 0.1608, green: 0.1451, blue: 0.0980) }
 
-    /// The corner for how long the two have been together, where it covers neither a face nor any words.
-    var sign: Alignment {
+    /// The corner for how long the two have been together, where it covers neither a face nor any words. Nil where it
+    /// stands next to the name.
+    var sign: Alignment? {
         switch id {
         case "pink_heart", "simple", "window_seat": return .bottomTrailing
         case "love_letter", "bloom", "night_garden": return .topTrailing
+        case "moonlight": return nil
         default: return .topLeading
         }
     }
 
     /// Where a full widget puts its words: as far from the edge of the scene, or of the paper, on every side. In the
-    /// moonlight they end above the cat, and where the partner sits in the middle they are below.
+    /// moonlight they begin next to the cat, and where the partner sits in the middle they are below.
     var roomy: CGRect {
         switch id {
         case "pink_heart", "simple": return CGRect(x: 70, y: 86, width: 800, height: 676)
-        case "moonlight": return CGRect(x: 900, y: 60, width: 634, height: 530)
+        case "moonlight": return CGRect(x: 791, y: 92, width: 755, height: 610)
         case "postcard": return CGRect(x: 778, y: 113, width: 700, height: 595)
         case "window_seat": return CGRect(x: 149, y: 152, width: 607, height: 512)
         case "love_letter": return CGRect(x: 150, y: 134, width: 612, height: 536)
@@ -541,17 +585,30 @@ private extension Design {
     }
 }
 
-/// What the bubble and the button are made of. The scene shines through a little.
+/// How large the parts of the chat are, before they are made to fit.
+private struct Measure: Equatable {
+    let name, inset, gap, bubble, round, button, corner, height: CGFloat
+
+    static let usual = Measure(name: 21, inset: 0, gap: 5, bubble: 52, round: 17, button: 26, corner: 13, height: 117)
+    /// After the owner's picture of Moonlight: the days next to the name, and a large button.
+    static let roomy = Measure(name: 22, inset: 8, gap: 7.5, bubble: 43, round: 13.5, button: 33, corner: 14.5, height: 129)
+}
+
+/// What the bubble and the button are made of. The scene shines through a little. On a dark one the button is pink.
 private struct Panel {
-    let ink, link, fill, line, rim: Color
+    let ink, link, fill, line, tap, rim: Color
+    /// How much of the button is left once it was used.
+    let used: Double
 
     init(_ ink: Color, fill: Color? = nil, onPaper: Bool = false, bare: Bool) {
-        let light = bare || ink.isLight
+        let dark = !bare && ink.isLight, solid = onPaper || fill != nil
         self.ink = ink
-        link = light ? .white : MolyTokens.rose
-        self.fill = bare ? .white.opacity(0.18) : fill ?? .white.opacity(light ? 0.15 : onPaper ? 0.62 : 0.5)
-        line = light ? .white.opacity(0.22) : MolyTokens.heart.opacity(0.24)
-        rim = light ? .white.opacity(0.45) : onPaper || fill != nil ? MolyTokens.heart.opacity(0.4) : .white.opacity(0.9)
+        self.fill = bare ? .white.opacity(0.18) : fill ?? .white.opacity(dark ? 0.17 : onPaper ? 0.62 : 0.5)
+        line = bare ? .white.opacity(0.22) : dark ? .clear : MolyTokens.heart.opacity(0.24)
+        tap = dark ? MolyTokens.candy : bare ? .white.opacity(0.3) : self.fill
+        link = bare ? .white : dark ? MolyTokens.plum : MolyTokens.rose
+        rim = bare ? .white.opacity(0.4) : dark ? .clear : solid ? MolyTokens.heart.opacity(0.4) : .white.opacity(0.9)
+        used = dark ? 0.72 : 0.5
     }
 }
 

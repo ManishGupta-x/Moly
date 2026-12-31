@@ -5,7 +5,9 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 **D34 · The wide iPhone widget is a soft chat, and can send a hug (2026-12-31).** After the owner's pictures, in two rounds. The first was a white bubble with a filled button, which the owner took back the same day. The second is the box of D32 with a small tail towards the character, a pale "Send a hug" below it, and the days with a tiny calendar in a corner. The scene shines through both.
 
 - *The hug is the gesture that Moly already had.* It lasts four hours, never changes what the sender is doing, and is sent without opening Moly.
-- *The widget's key can now do two things* instead of one (D7): read the snapshot, and send a hug to the partner of this pair, at most as often as the app may write. If it leaked, someone could read one snapshot and send hugs. No other gesture, no moment and no setting can be changed with it.
+- *"Say hi"* takes the hug's place while nobody has shared anything, with a bear that waves, and next to it a sleeping letter says "No moments yet". It is a small gesture of its own (`HI`, V10), only sent from the widget so far. The app shows one that arrives, and offers it nowhere yet, because older servers would refuse it.
+- *Moonlight has a layout of its own,* after a third picture: the days stand next to the name, the button is large and pink, and the cat lies in front of the character, clear of the words. The pink button is on every dark scene. The letter and the bear are cut from that picture.
+- *The widget's key can now do two things* instead of one (D7): read the snapshot, and send a hug or a hi to the partner of this pair, at most as often as the app may write. If it leaked, someone could read one snapshot and send those. No other gesture, no moment and no setting can be changed with it.
 - *The button only says what happened.* "Hug sent" stands there for ten minutes after the server has confirmed it, "Try again" for a minute if it hasn't. After a lost answer the widget asks once more with the same key, so one tap is never two hugs.
 - *A hug that arrives is shown too,* for an hour or until a newer moment: "A hug for you!". So are the other gestures. Otherwise nobody would see it without opening Moly.
 - *Without the server's help* (an older one, or while sharing is paused) the button looks the same, and a tap opens the partner's page, where a hug can be sent as before. The snapshot's `canHug` decides.
@@ -111,7 +113,7 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 
 **D8 · Failed changes are reported, never queued.** "I'm awake" arriving three hours late would be wrong. The one exception is disconnecting: it takes effect on this phone at once, and is repeated whenever Moly is open until the server knows, even after logging out and in again.
 
-**D7 · The widget has its own read-only token.** If it leaked, someone could read one snapshot. They couldn't write anything or see the account. *Since D34 it can also send a hug.*
+**D7 · The widget has its own read-only token.** If it leaked, someone could read one snapshot. They couldn't write anything or see the account. *Since D34 it can also send a hug or a hi.*
 
 **D6 · Random tokens stored as hashes instead of JWT.** Logging out and disconnecting take effect immediately, and there is no signing key to protect. The cost is one indexed lookup per request.
 

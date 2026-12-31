@@ -1726,7 +1726,14 @@ void main() {
           expect(hug.center.dy, moreOrLessEquals(bubble.center.dy, epsilon: 0.6), reason: why);
           expect(hug.height, moreOrLessEquals(bubble.height, epsilon: 0.6), reason: why);
         } else {
-          expect(name.left, moreOrLessEquals(bubble.left, epsilon: 0.1), reason: why);
+          if (design.id == 'moonlight') {
+            // The days stand next to the name, and both a little further in than the bubble.
+            expect(name.left - bubble.left, inInclusiveRange(4, 12), reason: why);
+            expect(days.center.dy, moreOrLessEquals(name.center.dy, epsilon: 1), reason: why);
+            expect(days.right, lessThanOrEqualTo(bubble.right + 1), reason: why);
+          } else {
+            expect(name.left, moreOrLessEquals(bubble.left, epsilon: 0.1), reason: why);
+          }
           expect(hug.left, moreOrLessEquals(bubble.left, epsilon: 0.1), reason: why);
           expect(hug.width, moreOrLessEquals(bubble.width, epsilon: 0.1), reason: why);
           expect(name.bottom, lessThan(bubble.top), reason: why);
@@ -1762,9 +1769,25 @@ void main() {
     }
     await open(tester, paired(pair()), '/widgets');
     final preview = find.byKey(const ValueKey('widget-preview'));
-    expect(find.descendant(of: preview, matching: find.text('Say hi first?')), findsOneWidget);
-    expect(find.descendant(of: preview, matching: find.text('No moment yet')), findsOneWidget);
-    expect(find.descendant(of: preview, matching: find.text('Send a hug')), findsOneWidget);
+    expect(find.descendant(of: preview, matching: find.text('No moments yet')), findsOneWidget);
+    expect(find.descendant(of: preview, matching: find.text('Say hi')), findsOneWidget);
+    for (final other in ['Send a hug', 'Say hi first?']) {
+      expect(find.descendant(of: preview, matching: find.text(other)), findsNothing);
+    }
+    await close(tester);
+
+    // And what the other one gets when somebody taps it.
+    final hi = Pair.fromJson(pairJson()..['reaction'] = at('HI', const Duration(minutes: 3)));
+    await open(tester, paired(hi), '/widgets');
+    expect(find.descendant(of: preview, matching: find.text('Hi!')), findsOneWidget);
+    expect(
+      find.descendant(of: preview, matching: find.text('Send a hug')),
+      findsOneWidget,
+      reason: 'the answer',
+    );
+    await close(tester);
+    await open(tester, paired(hi), null);
+    expect(find.text('Juno says hi'), findsOneWidget);
     await close(tester);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 

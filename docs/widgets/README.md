@@ -21,7 +21,7 @@ Ten designs, defined once in [contracts/catalog.json](../../contracts/catalog.js
 - Colors: as painted, like the app (also its timetable and dark mode), by moment, or one theme. The painting is recolored by code, the character never.
 - When a plan ends, the widget stays, in the closest free design.
 - With large text the ornament goes first, then the name, and only then the text gets smaller. The moment, its end and its age always stay.
-- On an iPhone the wide widget is a small chat (D34): the name, a bubble with the drawing of the moment, what they say, its end if it has one, and its age, and a button that sends a hug. The words are in `Localizable.strings` and, for the preview in the app, in `app_en.arb`. The places are in `roomy`, in `WidgetCard.swift` and `widget_picture.dart`.
+- On an iPhone the wide widget is a small chat (D34): the name, a bubble with the drawing of the moment, what they say, its end if it has one, and its age, and a button that sends a hug, or says hi while nothing is shared. `Measure` has two sizes for its parts: the usual one, and a roomy one for Moonlight, with the days next to the name. The words are in `Localizable.strings` and, for the preview in the app, in `app_en.arb`. The places are in `roomy`, in `WidgetCard.swift` and `widget_picture.dart`.
 - The name, the bubble and the button begin at the same place, and the bubble and the button are equally wide, whatever is said. The tail points at the character, whichever side that is on. In Bloom and Night Garden, with the partner in the middle, the two are next to each other below. `Panel` decides how much of the scene shines through.
 - On a narrow paper the drawing becomes smaller before the words do. The tests draw every design with the longest words there are: look at `widgets.png` after changing anything.
 - Text goes through `line`, which gives it the height of its letters: Baloo asks for more room above and below, unevenly, and gaps then never look the same. Baloo has no heart either, so never write ♡ on a widget. `heart` draws the one from the name Moly.
@@ -42,11 +42,11 @@ Known limits on Android: when the phone turns dark by itself, a widget that foll
 Flutter app ──show(snapshot) + 14 pose pictures──► app-private store ──► widget
                                                        ▲
 RefreshWorker / TimelineProvider ──GET /v1/widget/snapshot with the widget's own token
-             HugIntent (iPhone) ──POST /v1/widget/hug, the only thing that token can send
+          GestureIntent (iPhone) ──POST /v1/widget/gesture, a hug or a hi, the only things that token can send
 ```
 
 - The widget never starts Flutter. The app draws the partner's fourteen poses once per look and stores them as PNG files.
-- The widget has its own token. It can read the snapshot and send a hug (D34) and nothing else, lasts 30 days, and dies with the session. It is encrypted with an Android Keystore key, or kept in the iOS Keychain.
+- The widget has its own token. It can read the snapshot and send a hug or a hi (D34) and nothing else, lasts 30 days, and dies with the session. It is encrypted with an Android Keystore key, or kept in the iOS Keychain.
 - Disconnecting also deletes the token on this phone. The server may not know yet, so the widget must not be able to ask.
 - `epoch` rises whenever the pair or account is forgotten. A download that started earlier may no longer write, so a disconnect can't be undone by a slow answer.
 - `404` means "not paired any more" and deletes the partner. `401` also deletes the token. Any other failure keeps the last picture with its time.

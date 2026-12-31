@@ -48,16 +48,20 @@ class PairController {
 		return pair.view(caller.userId());
 	}
 
-	/** Together with {@link #hug} the only calls a widget token may make. */
+	/** Together with {@link #fromWidget} the only calls a widget token may make. */
 	@GetMapping("/widget/snapshot")
 	WidgetSnapshot snapshot(@AuthenticationPrincipal Caller caller) {
 		return WidgetSnapshot.of(pair.view(caller.userId()));
 	}
 
-	/** The button on a widget. The same gesture as from the app, and the only thing a widget can send. */
-	@PostMapping("/widget/hug")
-	WidgetSnapshot hug(@AuthenticationPrincipal Caller caller, @RequestHeader(KEY) String key, @Valid @RequestBody Hug body) {
-		return WidgetSnapshot.of(pair.interact(write(caller, body.pairId(), key), InteractionKind.HUG, null));
+	/** The button on a widget. The same gestures as from the app, but only these two, and nothing else can be sent from there. */
+	@PostMapping("/widget/gesture")
+	WidgetSnapshot fromWidget(@AuthenticationPrincipal Caller caller, @RequestHeader(KEY) String key,
+			@Valid @RequestBody WidgetGesture body) {
+		if (body.kind() != InteractionKind.HUG && body.kind() != InteractionKind.HI) {
+			throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_INPUT", "A widget can only send a hug or say hi");
+		}
+		return WidgetSnapshot.of(pair.interact(write(caller, body.pairId(), key), body.kind(), null));
 	}
 
 	@PutMapping("/pair/status")
@@ -125,7 +129,7 @@ class PairController {
 	record Interact(@NotNull UUID pairId, @NotNull InteractionKind kind, Long replyToVersion) {
 	}
 
-	record Hug(@NotNull UUID pairId) {
+	record WidgetGesture(@NotNull UUID pairId, @NotNull InteractionKind kind) {
 	}
 
 	record Sharing(@NotNull UUID pairId, @NotNull Boolean paused) {

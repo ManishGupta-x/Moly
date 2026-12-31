@@ -34,9 +34,9 @@ struct Snapshot: Codable {
     let togetherSince: String?
     let partner: Partner
     let reaction: Reaction?
-    /// Whether a hug can be sent from here right now. Only the server's own answer to the widget says so: not one that
-    /// doesn't know hugs from widgets yet, and not while this person has paused sharing.
-    let canHug: Bool?
+    /// Whether the button works right now. Only the server's own answer to the widget says so: not one that doesn't know
+    /// buttons on widgets yet, and not while this person has paused sharing.
+    let canSend: Bool?
 
     /// The server sends 6 or 9 decimals, which the built-in ISO 8601 strategy refuses.
     static let decoder: JSONDecoder = {
@@ -77,13 +77,14 @@ struct Together: Equatable {
     }
 }
 
-/// The last hug that was sent from a widget of this phone, or that didn't get through.
-struct Hug: Codable, Equatable {
+/// The last gesture that was sent from a widget of this phone, or that didn't get through.
+struct Sent: Codable, Equatable {
+    let kind: String
     let at: Date
-    let sent: Bool
+    let arrived: Bool
 
     /// How long the button says so before it offers the next one.
-    var end: Date { at + (sent ? 10 * 60 : 60) }
+    var end: Date { at + (arrived ? 10 * 60 : 60) }
 }
 
 /// How a widget looks. Same fields as WidgetLook in Dart.
@@ -175,15 +176,15 @@ struct WidgetStore {
         defaults.set(Date().timeIntervalSince1970, forKey: "savedAt")
     }
 
-    var hug: Hug? { defaults.data(forKey: "hug").flatMap { try? JSONDecoder().decode(Hug.self, from: $0) } }
+    var sent: Sent? { defaults.data(forKey: "sent").flatMap { try? JSONDecoder().decode(Sent.self, from: $0) } }
 
-    func save(_ hug: Hug, startedIn: Int) {
-        if startedIn == epoch { defaults.set(try? JSONEncoder().encode(hug), forKey: "hug") }
+    func save(_ sent: Sent, startedIn: Int) {
+        if startedIn == epoch { defaults.set(try? JSONEncoder().encode(sent), forKey: "sent") }
     }
 
     func clear(forgetToken: Bool) {
         defaults.set(epoch + 1, forKey: "epoch")
-        for key in ["snapshot", "savedAt", "hug"] { defaults.removeObject(forKey: key) }
+        for key in ["snapshot", "savedAt", "sent"] { defaults.removeObject(forKey: key) }
         if forgetToken {
             defaults.removeObject(forKey: "baseUrl")
             SecItemDelete(tokenQuery as CFDictionary)
@@ -220,7 +221,7 @@ struct WidgetStore {
         return String(data: data, encoding: .utf8)
     }
 
-    /// The two things the widget's own key can do: read this snapshot, and send a hug. Nil without an answer.
+    /// The two things the widget's own key can do: read this snapshot, and send a hug or say hi. Nil without an answer.
     private func ask(_ method: String, _ path: String, token: String, key: String? = nil, body: [String: String]? = nil) async -> (Int, Data)? {
         guard let baseUrl = defaults.string(forKey: "baseUrl"), let url = URL(string: baseUrl + path) else { return nil }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
@@ -249,20 +250,19 @@ struct WidgetStore {
     }
 
     /// From the button on the widget. What the button says afterwards is what really happened. After a lost answer it asks
-    /// once more with the same key, so that one tap never becomes two hugs.
-    func sendHug() async {
+    /// once more with the same key, so that one tap never becomes two.
+    func send(_ kind: String) async {
         let startedIn = epoch
         guard let token, let pair = snapshot?.pairId else { return }
         let key = UUID().uuidString
-        func send() async -> (Int, Data)? { await ask("POST", "/v1/widget/hug", token: token, key: key, body: ["pairId": pair]) }
-        var answer = await send()
-        if answer == nil { answer = await send() }
-        if let (status, data) = answer, status == 200 {
-            save(data, startedIn: startedIn)
-            save(Hug(at: .now, sent: true), startedIn: startedIn)
-        } else {
-            save(Hug(at: .now, sent: false), startedIn: startedIn)
+        func ask() async -> (Int, Data)? {
+            await self.ask("POST", "/v1/widget/gesture", token: token, key: key, body: ["pairId": pair, "kind": kind])
         }
+        var answer = await ask()
+        if answer == nil { answer = await ask() }
+        let arrived = answer?.0 == 200
+        if arrived, let answer { save(answer.1, startedIn: startedIn) }
+        save(Sent(kind: kind, at: .now, arrived: arrived), startedIn: startedIn)
     }
 
     /// Signed out, or Moly has just started: it renews this key each time, and the old one ends at once. So the new one

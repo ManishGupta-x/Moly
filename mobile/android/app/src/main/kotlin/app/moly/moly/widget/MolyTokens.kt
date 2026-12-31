@@ -32,7 +32,7 @@ object MolyTokens {
     val momentPalettes = mapOf("AWAKE" to "blush", "MISSING_YOU" to "blush", "NEED_HUG" to "blush", "SLEEPING" to "midnight", "FOCUSING" to "midnight", "BUSY" to "lavender", "IN_MEETING" to "lavender", "STUDYING" to "lavender", "FREE_FOR_CALL" to "sage", "ON_MY_WAY" to "sage", "TAKING_BREAK" to "sage")
     val designs = listOf(
         Design("pink_heart", 0, "pink_heart", 1180f, 745f, 770f, 800f, 100f, 80f, 660f, 640f, 780f, Color(0xFF4A2036), "heart_hug", centered = false, divider = false, flat = false, front = false),
-        Design("moonlight", 0, "moonlight", 470f, 745f, 760f, 800f, 900f, 80f, 600f, 640f, 70f, Color(0xFFFFFFFF), "phone", centered = false, divider = true, flat = false, front = false),
+        Design("moonlight", 0, "moonlight", 465f, 715f, 716f, 800f, 900f, 80f, 600f, 640f, 70f, Color(0xFFFFFFFF), "phone", centered = false, divider = true, flat = false, front = true),
         Design("bloom", 0, "bloom", 800f, 625f, 500f, 560f, 250f, 620f, 1100f, 170f, 400f, Color(0xFF4A2036), "neutral", centered = true, divider = false, flat = false, front = true),
         Design("postcard", 0, "postcard", 420f, 650f, 580f, 800f, 800f, 100f, 690f, 600f, 60f, Color(0xFF292519), "neutral", centered = false, divider = false, flat = false, front = false),
         Design("simple", 0, "simple", 1210f, 742f, 730f, 800f, 90f, 70f, 780f, 660f, 800f, null, "neutral", centered = false, divider = false, flat = true, front = false),

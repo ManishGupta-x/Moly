@@ -102,7 +102,7 @@ class WidgetPicture extends ConsumerWidget {
     final (centre, feet, figure) = design.figure;
     final pose = gesture != null
         ? switch (gesture.kind!) {
-            GestureKind.freeNow => Pose.awake,
+            GestureKind.freeNow || GestureKind.hi => Pose.awake,
             GestureKind.busyNow => Pose.busy,
             _ => Pose.heartHug,
           }
@@ -124,8 +124,10 @@ class WidgetPicture extends ConsumerWidget {
       says: gestureSays(s, gesture?.kind) ?? statusSays(s, partner.status),
       shared: gesture?.createdAt ?? partner.status?.createdAt,
       until: gesture == null ? _until(context) : null,
-      picture: (size) => switch (gesture?.kind) {
+      picture: (size, ink) => switch (gesture?.kind) {
+        null when partner.status == null => _SleepingLetter(size, ink),
         null => MomentPicture(partner.status?.kind, size: size),
+        GestureKind.hi => _bear(size * 0.62),
         GestureKind.hug => MomentPicture(StatusKind.needHug, size: size),
         GestureKind.freeNow => MomentPicture(StatusKind.freeForCall, size: size),
         GestureKind.busyNow => MomentPicture(StatusKind.busy, size: size),
@@ -173,7 +175,8 @@ class WidgetPicture extends ConsumerWidget {
             _title(look.showName && !design.centered ? partner.nickname : null, 12.5, palette.onWidget, time: short),
           )
         else if (wide) ...[
-          if (short != null) corner(_sign(design), _days(short, 13, palette)),
+          if ((short, _sign(design)) case (final short?, final place?))
+            corner(place, _days(short, 13, palette.onWidget, palette.widget)),
           if (design.centered) corner(Alignment.topLeft, _title(name, 14, palette.onWidget)),
         ],
         if (small && !(full && design.centered))
@@ -204,6 +207,8 @@ class WidgetPicture extends ConsumerWidget {
                   _Panel(ink, onPaper: design.ink == _onPaper),
                   room.biggest,
                   centre > design.text.center.dx ? _Tail.right : _Tail.left,
+                  _sign(design) == null ? _Measure.roomy : _Measure.usual,
+                  short,
                 ),
               ),
               (false, false) => _beside(context, design, ink, short, iPhone: iPhone),
@@ -213,10 +218,12 @@ class WidgetPicture extends ConsumerWidget {
     );
   }
 
-  /// The corner for how long the two have been together, where it covers neither a face nor any words.
-  static Alignment _sign(WidgetDesign design) => switch (design.id) {
+  /// The corner for how long the two have been together, where it covers neither a face nor any words. Null where it stands
+  /// next to the name.
+  static Alignment? _sign(WidgetDesign design) => switch (design.id) {
     'pink_heart' || 'simple' || 'window_seat' => Alignment.bottomRight,
     'love_letter' || 'bloom' || 'night_garden' => Alignment.topRight,
+    'moonlight' => null,
     _ => Alignment.topLeft,
   };
 
@@ -266,7 +273,7 @@ class WidgetPicture extends ConsumerWidget {
   /// As far from the edge of the scene, or of the paper, on every side. Same as `roomy` in WidgetCard.swift.
   static Rect _roomy(WidgetDesign design) => switch (design.id) {
     'pink_heart' || 'simple' => const Rect.fromLTWH(70, 86, 800, 676),
-    'moonlight' => const Rect.fromLTWH(900, 60, 634, 530),
+    'moonlight' => const Rect.fromLTWH(791, 92, 755, 610),
     'postcard' => const Rect.fromLTWH(778, 113, 700, 595),
     'window_seat' => const Rect.fromLTWH(149, 152, 607, 512),
     'love_letter' => const Rect.fromLTWH(150, 134, 612, 536),
@@ -291,14 +298,18 @@ class WidgetPicture extends ConsumerWidget {
     ],
   );
 
-  Widget _days(String time, double size, MolyPalette palette) => Row(
+  Widget _days(String time, double size, Color ink, Color paper) => Row(
     mainAxisSize: MainAxisSize.min,
     spacing: size * 0.34,
     children: [
-      CustomPaint(size: Size.square(size), painter: _Calendar(_Hearts.on(palette.onWidget), palette.widget)),
-      _line(time, size, 700, palette.onWidget, height: 1),
+      CustomPaint(size: Size.square(size), painter: _Calendar(_Hearts.on(ink), paper)),
+      _line(time, size, 700, ink, height: 1),
     ],
   );
+
+  /// Waves. Wider than high.
+  static Widget _bear(double height) =>
+      Image.asset('assets/images/gesture_hi.webp', height: height, excludeFromSemantics: true);
 
   Widget _line(String words, double size, int weight, Color ink, {double height = 1.2}) =>
       _Fitting(words, _even(ink, size, weight, height: height));
@@ -315,45 +326,76 @@ class WidgetPicture extends ConsumerWidget {
   TextStyle _even(Color ink, double size, int weight, {double height = 1.2}) =>
       _text(ink, size, weight).copyWith(height: height, leadingDistribution: TextLeadingDistribution.even);
 
-  /// Like a chat: whose widget it is, what they say in a bubble that points at them, and a hug to send back. All three
-  /// start at the same edge, and the bubble and the button are equally wide. Same numbers as in WidgetCard.swift.
-  Widget _talk(Strings s, String name, _Said chat, Color ink, _Panel panel, Size room, _Tail tail) {
-    final u = min(1.16, room.height / 117);
+  /// Like a chat: whose widget it is, what they say in a bubble that points at them, and a hug to send back, or a "hi" where
+  /// nobody has said anything yet. Same numbers as in WidgetCard.swift.
+  Widget _talk(
+    Strings s,
+    String name,
+    _Said chat,
+    Color ink,
+    _Panel panel,
+    Size room,
+    _Tail tail,
+    _Measure m,
+    String? days,
+  ) {
+    final u = min(1.16, room.height / m.height);
     // On a narrow paper the drawing makes room for the words.
     final narrow = min(1.0, room.width / (152 * u));
     final quiet = 11.5 * u * max(0.9, narrow);
     final soft = panel.ink.withValues(alpha: 0.85);
+    final roomy = m == _Measure.roomy;
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 5 * u,
+      spacing: m.gap * u,
       children: [
         Padding(
-          padding: EdgeInsets.only(bottom: u),
-          child: ConstrainedBox(
-            // Where there is most room, a heart in the scene begins before the bubble ends.
-            constraints: BoxConstraints(maxWidth: room.width > 155 ? 146 : double.infinity),
-            child: _title(name, 21 * u, ink),
+          padding: EdgeInsets.fromLTRB(m.inset * u, 0, m.inset * 0.3 * u, u),
+          child: Row(
+            spacing: 6 * u,
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  heightFactor: 1,
+                  child: roomy
+                      // A long name and its heart become smaller together.
+                      ? FittedBox(fit: BoxFit.scaleDown, child: _title(name, m.name * u, ink))
+                      : ConstrainedBox(
+                          // Where there is most room, a heart in the scene begins before the bubble ends.
+                          constraints: BoxConstraints(maxWidth: room.width > 155 ? 146 : double.infinity),
+                          child: _title(name, m.name * u, ink),
+                        ),
+                ),
+              ),
+              if (roomy && days != null)
+                Container(
+                  height: 21 * u,
+                  padding: EdgeInsets.symmetric(horizontal: 8 * u),
+                  decoration: ShapeDecoration(color: panel.fill, shape: const StadiumBorder()),
+                  child: _days(days, 12.5 * u, panel.ink, _Panel.dusk),
+                ),
+            ],
           ),
         ),
         CustomPaint(
           key: const ValueKey('widget-says'),
-          painter: _Bubble(panel, chat.shared == null ? null : tail, radius: 17 * u),
+          painter: _Bubble(panel, chat.quiet ? null : tail, radius: m.round * u),
           child: Container(
-            constraints: BoxConstraints(minHeight: 52 * u),
-            padding: EdgeInsets.symmetric(horizontal: 10 * u * narrow, vertical: 6 * u),
+            constraints: BoxConstraints(minHeight: (chat.quiet ? m.bubble : 52) * u),
+            padding: EdgeInsets.symmetric(horizontal: 10 * u * narrow, vertical: (chat.quiet ? 4 : 6) * u),
             child: Row(
-              spacing: 8 * u * narrow,
+              spacing: (chat.quiet ? 10 : 8) * u * narrow,
               children: [
-                chat.picture(38 * u * narrow),
+                chat.picture((chat.quiet ? 35 : 38) * u * narrow, panel.ink),
                 Expanded(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _line(chat.says, 16.5 * u * max(0.9, narrow), 700, panel.ink, height: 1.15),
-                      if (chat.until != null || chat.shared == null)
-                        _line(chat.until ?? s.moreNone, quiet, 500, soft, height: 1.15),
+                      _line(chat.says, (chat.quiet ? 15.5 : 16.5) * u * max(0.9, narrow), 700, panel.ink, height: 1.15),
+                      if (chat.until case final until?) _line(until, quiet, 500, soft, height: 1.15),
                       if (chat.shared case final shared?) _ago(shared, _even(soft, quiet, 500, height: 1.15)),
                     ],
                   ),
@@ -362,7 +404,7 @@ class WidgetPicture extends ConsumerWidget {
             ),
           ),
         ),
-        _hug(s, u, panel, 26 * u),
+        _button(s, chat, panel, m, m.button * u),
       ],
     );
   }
@@ -376,51 +418,53 @@ class WidgetPicture extends ConsumerWidget {
       children: [
         CustomPaint(
           key: const ValueKey('widget-says'),
-          painter: _Bubble(panel, chat.shared == null ? null : _Tail.up, radius: 15),
+          painter: _Bubble(panel, chat.quiet ? null : _Tail.up, radius: 15),
           child: Container(
             width: 160,
             height: 38,
             padding: const EdgeInsets.symmetric(horizontal: 9),
             child: Row(
-              spacing: 6,
+              spacing: chat.quiet ? 8 : 6,
               children: [
-                chat.picture(26),
+                chat.picture(26, panel.ink),
                 Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _line(chat.says, 13.5, 700, panel.ink, height: 1.15),
-                      chat.since(style) ?? _Fitting(s.moreNone, style),
-                    ],
+                    children: [_line(chat.says, 13.5, 700, panel.ink, height: 1.15), ?chat.since(style)],
                   ),
                 ),
               ],
             ),
           ),
         ),
-        SizedBox(width: 112, child: _hug(s, 0.96, panel, 38)),
+        SizedBox(width: 112, child: _button(s, chat, panel, _Measure.usual, 38, words: 26)),
       ],
     );
   }
 
-  Widget _hug(Strings s, double u, _Panel panel, double height) => Container(
-    key: const ValueKey('widget-hug'),
-    height: height,
-    padding: EdgeInsets.symmetric(horizontal: 9 * u),
-    decoration: ShapeDecoration(
-      color: panel.fill,
-      shape: StadiumBorder(side: BorderSide(color: panel.rim)),
-    ),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      spacing: 6 * u,
-      children: [
-        MomentPicture(StatusKind.needHug, size: 23 * u),
-        Flexible(child: _line(s.sendHug, 14 * u, 700, panel.link)),
-      ],
-    ),
-  );
+  /// [words] is the height that the words and the drawing are made for.
+  Widget _button(Strings s, _Said chat, _Panel panel, _Measure m, double height, {double? words}) {
+    final h = words ?? height;
+    return Container(
+      key: const ValueKey('widget-hug'),
+      height: height,
+      padding: EdgeInsets.symmetric(horizontal: h * 0.34),
+      decoration: BoxDecoration(
+        color: panel.tap,
+        borderRadius: BorderRadius.circular(min(m.corner / m.button * height, height / 2)),
+        border: panel.rim == null ? null : Border.all(color: panel.rim!),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: h * (chat.quiet ? 0.28 : 0.23),
+        children: [
+          if (chat.quiet) _bear(h * 0.88) else MomentPicture(StatusKind.needHug, size: h * 0.88),
+          Flexible(child: _line(chat.quiet ? s.sendHi : s.sendHug, h * 0.53, 700, panel.link)),
+        ],
+      ),
+    );
+  }
 
   /// A small widget with the partner in the middle.
   Widget _fullCentered(BuildContext context, Color ink, _Said chat) {
@@ -435,7 +479,7 @@ class WidgetPicture extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             spacing: 5,
             children: [
-              chat.picture(17),
+              chat.picture(17, ink),
               Flexible(child: _line(chat.says, 13, 700, ink)),
             ],
           ),
@@ -447,7 +491,7 @@ class WidgetPicture extends ConsumerWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       spacing: 6,
       children: [
-        chat.picture(22),
+        chat.picture(22, ink),
         Flexible(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -470,7 +514,7 @@ class WidgetPicture extends ConsumerWidget {
       child: Row(
         spacing: 8,
         children: [
-          chat.picture(32),
+          chat.picture(32, palette.onWidget),
           Expanded(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -549,7 +593,10 @@ class _Said {
   final String says;
   final DateTime? shared;
   final String? until;
-  final Widget Function(double size) picture;
+  final Widget Function(double size, Color ink) picture;
+
+  /// Nothing is shared, and nothing was sent.
+  bool get quiet => shared == null;
 
   /// The age and the end in one line. Null while there is nothing to say.
   Widget? since(TextStyle style) => shared == null
@@ -566,36 +613,101 @@ class _Said {
         );
 }
 
-/// What the bubble and the button are made of. The scene shines through a little. Same as Panel in WidgetCard.swift.
-class _Panel {
-  _Panel(this.ink, {Color? fill, bool onPaper = false})
-    : _light = ink.computeLuminance() > 0.5,
-      _solid = onPaper || fill != null,
-      _fill = fill,
-      _onPaper = onPaper;
+/// How large the parts of the chat are, before they are made to fit. Same as Measure in WidgetCard.swift.
+enum _Measure {
+  usual(name: 21, inset: 0, gap: 5, bubble: 52, round: 17, button: 26, corner: 13, height: 117),
 
-  final Color ink;
-  final Color? _fill;
-  final bool _light, _solid, _onPaper;
+  /// After the owner's picture of Moonlight: the days next to the name, and a large button.
+  roomy(name: 22, inset: 8, gap: 7.5, bubble: 43, round: 13.5, button: 33, corner: 14.5, height: 129);
+
+  const _Measure({
+    required this.name,
+    required this.inset,
+    required this.gap,
+    required this.bubble,
+    required this.round,
+    required this.button,
+    required this.corner,
+    required this.height,
+  });
+
+  final double name, inset, gap, bubble, round, button, corner, height;
+}
+
+/// What the bubble and the button are made of. The scene shines through a little. On a dark one the button is pink. Same as
+/// Panel in WidgetCard.swift.
+class _Panel {
+  _Panel(Color ink, {Color? fill, bool onPaper = false}) : this._(ink, ink.computeLuminance() > 0.5, fill, onPaper);
+
+  _Panel._(this.ink, bool dark, Color? fill, bool onPaper)
+    : fill =
+          fill ??
+          _white(
+            dark
+                ? 0.17
+                : onPaper
+                ? 0.62
+                : 0.5,
+          ),
+      line = dark ? null : _Hearts.color.withValues(alpha: 0.24),
+      link = dark ? const Color(0xFF431D3E) : const Color(0xFFB01245),
+      rim = dark
+          ? null
+          : onPaper || fill != null
+          ? _Hearts.color.withValues(alpha: 0.4)
+          : _white(0.9),
+      _dark = dark;
+
+  final Color ink, fill, link;
+
+  /// Around the bubble, and around the button.
+  final Color? line, rim;
+  final bool _dark;
+
+  Color get tap => _dark ? const Color(0xFFFFCCDF) : fill;
+
+  /// About what shines through a panel in the moonlight.
+  static const dusk = Color(0xFF735C94);
 
   static Color _white(double alpha) => Colors.white.withValues(alpha: alpha);
+}
 
-  Color get fill =>
-      _fill ??
-      _white(
-        _light
-            ? 0.15
-            : _onPaper
-            ? 0.62
-            : 0.5,
-      );
-  Color get link => _light ? Colors.white : const Color(0xFFB01245);
-  Color get line => _light ? _white(0.22) : _Hearts.color.withValues(alpha: 0.24);
-  Color get rim => _light
-      ? _white(0.45)
-      : _solid
-      ? _Hearts.color.withValues(alpha: 0.4)
-      : _white(0.9);
+/// Nothing has been shared yet.
+class _SleepingLetter extends StatelessWidget {
+  const _SleepingLetter(this.size, this.ink);
+
+  final double size;
+
+  /// For the "z", which stands outside of the letter.
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        Image.asset('assets/images/moment_none.webp', width: size, height: size),
+        Transform.translate(
+          offset: Offset(size * 0.42, size * -0.44),
+          child: Transform.rotate(
+            angle: -0.1,
+            child: Text(
+              'z',
+              style: MolyTokens.body.copyWith(
+                color: ink,
+                fontSize: size * 0.32,
+                height: 1,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0,
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 enum _Tail { left, right, up }
@@ -630,14 +742,15 @@ class _Bubble extends CustomPainter {
       final placed = point.transform((Matrix4.translationValues(x, y, 0)..rotateZ(turn)).storage);
       shape = Path.combine(PathOperation.union, shape, placed);
     }
-    canvas
-      ..drawPath(shape, Paint()..color = panel.fill)
-      ..drawPath(
+    canvas.drawPath(shape, Paint()..color = panel.fill);
+    if (panel.line case final line?) {
+      canvas.drawPath(
         shape,
         Paint()
-          ..color = panel.line
+          ..color = line
           ..style = PaintingStyle.stroke,
       );
+    }
   }
 
   @override

@@ -458,7 +458,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
       context,
       title: s.favoriteReply,
       selected: _now.reply?.wire ?? '',
-      options: {'': s.favoriteReplyNone, for (final k in GestureKind.values) k.wire: k.label(s)},
+      options: {'': s.favoriteReplyNone, for (final k in GestureKind.offered) k.wire: k.label(s)},
     );
     if (reply == null) return;
     final kind = GestureKind.values.where((k) => k.wire == reply).firstOrNull;

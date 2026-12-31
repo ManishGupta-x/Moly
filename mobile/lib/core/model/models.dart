@@ -41,12 +41,18 @@ enum GestureKind {
   missYouToo('MISS_YOU_TOO'),
   hug('HUG'),
   kiss('KISS'),
+
+  /// Only from the widget so far, where nothing has been shared yet.
+  hi('HI'),
   freeNow('FREE_NOW'),
   busyNow('BUSY_NOW');
 
   const GestureKind(this.wire);
 
   final String wire;
+
+  /// What the app itself offers. Every server knows these.
+  static const offered = [missYouToo, hug, kiss, freeNow, busyNow];
 }
 
 enum Pose {

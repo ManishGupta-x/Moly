@@ -18,7 +18,7 @@ import Testing
         let status = kind.map { #"{"kind":"\#($0)","createdAt":"2026-12-29T13:59:00Z","expiresAt":"2026-12-29T15:59:00.123456Z","version":1}"# }
         let reaction = gesture.map { #"{"id":"1","kind":"\#($0)","createdAt":"2026-12-29T13:59:30Z","expiresAt":"2026-12-29T17:59:30Z"}"# }
         return Data("""
-        {"pairId":"\(pair)","canHug":true,"reaction":\(reaction ?? "null"),"revision":\(revision),"togetherSince":\(since.map { "\"\($0)\"" } ?? "null"),"serverTime":"2026-12-29T14:00:00.123456789Z","partner":{"nickname":"\(name)",
+        {"pairId":"\(pair)","canSend":true,"reaction":\(reaction ?? "null"),"revision":\(revision),"togetherSince":\(since.map { "\"\($0)\"" } ?? "null"),"serverTime":"2026-12-29T14:00:00.123456789Z","partner":{"nickname":"\(name)",
         "look":{"skin":"honey","base":"kit","outfitColor":"pink","hairColor":"ink"},"lookRevision":1,
         "status":\(status ?? "null")}}
         """.utf8)
@@ -88,17 +88,18 @@ import Testing
 
     @Test func theButtonOnlySaysWhatHappened() async throws {
         store.save(snapshot(revision: 1), startedIn: store.epoch)
-        await store.sendHug() // without a key there is nobody to ask
-        #expect(store.hug == nil)
+        await store.send("HUG") // without a key there is nobody to ask
+        #expect(store.sent == nil)
         store.saveAccess(baseUrl: "http://127.0.0.1:9", token: "key") // nobody listens there
-        await store.sendHug()
-        let failed = try #require(store.hug)
-        #expect(!failed.sent)
-        #expect(store.card(at: failed.at, look: WidgetLook()).hug == failed)
+        await store.send("HI")
+        let failed = try #require(store.sent)
+        #expect(!failed.arrived)
+        #expect(failed.kind == "HI")
+        #expect(store.card(at: failed.at, look: WidgetLook()).sent == failed)
         #expect(store.changes(after: failed.at).contains(failed.end))
-        #expect(store.card(at: failed.end, look: WidgetLook()).hug == nil)
+        #expect(store.card(at: failed.end, look: WidgetLook()).sent == nil)
         store.clear(forgetToken: true)
-        #expect(store.hug == nil)
+        #expect(store.sent == nil)
     }
 
     @Test func countsYearsAndDaysLikeTheApp() throws {
@@ -158,7 +159,7 @@ import Testing
         let people = Bundle.main.bundleURL.appendingPathComponent("Frameworks/App.framework/flutter_assets/assets/characters/bun")
         let folder = store.artDirectory.appendingPathComponent("kit-ink-pink-honey")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        for pose in ["neutral", "in_meeting", "missing_you", "sleeping", "need_hug", "heart_hug", "phone"] {
+        for pose in ["neutral", "in_meeting", "missing_you", "sleeping", "need_hug", "heart_hug", "phone", "awake", "taking_break", "free_for_call", "busy"] {
             let picture = try #require(UIImage(contentsOfFile: people.appendingPathComponent("\(pose).webp").path), "\(pose)")
             try picture.pngData()!.write(to: folder.appendingPathComponent("\(pose).png"))
         }
@@ -171,11 +172,14 @@ import Testing
         }
         // Nothing shared yet, a hug from the partner, one that was sent, one that wasn't, and little to see.
         store.save(snapshot(revision: 50, kind: nil, since: "2024-12-28"), startedIn: store.epoch)
-        var others = ["pink_heart", "postcard", "bloom"].map { store.card(at: .now, look: WidgetLook(design: $0)) }
+        var others = ["moonlight", "pink_heart", "postcard", "bloom", "heart_locket"].map { store.card(at: .now, look: WidgetLook(design: $0)) }
         store.save(snapshot(revision: 51, since: "2024-12-28", gesture: "HUG"), startedIn: store.epoch)
-        others += ["pink_heart", "night_garden"].map { store.card(at: .now, look: WidgetLook(design: $0)) }
-        others[3].hug = Hug(at: .now, sent: true)
-        others[4].hug = Hug(at: .now, sent: false)
+        others += ["pink_heart", "night_garden", "moonlight"].map { store.card(at: .now, look: WidgetLook(design: $0)) }
+        others[5].sent = Sent(kind: "HUG", at: .now, arrived: true)
+        others[6].sent = Sent(kind: "HUG", at: .now, arrived: false)
+        others[7].sent = Sent(kind: "HUG", at: .now, arrived: true)
+        store.save(snapshot(revision: 52, since: "2024-12-28", gesture: "HI"), startedIn: store.epoch)
+        others.append(store.card(at: .now, look: WidgetLook(design: "moonlight")))
         others.append(store.card(at: .now, look: WidgetLook(design: "simple", calm: true)))
         for i in others.indices { others[i].display = Display(level: 2) }
         // The same designs with the longest words there are, which become smaller and are never cut off.

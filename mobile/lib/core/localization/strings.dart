@@ -613,7 +613,7 @@ abstract class Strings {
   /// No description provided for @sayNone.
   ///
   /// In en, this message translates to:
-  /// **'No moment yet'**
+  /// **'No moments yet'**
   String get sayNone;
 
   /// No description provided for @moreNone.
@@ -627,6 +627,12 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'A hug for you!'**
   String get sayHug;
+
+  /// No description provided for @sayHi.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi!'**
+  String get sayHi;
 
   /// No description provided for @sayKiss.
   ///
@@ -658,6 +664,12 @@ abstract class Strings {
   /// **'Hug'**
   String get gestureHug;
 
+  /// No description provided for @gestureHi.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi'**
+  String get gestureHi;
+
   /// No description provided for @gestureKiss.
   ///
   /// In en, this message translates to:
@@ -688,6 +700,12 @@ abstract class Strings {
   /// **'Send a hug'**
   String get sendHug;
 
+  /// No description provided for @sendHi.
+  ///
+  /// In en, this message translates to:
+  /// **'Say hi'**
+  String get sendHi;
+
   /// No description provided for @sendKiss.
   ///
   /// In en, this message translates to:
@@ -711,6 +729,12 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'{name} misses you too'**
   String receivedMissYouToo(String name);
+
+  /// No description provided for @receivedHi.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} says hi'**
+  String receivedHi(String name);
 
   /// No description provided for @receivedHug.
   ///
@@ -1315,7 +1339,7 @@ abstract class Strings {
   /// No description provided for @nothingYet.
   ///
   /// In en, this message translates to:
-  /// **'No moment yet'**
+  /// **'No moments yet'**
   String get nothingYet;
 
   /// No description provided for @minutesShort.

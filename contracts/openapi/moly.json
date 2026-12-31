@@ -280,10 +280,10 @@
         }
       }
     },
-    "/v1/widget/hug" : {
+    "/v1/widget/gesture" : {
       "post" : {
         "tags" : [ "pair-controller" ],
-        "operationId" : "hug",
+        "operationId" : "fromWidget",
         "parameters" : [ {
           "name" : "Idempotency-Key",
           "in" : "header",
@@ -296,7 +296,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/Hug"
+                "$ref" : "#/components/schemas/WidgetGesture"
               }
             }
           },
@@ -857,7 +857,7 @@
           },
           "kind" : {
             "type" : "string",
-            "enum" : [ "MISS_YOU_TOO", "HUG", "KISS", "FREE_NOW", "BUSY_NOW" ]
+            "enum" : [ "MISS_YOU_TOO", "HUG", "KISS", "HI", "FREE_NOW", "BUSY_NOW" ]
           },
           "createdAt" : {
             "type" : "string",
@@ -1031,7 +1031,7 @@
           },
           "kind" : {
             "type" : "string",
-            "enum" : [ "MISS_YOU_TOO", "HUG", "KISS", "FREE_NOW", "BUSY_NOW" ]
+            "enum" : [ "MISS_YOU_TOO", "HUG", "KISS", "HI", "FREE_NOW", "BUSY_NOW" ]
           },
           "replyToVersion" : {
             "type" : "integer",
@@ -1220,15 +1220,19 @@
         },
         "required" : [ "expectedVersion", "pairId" ]
       },
-      "Hug" : {
+      "WidgetGesture" : {
         "type" : "object",
         "properties" : {
           "pairId" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "MISS_YOU_TOO", "HUG", "KISS", "HI", "FREE_NOW", "BUSY_NOW" ]
           }
         },
-        "required" : [ "pairId" ]
+        "required" : [ "kind", "pairId" ]
       },
       "WidgetSnapshot" : {
         "type" : "object",
@@ -1255,7 +1259,7 @@
           "reaction" : {
             "$ref" : "#/components/schemas/Reaction"
           },
-          "canHug" : {
+          "canSend" : {
             "type" : "boolean"
           }
         }

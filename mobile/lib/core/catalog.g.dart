@@ -62,7 +62,7 @@ abstract final class Catalog {
   ];
   static const widgets = [
     WidgetDesign('pink_heart', PlanLevel.fond, figure: (1180, 745, 770), text: Rect.fromLTWH(100, 80, 660, 640), smallX: 780, ink: Color(0xFF4A2036), resting: 'heart_hug'),
-    WidgetDesign('moonlight', PlanLevel.fond, figure: (470, 745, 760), text: Rect.fromLTWH(900, 80, 600, 640), smallX: 70, ink: Color(0xFFFFFFFF), resting: 'phone', divider: true),
+    WidgetDesign('moonlight', PlanLevel.fond, figure: (465, 715, 716), text: Rect.fromLTWH(900, 80, 600, 640), smallX: 70, ink: Color(0xFFFFFFFF), resting: 'phone', divider: true, front: true),
     WidgetDesign('bloom', PlanLevel.fond, figure: (800, 625, 500), text: Rect.fromLTWH(250, 620, 1100, 170), smallX: 400, ink: Color(0xFF4A2036), clip: 560, centered: true, front: true),
     WidgetDesign('postcard', PlanLevel.fond, figure: (420, 650, 580), text: Rect.fromLTWH(800, 100, 690, 600), smallX: 60, ink: Color(0xFF292519)),
     WidgetDesign('simple', PlanLevel.fond, figure: (1210, 742, 730), text: Rect.fromLTWH(90, 70, 780, 660), smallX: 800, flat: true),
