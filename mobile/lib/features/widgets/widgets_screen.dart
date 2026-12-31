@@ -266,8 +266,8 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                               value: _look.showName,
                               onChanged: (on) => _change(_look.copyWith(showName: on)),
                             ),
-                            // Nothing to show or hide before the day is known, and Android's widget has no days yet.
-                            if (_iPhone && pair?.togetherSince != null)
+                            // Nothing to show or hide before the day is known.
+                            if (pair?.togetherSince != null)
                               SwitchListTile(
                                 key: const ValueKey('show-days'),
                                 title: Text(s.widgetDays, style: context.text.labelLarge),

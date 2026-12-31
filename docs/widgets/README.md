@@ -15,18 +15,18 @@ Moments that people plan around (a meeting, free for a call, …) always print t
 
 ## Looks
 
-Ten designs, defined once in [contracts/catalog.json](../../contracts/catalog.json): the painting, where the character and the words go, and the plan it belongs to. A widget is one picture without words (scene, character, whatever stands in front of the character) with real text on top, so text can be translated, enlarged and read aloud.
+Ten designs, defined once in [contracts/catalog.json](../../contracts/catalog.json): the painting, where the character and the words go, and the plan it belongs to. On an iPhone a widget is one picture without words (scene, character, whatever stands in front of the character) with real text on top. On Android the words are painted into the picture, because a home screen shows no letters but the phone's own (D42). Both can be translated, enlarged and read aloud.
 
-- Every placed widget has its own design, color, nickname on or off, and "less decoration". On an iPhone also anniversary on or off. A new choice needs a default in `WidgetLook.init(from:)`, or the look somebody saved earlier can't be read any more.
+- Every placed widget has its own design, color, nickname and anniversary on or off, and "less decoration". A new choice needs a default in `WidgetLook.init(from:)` and in `WidgetLook.of` in Kotlin, or the look somebody saved earlier can't be read any more.
 - Colors: as painted, like the app (also its timetable and dark mode), by moment, or one theme. The painting is recolored by code, the character never.
 - When a plan ends, the widget stays, in the closest free design.
-- With large text the ornament goes first, then the name, and only then the text gets smaller. The moment stays, with its end and its age. The small iPhone widget has room for one of the two: the end, or the age of a moment without one.
-- On an iPhone the wide widget is a small chat (D34): the name, a bubble with the drawing of the moment, what they say, its end if it has one, and its age, and a button that sends a hug, or says hi while nothing is shared. `Measure` has two sizes for its parts: the usual one, and a roomy one for Moonlight, with the days next to the name. The words are in `Localizable.strings` and, for the preview in the app, in `app_en.arb`. The places are in `roomy`, in `WidgetCard.swift` and `widget_picture.dart`.
+- With large text the ornament goes first, then the name, and only then the text gets smaller. The moment stays, with its end and its age. The small widget has room for one of the two: the end, or the age of a moment without one.
+- The wide widget is a small chat (D34): the name, a bubble with the drawing of the moment, what they say, its end if it has one, and its age, and a button that sends a hug, or says hi while nothing is shared. `Measure` has two sizes for its parts: the usual one, and a roomy one for Moonlight, with the days next to the name. The words are in `Localizable.strings`, `strings.xml` and, for the preview in the app, in `app_en.arb`. The places are in `roomy`. All numbers are the same in `WidgetCard.swift`, `CardPainter.kt` and `widget_picture.dart`: change all three.
 - The name, the bubble and the button begin at the same place, and the bubble and the button are equally wide, whatever is said. The tail points at the character, whichever side that is on. In Bloom and Night Garden, with the partner in the middle, the two are next to each other below. `Panel` decides how much of the scene shines through.
-- The small iPhone widget is the partner, the name above the head, and one bubble (`caption` in Swift, `_note` in Dart). `smaller` moves the character down in scenes without a painted frame, so that the name never lies on the hair. Nothing shines through the bubble, because the partner is behind it. On a tinted Home Screen, where it has to be see-through, the character ends above it.
+- The small widget is the partner, the name above the head, and one bubble (`caption` in Swift, `little` in Kotlin, `_note` in Dart). `smaller` moves the character down in scenes without a painted frame, so that the name never lies on the hair. Nothing shines through the bubble, because the partner is behind it. On a tinted Home Screen, where it has to be see-through, the character ends above it.
 - On a narrow paper the drawing becomes smaller before the words do. The tests draw every design with the longest words there are: look at `widgets.png` after changing anything.
 - Text goes through `line`, which gives it the height of its letters: Baloo asks for more room above and below, unevenly, and gaps then never look the same. Baloo has no heart either, so never write ♡ on a widget. `heart` draws the one from the name Moly.
-- How long the two have been together (D33) is only a number with a tiny calendar ("2y 2d"), in a corner of a wide widget where it covers neither a face nor any words (`sign`), or next to the name in Moonlight. A small widget only reads it aloud. "Show anniversary" leaves it out (D39). `Together` counts it, once in Swift and once in Dart. At midnight it changes by itself.
+- How long the two have been together (D33) is only a number with a tiny calendar ("2y 2d"), in a corner of a wide widget where it covers neither a face nor any words (`sign`), or next to the name in Moonlight. A small widget only reads it aloud. "Show anniversary" leaves it out (D39). `Together` counts it, in Swift, Kotlin and Dart. At midnight it changes by itself.
 
 | | Android | iPhone |
 |---|---|---|
@@ -43,7 +43,7 @@ Known limits on Android: when the phone turns dark by itself, a widget that foll
 Flutter app ──show(snapshot) + 14 pose pictures──► app-private store ──► widget
                                                        ▲
 RefreshWorker / TimelineProvider ──GET /v1/widget/snapshot with the widget's own token
-          GestureIntent (iPhone) ──POST /v1/widget/gesture, a hug or a hi, the only things that token can send
+  GestureIntent / GestureWorker ──POST /v1/widget/gesture, a hug or a hi, the only things that token can send
 ```
 
 - The widget never starts Flutter. The app draws the partner's fourteen poses once per look and stores them as PNG files.
@@ -57,7 +57,7 @@ RefreshWorker / TimelineProvider ──GET /v1/widget/snapshot with the widget's
 |---|---|---|
 | Code | `mobile/android/app/src/main/kotlin/app/moly/moly/widget/` | `mobile/ios/MolyWidget/`, `mobile/ios/Shared/` |
 | Sizes | 2×2 and 4×2, both resizable | small, medium, lock-screen rectangle |
-| Font | System font. Glance can't use custom fonts | Baloo 2 |
+| Font | Baloo 2, painted. The age has the system font, because the home screen counts it | Baloo 2 |
 | Needs | Android 7 | iOS 17 (D24) |
 | Status | Seen on an Android 16 emulator, see [device-runs](../testing/device-runs.md) | Seen on two simulated iPhones, see [device-runs](../testing/device-runs.md). Not on a real one yet, see [ios-setup.md](ios-setup.md) |
 

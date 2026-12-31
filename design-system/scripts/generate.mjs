@@ -148,7 +148,7 @@ class Offer {
 
 /// Where things go on a widget, in pixels of a 1600 x 800 picture. Android and iPhone draw from the same numbers.
 class WidgetDesign {
-  const WidgetDesign(this.id, this.level, {required this.figure, required this.text, required this.smallX, this.ink, this.clip = 800, this.resting = 'neutral', this.centered = false, this.divider = false, this.flat = false, this.front = false, this.fallback});
+  const WidgetDesign(this.id, this.level, {required this.figure, required this.text, required this.smallX, this.ink, this.clip = 800, this.resting = 'neutral', this.centered = false, this.flat = false, this.front = false, this.fallback});
 
   final String id;
   final PlanLevel level;
@@ -168,7 +168,6 @@ class WidgetDesign {
   /// The pose while nothing particular is shared.
   final String resting;
   final bool centered;
-  final bool divider;
   final bool flat;
   final bool front;
 }
@@ -187,7 +186,7 @@ abstract final class Catalog {
 ${Object.entries(catalog.offers).map(([id, o]) => `    Offer('${id}', '${o.plan}', ${level(o.level)}, '${o.period}'),`).join('\n')}
   ];
   static const widgets = [
-${catalog.widgets.map(w => `    WidgetDesign('${w.id}', ${level(w.level)}, figure: (${w.figure.join(', ')}), text: Rect.fromLTWH(${w.text.join(', ')}), smallX: ${w.smallX}${w.ink ? `, ink: Color(0x${argb(w.ink)})` : ''}${w.clip ? `, clip: ${w.clip}` : ''}${w.resting ? `, resting: '${w.resting}'` : ''}${['centered', 'divider', 'flat'].filter(k => w[k]).map(k => `, ${k}: true`).join('')}${front(w) ? ', front: true' : ''}${w.fallback ? `, fallback: '${w.fallback}'` : ''}),`).join('\n')}
+${catalog.widgets.map(w => `    WidgetDesign('${w.id}', ${level(w.level)}, figure: (${w.figure.join(', ')}), text: Rect.fromLTWH(${w.text.join(', ')}), smallX: ${w.smallX}${w.ink ? `, ink: Color(0x${argb(w.ink)})` : ''}${w.clip ? `, clip: ${w.clip}` : ''}${w.resting ? `, resting: '${w.resting}'` : ''}${['centered', 'flat'].filter(k => w[k]).map(k => `, ${k}: true`).join('')}${front(w) ? ', front: true' : ''}${w.fallback ? `, fallback: '${w.fallback}'` : ''}),`).join('\n')}
   ];
 }
 `;
@@ -205,7 +204,7 @@ class Design(
     val id: String, val level: Int, val fallback: String,
     val centreX: Float, val feetY: Float, val size: Float, val clip: Float,
     val textX: Float, val textY: Float, val textWidth: Float, val textHeight: Float, val smallX: Float,
-    val ink: Color?, val resting: String, val centered: Boolean, val divider: Boolean, val flat: Boolean, val front: Boolean,
+    val ink: Color?, val resting: String, val centered: Boolean, val flat: Boolean, val front: Boolean,
 )
 
 object MolyTokens {
@@ -214,7 +213,7 @@ ${Object.entries(palettes).map(([id, p]) => `        "${id}" to Palette(${levels
     )
     val momentPalettes = mapOf(${Object.entries(catalog.momentPalettes).map(([k, v]) => `"${k}" to "${v}"`).join(', ')})
     val designs = listOf(
-${catalog.widgets.map(w => `        Design("${w.id}", ${levels.indexOf(w.level)}, "${w.fallback ?? w.id}", ${[...w.figure, w.clip ?? 800, ...w.text, w.smallX].map(n => `${n}f`).join(', ')}, ${w.ink ? `Color(0x${argb(w.ink)})` : 'null'}, "${w.resting ?? 'neutral'}", ${['centered', 'divider', 'flat'].map(k => `${k} = ${!!w[k]}`).join(', ')}, front = ${front(w)}),`).join('\n')}
+${catalog.widgets.map(w => `        Design("${w.id}", ${levels.indexOf(w.level)}, "${w.fallback ?? w.id}", ${[...w.figure, w.clip ?? 800, ...w.text, w.smallX].map(n => `${n}f`).join(', ')}, ${w.ink ? `Color(0x${argb(w.ink)})` : 'null'}, "${w.resting ?? 'neutral'}", ${['centered', 'flat'].map(k => `${k} = ${!!w[k]}`).join(', ')}, front = ${front(w)}),`).join('\n')}
     ).associateBy(Design::id)
 
     val radiusPanel = ${theme.radius.panel}.dp
@@ -242,7 +241,7 @@ struct Design {
     let ink: Color?
     let clip: CGFloat
     let resting: String
-    let centered, divider, flat, front: Bool
+    let centered, flat, front: Bool
 }
 
 enum MolyTokens {
@@ -251,7 +250,7 @@ ${Object.entries(palettes).map(([id, p]) => `        "${id}": Palette(level: ${l
     ]
     static let momentPalettes = [${Object.entries(catalog.momentPalettes).map(([k, v]) => `"${k}": "${v}"`).join(', ')}]
     static let designs: [Design] = [
-${catalog.widgets.map(w => `        Design(id: "${w.id}", level: ${levels.indexOf(w.level)}, fallback: "${w.fallback ?? w.id}", figure: (${w.figure.join(', ')}), text: CGRect(x: ${w.text[0]}, y: ${w.text[1]}, width: ${w.text[2]}, height: ${w.text[3]}), smallX: ${w.smallX}, ink: ${w.ink ? sw(w.ink) : 'nil'}, clip: ${w.clip ?? 800}, resting: "${w.resting ?? 'neutral'}", centered: ${!!w.centered}, divider: ${!!w.divider}, flat: ${!!w.flat}, front: ${front(w)}),`).join('\n')}
+${catalog.widgets.map(w => `        Design(id: "${w.id}", level: ${levels.indexOf(w.level)}, fallback: "${w.fallback ?? w.id}", figure: (${w.figure.join(', ')}), text: CGRect(x: ${w.text[0]}, y: ${w.text[1]}, width: ${w.text[2]}, height: ${w.text[3]}), smallX: ${w.smallX}, ink: ${w.ink ? sw(w.ink) : 'nil'}, clip: ${w.clip ?? 800}, resting: "${w.resting ?? 'neutral'}", centered: ${!!w.centered}, flat: ${!!w.flat}, front: ${front(w)}),`).join('\n')}
     ]
 
     static let fontFamily = "${theme.typography.family}"

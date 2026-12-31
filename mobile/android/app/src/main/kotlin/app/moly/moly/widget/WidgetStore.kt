@@ -9,6 +9,9 @@ import java.io.File
 import java.security.KeyStore
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
+import java.time.MonthDay
+import java.time.temporal.ChronoUnit
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -26,16 +29,62 @@ data class Snapshot(
     val savedAt: Instant,
     /** How far the server's clock is ahead of this phone's. */
     val serverAhead: Duration,
+    /** The day the two count from. Null while neither has entered one. */
+    val togetherSince: LocalDate?,
+    /** A small gesture from the partner, like a hug. */
+    val reaction: Status?,
+    /**
+     * Whether the button works right now. Only the server's own answer to the widget says so: not one that doesn't know
+     * buttons on widgets yet, and not while this person has paused sharing.
+     */
+    val canSend: Boolean,
 ) {
     data class Status(val kind: String, val createdAt: Instant, val expiresAt: Instant)
 
-    /** The status, unless it has run out in the meantime. */
-    fun statusAt(now: Instant): Status? = status?.takeIf { it.expiresAt.isAfter(now.plus(serverAhead)) }
+    /** On this phone's clock, whatever the server's says. */
+    private fun Status.here() = copy(createdAt = minOf(createdAt.minus(serverAhead), savedAt), expiresAt = expiresAt.minus(serverAhead))
+
+    /** The status with the times of this phone, unless it has run out in the meantime. */
+    fun statusAt(now: Instant): Status? = status?.here()?.takeIf { it.expiresAt > now }
+
+    /**
+     * What the partner sent after that. It is shown for an hour, then the widget says again what they are up to. Moly itself
+     * keeps a gesture for longer.
+     */
+    fun gestureAt(now: Instant): Status? = reaction?.here()
+        ?.let { it.copy(expiresAt = minOf(it.expiresAt, it.createdAt.plus(GESTURE_LASTS))) }
+        ?.takeIf { it.expiresAt > now && it.createdAt > (statusAt(now)?.createdAt ?: Instant.MIN) && it.kind in GESTURES }
+
+    companion object {
+        private val GESTURE_LASTS = Duration.ofHours(1)
+        val GESTURES = setOf("HUG", "HI", "KISS", "MISS_YOU_TOO", "FREE_NOW", "BUSY_NOW")
+    }
+}
+
+/** The last gesture that was sent from a widget of this phone, or that didn't get through. */
+data class Sent(val kind: String, val at: Instant, val arrived: Boolean) {
+    /** How long the button says so before it offers the next one. */
+    val end: Instant get() = at.plus(if (arrived) Duration.ofMinutes(10) else Duration.ofMinutes(1))
+}
+
+/**
+ * How long the two have been together: full years, and the days since their last anniversary. Who began on a 29 February has
+ * it on 1 March in the years between. Same as Together in Dart and Swift.
+ */
+data class Together(val years: Int, val days: Int) {
+    companion object {
+        fun since(from: LocalDate, today: LocalDate): Together {
+            if (today <= from) return Together(0, 0) // where the partner is it may already be tomorrow
+            val years = today.year - from.year - if (MonthDay.from(today) >= MonthDay.from(from)) 0 else 1
+            val last = LocalDate.of(from.year + years, from.month, 1).plusDays(from.dayOfMonth - 1L)
+            return Together(years, ChronoUnit.DAYS.between(last, today).toInt())
+        }
+    }
 }
 
 /**
  * Everything the widget needs without Flutter: the display snapshot, finished pictures and a token that can only
- * read this snapshot. Private to the app and excluded from backups.
+ * read this snapshot, and send a hug or say hi. Private to the app and excluded from backups.
  */
 class WidgetStore(private val context: Context) {
     private val prefs = context.getSharedPreferences("moly_widget", Context.MODE_PRIVATE)
@@ -94,11 +143,24 @@ class WidgetStore(private val context: Context) {
         }
     }
 
+    /** What the button on a widget did last. */
+    val sent: Sent?
+        get() = prefs.getString("sent", null)?.let(::JSONObject)?.let {
+            Sent(it.getString("kind"), Instant.ofEpochMilli(it.getLong("at")), it.getBoolean("arrived"))
+        }
+
+    fun save(sent: Sent, startedIn: Int): Unit = synchronized(lock) {
+        if (startedIn != epoch) return
+        val json = JSONObject(mapOf("kind" to sent.kind, "at" to sent.at.toEpochMilli(), "arrived" to sent.arrived))
+        prefs.edit(commit = true) { putString("sent", json.toString()) }
+    }
+
     fun clear(forgetToken: Boolean): Unit = synchronized(lock) {
         prefs.edit(commit = true) {
             putInt("epoch", epoch + 1)
             remove("snapshot")
             remove("savedAt")
+            remove("sent")
             remove("display") // another account may have another plan
             if (forgetToken) {
                 remove("token")
@@ -125,17 +187,20 @@ class WidgetStore(private val context: Context) {
         val root = JSONObject(json)
         val partner = root.getJSONObject("partner")
         val look = partner.getJSONObject("look")
-        val status = partner.optJSONObject("status")
+        fun status(json: JSONObject?) = json?.let {
+            Snapshot.Status(it.getString("kind"), Instant.parse(it.getString("createdAt")), Instant.parse(it.getString("expiresAt")))
+        }
         return Snapshot(
             pairId = root.getString("pairId"),
             revision = root.getLong("revision"),
             name = partner.getString("nickname"),
             lookKey = look.keys().asSequence().sorted().joinToString("-") { look.getString(it).filter(Char::isLetterOrDigit) },
-            status = status?.let {
-                Snapshot.Status(it.getString("kind"), Instant.parse(it.getString("createdAt")), Instant.parse(it.getString("expiresAt")))
-            },
+            status = status(partner.optJSONObject("status")),
             savedAt = savedAt,
             serverAhead = Duration.between(savedAt, Instant.parse(root.getString("serverTime"))),
+            togetherSince = if (root.isNull("togetherSince")) null else LocalDate.parse(root.getString("togetherSince")),
+            reaction = status(root.optJSONObject("reaction")),
+            canSend = root.optBoolean("canSend"),
         )
     }
 

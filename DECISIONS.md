@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D42 · The Android widget is painted, and looks like the iPhone's (2026-12-31).** The owner asked for everything the iPhone widget has: the bubble, the drawings, the days, a button that sends a hug or a hi, and what the partner sent.
+- A home screen shows only the phone's own letters in an app's text (D14), so Moly paints the whole card with Baloo 2 into one picture (`CardPainter.kt`), with the numbers of `WidgetCard.swift`. Two things lie on top of it because a picture can't do them: the age, which the home screen counts itself (D21) and which therefore keeps the phone's own letters, and the button.
+- What D14 was afraid of: the text follows the size a person has set, gets smaller before a word is cut off, and one sentence on the card reads everything aloud.
+- Baloo's bold letters are made of overlapping parts, and Android leaves notches where they meet. Every word is merged into one shape before it is painted.
+- The button works without opening Moly, once the server has told the widget itself that it may (`canSend`). So the widget asks right after Moly has shown it something new. It says "Hug sent" only after the server's answer, and "Try again" for a minute without one.
+- The app draws one preview for both phones. The old Android one, its thin heart and the line under the name in Moonlight are gone, and so is `divider` in the catalog.
+
 **D41 · The app waits 30 seconds for an emailed code (2026-12-31).** The server answers only after the mail server took the email, and its own mail steps may take five seconds each. The app gave up after eight and said "You seem to be offline", which was wrong.
 
 - *Only for the two steps that send an email:* signing in, and deleting the account. Everything else still has eight seconds, and so has finding the server at all: a phone without a connection hears it as soon as before.
@@ -135,7 +142,7 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 
 **D15 · Home follows the owner's reference picture, the partner screen follows Moly-Final.html.** The picture gave the room, the two characters and the action tiles. Colours and font stay as in `theme.json`. Left out because they conflict with the spec: the "Online" dot (no last seen), the shop, gifts, memories, the four-tab bar and "together for N days". *Owner can overrule.*
 
-**D14 · The widget uses the system font on Android.** Glance can't load custom fonts. Drawing text into a picture would break text size and screen readers.
+**D14 · The widget uses the system font on Android.** Glance can't load custom fonts. Drawing text into a picture would break text size and screen readers. *Since D42 the card is painted with Baloo 2, and takes care of both. Only the age keeps the phone's font.*
 
 **D13 · The app draws the widget's pictures.** Six PNG files per look are rendered once and handed over. The native side needs no copy of the recolouring rules.
 

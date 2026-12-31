@@ -29,10 +29,12 @@ class WidgetChannel(private val context: Context, messenger: BinaryMessenger) {
                         "show" -> {
                             store.save(call.argument<String>("snapshot")!!, store.epoch)
                             redrawWidgets(context)
+                            RefreshWorker.soon(context)
                         }
                         "saveToken" -> {
                             store.saveAccess(call.argument<String>("baseUrl")!!, call.argument<String>("token")!!)
                             RefreshWorker.schedule(context)
+                            RefreshWorker.soon(context)
                         }
                         "clear" -> {
                             store.clear(forgetToken = true)

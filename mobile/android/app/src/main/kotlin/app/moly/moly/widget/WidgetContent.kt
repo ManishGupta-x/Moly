@@ -8,43 +8,88 @@ import android.text.format.DateUtils
 import app.moly.moly.R
 import java.io.File
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 
-/** What one widget shows right now, ready to be laid out. */
+/** What one widget shows right now, ready to be painted. */
 class WidgetContent(
-    val design: Design,
+    /** Null while the widget is closed: hidden, or nobody is there yet. */
+    val design: Design?,
     /** Recolours the painting. Null keeps its own colours. */
     val tint: Palette?,
     /** For everything on a plain background. */
     val palette: Palette,
     val plain: Boolean,
+    /** Without any decoration. */
+    val calm: Boolean,
     val figure: Bitmap?,
-    val words: Words?,
+    val words: Words,
+    /** What the button did last, for as long as it says so. */
+    val sent: Sent?,
+    val canSend: Boolean,
+    val hidden: Boolean,
     val spoken: String,
 ) {
-    /** Null while hidden. */
-    class Words(val name: String?, val what: String, val until: String?, val sharedAt: Instant?, val sharedText: String?)
+    class Words(
+        val name: String?,
+        val what: String,
+        /** What the partner would say, and the drawing that belongs to the moment. */
+        val says: String,
+        val picture: String,
+        val until: String?,
+        val sharedAt: Instant?,
+        val sharedText: String?,
+        /** `268d`, how long the two have been together. The first day has no number yet. */
+        val days: String?,
+        /** Nothing is shared, and nothing was sent. */
+        val quiet: Boolean,
+    )
+
+    /** What a tap on the button sends. */
+    val kind get() = sent?.kind ?: if (words.quiet) "HI" else "HUG"
+
+    /** What stands on the button. */
+    val label get() = when {
+        sent?.arrived == false -> R.string.send_failed
+        kind == "HI" -> if (sent == null) R.string.send_hi else R.string.hi_sent
+        else -> if (sent == null) R.string.send_hug else R.string.hug_sent
+    }
 
     companion object {
+        /** What a moment is called, what the partner would say, and its drawing. */
+        private class Moment(val what: Int, val says: Int, val picture: String)
+
         /** Unknown kinds come from a newer app and are shown neutrally. */
         private val kinds = mapOf(
-            "AWAKE" to R.string.status_awake,
-            "SLEEPING" to R.string.status_sleeping,
-            "BUSY" to R.string.status_busy,
-            "MISSING_YOU" to R.string.status_missing_you,
-            "FREE_FOR_CALL" to R.string.status_free_for_call,
-            "IN_MEETING" to R.string.status_in_meeting,
-            "STUDYING" to R.string.status_studying,
-            "FOCUSING" to R.string.status_focusing,
-            "ON_MY_WAY" to R.string.status_on_my_way,
-            "TAKING_BREAK" to R.string.status_taking_break,
-            "NEED_HUG" to R.string.status_need_hug,
-            "THINKING_OF_YOU" to R.string.status_thinking_of_you,
-            "LOVE_YOU" to R.string.status_love_you,
-            "EATING" to R.string.status_eating,
-            "WORKING_OUT" to R.string.status_working_out,
-            "WATCHING" to R.string.status_watching,
-            "UNWELL" to R.string.status_unwell,
+            "AWAKE" to Moment(R.string.status_awake, R.string.say_awake, "moment_awake"),
+            "SLEEPING" to Moment(R.string.status_sleeping, R.string.say_sleeping, "moment_sleeping"),
+            "BUSY" to Moment(R.string.status_busy, R.string.status_busy, "moment_busy"),
+            "MISSING_YOU" to Moment(R.string.status_missing_you, R.string.say_missing_you, "moment_missing"),
+            "FREE_FOR_CALL" to Moment(R.string.status_free_for_call, R.string.say_free_for_call, "moment_call"),
+            "IN_MEETING" to Moment(R.string.status_in_meeting, R.string.status_in_meeting, "moment_meeting"),
+            "STUDYING" to Moment(R.string.status_studying, R.string.status_studying, "moment_studying"),
+            "FOCUSING" to Moment(R.string.status_focusing, R.string.status_focusing, "moment_focusing"),
+            "ON_MY_WAY" to Moment(R.string.status_on_my_way, R.string.say_on_my_way, "moment_onway"),
+            "TAKING_BREAK" to Moment(R.string.status_taking_break, R.string.status_taking_break, "moment_break"),
+            "NEED_HUG" to Moment(R.string.status_need_hug, R.string.say_need_hug, "moment_needhug"),
+            "THINKING_OF_YOU" to Moment(R.string.status_thinking_of_you, R.string.status_thinking_of_you, "moment_thinking"),
+            "LOVE_YOU" to Moment(R.string.status_love_you, R.string.say_love_you, "moment_love"),
+            "EATING" to Moment(R.string.status_eating, R.string.say_eating, "moment_eating"),
+            "WORKING_OUT" to Moment(R.string.status_working_out, R.string.status_working_out, "moment_gym"),
+            "WATCHING" to Moment(R.string.status_watching, R.string.status_watching, "moment_watching"),
+            "UNWELL" to Moment(R.string.status_unwell, R.string.status_unwell, "moment_unwell"),
+        )
+        private val unknown = Moment(R.string.status_unknown, R.string.status_unknown, "icon_moly")
+        private val none = Moment(R.string.status_none, R.string.say_none, "moment_none")
+
+        /** The same for what the partner may send, and the pose that goes with it. */
+        private val gestures = mapOf(
+            "HUG" to (Moment(R.string.say_hug, R.string.say_hug, "moment_needhug") to "heart_hug"),
+            "HI" to (Moment(R.string.say_hi, R.string.say_hi, "gesture_hi") to "awake"),
+            "KISS" to (Moment(R.string.say_kiss, R.string.say_kiss, "icon_moly") to "heart_hug"),
+            "MISS_YOU_TOO" to (Moment(R.string.say_miss_you_too, R.string.say_miss_you_too, "icon_moly") to "heart_hug"),
+            "FREE_NOW" to (Moment(R.string.say_free_now, R.string.say_free_now, "moment_call") to "awake"),
+            "BUSY_NOW" to (Moment(R.string.status_busy, R.string.status_busy, "moment_busy") to "busy"),
         )
 
         /** The partner plans around the end of these. Same as StatusKind.hasEnd in Dart. */
@@ -63,14 +108,17 @@ class WidgetContent(
             val snapshot = store.snapshot()
             val blush = MolyTokens.palettes.getValue("blush")
             if (store.hidden || snapshot == null) {
-                // Says nothing about anybody: no name, no time, no character, no chosen design.
-                val heart = context.assets.open("flutter_assets/assets/images/icon_moly.webp").use(BitmapFactory::decodeStream)
-                val words = if (store.hidden) null else Words(null, context.getString(R.string.widget_open), null, null, null)
-                return WidgetContent(HEARTS, null, blush, true, heart, words, words?.what ?: context.getString(R.string.app_name))
+                val nobody = Words(null, "", "", none.picture, null, null, null, null, quiet = true)
+                return WidgetContent(
+                    null, null, blush, plain = true, calm = true, null, nobody, sent = null, canSend = false, store.hidden,
+                    context.getString(if (store.hidden) R.string.app_name else R.string.widget_open),
+                )
             }
 
             val now = Instant.now()
             val status = snapshot.statusAt(now)
+            val gesture = snapshot.gestureAt(now)
+            val news = maxOf(status?.createdAt ?: Instant.MIN, gesture?.createdAt ?: Instant.MIN)
             val display = store.display
             val level = display.levelAt(now)
             // When a plan ends the widget stays, with the closest free look.
@@ -87,26 +135,43 @@ class WidgetContent(
             val plain = look.calm || design.flat
             val palette = tint ?: if (design.ink == androidx.compose.ui.graphics.Color.White) MolyTokens.palettes.getValue("midnight") else blush
 
-            val what = context.getString(status?.let { kinds[it.kind] ?: R.string.status_unknown } ?: R.string.status_none)
-            val until = status?.takeIf { it.kind in withEnd }?.let { context.time(R.string.until, it.expiresAt.minus(snapshot.serverAhead)) }
-            val shared = status?.createdAt?.minus(snapshot.serverAhead)
-            val sharedText = shared?.let { context.time(R.string.shared_at, it) }
+            val moment = gesture?.let { gestures.getValue(it.kind).first } ?: status?.let { kinds[it.kind] ?: unknown } ?: none
+            val shared = (gesture ?: status)?.createdAt
+            val together = snapshot.togetherSince?.takeIf { look.showDays }?.let { Together.since(it, LocalDate.now()) }
+            val words = Words(
+                snapshot.name.takeIf { look.showName }, context.getString(moment.what), context.getString(moment.says), moment.picture,
+                until = status?.takeIf { gesture == null && it.kind in withEnd }?.let { context.time(R.string.until, it.expiresAt) },
+                shared, shared?.let { context.time(R.string.shared_at, it) },
+                days = when {
+                    together == null || together == Together(0, 0) -> null
+                    together.years == 0 -> context.getString(R.string.days, together.days)
+                    together.days == 0 -> context.getString(R.string.years, together.years)
+                    else -> context.getString(R.string.years_days, together.years, together.days)
+                },
+                quiet = moment === none,
+            )
             val pose = when {
+                gesture != null -> gestures.getValue(gesture.kind).second
                 status == null || design.resting == "heart_hug" && status.kind == "MISSING_YOU" -> design.resting
                 status.kind in kinds -> poses[status.kind] ?: status.kind.lowercase()
                 else -> "neutral"
             }
+            val spoken = when { // how long together
+                together == null -> null
+                together == Together(0, 0) -> context.getString(R.string.together_today)
+                together.years == 0 -> context.getString(R.string.together_days, together.days)
+                together.days == 0 -> context.getString(R.string.together_years, together.years)
+                else -> context.getString(R.string.together_years_days, together.years, together.days)
+            }
+            val sent = store.sent?.takeIf { it.end > now && it.at > news }
+            // Once it was used, the button is only painted.
+            val answered = sent?.takeIf { it.arrived }?.let { context.getString(if (it.kind == "HI") R.string.hi_sent else R.string.hug_sent) }
             return WidgetContent(
-                design, tint, palette, plain, picture(store.artDirectory, snapshot.lookKey, pose),
-                Words(snapshot.name.takeIf { look.showName }, what, until, shared, sharedText),
-                listOfNotNull(snapshot.name.takeIf { look.showName }, what, until, sharedText).joinToString(". "),
+                design, tint, palette, plain, look.calm, picture(store.artDirectory, snapshot.lookKey, pose), words, sent,
+                snapshot.canSend, hidden = false,
+                listOfNotNull(words.name, words.what, words.until, words.sharedText, spoken, answered).joinToString(". "),
             )
         }
-
-        private val HEARTS = Design(
-            "hearts", 0, "hearts", 800f, 600f, 380f, 800f, 200f, 560f, 1200f, 180f, 400f, null, "",
-            centered = true, divider = false, flat = true, front = false,
-        )
 
         /** Until the app has drawn a changed look, the previous one is still the right person. */
         private fun picture(art: File, lookKey: String, pose: String): Bitmap? {

@@ -90,6 +90,19 @@ An emulated phone (Android 16, 1080 x 2400), debug build, the practice server, a
 | The partner shares something new while Moly is open | The widget has it too, with the right pose for a moment that has none of its own |
 | Errors in the phone's log | None |
 
-The widget still has the look from before the iPhone's (D32, D34). Not tried: the small one, a real phone, refreshing while Moly is closed.
+The same evening, **with the iPhone's look** (D42), a wide and a small widget next to each other. For the paid designs, the states and the sizes of text, what the widget has stored was changed by hand:
+
+| Situation | Result |
+|---|---|
+| All ten designs, both sizes | As on the iPhone. **Two misses, fixed:** notches in the bold letters, and the waving bear lay on "Hi!" |
+| Tap "Send a hug" while Moly isn't running | On the server in a third of a second. The widget says "Hug sent", without opening Moly |
+| The same without a connection | "Try again", and "Hug sent" after a second tap with the connection back |
+| Nothing shared, a hug or a hi from the partner, hidden, less decoration, a name of 23 letters | Fine |
+| "Show anniversary" off, for the wide one only | The days go, the small one stays as it was |
+| Text at 130% and 200% | **Miss, fixed:** words were cut off. Now they get smaller first |
+| A moment ends while Moly isn't running | Gone one second after its end, by itself. Android may take up to ten minutes for this |
+| A hug from the partner while Moly isn't running | There as soon as the widget asked the server. Android didn't let the refresh of every half hour be started early, so its own timing was not seen |
+| The widgets right after an update of Moly | Android's own loading circle for up to half a minute on the busy emulator, then as before |
+Not tried: a real phone, phones before Android 16, resized widgets, a hug that arrives by push (there is none on Android yet).
 
 Not measured yet: how long an ordinary, unforced background refresh takes on a **real** phone, Android or iPhone.

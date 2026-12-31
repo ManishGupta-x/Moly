@@ -17,7 +17,7 @@ struct Design {
     let ink: Color?
     let clip: CGFloat
     let resting: String
-    let centered, divider, flat, front: Bool
+    let centered, flat, front: Bool
 }
 
 enum MolyTokens {
@@ -37,16 +37,16 @@ enum MolyTokens {
     ]
     static let momentPalettes = ["AWAKE": "blush", "MISSING_YOU": "blush", "NEED_HUG": "blush", "SLEEPING": "midnight", "FOCUSING": "midnight", "BUSY": "lavender", "IN_MEETING": "lavender", "STUDYING": "lavender", "FREE_FOR_CALL": "sage", "ON_MY_WAY": "sage", "TAKING_BREAK": "sage", "THINKING_OF_YOU": "blush", "LOVE_YOU": "blush", "EATING": "sage", "WORKING_OUT": "sage", "WATCHING": "lavender", "UNWELL": "lavender"]
     static let designs: [Design] = [
-        Design(id: "pink_heart", level: 0, fallback: "pink_heart", figure: (1180, 745, 770), text: CGRect(x: 100, y: 80, width: 660, height: 640), smallX: 780, ink: Color(red: 0.2902, green: 0.1255, blue: 0.2118), clip: 800, resting: "heart_hug", centered: false, divider: false, flat: false, front: false),
-        Design(id: "moonlight", level: 0, fallback: "moonlight", figure: (465, 715, 716), text: CGRect(x: 900, y: 80, width: 600, height: 640), smallX: 70, ink: Color(red: 1.0000, green: 1.0000, blue: 1.0000), clip: 800, resting: "phone", centered: false, divider: true, flat: false, front: true),
-        Design(id: "bloom", level: 0, fallback: "bloom", figure: (800, 625, 500), text: CGRect(x: 250, y: 620, width: 1100, height: 170), smallX: 400, ink: Color(red: 0.2902, green: 0.1255, blue: 0.2118), clip: 560, resting: "neutral", centered: true, divider: false, flat: false, front: true),
-        Design(id: "postcard", level: 0, fallback: "postcard", figure: (420, 650, 580), text: CGRect(x: 800, y: 100, width: 690, height: 600), smallX: 60, ink: Color(red: 0.1608, green: 0.1451, blue: 0.0980), clip: 800, resting: "neutral", centered: false, divider: false, flat: false, front: false),
-        Design(id: "simple", level: 0, fallback: "simple", figure: (1210, 742, 730), text: CGRect(x: 90, y: 70, width: 780, height: 660), smallX: 800, ink: nil, clip: 800, resting: "neutral", centered: false, divider: false, flat: true, front: false),
-        Design(id: "window_seat", level: 1, fallback: "pink_heart", figure: (1180, 740, 740), text: CGRect(x: 150, y: 170, width: 610, height: 470), smallX: 780, ink: Color(red: 0.1608, green: 0.1451, blue: 0.0980), clip: 800, resting: "neutral", centered: false, divider: false, flat: false, front: true),
-        Design(id: "love_letter", level: 1, fallback: "postcard", figure: (1180, 740, 680), text: CGRect(x: 150, y: 150, width: 610, height: 500), smallX: 780, ink: Color(red: 0.1608, green: 0.1451, blue: 0.0980), clip: 800, resting: "neutral", centered: false, divider: false, flat: false, front: true),
-        Design(id: "storybook", level: 2, fallback: "postcard", figure: (450, 690, 600), text: CGRect(x: 870, y: 140, width: 570, height: 500), smallX: 60, ink: Color(red: 0.1608, green: 0.1451, blue: 0.0980), clip: 800, resting: "neutral", centered: false, divider: false, flat: false, front: false),
-        Design(id: "heart_locket", level: 2, fallback: "moonlight", figure: (450, 720, 680), text: CGRect(x: 850, y: 90, width: 640, height: 620), smallX: 60, ink: Color(red: 1.0000, green: 1.0000, blue: 1.0000), clip: 800, resting: "neutral", centered: false, divider: false, flat: false, front: true),
-        Design(id: "night_garden", level: 2, fallback: "moonlight", figure: (800, 620, 600), text: CGRect(x: 250, y: 620, width: 1100, height: 170), smallX: 400, ink: Color(red: 1.0000, green: 1.0000, blue: 1.0000), clip: 800, resting: "neutral", centered: true, divider: false, flat: false, front: false),
+        Design(id: "pink_heart", level: 0, fallback: "pink_heart", figure: (1180, 745, 770), text: CGRect(x: 100, y: 80, width: 660, height: 640), smallX: 780, ink: Color(red: 0.2902, green: 0.1255, blue: 0.2118), clip: 800, resting: "heart_hug", centered: false, flat: false, front: false),
+        Design(id: "moonlight", level: 0, fallback: "moonlight", figure: (465, 715, 716), text: CGRect(x: 900, y: 80, width: 600, height: 640), smallX: 70, ink: Color(red: 1.0000, green: 1.0000, blue: 1.0000), clip: 800, resting: "phone", centered: false, flat: false, front: true),
+        Design(id: "bloom", level: 0, fallback: "bloom", figure: (800, 625, 500), text: CGRect(x: 250, y: 620, width: 1100, height: 170), smallX: 400, ink: Color(red: 0.2902, green: 0.1255, blue: 0.2118), clip: 560, resting: "neutral", centered: true, flat: false, front: true),
+        Design(id: "postcard", level: 0, fallback: "postcard", figure: (420, 650, 580), text: CGRect(x: 800, y: 100, width: 690, height: 600), smallX: 60, ink: Color(red: 0.1608, green: 0.1451, blue: 0.0980), clip: 800, resting: "neutral", centered: false, flat: false, front: false),
+        Design(id: "simple", level: 0, fallback: "simple", figure: (1210, 742, 730), text: CGRect(x: 90, y: 70, width: 780, height: 660), smallX: 800, ink: nil, clip: 800, resting: "neutral", centered: false, flat: true, front: false),
+        Design(id: "window_seat", level: 1, fallback: "pink_heart", figure: (1180, 740, 740), text: CGRect(x: 150, y: 170, width: 610, height: 470), smallX: 780, ink: Color(red: 0.1608, green: 0.1451, blue: 0.0980), clip: 800, resting: "neutral", centered: false, flat: false, front: true),
+        Design(id: "love_letter", level: 1, fallback: "postcard", figure: (1180, 740, 680), text: CGRect(x: 150, y: 150, width: 610, height: 500), smallX: 780, ink: Color(red: 0.1608, green: 0.1451, blue: 0.0980), clip: 800, resting: "neutral", centered: false, flat: false, front: true),
+        Design(id: "storybook", level: 2, fallback: "postcard", figure: (450, 690, 600), text: CGRect(x: 870, y: 140, width: 570, height: 500), smallX: 60, ink: Color(red: 0.1608, green: 0.1451, blue: 0.0980), clip: 800, resting: "neutral", centered: false, flat: false, front: false),
+        Design(id: "heart_locket", level: 2, fallback: "moonlight", figure: (450, 720, 680), text: CGRect(x: 850, y: 90, width: 640, height: 620), smallX: 60, ink: Color(red: 1.0000, green: 1.0000, blue: 1.0000), clip: 800, resting: "neutral", centered: false, flat: false, front: true),
+        Design(id: "night_garden", level: 2, fallback: "moonlight", figure: (800, 620, 600), text: CGRect(x: 250, y: 620, width: 1100, height: 170), smallX: 400, ink: Color(red: 1.0000, green: 1.0000, blue: 1.0000), clip: 800, resting: "neutral", centered: true, flat: false, front: false),
     ]
 
     static let fontFamily = "Baloo 2"

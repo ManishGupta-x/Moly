@@ -28,8 +28,8 @@ The second person was a script using the real API, not a second phone.
 | Check | Result |
 |---|---|
 | Backend tests on PostgreSQL 18 | 56 passed |
-| App tests, including every screen but three at 200% text | 144 passed |
-| Android widget tests | 3 passed |
+| App tests, including every screen but three at 200% text | 259 passed |
+| Android widget tests | 7 passed |
 | iPhone, version 0.1: build, start, native tests | passed on two Macs |
 | iPhone, version 0.2 with the new widget: the same steps | passed at GitHub, 2026-12-30 |
 | `flutter analyze`, format, theme check | clean |

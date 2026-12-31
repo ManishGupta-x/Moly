@@ -1632,9 +1632,10 @@ void main() {
     // In the middle, and clear of both people's names and of the top bar.
     void inTheMiddle() {
       final place = tester.getRect(heart);
+      final name = find.text('Juno').first; // the widget further down has it too
       expect(place.center.dx, moreOrLessEquals(393 / 2, epsilon: 0.6));
       expect(place.top, greaterThan(tester.getRect(find.byTooltip('Settings')).bottom));
-      expect(place.bottom, lessThanOrEqualTo(tester.getRect(find.text('Juno')).top + 14), reason: 'what can be tapped');
+      expect(place.bottom, lessThanOrEqualTo(tester.getRect(name).top + 14), reason: 'what can be tapped');
     }
 
     inTheMiddle();
@@ -1652,18 +1653,15 @@ void main() {
     await open(tester, paired(pair(since: ago(268))), null);
     final counting = _container.read(molyProvider.notifier) as _Fixed;
     inTheMiddle();
+    final counted = find.descendant(of: heart, matching: find.text('268d'));
     final feet = tester.getRect(
       find.descendant(of: find.byType(CoupleScene), matching: find.byType(MolyCharacter)).first,
     );
-    expect(
-      tester.getRect(find.text('268d')).bottom,
-      lessThan(feet.bottom - feet.height * 0.85),
-      reason: 'above the heads',
-    );
+    expect(tester.getRect(counted).bottom, lessThan(feet.bottom - feet.height * 0.85), reason: 'above the heads');
     expect(find.textContaining('ogether'), findsNothing, reason: 'the heart says that');
     expect(find.text('Add anniversary'), findsNothing);
-    expect(tester.getSize(find.text('268d')).height, lessThan(20), reason: 'very small');
-    await tester.tap(find.text('268d'));
+    expect(tester.getSize(counted).height, lessThan(20), reason: 'very small');
+    await tester.tap(counted);
     await tester.pumpAndSettle();
     // One year back on the wheel, on whichever side the year stands.
     final wheels = find.descendant(
@@ -1703,7 +1701,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('an iPhone widget is a chat: name, bubble and a hug to send back, tidy in every design', (tester) async {
+  testWidgets('a wide widget is a chat: name, bubble and a hug to send back, tidy in every design', (tester) async {
     for (final kind in ['NEED_HUG', 'IN_MEETING', null]) {
       await open(
         tester,
@@ -1769,7 +1767,7 @@ void main() {
       }
       await close(tester);
     }
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  });
 
   testWidgets('a hug from the partner is what the widget says, until a newer moment comes', (tester) async {
     Json at(String kind, Duration ago) => {
@@ -1810,9 +1808,9 @@ void main() {
     await open(tester, paired(hi), null);
     expect(find.text('Juno says hi'), findsOneWidget);
     await close(tester);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  });
 
-  testWidgets('the small iPhone widget: a name above the head, one bubble, and no days', (tester) async {
+  testWidgets('the small widget: a name above the head, one bubble, and no days', (tester) async {
     for (final kind in ['IN_MEETING', 'MISSING_YOU', null]) {
       final person = pair(theirs: kind == null ? null : statusJson(kind), since: ago(1094));
       await open(tester, paired(person), '/widgets');
@@ -1869,7 +1867,7 @@ void main() {
       }
       await close(tester);
     }
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  });
 
   testWidgets('Busy asks for how long, says until when, and starts with an hour', (tester) async {
     final semantics = tester.ensureSemantics();
@@ -2080,7 +2078,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('the days on an iPhone widget can be left out', (tester) async {
+  testWidgets('the days on a widget can be left out', (tester) async {
     final widgets = FakeWidget();
     final days = find.descendant(
       of: find.byKey(const ValueKey('widget-preview')),
@@ -2098,8 +2096,10 @@ void main() {
     expect(days, findsOneWidget);
     await tapper(tester)(choice);
     expect(days, findsNothing);
-    expect(widgets.worn?.showDays, isFalse, reason: 'and the widget on the Home Screen is told');
-    expect(WidgetLook.fromJson(widgets.worn!.toJson()), widgets.worn);
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      expect(widgets.worn?.showDays, isFalse, reason: 'and the widget on the Home Screen is told');
+      expect(WidgetLook.fromJson(widgets.worn!.toJson()), widgets.worn);
+    }
     await tapper(tester)(choice);
     expect(days, findsOneWidget);
     await close(tester);
@@ -2108,7 +2108,7 @@ void main() {
     await open(tester, paired(pair(theirs: statusJson('BUSY'))), '/widgets');
     expect(choice, findsNothing);
     await close(tester);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: const TargetPlatformVariant({TargetPlatform.iOS, TargetPlatform.android}));
 
   testWidgets('what I share is one low line, with everything one can do about it', (tester) async {
     final (card, extend, end) = (
@@ -2174,8 +2174,8 @@ void main() {
       await open(tester, paired(pair(theirs: status, mine: status, since: ago(1094))), null);
       tester.view.padding = const FakeViewPadding(top: 59, bottom: 34); // a usual iPhone, where both have a bubble
       await tester.pumpAndSettle();
-      final days = tester.getRect(find.textContaining(RegExp(r'^2y 36\dd$')));
       final scene = find.byType(CoupleScene);
+      final days = tester.getRect(find.byKey(const ValueKey('together')));
       final said = find.descendant(of: scene, matching: find.text(kind.label(Strings.of(tester.element(scene)))));
       expect(said, findsNWidgets(2));
       for (final i in [0, 1]) {
@@ -2388,7 +2388,7 @@ void main() {
     }
     await close(tester);
     expect(cut, isEmpty);
-  }, variant: const TargetPlatformVariant({TargetPlatform.iOS, TargetPlatform.android}));
+  });
 
   testWidgets('neither the check nor a lock covers anything of a design', (tester) async {
     await open(tester, paired(pair(theirs: statusJson('FREE_FOR_CALL'), since: ago(1094))), '/widgets');
@@ -2405,56 +2405,54 @@ void main() {
     }
     expect(signs, greaterThan(3), reason: 'the chosen one, and those of a plan');
     await close(tester);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  });
 
-  testWidgets(
-    'a full widget on an iPhone fits every design, moment and long name, and always says until when or how old',
-    (tester) async {
-      await open(tester, paired(pair(theirs: statusJson('AWAKE'), since: ago(1000))), '/widgets');
-      tester.view.physicalSize = const Size(393, 2600);
-      await tester.pumpAndSettle();
-      final look = me!.look;
-      for (final kind in [...StatusKind.values, null]) {
-        final status = kind == null ? null : Status.fromJson(statusJson(kind.wire));
-        for (final design in Catalog.widgets) {
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: molyTheme(molyPalettes['blush']!),
-              localizationsDelegates: Strings.localizationsDelegates,
-              home: UncontrolledProviderScope(
-                container: _container,
-                child: Column(
-                  children: [
-                    for (final size in WidgetSize.values)
-                      WidgetPicture(
-                        key: ValueKey(size),
-                        partner: Person(nickname: 'Maximiliana Constantina', look: look, status: status),
-                        look: WidgetLook(design: design.id),
-                        size: size,
-                      ),
-                  ],
-                ),
+  testWidgets('a full widget fits every design, moment and long name, and always says until when or how old', (
+    tester,
+  ) async {
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'), since: ago(1000))), '/widgets');
+    tester.view.physicalSize = const Size(393, 2600);
+    await tester.pumpAndSettle();
+    final look = me!.look;
+    for (final kind in [...StatusKind.values, null]) {
+      final status = kind == null ? null : Status.fromJson(statusJson(kind.wire));
+      for (final design in Catalog.widgets) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: molyTheme(molyPalettes['blush']!),
+            localizationsDelegates: Strings.localizationsDelegates,
+            home: UncontrolledProviderScope(
+              container: _container,
+              child: Column(
+                children: [
+                  for (final size in WidgetSize.values)
+                    WidgetPicture(
+                      key: ValueKey(size),
+                      partner: Person(nickname: 'Maximiliana Constantina', look: look, status: status),
+                      look: WidgetLook(design: design.id),
+                      size: size,
+                    ),
+                ],
               ),
             ),
-          );
-          await tester.pump();
-          expect(tester.takeException(), isNull, reason: '${design.id}, ${kind?.wire}');
-          Finder on(WidgetSize size, String words) =>
-              find.descendant(of: find.byKey(ValueKey(size)), matching: find.textContaining(RegExp(words)));
-          expect(on(WidgetSize.medium, r'\dy \d+d'), findsOneWidget, reason: design.id);
-          expect(on(WidgetSize.small, r'\dy \d+d'), findsNothing, reason: design.id);
-          for (final size in WidgetSize.values) {
-            final ends = kind?.hasEnd ?? false;
-            // There is only room for one of the two on a small one.
-            final aged = kind != null && !(ends && size == WidgetSize.small);
-            final why = '${design.id}, $kind, $size';
-            expect(on(size, r'ago$|^now$'), aged ? findsOneWidget : findsNothing, reason: why);
-            expect(on(size, 'Until'), ends ? findsOneWidget : findsNothing, reason: why);
-          }
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull, reason: '${design.id}, ${kind?.wire}');
+        Finder on(WidgetSize size, String words) =>
+            find.descendant(of: find.byKey(ValueKey(size)), matching: find.textContaining(RegExp(words)));
+        expect(on(WidgetSize.medium, r'\dy \d+d'), findsOneWidget, reason: design.id);
+        expect(on(WidgetSize.small, r'\dy \d+d'), findsNothing, reason: design.id);
+        for (final size in WidgetSize.values) {
+          final ends = kind?.hasEnd ?? false;
+          // There is only room for one of the two on a small one.
+          final aged = kind != null && !(ends && size == WidgetSize.small);
+          final why = '${design.id}, $kind, $size';
+          expect(on(size, r'ago$|^now$'), aged ? findsOneWidget : findsNothing, reason: why);
+          expect(on(size, 'Until'), ends ? findsOneWidget : findsNothing, reason: why);
         }
       }
-      await close(tester);
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
-  );
+    }
+    await close(tester);
+  });
 }
