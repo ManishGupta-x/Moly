@@ -2,6 +2,8 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D37 · Every moment has a face (2026-12-31).** The owner found the laptop, the headset, the notebook and the headphones plain next to the hearts and the hugging bears. Now those two bears do these things themselves: one at a laptop, one in a meeting, one reading, one listening. The sun, the bag and the cup have a face too. They are drawn by `design-system/scripts/draw_moments.py`, in the lines and colours of the hugging bears, so another moment can follow without buying a picture.
+
 **D36 · What has an end asks for how long, and says until when (2026-12-31).** The owner couldn't tell whether the clock meant "until then", and couldn't choose half an hour. Now one window asks "For how long?" with 15 minutes to 2 hours, and says below what that means: "Until 1:52 PM". Tapping that line is the way to an exact time.
 
 - *It comes before sharing,* for Busy, a meeting, studying, focus, a call, being on the way and a break: the other one plans around their end. The usual length is chosen already, so it is one tap more. Everything else is still shared with one tap.
