@@ -207,6 +207,7 @@ class MomentPicture extends StatelessWidget {
 
 String failureText(Strings s, ApiFailure failure, {bool sharing = false}) => switch (failure.code) {
   ApiFailure.offline => sharing ? s.errorNotSent : s.errorOffline,
+  ApiFailure.slow => s.errorSlow,
   'CODE_INVALID' => s.errorCode,
   'TOO_MANY_REQUESTS' => s.errorTooMany,
   'MAIL_UNAVAILABLE' => s.errorMail,

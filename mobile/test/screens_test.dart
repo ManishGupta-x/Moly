@@ -60,8 +60,14 @@ class _Fixed extends MolyController {
 
   int codes = 0;
 
+  /// What asking for a code ends with, or null when it works.
+  ApiFailure? codeFails;
+
   @override
-  Future<void> requestCode(String email) async => codes++;
+  Future<void> requestCode(String email) async {
+    codes++;
+    if (codeFails case final failure?) throw failure;
+  }
 
   bool? verifiedAgreed;
   final tried = <String>[];
@@ -2257,6 +2263,26 @@ void main() {
     expect(find.byKey(const ValueKey('share')).hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
     await close(tester);
+  });
+
+  testWidgets('a late answer still leads to the boxes for the code, being offline does not', (tester) async {
+    for (final (failure, says, boxes) in [
+      (ApiFailure.slow, 'This is taking longer than usual, check your email', findsOneWidget),
+      (ApiFailure.offline, 'You seem to be offline. Try again in a moment.', findsNothing),
+    ]) {
+      await open(tester, const MolyState(phase: Phase.signedOut), '/sign-in');
+      final moly = (_container.read(molyProvider.notifier) as _Fixed)..codeFails = ApiFailure(failure);
+      await tester.enterText(find.byKey(const ValueKey('email')), 'robin@example.com');
+      await tapper(tester)(find.byKey(const ValueKey('agree')));
+      await tester.tap(find.widgetWithText(MolyButton, 'Send code'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text(says), findsOneWidget);
+      expect(find.byKey(const ValueKey('code')), boxes, reason: failure);
+      expect(moly.codes, 1, reason: 'a second email would make the code of the first one useless');
+      await tester.pump(const Duration(seconds: 6));
+      await close(tester);
+    }
   });
 
   testWidgets('a pasted code fills all six boxes, also in place of a wrong one, and is tried at once', (tester) async {

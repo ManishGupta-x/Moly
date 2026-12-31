@@ -2,6 +2,11 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D41 · The app waits 30 seconds for an emailed code (2026-12-31).** The server answers only after the mail server took the email, and its own mail steps may take five seconds each. The app gave up after eight and said "You seem to be offline", which was wrong.
+
+- *Only for the two steps that send an email:* signing in, and deleting the account. Everything else still has eight seconds, and so has finding the server at all: a phone without a connection hears it as soon as before.
+- *After 30 seconds* it says "This is taking longer than usual, check your email" and goes on to the boxes for the code. The email is most likely on its way, and asking again would make its code useless.
+
 **D40 · "Send Sam some love" instead of "Reply" (2026-12-31).** The owner read "Reply to Sam" as the way into a chat, and there is none. The button also stood in the middle of the home page.
 
 - *It stands below "Share a moment"* now, with a heart, and says the same whether or not the partner shares something.

@@ -11,13 +11,16 @@ import '../storage/vault.dart';
 /// The default reaches the development machine from an Android emulator.
 const apiBaseUrl = String.fromEnvironment('MOLY_API', defaultValue: 'http://10.0.2.2:8080');
 
-/// A refused or failed request. [code] is the server's stable code, or `OFFLINE`.
+/// A refused or failed request. [code] is the server's stable code, or one of the three below.
 class ApiFailure implements Exception {
   const ApiFailure(this.code);
 
   final String code;
 
   static const offline = 'OFFLINE';
+
+  /// The server was reached and got the request, but its answer didn't come in time. It may well have done what was asked.
+  static const slow = 'SLOW';
 
   /// Never sent by the server: the person is only exploring.
   static const needsPartner = 'NEEDS_PARTNER';
@@ -49,6 +52,7 @@ class ApiClient {
   /// One per tap. A repeat after a lost answer uses the same key, so it can't count twice.
   static String newKey() => List.generate(16, (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
 
+  /// [patience] for what is known to take the server a while. Only then does a late answer fail as [ApiFailure.slow].
   Future<Json> call(
     String method,
     String path, {
@@ -56,10 +60,11 @@ class ApiClient {
     Map<String, String>? query,
     String? key,
     bool signedIn = true,
+    Duration? patience,
   }) async {
-    var response = await _send(method, path, body, query, key, signedIn);
+    var response = await _send(method, path, body, query, key, signedIn, patience);
     if (signedIn && response.statusCode == 401 && await _refresh()) {
-      response = await _send(method, path, body, query, key, signedIn);
+      response = await _send(method, path, body, query, key, signedIn, patience);
     }
     final data = response.data;
     if (response.statusCode! >= 200 && response.statusCode! < 300) return data is Json ? data : const {};
@@ -72,8 +77,9 @@ class ApiClient {
     Json? body,
     Map<String, String>? query,
     String? key,
-    bool signedIn,
-  ) async {
+    bool signedIn, [
+    Duration? patience,
+  ]) async {
     final token = signedIn ? await _vault.accessToken : null;
     try {
       return await _dio.request<dynamic>(
@@ -82,11 +88,13 @@ class ApiClient {
         queryParameters: query,
         options: Options(
           method: method,
+          receiveTimeout: patience,
           headers: {'Authorization': ?(token == null ? null : 'Bearer $token'), 'Idempotency-Key': ?key},
         ),
       );
-    } on DioException {
-      throw const ApiFailure(ApiFailure.offline);
+    } on DioException catch (failure) {
+      final late = patience != null && failure.type == DioExceptionType.receiveTimeout;
+      throw ApiFailure(late ? ApiFailure.slow : ApiFailure.offline);
     }
   }
 

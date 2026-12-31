@@ -177,6 +177,7 @@
   "errorNotSent": "Couldn’t share that. Nothing was sent, please try again.",
   "errorCode": "That code is wrong or has expired.",
   "errorTooMany": "That’s a lot of tries. Please wait a few minutes.",
+  "errorSlow": "This is taking longer than usual, check your email",
   "errorMail": "We couldn’t send the email. Please try again soon.",
   "errorInviteClosed": "That code doesn’t work any more. Ask for a new one.",
   "errorOwnInvite": "That’s your own code. Send it to your partner.",

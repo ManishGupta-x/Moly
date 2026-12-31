@@ -958,6 +958,12 @@ abstract class Strings {
   /// **'That’s a lot of tries. Please wait a few minutes.'**
   String get errorTooMany;
 
+  /// No description provided for @errorSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'This is taking longer than usual, check your email'**
+  String get errorSlow;
+
   /// No description provided for @errorMail.
   ///
   /// In en, this message translates to:

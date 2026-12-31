@@ -497,6 +497,9 @@ class StringsEn extends Strings {
   String get errorTooMany => 'That’s a lot of tries. Please wait a few minutes.';
 
   @override
+  String get errorSlow => 'This is taking longer than usual, check your email';
+
+  @override
   String get errorMail => 'We couldn’t send the email. Please try again soon.';
 
   @override

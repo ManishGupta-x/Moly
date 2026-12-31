@@ -35,7 +35,11 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
       await _moly.requestDeletionCode();
       if (mounted) setState(() => _codeSent = true);
     } on ApiFailure catch (failure) {
-      if (mounted) showNote(context, failureText(Strings.of(context), failure), kind: NoteKind.problem);
+      if (!mounted) return;
+      // The email is most likely on its way, only the answer isn't.
+      final late = failure.code == ApiFailure.slow;
+      if (late) setState(() => _codeSent = true);
+      showNote(context, failureText(Strings.of(context), failure), kind: late ? NoteKind.info : NoteKind.problem);
     }
   }
 

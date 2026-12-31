@@ -173,10 +173,13 @@ class MolyController extends Notifier<MolyState> {
 
   // --- account --------------------------------------------------------------
 
+  /// The server answers only after the mail server took the email, which can be slow.
+  static const _mailing = Duration(seconds: 30);
+
   Future<void> requestCode(String email) async {
     // Only left over when a sign-in worked but its answer about the account never came. This may be someone else.
     await _vault.clear();
-    await _api.call('POST', '/auth/code', body: {'email': email}, signedIn: false);
+    await _api.call('POST', '/auth/code', body: {'email': email}, signedIn: false, patience: _mailing);
   }
 
   /// Keeps which terms were agreed to, and when.
@@ -240,7 +243,7 @@ class MolyController extends Notifier<MolyState> {
     await _forgetEverything();
   }
 
-  Future<void> requestDeletionCode() => _api.call('POST', '/me/deletion-code');
+  Future<void> requestDeletionCode() => _api.call('POST', '/me/deletion-code', patience: _mailing);
 
   /// Ends the pairing and every session at once. Signing in again within a week keeps the account.
   Future<void> deleteAccount(String code) async {

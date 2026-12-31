@@ -61,6 +61,17 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     }
   }
 
+  /// True when the answer is late. The email is most likely on its way then, so the boxes for its code are needed all the same.
+  Future<bool> _askForCode(String email) async {
+    try {
+      await _moly.requestCode(email);
+      return false;
+    } on ApiFailure catch (failure) {
+      if (failure.code != ApiFailure.slow) rethrow;
+      return true;
+    }
+  }
+
   void _remind() {
     setState(() => _reminders++);
     showNote(context, Strings.of(context).agreeMissing, low: true);
@@ -76,8 +87,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       return;
     }
     await _attempt(() async {
-      await _moly.requestCode(email);
+      final late = await _askForCode(email);
       if (!mounted) return;
+      if (late) showNote(context, s.errorSlow, low: true);
       setState(() {
         _codeSent = true;
         _from = 1;
@@ -172,8 +184,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           EntryNote(s.codeMissing, align: TextAlign.center),
           TextButton(
             onPressed: () => _attempt(() async {
-              await _moly.requestCode(_email.text.trim());
-              if (mounted) showNote(context, s.codeResent, kind: NoteKind.done, low: true);
+              final late = await _askForCode(_email.text.trim());
+              if (!mounted) return;
+              showNote(
+                context,
+                late ? s.errorSlow : s.codeResent,
+                kind: late ? NoteKind.info : NoteKind.done,
+                low: true,
+              );
             }),
             child: Text(s.codeResend),
           ),
