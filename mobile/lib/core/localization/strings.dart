@@ -1606,12 +1606,6 @@ abstract class Strings {
   /// **'Saved. Your widget is being redrawn.'**
   String get widgetApplied;
 
-  /// No description provided for @widgetByHand.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved. To add a widget, follow the steps below.'**
-  String get widgetByHand;
-
   /// No description provided for @widgetAsked.
   ///
   /// In en, this message translates to:
@@ -1633,7 +1627,7 @@ abstract class Strings {
   /// No description provided for @widgetManualIos.
   ///
   /// In en, this message translates to:
-  /// **'1. Touch and hold an empty spot on your Home Screen.\n2. Tap Edit, then Add Widget.\n3. Look for Moly, choose a size and tap Add Widget.\nYour widgets wear the look you choose here. To change just one, touch and hold it and tap Edit Widget.'**
+  /// **'Your widgets wear the look you choose here. To change just one, touch and hold it and tap Edit Widget.'**
   String get widgetManualIos;
 
   /// No description provided for @widgetManualTitle.
@@ -2619,6 +2613,138 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'About'**
   String get settingsAbout;
+
+  /// No description provided for @guide.
+  ///
+  /// In en, this message translates to:
+  /// **'How Moly works'**
+  String get guide;
+
+  /// No description provided for @guideSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get guideSkip;
+
+  /// No description provided for @guideNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get guideNext;
+
+  /// No description provided for @guideHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show me how'**
+  String get guideHow;
+
+  /// No description provided for @guideOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Widgets'**
+  String get guideOpen;
+
+  /// No description provided for @guideShareBody.
+  ///
+  /// In en, this message translates to:
+  /// **'One tap shows your partner how you are.'**
+  String get guideShareBody;
+
+  /// No description provided for @guideLove.
+  ///
+  /// In en, this message translates to:
+  /// **'Send some love'**
+  String get guideLove;
+
+  /// No description provided for @guideLoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A hug, a kiss or just a hi.'**
+  String get guideLoveBody;
+
+  /// No description provided for @guideHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch and hold'**
+  String get guideHold;
+
+  /// No description provided for @guideHoldBody.
+  ///
+  /// In en, this message translates to:
+  /// **'An empty spot on your Home Screen.'**
+  String get guideHoldBody;
+
+  /// No description provided for @guideEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the brush'**
+  String get guideEdit;
+
+  /// No description provided for @guideEditBody.
+  ///
+  /// In en, this message translates to:
+  /// **'On some iPhones it says Edit.'**
+  String get guideEditBody;
+
+  /// No description provided for @guideMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Add Widget'**
+  String get guideMenu;
+
+  /// No description provided for @guideMenuBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It’s the first one.'**
+  String get guideMenuBody;
+
+  /// No description provided for @guideFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for Moly'**
+  String get guideFind;
+
+  /// No description provided for @guideFindBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Type its name, then tap it.'**
+  String get guideFindBody;
+
+  /// No description provided for @guideSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a size'**
+  String get guideSize;
+
+  /// No description provided for @guideSizeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe, then tap Add Widget.'**
+  String get guideSizeBody;
+
+  /// No description provided for @guideAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Add widget'**
+  String get guideAdd;
+
+  /// No description provided for @guideAddBody.
+  ///
+  /// In en, this message translates to:
+  /// **'In Moly, under Widgets.'**
+  String get guideAddBody;
+
+  /// No description provided for @guideAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to home screen'**
+  String get guideAsk;
+
+  /// No description provided for @guideAskBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone asks once. That’s all.'**
+  String get guideAskBody;
 
   /// No description provided for @errorPlan.
   ///

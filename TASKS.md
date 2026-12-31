@@ -93,7 +93,8 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 ### Already in 0.2
 
 - [x] Add a widget straight from the app (Android). iOS allows no app to do this, so Moly explains the steps
-- [x] Instructions for adding the widget to the home screen
+- [x] Instructions for adding the widget to the home screen, since D45 with a real picture for every step
+- [x] A guide for someone new, once and with "Skip" (D45)
 - [x] Continue without signing in and explore the app
 - [x] In a meeting, with a timer
 - [x] More moments: studying, deep focus, on my way, taking a break, need a hug

@@ -20,6 +20,7 @@ import '../../shared/components/sections.dart';
 import '../../shared/components/sliding_choice.dart';
 import '../../shared/components/soft_room.dart';
 import '../../shared/components/widget_picture.dart';
+import '../guide/guide_steps.dart';
 
 /// Choose a design, see it with your own partner, then add it or change one that is already placed.
 class WidgetsScreen extends ConsumerStatefulWidget {
@@ -100,8 +101,12 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
       _asked = asked;
       _manual = !asked;
     });
-    // An iPhone can't ask. Its widgets are added by hand.
-    if (asked || _iPhone) showNote(context, asked ? s.widgetAsked : s.widgetByHand);
+    if (asked) {
+      showNote(context, s.widgetAsked);
+    } else if (_iPhone) {
+      // An iPhone can't ask. Its widgets are added by hand, and pictures show how.
+      unawaited(context.push('/guide?part=steps'));
+    }
   }
 
   Future<void> _hide(bool hidden) async {
@@ -338,9 +343,16 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                             ],
                           ),
                         ),
-                        if (_manual || _iPhone) ...[
+                        if (_iPhone) ...[
                           Inset(child: MolyHeading(s.widgetManualTitle)),
-                          CardList(children: [_Steps(_iPhone ? s.widgetManualIos : s.widgetManual)]),
+                          GuideShelf(GuideStep.of(s, iPhone: true)),
+                          const SizedBox(height: MolyTokens.spaceMd),
+                          Inset(
+                            child: Text(s.widgetManualIos, style: small, textAlign: TextAlign.center),
+                          ),
+                        ] else if (_manual) ...[
+                          Inset(child: MolyHeading(s.widgetManualTitle)),
+                          CardList(children: [_Steps(s.widgetManual)]),
                         ] else
                           Center(
                             child: TextButton(
@@ -384,17 +396,7 @@ class _Steps extends StatelessWidget {
               child: Row(
                 spacing: 12,
                 children: [
-                  CircleAvatar(
-                    radius: 14,
-                    backgroundColor: Color.lerp(context.colors.secondary, context.moly.glow, 0.6),
-                    child: Text(
-                      step[1]!,
-                      style: context.text.labelSmall!.copyWith(
-                        color: context.colors.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
+                  StepNumber(int.parse(step[1]!)),
                   Expanded(child: Text(step[2]!, style: context.text.bodySmall)),
                 ],
               ),

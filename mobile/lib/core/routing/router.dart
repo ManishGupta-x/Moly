@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/name_screen.dart';
 import '../../features/auth/sign_in_screen.dart';
 import '../../features/character/character_screen.dart';
+import '../../features/guide/guide_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/legal/legal_screen.dart';
 import '../../features/moments/moments_screen.dart';
@@ -22,6 +23,7 @@ import '../../features/welcome/welcome_screen.dart';
 import '../../features/widgets/widgets_screen.dart';
 import '../legal.dart';
 import '../model/models.dart';
+import '../state/guide.dart';
 import '../state/intro.dart';
 import '../state/moly_controller.dart';
 
@@ -31,11 +33,11 @@ const _legal = ['/terms', '/privacy'];
 const _allowed = {
   Phase.loading: ['/splash'],
   Phase.signedOut: ['/welcome', '/sign-in', ..._legal],
-  Phase.guest: [..._tabs, '/moments', '/plans', '/character', '/settings', '/sign-in', ..._legal],
+  Phase.guest: [..._tabs, '/guide', '/moments', '/plans', '/character', '/settings', '/sign-in', ..._legal],
   Phase.needsCharacter: ['/name', '/delete-account', ..._legal],
   Phase.unpaired: ['/pair', '/invite', '/plans', '/character', '/settings', '/delete-account', ..._legal],
-  Phase.exploring: [..._tabs, '/moments', '/plans', '/character', '/settings', '/delete-account', ..._legal],
-  Phase.paired: [..._tabs, '/moments', '/plans', '/character', '/settings', '/delete-account', ..._legal],
+  Phase.exploring: [..._tabs, '/guide', '/moments', '/plans', '/character', '/settings', '/delete-account', ..._legal],
+  Phase.paired: [..._tabs, '/guide', '/moments', '/plans', '/character', '/settings', '/delete-account', ..._legal],
 };
 
 /// Keeps an address that arrives before the first screen exists. Android does that when someone taps the widget and
@@ -64,14 +66,15 @@ class EarlyLink with WidgetsBindingObserver {
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final stage = ValueNotifier<(Phase, bool, bool, bool)>((Phase.loading, false, false, false));
+  final stage = ValueNotifier<(Phase, bool, bool, bool, bool)>((Phase.loading, false, false, false, false));
   void update() {
     final moly = ref.read(molyProvider);
-    stage.value = (moly.phase, moly.justPaired, moly.fresh, ref.read(introProvider));
+    stage.value = (moly.phase, moly.justPaired, moly.fresh, ref.read(introProvider), ref.read(guideProvider));
   }
 
   ref.listen(molyProvider.select((s) => (s.phase, s.justPaired, s.fresh)), (_, _) => update());
   ref.listen(introProvider, (_, _) => update());
+  ref.listen(guideProvider, (_, _) => update());
   update();
 
   var wanted = EarlyLink.take(); // opened from the widget before the app had finished loading
@@ -84,7 +87,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/splash',
     refreshListenable: stage,
     redirect: (context, state) {
-      final (phase, justPaired, fresh, opening) = stage.value;
+      final (phase, justPaired, fresh, opening, guideDue) = stage.value;
       final here = state.uri.path;
       if (phase == Phase.loading || opening && !direct) {
         if (here != '/splash' && here != '/') {
@@ -102,6 +105,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (justPaired) return here == '/together' ? null : '/together';
       if (fresh) return const ['/character', '/plans'].contains(here) ? null : '/character';
       final allowed = _allowed[phase]!;
+      if (guideDue && here == '/home' && allowed.contains('/guide')) return '/guide'; // once, for someone new
       if (allowed.contains(here)) return null;
       final next = allowed.contains(wanted) ? wanted! : allowed.first;
       if (phase != Phase.needsCharacter) wanted = null;
@@ -123,6 +127,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => InviteScreen(code: state.uri.queryParameters['code']),
       ),
       GoRoute(path: '/together', builder: (_, _) => const TogetherScreen()),
+      GoRoute(
+        path: '/guide',
+        builder: (_, state) => GuideScreen(
+          part: GuidePart.byName(state.uri.queryParameters['part']),
+          at: int.tryParse(state.uri.queryParameters['at'] ?? '') ?? 0,
+        ),
+      ),
       StatefulShellRoute(
         builder: (_, _, tabs) => TabShell(tabs),
         navigatorContainerBuilder: (_, tabs, children) => FadingTabs(index: tabs.currentIndex, children: children),

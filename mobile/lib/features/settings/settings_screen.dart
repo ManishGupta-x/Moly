@@ -109,6 +109,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         ],
         MolyHeading(s.settingsAbout),
+        if (pair != null) ...[
+          MolyButton.soft(s.guide, key: const ValueKey('guide'), onPressed: () async => context.push('/guide')),
+          const SizedBox(height: MolyTokens.spaceSm),
+        ],
         for (final (text, label) in [(LegalText.terms, s.legalTerms), (LegalText.privacy, s.legalPrivacy)]) ...[
           MolyButton.soft(label, key: ValueKey(text), onPressed: () => context.push(text.path)),
           const SizedBox(height: MolyTokens.spaceSm),

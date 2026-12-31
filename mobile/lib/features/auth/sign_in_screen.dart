@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/strings.dart';
@@ -113,6 +114,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final kept = Strings.of(context).deleteCancelled;
     final verified = await _moly.verify(_email.text.trim(), _code.text, agreed: _agreed);
     if (verified) showNoteIn(overlay, kept, kind: NoteKind.done);
+    // Whoever comes from the preview and has a partner may stay on the page below this one. So nothing would take this one
+    // away, and it has to leave by itself.
+    if (mounted && ref.read(molyProvider).phase == Phase.paired) context.go('/');
   });
 
   @override

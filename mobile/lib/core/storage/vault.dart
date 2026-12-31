@@ -51,6 +51,13 @@ class Vault {
   Future<String?> get pendingDisconnect => _storage.read(key: 'disconnect');
   Future<void> savePendingDisconnect(String? pairId) => _storage.write(key: 'disconnect', value: pairId);
 
+  /// Whether the short guide is still to come. Null while nobody new was here. It belongs to the phone, not to an account.
+  Future<bool?> get guideDue async => switch (await _storage.read(key: 'guide')) {
+    null => null,
+    final kept => kept == 'due',
+  };
+  Future<void> saveGuideDue(bool due) => _storage.write(key: 'guide', value: due ? 'due' : 'seen');
+
   /// Forgets the account. A pending disconnection survives, so that it is finished after the next sign-in.
   Future<void> clear() async {
     for (final key in ['access', 'refresh', 'pair', 'profile', 'access-level', 'agreement']) {

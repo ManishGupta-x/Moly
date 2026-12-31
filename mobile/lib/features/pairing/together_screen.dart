@@ -41,7 +41,7 @@ class TogetherScreen extends ConsumerWidget {
           onPressed: () async {
             final router = GoRouter.of(context);
             moly.celebrated();
-            router.go('/widgets');
+            router.go('/guide?part=widget');
           },
         ),
         TextButton(onPressed: moly.celebrated, child: Text(s.widgetLater)),

@@ -865,9 +865,6 @@ class StringsEn extends Strings {
   String get widgetApplied => 'Saved. Your widget is being redrawn.';
 
   @override
-  String get widgetByHand => 'Saved. To add a widget, follow the steps below.';
-
-  @override
   String get widgetAsked => 'Your phone is asking whether to add it.';
 
   @override
@@ -879,7 +876,7 @@ class StringsEn extends Strings {
 
   @override
   String get widgetManualIos =>
-      '1. Touch and hold an empty spot on your Home Screen.\n2. Tap Edit, then Add Widget.\n3. Look for Moly, choose a size and tap Add Widget.\nYour widgets wear the look you choose here. To change just one, touch and hold it and tap Edit Widget.';
+      'Your widgets wear the look you choose here. To change just one, touch and hold it and tap Edit Widget.';
 
   @override
   String get widgetManualTitle => 'Add it yourself';
@@ -1441,6 +1438,72 @@ class StringsEn extends Strings {
 
   @override
   String get settingsAbout => 'About';
+
+  @override
+  String get guide => 'How Moly works';
+
+  @override
+  String get guideSkip => 'Skip';
+
+  @override
+  String get guideNext => 'Next';
+
+  @override
+  String get guideHow => 'Show me how';
+
+  @override
+  String get guideOpen => 'Open Widgets';
+
+  @override
+  String get guideShareBody => 'One tap shows your partner how you are.';
+
+  @override
+  String get guideLove => 'Send some love';
+
+  @override
+  String get guideLoveBody => 'A hug, a kiss or just a hi.';
+
+  @override
+  String get guideHold => 'Touch and hold';
+
+  @override
+  String get guideHoldBody => 'An empty spot on your Home Screen.';
+
+  @override
+  String get guideEdit => 'Tap the brush';
+
+  @override
+  String get guideEditBody => 'On some iPhones it says Edit.';
+
+  @override
+  String get guideMenu => 'Tap Add Widget';
+
+  @override
+  String get guideMenuBody => 'It’s the first one.';
+
+  @override
+  String get guideFind => 'Look for Moly';
+
+  @override
+  String get guideFindBody => 'Type its name, then tap it.';
+
+  @override
+  String get guideSize => 'Pick a size';
+
+  @override
+  String get guideSizeBody => 'Swipe, then tap Add Widget.';
+
+  @override
+  String get guideAdd => 'Tap Add widget';
+
+  @override
+  String get guideAddBody => 'In Moly, under Widgets.';
+
+  @override
+  String get guideAsk => 'Add to home screen';
+
+  @override
+  String get guideAskBody => 'Your phone asks once. That’s all.';
 
   @override
   String get errorPlan => 'That isn’t in your plan.';

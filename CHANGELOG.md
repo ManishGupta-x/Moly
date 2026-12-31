@@ -35,6 +35,8 @@
 - Android: pulling the home page brings out the hearts, like on an iPhone
 - Android: the widgets on your home screen are shown as pictures, and a tap changes one
 - One more moment: travelling
+- A short guide for someone new, with "Skip" on every page: sharing a moment, sending love, and how the widget gets onto the home screen, step by step with real pictures of the phone. It can be opened again from the settings
+- Fixed: whoever looked around first and then signed in to an account with a partner stayed on the page with the code
 - "See all" stands below the moments, with a small arrow, and the names of moments keep clear of each other
 - The settings end with the version of the app
 - After an update, widgets get the newly painted characters as soon as Moly is opened, also without news

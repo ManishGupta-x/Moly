@@ -2,6 +2,11 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D45 · A short guide for someone new (2026-12-31).** Asked for by the owner: a tutorial with "Skip", and pictures that show step by step how the widget gets onto the phone.
+- *Once, before home.* Whoever begins signed out on this phone gets it when they first reach home, as a guest or with a partner. People who already use Moly don't. Finished or skipped, it is over for good, also after signing out. The phone remembers it, no server is asked.
+- *Real pictures.* Screenshots of an iPhone (iOS 27) and an Android phone (16), with a frame around what to tap. Each phone shows only its own: five steps on an iPhone, two on Android, where Moly itself asks the phone. When a system looks different one day, the pictures `guide_*.webp` have to be taken again.
+- *Later on* it is in the settings. "Add widget" on an iPhone opens the steps, because no app may place a widget there. The Widgets page shows them next to each other in place of a list.
+
 **D44 · Travelling (2026-12-31).** Asked for by the owner, next to "On my way": that one is the way to each other, this one is a trip. A small aeroplane with a face, usually four hours, always with an end. V12 lets the database store it, behind the same switch as the other new moments. An app or a widget from before shows it as "Sharing a moment". The characters wave with their bag, as for "On my way".
 
 **D43 · Android moves like the iPhone (2026-12-31).** Asked for by the owner, who missed the hearts at both ends of the home page.

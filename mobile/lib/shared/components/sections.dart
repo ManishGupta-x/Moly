@@ -49,6 +49,28 @@ class CardList extends StatelessWidget {
   );
 }
 
+/// The number of a step, in a small circle.
+class StepNumber extends StatelessWidget {
+  const StepNumber(this.number, {this.size = 28, super.key});
+
+  final int number;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => CircleAvatar(
+    radius: size / 2,
+    backgroundColor: Color.lerp(context.colors.secondary, context.moly.glow, 0.6),
+    child: Text(
+      '$number',
+      style: context.text.labelSmall!.copyWith(
+        color: context.colors.primary,
+        fontWeight: FontWeight.w700,
+        fontSize: context.text.labelSmall!.fontSize! * size / 28,
+      ),
+    ),
+  );
+}
+
 class AddRow extends StatelessWidget {
   const AddRow(this.label, {required this.onTap, super.key});
 

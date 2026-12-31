@@ -21,11 +21,14 @@ import 'package:moly/core/routing/router.dart';
 import 'package:moly/core/network/api_client.dart';
 import 'package:moly/core/state/access.dart';
 import 'package:moly/core/state/appearance.dart';
+import 'package:moly/core/state/guide.dart';
 import 'package:moly/core/state/intro.dart';
 import 'package:moly/core/state/moly_controller.dart';
+import 'package:moly/core/storage/vault.dart';
 import 'package:moly/core/theme/app_theme.dart';
 import 'package:moly/core/theme/tokens.g.dart';
 import 'package:moly/features/auth/progress_track.dart';
+import 'package:moly/features/guide/guide_steps.dart';
 import 'package:moly/features/partner/partner_screen.dart';
 import 'package:moly/features/settings/settings_screen.dart';
 import 'package:moly/features/shell/tab_shell.dart';
@@ -72,12 +75,20 @@ class _Fixed extends MolyController {
   }
 
   bool? verifiedAgreed;
+
+  /// What the server knows about the account. Null while it doesn't matter.
+  MolyState? account;
   final tried = <String>[];
 
   @override
   Future<bool> verify(String email, String code, {bool agreed = false}) async {
     tried.add(code);
     verifiedAgreed = agreed;
+    if (account case final account?) {
+      state = const MolyState(phase: Phase.signedOut);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      state = account;
+    }
     return false;
   }
 
@@ -168,6 +179,12 @@ Future<void> reading(WidgetTester tester) async {
 Future<void> close(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
   _container.dispose();
+}
+
+/// The page on top, also when it was opened on top of another one.
+String _place(GoRouter router) {
+  final top = router.routerDelegate.currentConfiguration.last;
+  return (top is ImperativeRouteMatch ? top.matches.uri : router.routerDelegate.currentConfiguration.uri).toString();
 }
 
 Future<void> Function(Finder finder, {bool settle}) tapper(WidgetTester tester) => (finder, {settle = true}) async {
@@ -296,6 +313,10 @@ void main() {
     'plans': (paired(pair()), '/plans'),
     'settings': (paired(pair()), '/settings'),
     'delete account': (paired(pair()), '/delete-account'),
+    'guide': (paired(pair(kinds: all)), '/guide'),
+    'guide, sending love': (paired(pair()), '/guide?at=1'),
+    'guide, how the widget looks': (paired(pair(name: 'Maximiliana-Alexandrine')), '/guide?part=widget'),
+    'guide, a step': (paired(pair()), '/guide?part=steps&at=1'),
   };
 
   Future<GoRouter> open(
@@ -307,6 +328,7 @@ void main() {
     FakeWidget? widgets,
     void Function(StatusKind kind, Duration? duration)? onShare,
     bool intro = false,
+    bool? guideDue,
     Access access = const Access(),
   }) async {
     FlutterSecureStorage.setMockInitialValues({});
@@ -322,6 +344,7 @@ void main() {
         accessProvider.overrideWith(() => _NoShop(access)),
         manifestProvider.overrideWith((ref) => manifest),
         introProvider.overrideWith(() => Intro(plays: intro)),
+        guideProvider.overrideWith(() => Guide(guideDue)),
         widgetBridgeProvider.overrideWithValue(widgets ?? FakeWidget()),
       ],
     );
@@ -423,6 +446,155 @@ void main() {
     await tap(find.text('Continue as guest'));
     expect((_container.read(molyProvider.notifier) as _Fixed).enteredPreview, isTrue);
     await close(tester);
+  });
+
+  group('the guide', () {
+    const phones = TargetPlatformVariant({TargetPlatform.iOS, TargetPlatform.android});
+    final next = find.byKey(const ValueKey('next'));
+    final skip = find.byKey(const ValueKey('skip'));
+    final guest = MolyState(
+      phase: Phase.guest,
+      profile: me,
+      pair: pair(theirs: statusJson('AWAKE'), kinds: all),
+    );
+
+    testWidgets('opens once for someone new, and skipping it is enough', (tester) async {
+      final router = await open(tester, const MolyState(), null);
+      final moly = _container.read(molyProvider.notifier) as _Fixed;
+      moly.show(const MolyState(phase: Phase.signedOut));
+      await tester.pumpAndSettle();
+      expect(_place(router), '/welcome');
+      expect(await _container.read(vaultProvider).guideDue, isTrue, reason: 'also when Moly is closed before home');
+      moly.show(guest);
+      await tester.pumpAndSettle();
+      expect(_place(router), '/guide');
+      await tester.tap(skip);
+      await tester.pumpAndSettle();
+      expect(_place(router), '/home');
+      expect(await _container.read(vaultProvider).guideDue, isFalse);
+
+      // Signing out and in again on this phone is nothing new.
+      moly.show(const MolyState(phase: Phase.signedOut));
+      await tester.pumpAndSettle();
+      moly.show(paired(pair()));
+      await tester.pumpAndSettle();
+      expect(_place(router), '/home');
+      await close(tester);
+    });
+
+    testWidgets('leaves everybody else alone', (tester) async {
+      for (final due in const [null, false]) {
+        final router = await open(tester, paired(pair()), null, guideDue: due);
+        expect(_place(router), '/home');
+        await close(tester);
+      }
+    });
+
+    testWidgets('waits for the page about the two of you, and for someone who comes from the widget', (tester) async {
+      final router = await open(tester, paired(pair(), justPaired: true), null, guideDue: true);
+      expect(_place(router), '/together');
+      (_container.read(molyProvider.notifier) as _Fixed).show(paired(pair()));
+      await tester.pumpAndSettle();
+      expect(_place(router), '/guide');
+      router.go('/home/partner');
+      await tester.pumpAndSettle();
+      expect(_place(router), '/home/partner');
+      await close(tester);
+    });
+
+    testWidgets('shows every step with a picture and where to tap', (tester) async {
+      final iPhone = defaultTargetPlatform == TargetPlatform.iOS;
+      final router = await open(tester, paired(pair()), null, guideDue: true);
+      final seen = <String>[];
+      for (var page = 0; page < 20 && find.byType(PageView).evaluate().isNotEmpty; page++) {
+        for (final phone in tester.widgetList<GuidePhone>(find.byType(GuidePhone))) {
+          seen.add(phone.shot);
+          await tester.runAsync(() => rootBundle.load('assets/images/guide_${phone.shot}.webp'));
+          if (phone.step case final step?) {
+            expect(const Rect.fromLTRB(0, 0, 1, 1).intersect(step.tap), step.tap, reason: 'on the screen');
+            expect(find.text(step.title), findsOneWidget);
+          }
+        }
+        await tester.tap(next);
+        await tester.pumpAndSettle();
+      }
+      expect(
+        seen,
+        iPhone
+            ? ['ios_home', 'ios_hold', 'ios_edit', 'ios_menu', 'ios_find', 'ios_size']
+            : ['android_home', 'android_add', 'android_ask'],
+      );
+      expect(_place(router), iPhone ? '/home' : '/widgets', reason: 'where Android adds it');
+      expect(_container.read(guideProvider), isFalse);
+      await close(tester);
+    }, variant: phones);
+
+    testWidgets('a finger turns the pages, and going back turns them back', (tester) async {
+      await open(tester, paired(pair()), null, guideDue: true);
+      expect(find.text('Share a moment'), findsOneWidget);
+      await tester.fling(find.byType(PageView), const Offset(-300, 0), 900);
+      await tester.pumpAndSettle();
+      expect(find.text('Send some love'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^2 of ')), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Share a moment'), findsOneWidget);
+      // Two quick taps are two pages.
+      await tester.tap(next);
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      expect(find.text('On your home screen'), findsOneWidget);
+      await close(tester);
+    }, variant: phones);
+
+    testWidgets('its first page shows one moment after another, and shares none', (tester) async {
+      await open(tester, paired(pair(kinds: all)), '/guide');
+      expect(find.text('Love you'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 2400));
+      await tester.pumpAndSettle();
+      expect(find.text('Free for a call'), findsOneWidget);
+      expect((_container.read(molyProvider.notifier) as _Fixed).done, isEmpty);
+      await close(tester);
+    });
+
+    testWidgets('can be read again from the settings', (tester) async {
+      final router = await open(tester, paired(pair()), '/settings');
+      await tapper(tester)(find.byKey(const ValueKey('guide')));
+      expect(_place(router), '/guide');
+      await tester.tap(skip);
+      await tester.pumpAndSettle();
+      expect(_place(router), '/settings');
+      await close(tester);
+    });
+
+    testWidgets('begins with the widget for two who just found each other', (tester) async {
+      final router = await open(tester, paired(pair(), justPaired: true), null, guideDue: false);
+      await tapper(tester)(find.text('Add widget'));
+      expect(_place(router), '/guide?part=widget');
+      expect(find.text('See Juno without opening Moly.'), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('the finger is always in sight, and the phone keeps its shape', (tester) async {
+      final marks = find.byWidgetPredicate((widget) => '${widget.runtimeType}' == '_TapHere');
+      final iPhone = defaultTargetPlatform == TargetPlatform.iOS;
+      for (final size in const [Size(320, 568), Size(375, 667), Size(402, 780), Size(1024, 1366)]) {
+        for (var at = 0; at < (iPhone ? 5 : 2); at++) {
+          await open(tester, paired(pair()), '/guide?part=steps&at=$at', size: size);
+          final place = tester.getRect(find.byType(GuidePhone));
+          final mark = tester.getRect(find.descendant(of: find.byType(GuidePhone), matching: marks));
+          expect(place.top <= mark.top && place.bottom >= mark.bottom, isTrue, reason: '$at on $size: $mark in $place');
+          final screen = tester.getSize(find.descendant(of: find.byType(GuidePhone), matching: find.byType(Image)));
+          expect(screen.height / screen.width, closeTo((iPhone ? 1391 : 1422) / 640, 0.01));
+          final frame = tester.getSize(
+            find.descendant(of: find.byType(GuidePhone), matching: find.byType(Container)).first,
+          );
+          expect(frame.width - screen.width, inInclusiveRange(4, 20), reason: 'a thin frame on both sides');
+          await close(tester);
+        }
+      }
+    }, variant: phones);
   });
 
   group('the opening', () {
@@ -730,6 +902,35 @@ void main() {
     await tap(find.textContaining('Already have an account?'));
     expect(find.text('1 of 2'), findsOneWidget);
     await close(tester);
+  });
+
+  testWidgets('signing in from the preview leads on, whatever the account is like', (tester) async {
+    final guest = MolyState(
+      phase: Phase.guest,
+      profile: me,
+      pair: pair(theirs: statusJson('AWAKE')),
+    );
+    for (final (from, account, to) in [
+      ('/home', paired(pair()), '/home'),
+      ('/widgets', paired(pair()), '/home'),
+      ('/home', paired(pair(), justPaired: true), '/together'),
+      ('/home', MolyState(phase: Phase.unpaired, profile: me), '/pair'),
+      ('/home', const MolyState(phase: Phase.needsCharacter), '/name'),
+    ]) {
+      final router = await open(tester, guest, from, guideDue: false);
+      (_container.read(molyProvider.notifier) as _Fixed).account = account;
+      unawaited(router.push('/sign-in?new=1&next=/')); // as the button on every tab does
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('email')), 'robin@example.com');
+      await tapper(tester)(find.byKey(const ValueKey('agree')));
+      await tapper(tester)(find.text('Send code'));
+      await tester.enterText(find.byKey(const ValueKey('code')), '123456');
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+      expect(_place(router), to, reason: 'from $from');
+      expect(find.text('Check your email'), findsNothing);
+      await close(tester);
+    }
   });
 
   testWidgets('email and code are one page that fades from step to step', (tester) async {
@@ -1659,7 +1860,7 @@ void main() {
       ..onHome = null
       ..canPlace = false
       ..worn = const WidgetLook(design: 'simple', color: 'winter');
-    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/widgets', widgets: widgets);
+    final router = await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/widgets', widgets: widgets);
     tester.view.physicalSize = const Size(393, 2600);
     await tester.pumpAndSettle();
     final tap = tapper(tester);
@@ -1677,7 +1878,15 @@ void main() {
     expect(widgets.worn!.design, 'bloom', reason: 'but belongs to a plan');
     await tap(find.byKey(const ValueKey('design-simple')));
     await tap(find.byKey(const ValueKey('add-widget')));
-    expect(find.text('Saved. To add a widget, follow the steps below.'), findsOneWidget);
+    // No app can place a widget on an iPhone. The guide shows how, and leads back here.
+    expect(_place(router), '/guide?part=steps');
+    expect(find.text('Touch and hold'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('skip')));
+    await tester.pumpAndSettle();
+    expect(_place(router), '/widgets');
+    await tap(find.byKey(const ValueKey('step-4')));
+    expect(_place(router), '/guide?part=steps&at=3');
+    expect(find.text('Look for Moly'), findsOneWidget);
     await close(tester);
 
     // With a made-up partner there is no widget to change.
