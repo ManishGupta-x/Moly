@@ -23,7 +23,7 @@
 - "Send … some love" below the moments takes the place of "Reply to …", and the partner's page sends a kiss, a hug, "miss you too" or "hi" with one tap
 - "Show anniversary" can be switched off for a widget
 - An ended moment closes softly, and messages are a small light card with a sign
-- Stronger pinks everywhere, a livelier room in Blush, livelier small drawings, characters and clothes
+- Stronger pinks everywhere, a livelier room in Blush, livelier small drawings, characters, clothes and widgets
 - Six more moments: thinking of you, love you, eating, working out, watching a show, not feeling well
 - New drawings for seven moments: a briefcase for "I'm busy", small bears that are in a meeting, studying or in deep focus, and a sun, a bag and a cup with a face
 - "Busy" and everything else with an end asks "For how long?" and says until when. Busy starts with one hour instead of two
@@ -34,6 +34,17 @@
 - A swipe to the right goes back, from anywhere on a page, and the page follows the finger. On Android the phone's own swipe from an edge does the same
 - Android: pulling the home page brings out the hearts, like on an iPhone
 - Android: the widgets on your home screen are shown as pictures, and a tap changes one
+- Android: "Add widget" and "Apply" float above the tabs, always in reach
+- One more moment: travelling
+- One more moment: playing a game, with a controller for the drawing and in the hands of whoever plays
+- Moments of your own: "New" below all moments, or in the shortcuts. A name, and one of Moly's drawings or any emoji. They can be pinned to Home, and your partner sees them in the app and on the widget
+- Whoever is eating holds a bowl of noodles instead of a coffee mug, and deep focus has headphones as its sign
+- The couple on the first pages breathes too, and the drawings of the moments spring at a touch and sway while they are shared
+- Moly speaks 14 languages: English, Spanish, Portuguese, French, German, Italian, Turkish, Russian, Indonesian, Hindi, Arabic, Chinese, Japanese and Korean. The language is chosen in the settings, or follows the phone, and the widgets speak it too
+- The characters are alive: they breathe and sway, wave, let their heart beat and spring a little when their mood changes or someone touches them
+- A short guide for someone new, with "Skip" on every page: sharing a moment, sending love, and how the widget gets onto the home screen, step by step with real pictures of the phone. It can be opened again from the settings
+- Fixed: whoever looked around first and then signed in to an account with a partner stayed on the page with the code
+- "See all" stands below the moments, with a small arrow, and the names of moments keep clear of each other
 - The settings end with the version of the app
 - After an update, widgets get the newly painted characters as soon as Moly is opened, also without news
 - Terms of use and a privacy policy, still drafts. New accounts agree to the terms first

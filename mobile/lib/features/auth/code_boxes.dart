@@ -77,6 +77,7 @@ class _CodeBoxesState extends State<CodeBoxes> {
               builder: (context, _) {
                 final code = widget.controller.text;
                 return Row(
+                  textDirection: TextDirection.ltr, // as numbers are written everywhere
                   spacing: 9,
                   children: [
                     for (var i = 0; i < CodeBoxes.count; i++)
@@ -122,7 +123,7 @@ class _CodeBoxesState extends State<CodeBoxes> {
       ),
       if (widget.error case final error?)
         Padding(
-          padding: const EdgeInsets.only(left: 2, top: 8),
+          padding: const EdgeInsetsDirectional.only(start: 2, top: 8),
           child: Semantics(
             liveRegion: true,
             child: Text(error, style: context.text.bodySmall!.copyWith(color: context.colors.error)),

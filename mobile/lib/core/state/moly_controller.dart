@@ -292,13 +292,14 @@ class MolyController extends Notifier<MolyState> {
     }
   }
 
-  Future<void> share(StatusKind kind, {Duration? duration}) async {
+  Future<void> share(Moment kind, {Duration? duration}) async {
     if (state.previewing) return _showSample(mine: _sampleStatus(kind, duration));
     await _write(
       'PUT',
       '/pair/status',
       (pair) => {
         'kind': kind.wire,
+        if (kind case OwnMoment(:final title, :final sign)) ...{'title': title, 'sign': sign},
         'durationMinutes': (duration ?? kind.usual).inMinutes,
         'expectedVersion': pair.myStatusVersion,
       },
@@ -498,7 +499,7 @@ class MolyController extends Notifier<MolyState> {
     unawaited(refresh());
   }
 
-  Status _sampleStatus(StatusKind kind, [Duration? duration]) {
+  Status _sampleStatus(Moment kind, [Duration? duration]) {
     final now = DateTime.now();
     return Status(kind: kind, createdAt: now, expiresAt: now.add(duration ?? kind.usual), version: 0);
   }
@@ -554,6 +555,7 @@ class MolyController extends Notifier<MolyState> {
               ),
         raw: const {},
         kinds: StatusKind.values,
+        takesOwn: true,
         canChangeEnd: true,
         togetherSince: dayOf(now.subtract(const Duration(days: 268))),
         canCount: true,

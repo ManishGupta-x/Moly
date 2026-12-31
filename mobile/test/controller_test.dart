@@ -369,6 +369,57 @@ void main() {
     expect(phone1.read(molyProvider).pair!.canChangeEnd, isFalse);
   });
 
+  test('own moments survive being stored, and keep their place when they are changed', () async {
+    const tea = OwnMoment('Tea', '🫖');
+    const walk = OwnMoment('Walk', 'onway');
+    server.routes['GET /pair'] = (_) => (200, pairJson(kinds: ['AWAKE', 'OWN']));
+    final (container, _) = await phone(server);
+    Appearance now() => container.read(appearanceProvider);
+    final looks = container.read(appearanceProvider.notifier);
+    await looks.keepOwn(tea);
+    await looks.keepOwn(walk);
+    await looks.keepOwn(tea);
+    expect(now().own, [tea, walk], reason: 'once each');
+    expect(now().favorites, Appearance.standardFavorites, reason: 'Home stays as it is');
+    await looks.save(now().copyWith(favorites: [StatusKind.awake, tea, walk], minutes: {tea: 20}));
+    const chai = OwnMoment('Chai', '☕');
+    await looks.keepOwn(chai, before: tea);
+    expect(now().own, [chai, walk]);
+    expect(now().favorites, [StatusKind.awake, chai, walk]);
+    expect(now().usual(chai), const Duration(minutes: 20));
+    expect('${Appearance.fromJson(now().toJson()).toJson()}', '${now().toJson()}');
+    await looks.dropOwn(chai);
+    expect(now().own, [walk]);
+    expect(now().favorites, [StatusKind.awake, walk]);
+    expect(now().minutes, isEmpty);
+    expect(
+      Appearance.fromJson({
+        'version': 2,
+        'favorites': [chai.id, 'AWAKE'],
+      }).favorites,
+      [StatusKind.awake],
+      reason: 'deleted elsewhere',
+    );
+  });
+
+  test('a moment of one’s own goes out with its name and sign, and comes in with them', () async {
+    const own = OwnMoment('Cooking', '🍳');
+    server.routes['GET /pair'] = (_) => (200, pairJson(kinds: ['AWAKE', 'OWN'], theirs: sharedJson(own)));
+    server.routes['PUT /pair/status'] = (_) =>
+        (200, pairJson(revision: 2, mine: sharedJson(own), kinds: ['AWAKE', 'OWN']));
+    final (phone1, _) = await phone(server);
+    final pair = phone1.read(molyProvider).pair!;
+    expect(pair.kinds, [StatusKind.awake]);
+    expect(pair.takesOwn, isTrue);
+    expect(pair.partner.status!.kind, own);
+    await phone1.read(molyProvider.notifier).share(own, duration: const Duration(minutes: 20));
+    final sent = server.to('PUT /pair/status').single.data as Json;
+    expect((sent['kind'], sent['title'], sent['sign'], sent['durationMinutes']), ('OWN', 'Cooking', '🍳', 20));
+    expect(phone1.read(molyProvider).pair!.me.status!.kind, own);
+    await phone1.read(molyProvider.notifier).share(StatusKind.awake);
+    expect(server.to('PUT /pair/status').last.data as Json, isNot(contains('title')));
+  });
+
   group('without an account', () {
     test('looking around works offline and never leaves this phone', () async {
       final (guest, widget) = await phone(server, signedIn: false);

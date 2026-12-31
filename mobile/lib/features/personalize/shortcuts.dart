@@ -1,15 +1,18 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/strings.dart';
 import '../../core/model/models.dart';
 import '../../core/state/appearance.dart';
+import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../shared/components/moly_page.dart';
 import '../../shared/components/moments.dart';
 import '../../shared/components/names.dart';
 import '../../shared/components/sections.dart';
+import '../moments/own_moment_screen.dart';
 
 /// The moments that come first on Home. Rows are dragged into another order and swiped away, and a sheet with all
 /// pictures adds more.
@@ -26,8 +29,8 @@ class ShortcutRows extends StatelessWidget {
 
   /// What can be shared at all. An older server knows fewer.
   final List<StatusKind> offered;
-  final ValueChanged<List<StatusKind>> onChoose;
-  final void Function(StatusKind kind, int minutes) onLength;
+  final ValueChanged<List<Moment>> onChoose;
+  final void Function(Moment kind, int minutes) onLength;
 
   void _pick(BuildContext context) => showFade<void>(
     context,
@@ -77,8 +80,8 @@ class ShortcutRows extends StatelessWidget {
     );
   }
 
-  Widget _row(BuildContext context, Strings s, int i, StatusKind kind) => Dismissible(
-    key: ValueKey('shortcut-${kind.wire}'),
+  Widget _row(BuildContext context, Strings s, int i, Moment kind) => Dismissible(
+    key: ValueKey('shortcut-${kind.id}'),
     // One has to stay. Screen readers take them away in the sheet.
     direction: now.favorites.length > 1 ? DismissDirection.endToStart : DismissDirection.none,
     onDismissed: (_) => onChoose([...now.favorites]..remove(kind)),
@@ -89,7 +92,7 @@ class ShortcutRows extends StatelessWidget {
       child: Text(s.shortcutRemove, style: context.text.labelLarge!.copyWith(color: context.colors.onPrimary)),
     ),
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(
+      padding: const EdgeInsetsDirectional.fromSTEB(
         MolyTokens.spaceMd,
         MolyTokens.spaceXs,
         MolyTokens.spaceXs,
@@ -110,7 +113,7 @@ class ShortcutRows extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
                   onPressed: () => _pick(context),
-                  child: Text(kind.label(s)),
+                  child: Text(kind.action(s)),
                 ),
                 TextButton(
                   style: TextButton.styleFrom(
@@ -138,7 +141,7 @@ class ShortcutRows extends StatelessWidget {
           ReorderableDragStartListener(
             index: i,
             child: SizedBox.square(
-              key: ValueKey('drag-${kind.wire}'),
+              key: ValueKey('drag-${kind.id}'),
               dimension: MolyTokens.minTapSize,
               child: Icon(Icons.drag_indicator_rounded, color: context.colors.onSecondary.withValues(alpha: 0.45)),
             ),
@@ -151,30 +154,38 @@ class ShortcutRows extends StatelessWidget {
 
 /// All moments as pictures. The chosen ones carry their place on Home. Every tap counts at once, because the page
 /// behind still asks whether to keep it all.
-class _Picker extends StatefulWidget {
+class _Picker extends ConsumerStatefulWidget {
   const _Picker({required this.chosen, required this.kinds, required this.onChoose});
 
-  final List<StatusKind> chosen;
+  final List<Moment> chosen;
   final List<StatusKind> kinds;
-  final ValueChanged<List<StatusKind>> onChoose;
+  final ValueChanged<List<Moment>> onChoose;
 
   @override
-  State<_Picker> createState() => _PickerState();
+  ConsumerState<_Picker> createState() => _PickerState();
 }
 
-class _PickerState extends State<_Picker> {
-  late List<StatusKind> _chosen = widget.chosen;
+class _PickerState extends ConsumerState<_Picker> {
+  late List<Moment> _chosen = widget.chosen;
 
-  void _tap(StatusKind kind) {
+  void _tap(Moment kind) {
     HapticFeedback.selectionClick();
     setState(() => _chosen = _chosen.contains(kind) ? ([..._chosen]..remove(kind)) : [..._chosen, kind]);
     widget.onChoose(_chosen);
+  }
+
+  /// A new one goes to Home straight away, as long as there is a place for it.
+  Future<void> _name() async {
+    final own = await nameMoment(context);
+    if (own != null && mounted && _chosen.length < Appearance.mostFavorites && !_chosen.contains(own)) _tap(own);
   }
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final full = _chosen.length >= Appearance.mostFavorites;
+    final own = ref.watch(ownMomentsProvider);
+    final takesOwn = ref.watch(molyProvider.select((moly) => moly.pair?.takesOwn ?? false));
     return Dialog(
       insetPadding: const EdgeInsets.all(MolyTokens.spaceLg),
       child: ConstrainedBox(
@@ -191,14 +202,14 @@ class _PickerState extends State<_Picker> {
               const SizedBox(height: MolyTokens.spaceMd),
               TileGrid(
                 children: [
-                  for (final kind in widget.kinds)
+                  for (final kind in <Moment>[...widget.kinds, ...own])
                     Stack(
                       alignment: Alignment.topCenter,
                       children: [
                         MomentTile(
-                          key: ValueKey('pick-${kind.wire}'),
+                          key: ValueKey('pick-${kind.id}'),
                           kind: kind,
-                          label: kind.label(s),
+                          label: kind.action(s),
                           selected: _chosen.contains(kind),
                           onTap: (_chosen.contains(kind) ? _chosen.length == 1 : full) ? null : () => _tap(kind),
                         ),
@@ -211,6 +222,8 @@ class _PickerState extends State<_Picker> {
                         ),
                       ],
                     ),
+                  if (takesOwn && own.length < Appearance.mostOwn)
+                    NewMomentTile(key: const ValueKey('own-new'), onTap: _name),
                 ],
               ),
               const SizedBox(height: MolyTokens.spaceLg),

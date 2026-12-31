@@ -18,6 +18,12 @@ struct Snapshot: Codable {
         let kind: String
         let createdAt: Date
         let expiresAt: Date
+        /// Only with a moment that the partner named themself: its name, and the name of a drawing or an emoji.
+        var title: String?
+        var sign: String?
+
+        /// Whether the partner chose an emoji. Otherwise the sign is the name of one of Moly's drawings.
+        var emoji: String? { sign.flatMap { $0.isEmpty || $0.contains { ("a"..."z").contains($0) } ? nil : $0 } }
     }
 
     /// A small gesture from the partner, like a hug.
@@ -129,6 +135,16 @@ struct Display: Decodable {
     var level = 0
     /// Milliseconds since 1970, null for a plan without an end.
     var until: Double?
+    /// Chosen in Moly, like `hi`. Null follows the phone.
+    var language: String?
+
+    /// That language with this phone's region and clock.
+    var locale: Locale {
+        guard let language, #available(iOS 16, *) else { return .current }
+        var parts = Locale.Components(locale: .current)
+        parts.languageComponents = Locale.Language.Components(identifier: language == "zh" ? "zh-Hans" : language)
+        return Locale(components: parts)
+    }
 
     private var end: Date? { until.map { Date(timeIntervalSince1970: $0 / 1000) } }
 

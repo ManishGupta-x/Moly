@@ -46,6 +46,9 @@ class CardPainter(
     /** How small a line may get before something is cut off: three fifths of its usual size, however large this person reads. */
     private val least = 0.6f / maxOf(1f, reading)
 
+    /** A name that somebody chose themself can be longer than what Moly says. */
+    private fun least(text: String?) = if (text == words.says) least * 0.5f / 0.6f else least
+
     /** Names and days grow less than what is said. */
     private val lesser = minOf(1f, 1.3f / reading)
     private val k = (width / if (wide) 344 else 164).coerceIn(0.85f, 1.25f)
@@ -332,7 +335,7 @@ class CardPainter(
 
     /** For large text: each line as large as its words can be, but never larger than what is said above it. */
     private fun List<Line>.fitted(room: Float, tall: Float): List<Line> {
-        val each = map { it.times((room / widthOf(it)).coerceIn(least, 1f)) }
+        val each = map { it.times((room / widthOf(it)).coerceIn(least(it.text), 1f)) }
         val quieter = each.map { if (it === each[0]) it else it.times(minOf(1f, each[0].size * 0.8f / it.size)) }
         return quieter.map { it.times(minOf(1f, tall / quieter.high())) }
     }
@@ -390,7 +393,7 @@ class CardPainter(
     /** One line around the height [y]. It gets smaller before anything is cut off. */
     private fun write(text: String, size: Float, weight: Int, x: Float, y: Float, room: Float, ink: Color, middle: Boolean = false) {
         val paint = letters(size, weight, ink)
-        paint.textSize *= minOf(1f, room / paint.measureText(text)).coerceAtLeast(least)
+        paint.textSize *= minOf(1f, room / paint.measureText(text)).coerceAtLeast(least(text))
         val shown = if (paint.measureText(text) <= room + 0.5f) text else TextUtils.ellipsize(text, paint, room, TextUtils.TruncateAt.END).toString()
         val start = if (middle) x + (room - paint.measureText(shown)) / 2 else x
         val base = y - (paint.ascent() + paint.descent()) / 2
@@ -476,7 +479,7 @@ class CardPainter(
     /** About what shines through a panel on a dark scene. */
     private fun dusk(design: Design) = when (design.id) {
         "moonlight" -> DUSK
-        "heart_locket" -> Color(0xFF752B45)
+        "heart_locket" -> Color(0xFF740836)
         else -> null
     }
 
@@ -500,6 +503,13 @@ class CardPainter(
 
     /** The drawing that belongs to what is said, in a square. One of them is wider than it is high. */
     private fun drawing(x: Float, y: Float, side: Float, ink: Color) {
+        words.emoji?.let { emoji ->
+            // Not every phone draws them equally wide.
+            val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = side * 0.8f }
+            paint.textSize *= minOf(1f, side * 0.94f / paint.measureText(emoji))
+            canvas.drawText(emoji, x + (side - paint.measureText(emoji)) / 2, y + (side - paint.ascent() - paint.descent()) / 2, paint)
+            return
+        }
         val high = side / maxOf(1f, aspect(words.picture))
         picture(words.picture, x, y + (side - high) / 2, high)
         if (!words.quiet) return
@@ -617,7 +627,7 @@ class CardPainter(
 
         val HEART = Color(0xFFF70868)
         val PALE_HEART = Color(0xFFFF9CC9)
-        val DUSK = Color(0xFF735C94)
+        val DUSK = Color(0xFF69448A)
 
         /** This nearly black ink is only used where the words stand on painted paper. */
         val ON_PAPER = Color(0xFF292519)

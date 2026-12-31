@@ -22,20 +22,20 @@ struct Design {
 
 enum MolyTokens {
     static let palettes: [String: Palette] = [
-        "blush": Palette(level: 0, widget: Color(red: 0.9725, green: 0.8510, blue: 0.8745), onWidget: Color(red: 0.3294, green: 0.1373, blue: 0.2235)),
-        "lavender": Palette(level: 0, widget: Color(red: 0.9059, green: 0.8588, blue: 0.9804), onWidget: Color(red: 0.2078, green: 0.1373, blue: 0.3098)),
-        "sage": Palette(level: 0, widget: Color(red: 0.8471, green: 0.9176, blue: 0.8392), onWidget: Color(red: 0.1216, green: 0.2275, blue: 0.1686)),
-        "midnight": Palette(level: 0, widget: Color(red: 0.2000, green: 0.1765, blue: 0.2902), onWidget: Color(red: 0.9569, green: 0.9255, blue: 1.0000)),
-        "picnic": Palette(level: 1, widget: Color(red: 1.0000, green: 0.8627, blue: 0.7765), onWidget: Color(red: 0.3059, green: 0.1412, blue: 0.0706)),
-        "cafe": Palette(level: 1, widget: Color(red: 0.8353, green: 0.8980, blue: 0.9451), onWidget: Color(red: 0.1137, green: 0.1961, blue: 0.2667)),
-        "rose": Palette(level: 1, widget: Color(red: 1.0000, green: 0.8314, blue: 0.8863), onWidget: Color(red: 0.3098, green: 0.0941, blue: 0.1882)),
-        "starglow": Palette(level: 1, widget: Color(red: 0.1725, green: 0.2118, blue: 0.3490), onWidget: Color(red: 0.9529, green: 0.9412, blue: 0.9020)),
-        "cherry": Palette(level: 2, widget: Color(red: 0.9843, green: 0.8627, blue: 0.8941), onWidget: Color(red: 0.2941, green: 0.1216, blue: 0.2000)),
-        "ocean": Palette(level: 2, widget: Color(red: 0.8118, green: 0.9098, blue: 0.9176), onWidget: Color(red: 0.0706, green: 0.2118, blue: 0.2431)),
-        "autumn": Palette(level: 2, widget: Color(red: 0.9647, green: 0.8667, blue: 0.7412), onWidget: Color(red: 0.2667, green: 0.1412, blue: 0.0588)),
-        "winter": Palette(level: 2, widget: Color(red: 0.1843, green: 0.2431, blue: 0.3451), onWidget: Color(red: 0.9176, green: 0.9490, blue: 1.0000)),
+        "blush": Palette(level: 0, widget: Color(red: 1.0000, green: 0.7961, blue: 0.8431), onWidget: Color(red: 0.3294, green: 0.1373, blue: 0.2235)),
+        "lavender": Palette(level: 0, widget: Color(red: 0.9098, green: 0.8118, blue: 1.0000), onWidget: Color(red: 0.2078, green: 0.1373, blue: 0.3098)),
+        "sage": Palette(level: 0, widget: Color(red: 0.7647, green: 0.9098, blue: 0.7843), onWidget: Color(red: 0.1216, green: 0.2275, blue: 0.1686)),
+        "midnight": Palette(level: 0, widget: Color(red: 0.1608, green: 0.1255, blue: 0.2392), onWidget: Color(red: 0.9569, green: 0.9255, blue: 1.0000)),
+        "picnic": Palette(level: 1, widget: Color(red: 1.0000, green: 0.8118, blue: 0.6980), onWidget: Color(red: 0.3059, green: 0.1412, blue: 0.0706)),
+        "cafe": Palette(level: 1, widget: Color(red: 0.7569, green: 0.8784, blue: 0.9451), onWidget: Color(red: 0.1137, green: 0.1961, blue: 0.2667)),
+        "rose": Palette(level: 1, widget: Color(red: 1.0000, green: 0.7647, blue: 0.8627), onWidget: Color(red: 0.3098, green: 0.0941, blue: 0.1882)),
+        "starglow": Palette(level: 1, widget: Color(red: 0.1137, green: 0.1569, blue: 0.2980), onWidget: Color(red: 0.9529, green: 0.9412, blue: 0.9020)),
+        "cherry": Palette(level: 2, widget: Color(red: 1.0000, green: 0.8078, blue: 0.8706), onWidget: Color(red: 0.2941, green: 0.1216, blue: 0.2000)),
+        "ocean": Palette(level: 2, widget: Color(red: 0.7059, green: 0.9020, blue: 0.9020), onWidget: Color(red: 0.0706, green: 0.2118, blue: 0.2431)),
+        "autumn": Palette(level: 2, widget: Color(red: 1.0000, green: 0.8235, blue: 0.6471), onWidget: Color(red: 0.2667, green: 0.1412, blue: 0.0588)),
+        "winter": Palette(level: 2, widget: Color(red: 0.1098, green: 0.1882, blue: 0.2902), onWidget: Color(red: 0.9176, green: 0.9490, blue: 1.0000)),
     ]
-    static let momentPalettes = ["AWAKE": "blush", "MISSING_YOU": "blush", "NEED_HUG": "blush", "SLEEPING": "midnight", "FOCUSING": "midnight", "BUSY": "lavender", "IN_MEETING": "lavender", "STUDYING": "lavender", "FREE_FOR_CALL": "sage", "ON_MY_WAY": "sage", "TAKING_BREAK": "sage", "THINKING_OF_YOU": "blush", "LOVE_YOU": "blush", "EATING": "sage", "WORKING_OUT": "sage", "WATCHING": "lavender", "UNWELL": "lavender"]
+    static let momentPalettes = ["AWAKE": "blush", "MISSING_YOU": "blush", "NEED_HUG": "blush", "SLEEPING": "midnight", "FOCUSING": "midnight", "BUSY": "lavender", "IN_MEETING": "lavender", "STUDYING": "lavender", "FREE_FOR_CALL": "sage", "ON_MY_WAY": "sage", "TRAVELLING": "sage", "TAKING_BREAK": "sage", "THINKING_OF_YOU": "blush", "LOVE_YOU": "blush", "EATING": "sage", "WORKING_OUT": "sage", "WATCHING": "lavender", "UNWELL": "lavender", "GAMING": "lavender", "OWN": "blush"]
     static let designs: [Design] = [
         Design(id: "pink_heart", level: 0, fallback: "pink_heart", figure: (1180, 745, 770), text: CGRect(x: 100, y: 80, width: 660, height: 640), smallX: 780, ink: Color(red: 0.2902, green: 0.1255, blue: 0.2118), clip: 800, resting: "heart_hug", centered: false, flat: false, front: false),
         Design(id: "moonlight", level: 0, fallback: "moonlight", figure: (465, 715, 716), text: CGRect(x: 900, y: 80, width: 600, height: 640), smallX: 70, ink: Color(red: 1.0000, green: 1.0000, blue: 1.0000), clip: 800, resting: "phone", centered: false, flat: false, front: true),

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="560" viewBox="-70 -70 140 140">
+  <!-- Laid over the mug of the break pose, behind the hands. The middle is where the mug has its middle. -->
+  <g stroke="#3d1013" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+    <g fill="#e8842a">
+      <path d="M20-34 50-70 55-66 27-31Z"/>
+      <path d="M31-32 63-62 67-57 37-28Z"/>
+    </g>
+    <path fill="#ffd05a" d="M-46-25C-44-42-24-50-2-50 24-50 44-41 46-25Z"/>
+    <g fill="none" stroke="#e79a1e" stroke-width="2.4">
+      <path d="M2-41C16-42 28-37 34-29"/>
+      <path d="M4-34C13-34 20-31 24-27"/>
+      <path d="M-38-30C-37-35-34-38-30-40"/>
+    </g>
+    <ellipse cx="-14" cy="-35" rx="15" ry="11" fill="#fff"/>
+    <circle cx="-13" cy="-36" r="5.4" fill="#ff9d13" stroke="none"/>
+    <path fill="#45b4ee" d="M-52-20C-52 10-41 32-26 42-14 45 14 45 26 42 41 32 52 10 52-20Z"/>
+    <path fill="#2a97d8" stroke="none" d="M50-14C48 12 39 30 25 40 14 43 4 43-6 43 18 38 36 18 40-14Z"/>
+    <path fill="#93dcff" d="M-52-30H52A5 5 0 0 1 57-25V-21A5 5 0 0 1 52-16H-52A5 5 0 0 1-57-21V-25A5 5 0 0 1-52-30Z"/>
+    <path fill="#ff2f72" stroke="none" d="M0 24C-7 17-13 12-13 5-13 0-9-3-5.500-3-3-3-1-1.500 0 1 1-1.500 3-3 5.500-3 9-3 13 0 13 5 13 12 7 17 0 24Z"/>
+  </g>
+</svg>

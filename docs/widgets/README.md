@@ -46,7 +46,7 @@ RefreshWorker / TimelineProvider ──GET /v1/widget/snapshot with the widget's
   GestureIntent / GestureWorker ──POST /v1/widget/gesture, a hug or a hi, the only things that token can send
 ```
 
-- The widget never starts Flutter. The app draws the partner's fourteen poses once per look and stores them as PNG files.
+- The widget never starts Flutter. The app draws the partner's fifteen poses once per look and stores them as PNG files.
 - The widget has its own token. It can read the snapshot and send a hug or a hi (D34) and nothing else, lasts 30 days, and dies with the session. It is encrypted with an Android Keystore key, or kept in the iOS Keychain.
 - Disconnecting also deletes the token on this phone. The server may not know yet, so the widget must not be able to ask.
 - `epoch` rises whenever the pair or account is forgotten. A download that started earlier may no longer write, so a disconnect can't be undone by a slow answer.

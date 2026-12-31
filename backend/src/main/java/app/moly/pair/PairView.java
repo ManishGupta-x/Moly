@@ -26,7 +26,8 @@ public record PairView(UUID pairId, long revision, Instant serverTime, Instant p
 	public record Partner(String nickname, Look look, int lookRevision, Status status) {
 	}
 
-	public record Status(StatusKind kind, Instant createdAt, Instant expiresAt, long version) {
+	/** {@code title} and {@code sign} only come with a moment that people named themselves, see {@link Moments.Own}. */
+	public record Status(StatusKind kind, String title, String sign, Instant createdAt, Instant expiresAt, long version) {
 	}
 
 	/** The latest active gesture from the partner. */

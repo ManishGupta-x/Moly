@@ -61,7 +61,11 @@ Duration leftLasts(DateTime end, DateTime now) {
 String statusTime(BuildContext context, Status status, DateTime now, {bool spoken = false}) {
   final s = Strings.of(context);
   final ago = agoText(s, status.createdAt, now, spoken: spoken);
-  return status.kind?.hasEnd ?? false ? '$ago · ${s.until(clockTime(context, status.expiresAt))}' : ago;
+  if (!(status.kind?.hasEnd ?? false)) return ago;
+  final until = s.until(clockTime(context, status.expiresAt));
+  // Where both don't fit in one line, the second one begins with "Until". Large text needs every place to break at.
+  final whole = !spoken && MediaQuery.textScalerOf(context).scale(1) < 1.3;
+  return '$ago · ${whole ? until.replaceAll(' ', '\u00A0') : until}';
 }
 
 /// A line that is always right without redrawing anything around it. It sleeps until its words change, and

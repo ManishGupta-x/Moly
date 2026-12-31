@@ -8,6 +8,7 @@ import '../../core/localization/strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/swipe_back.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../shared/components/liveliness.dart';
 import '../../shared/components/moly_page.dart';
 import 'progress_track.dart';
 
@@ -133,7 +134,7 @@ class EntryPage extends StatelessWidget {
                 child: Column(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.only(left: 16, right: _edge),
+                      padding: const EdgeInsetsDirectional.only(start: 16, end: _edge),
                       child: Row(
                         children: [
                           RoundButton(
@@ -352,7 +353,7 @@ class EntryLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: Padding(
-      padding: const EdgeInsets.only(left: 2, bottom: 8),
+      padding: const EdgeInsetsDirectional.only(start: 2, bottom: 8),
       child: Text(
         text,
         style: phoneFont(const TextStyle(fontSize: 15, height: 20 / 15, fontWeight: FontWeight.w600, color: _ink)),
@@ -412,7 +413,7 @@ class _Couple extends StatelessWidget {
                     top: 10,
                     width: 216,
                     height: 212,
-                    child: Image.asset('assets/images/couple.webp', fit: BoxFit.contain),
+                    child: LivelyAsset('assets/images/couple.webp'),
                   ),
                 ],
               ),

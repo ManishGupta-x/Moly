@@ -14,8 +14,9 @@ import Testing
         store.save(display: Data()) // or the timetable of another test comes first in the evening
     }
 
-    private func snapshot(pair: String = "p1", revision: Int, kind: String? = "AWAKE", since: String? = nil, gesture: String? = nil, name: String = "Juno") -> Data {
-        let status = kind.map { #"{"kind":"\#($0)","createdAt":"2026-12-29T13:59:00Z","expiresAt":"2026-12-29T15:59:00.123456Z","version":1}"# }
+    private func snapshot(pair: String = "p1", revision: Int, kind: String? = "AWAKE", since: String? = nil, gesture: String? = nil, name: String = "Juno", own: (title: String, sign: String)? = nil) -> Data {
+        let named = own.map { #""title":"\#($0.title)","sign":"\#($0.sign)","# } ?? #""title":null,"sign":null,"#
+        let status = kind.map { #"{"kind":"\#($0)",\#(named)"createdAt":"2026-12-29T13:59:00Z","expiresAt":"2026-12-29T15:59:00.123456Z","version":1}"# }
         let reaction = gesture.map { #"{"id":"1","kind":"\#($0)","createdAt":"2026-12-29T13:59:30Z","expiresAt":"2026-12-29T17:59:30Z"}"# }
         return Data("""
         {"pairId":"\(pair)","canSend":true,"reaction":\(reaction ?? "null"),"revision":\(revision),"togetherSince":\(since.map { "\"\($0)\"" } ?? "null"),"serverTime":"2026-12-29T14:00:00.123456789Z","partner":{"nickname":"\(name)",
@@ -29,6 +30,23 @@ import Testing
         let saved = try #require(store.snapshot)
         #expect(saved.partner.status?.kind == "AWAKE")
         #expect(saved.partner.lookKey == "kit-ink-pink-honey") // the folder name that Dart uses for the pictures
+    }
+
+    @Test func aMomentOfOnesOwnKeepsItsNameAndBorrowsADrawing() throws {
+        func shared(_ sign: String) throws -> (Snapshot.Status, Words) {
+            store.save(snapshot(revision: 1, kind: "OWN", own: ("Cooking", sign)), startedIn: store.epoch)
+            let card = store.card(at: .now, look: WidgetLook())
+            return (try #require(card.status), Words(card))
+        }
+        for sign in ["🍳", "❤️", "🇮🇳", "👩‍❤️‍👨"] {
+            let (status, words) = try shared(sign)
+            #expect(status.title == "Cooking" && words.emoji == sign && Words.kind(status) == nil)
+        }
+        let (dinner, words) = try shared("eating")
+        #expect(Words.kind(dinner) == "EATING" && words.emoji == nil && words.picture == "moment_eating" && !words.quiet)
+        let (later, unknown) = try shared("newdrawing")
+        #expect(Words.kind(later) == nil && unknown.emoji == nil && unknown.picture == "widget_neutral")
+        #expect(unknown.what == Text(verbatim: "Cooking") && unknown.until != nil)
     }
 
     @Test func anOlderRevisionNeverReplacesANewerOne() {
@@ -164,9 +182,10 @@ import Testing
     }
 
     @Test func everyMomentHasWordsAPictureAndAPose() throws {
-        #expect(Words.kinds.count == 17)
+        #expect(Words.kinds.count == 19)
         #expect(Set(Words.kinds.keys) == Set(Words.pictures.keys))
-        #expect(Set(Words.kinds.keys) == Set(MolyTokens.momentPalettes.keys))
+        // One that the partner named themself has a colour, but no words of Moly's.
+        #expect(Set(Words.kinds.keys).union(["OWN"]) == Set(MolyTokens.momentPalettes.keys))
         let people = Bundle.main.bundleURL.appendingPathComponent("Frameworks/App.framework/flutter_assets/assets/characters/bun")
         for (kind, picture) in Words.pictures {
             #expect(UIImage(named: "moment_\(picture)", in: Words.bundle, with: nil) != nil, "\(kind)")
@@ -178,6 +197,17 @@ import Testing
         }
     }
 
+    @Test func speaksTheLanguageThatWasChosenInMoly() throws {
+        store.save(display: Data(#"{"light":"blush","dark":"midnight","mode":"system","schedule":[],"level":0,"until":null,"language":"zh"}"#.utf8))
+        #expect(store.display.locale.identifier.hasPrefix("zh"))
+        #expect(Display().locale == .current)
+        let english = try #require(NSDictionary(contentsOf: Words.bundle.bundleURL.appendingPathComponent("en.lproj/Localizable.strings")) as? [String: String])
+        for language in ["ar", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "pt", "ru", "tr", "zh-Hans"] {
+            let words = NSDictionary(contentsOf: Words.bundle.bundleURL.appendingPathComponent("\(language).lproj/Localizable.strings")) as? [String: String]
+            #expect(words.map { Set($0.keys) } == Set(english.keys), "\(language)")
+        }
+    }
+
     /// Draws every design, for looking at. check.sh says where to.
     @available(iOS 17, *) @MainActor
     @Test func drawsEveryDesign() throws {
@@ -185,7 +215,7 @@ import Testing
         let people = Bundle.main.bundleURL.appendingPathComponent("Frameworks/App.framework/flutter_assets/assets/characters/bun")
         let folder = store.artDirectory.appendingPathComponent("kit-ink-pink-honey")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        for pose in ["neutral", "in_meeting", "missing_you", "sleeping", "need_hug", "heart_hug", "phone", "awake", "taking_break", "free_for_call", "busy", "on_my_way"] {
+        for pose in ["neutral", "in_meeting", "missing_you", "sleeping", "need_hug", "heart_hug", "phone", "awake", "taking_break", "eating", "free_for_call", "busy", "on_my_way", "gaming"] {
             let picture = try #require(UIImage(contentsOfFile: people.appendingPathComponent("\(pose).webp").path), "\(pose)")
             try picture.pngData()!.write(to: folder.appendingPathComponent("\(pose).png"))
         }
@@ -208,10 +238,11 @@ import Testing
         others.append(store.card(at: .now, look: WidgetLook(design: "moonlight")))
         others.append(store.card(at: .now, look: WidgetLook(design: "simple", calm: true)))
         for i in others.indices { others[i].display = Display(level: 2) }
+        for (i, language) in [3: "hi", 4: "ja", 5: "ar", 8: "de"] { others[i].display.language = language }
         // The same designs with the longest words there are, which become smaller and are never cut off.
-        let long = ["FREE_FOR_CALL", "WATCHING", "UNWELL", "EATING", "LOVE_YOU", "WORKING_OUT", "THINKING_OF_YOU"]
+        let long = ["FREE_FOR_CALL", "WATCHING", "UNWELL", "EATING", "LOVE_YOU", "WORKING_OUT", "THINKING_OF_YOU", "TRAVELLING", "GAMING", "OWN"]
         let full: [Card] = MolyTokens.designs.enumerated().map { i, design in
-            store.save(snapshot(revision: 100 + i, kind: long[i % long.count], since: "2024-12-28", name: "Shashank"), startedIn: store.epoch)
+            store.save(snapshot(revision: 100 + i, kind: long[i % long.count], since: "2024-12-28", name: "Shashank", own: long[i % long.count] == "OWN" ? ("Mommy’s warm meal", "🥞") : nil), startedIn: store.epoch)
             var card = store.card(at: .now, look: WidgetLook(design: design.id))
             card.display = Display(level: 2)
             return card

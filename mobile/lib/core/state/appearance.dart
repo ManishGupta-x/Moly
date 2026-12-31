@@ -10,6 +10,7 @@ import '../platform/widget_bridge.dart';
 import '../storage/vault.dart';
 import '../theme/tokens.g.dart';
 import 'access.dart';
+import 'language.dart';
 import 'moly_controller.dart';
 
 enum BrightnessMode { system, light, dark }
@@ -153,6 +154,7 @@ class Appearance {
     this.style = const Style(),
     this.favorites = standardFavorites,
     this.minutes = const {},
+    this.own = const [],
     this.reply,
     this.presets = const [],
     this.schedule = const {},
@@ -160,10 +162,11 @@ class Appearance {
 
   Appearance.fromJson(Json json)
     : style = Style.fromJson(json['style'] as Json? ?? const {}),
-      favorites = _favorites(json['favorites'], json['version'] as int? ?? 1),
+      own = _own(json['own']),
+      favorites = _favorites(json['favorites'], json['version'] as int? ?? 1, _own(json['own'])),
       minutes = {
         for (final MapEntry(:key, :value) in (json['minutes'] as Json? ?? const {}).entries)
-          if (StatusKind.byWire(key) case final kind? when value is int) kind: value.clamp(5, 1440),
+          if (Moment.byId(key) case final kind? when value is int) kind: value.clamp(5, 1440),
       },
       reply = GestureKind.values.where((k) => k.wire == json['reply']).firstOrNull,
       presets = [for (final preset in json['presets'] as List<dynamic>? ?? const []) Preset.fromJson(preset as Json)],
@@ -172,8 +175,12 @@ class Appearance {
           ?int.tryParse(key): value as String,
       };
 
-  static List<StatusKind> _favorites(Object? wires, int version) {
-    final kinds = {if (wires is List) ...wires.map(StatusKind.byWire).nonNulls}.toList();
+  static List<OwnMoment> _own(Object? ids) => {if (ids is List) ...ids.map(OwnMoment.byId).nonNulls}.toList();
+
+  static List<Moment> _favorites(Object? ids, int version, List<OwnMoment> own) {
+    final kinds = {
+      if (ids is List) ...ids.map(Moment.byId).nonNulls.where((kind) => kind is! OwnMoment || own.contains(kind)),
+    }.toList();
     if (version > 1) return kinds.isEmpty ? standardFavorites : kinds.take(mostFavorites).toList();
     // Their number used to be fixed: first three, then four. Those who chose their own three keep them, and get a fourth.
     if (kinds.length == 3 && !listEquals(kinds, _formerStandard)) {
@@ -183,7 +190,7 @@ class Appearance {
   }
 
   static const _formerStandard = [StatusKind.missingYou, StatusKind.awake, StatusKind.inMeeting];
-  static const standardFavorites = [
+  static const standardFavorites = <Moment>[
     StatusKind.missingYou,
     StatusKind.needHug,
     StatusKind.freeForCall,
@@ -193,13 +200,19 @@ class Appearance {
   /// As many as Home has places for.
   static const mostFavorites = 8;
 
+  /// More would be hard to find one's way in.
+  static const mostOwn = 20;
+
   final Style style;
 
   /// The moments that come first on Home, in order. Others fill the places that are left.
-  final List<StatusKind> favorites;
+  final List<Moment> favorites;
 
   /// Own usual lengths, in minutes.
-  final Map<StatusKind, int> minutes;
+  final Map<Moment, int> minutes;
+
+  /// The moments this person named themself, in the order they were made.
+  final List<OwnMoment> own;
 
   /// Offered first on the partner's postcard.
   final GestureKind? reply;
@@ -208,13 +221,14 @@ class Appearance {
   /// Minute of the day → name of the preset that starts then.
   final Map<int, String> schedule;
 
-  Duration usual(StatusKind kind) => minutes[kind] == null ? kind.usual : Duration(minutes: minutes[kind]!);
+  Duration usual(Moment kind) => minutes[kind] == null ? kind.usual : Duration(minutes: minutes[kind]!);
 
   Json toJson() => {
     'version': 2,
     'style': style.toJson(),
-    'favorites': [for (final kind in favorites) kind.wire],
-    'minutes': {for (final MapEntry(:key, :value) in minutes.entries) key.wire: value},
+    'favorites': [for (final kind in favorites) kind.id],
+    'minutes': {for (final MapEntry(:key, :value) in minutes.entries) key.id: value},
+    'own': [for (final kind in own) kind.id],
     'reply': reply?.wire,
     'presets': [for (final preset in presets) preset.toJson()],
     'schedule': {for (final MapEntry(:key, :value) in schedule.entries) '$key': value},
@@ -222,8 +236,9 @@ class Appearance {
 
   Appearance copyWith({
     Style? style,
-    List<StatusKind>? favorites,
-    Map<StatusKind, int>? minutes,
+    List<Moment>? favorites,
+    Map<Moment, int>? minutes,
+    List<OwnMoment>? own,
     GestureKind? Function()? reply,
     List<Preset>? presets,
     Map<int, String>? schedule,
@@ -231,6 +246,7 @@ class Appearance {
     style: style ?? this.style,
     favorites: favorites ?? this.favorites,
     minutes: minutes ?? this.minutes,
+    own: own ?? this.own,
     reply: reply == null ? this.reply : reply(),
     presets: presets ?? this.presets,
     schedule: schedule ?? this.schedule,
@@ -280,6 +296,26 @@ class AppearanceController extends Notifier<Appearance> {
     await ref.read(vaultProvider).saveAppearances(_all);
   }
 
+  /// Remembers a moment that this person named themself. One that was changed keeps its place, on Home too.
+  Future<void> keepOwn(OwnMoment own, {OwnMoment? before}) {
+    T now<T>(T kind) => kind == before ? own as T : kind;
+    return save(
+      state.copyWith(
+        own: {...state.own.map(now), own}.toList(),
+        favorites: {...state.favorites.map(now)}.toList(),
+        minutes: {for (final MapEntry(:key, :value) in state.minutes.entries) now(key): value},
+      ),
+    );
+  }
+
+  Future<void> dropOwn(OwnMoment own) => save(
+    state.copyWith(
+      own: [...state.own]..remove(own),
+      favorites: [...state.favorites]..remove(own),
+      minutes: {...state.minutes}..remove(own),
+    ),
+  );
+
   /// Someone who just signed in may keep what they tried out before. Only offered to accounts without a look.
   bool get guestLookWaits =>
       _key != 'guest' && !_all.containsKey(_key) && _all['guest'] != null && _read('guest').style != const Style();
@@ -290,6 +326,13 @@ class AppearanceController extends Notifier<Appearance> {
 }
 
 final appearanceProvider = NotifierProvider<AppearanceController, Appearance>(AppearanceController.new);
+
+/// The moments that this person named themself. Empty while the server doesn't take them.
+final ownMomentsProvider = Provider<List<OwnMoment>>(
+  (ref) => ref.watch(molyProvider.select((moly) => moly.pair?.takesOwn ?? false))
+      ? ref.watch(appearanceProvider.select((appearance) => appearance.own))
+      : const [],
+);
 
 /// Rises when the app comes back or a timetable moves on. Watching it is what keeps [styleProvider] current.
 final clockTickProvider = NotifierProvider<ClockTick, int>(ClockTick.new);
@@ -344,6 +387,7 @@ final widgetDisplayProvider = Provider<void>((ref) {
   final phase = ref.watch(molyProvider.select((s) => s.phase));
   final appearance = ref.watch(appearanceProvider);
   final access = ref.watch(accessProvider);
+  final language = ref.watch(languageProvider);
   if (phase != Phase.paired) return;
   Json colors(Style style) => {'light': style.light, 'dark': style.dark, 'mode': style.mode.name};
   final timetable = access.level.index >= Catalog.schedule.index ? appearance.schedule : const <int, String>{};
@@ -358,6 +402,7 @@ final widgetDisplayProvider = Provider<void>((ref) {
       ],
       'level': access.level.index,
       'until': access.until?.millisecondsSinceEpoch,
+      'language': language,
     }),
   );
 });

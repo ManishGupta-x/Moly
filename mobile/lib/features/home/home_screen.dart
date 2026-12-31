@@ -80,6 +80,7 @@ class HomeScreen extends ConsumerWidget {
                         curve: Curves.easeInOutCubic,
                         alignment: Alignment.topCenter,
                         child: Row(
+                          textDirection: TextDirection.ltr, // each name below its own character
                           crossAxisAlignment: CrossAxisAlignment.start,
                           spacing: MolyTokens.spaceSm,
                           children: [
@@ -111,32 +112,43 @@ class HomeScreen extends ConsumerWidget {
                         ],
                       ),
                       Padding(
-                        padding: const EdgeInsets.only(top: MolyTokens.spaceXs),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Semantics(
-                                header: true,
-                                child: Text(
-                                  pair.me.status == null && pair.partner.status == null ? s.firstMoment : s.shareMoment,
-                                  style: context.text.titleMedium,
-                                ),
-                              ),
-                            ),
-                            TextButton(
-                              style: TextButton.styleFrom(
-                                padding: EdgeInsets.zero,
-                                minimumSize: const Size(MolyTokens.minTapSize, 40),
-                                textStyle: buttonFont(15),
-                              ),
-                              onPressed: openMoments,
-                              child: Text(s.seeAll),
-                            ),
-                          ],
+                        padding: const EdgeInsets.symmetric(vertical: MolyTokens.spaceXs),
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            pair.me.status == null && pair.partner.status == null ? s.firstMoment : s.shareMoment,
+                            style: context.text.titleMedium,
+                          ),
                         ),
                       ),
                       _Favorites(pair),
-                      const SizedBox(height: MolyTokens.spaceMd),
+                      Center(
+                        child: TextButton(
+                          key: const ValueKey('see-all'),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd),
+                            minimumSize: const Size(MolyTokens.minTapSize, 40),
+                            textStyle: buttonFont(15),
+                          ),
+                          onPressed: openMoments,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 5,
+                            children: [
+                              Text(s.seeAll),
+                              // As narrow as the arrow itself, so that the two stand in the middle together.
+                              const SizedBox(
+                                width: 7,
+                                height: 22,
+                                child: OverflowBox(
+                                  maxWidth: 22,
+                                  child: Icon(Icons.chevron_right_rounded, key: ValueKey('see-all-arrow'), size: 22),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                       // Not "reply": there are only small gestures behind it, and no chat.
                       MolyButton(
                         s.sendLove(pair.partner.nickname),
@@ -362,6 +374,12 @@ class _Caption extends ConsumerWidget {
               if (status != null && !spoken) Text(what, style: context.text.labelLarge, textAlign: TextAlign.center),
               status == null
                   ? Text(s.nothingYet, style: context.text.bodySmall, textAlign: TextAlign.center)
+                  // In one line, a little smaller where it has to be. Large text gets two.
+                  : MediaQuery.textScalerOf(context).scale(1) < 1.3
+                  ? FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: LiveLabel.status(status!, style: context.text.bodySmall),
+                    )
                   : LiveLabel.status(status!, style: context.text.bodySmall, align: TextAlign.center),
             ],
           ),
@@ -444,9 +462,9 @@ class _Favorites extends ConsumerStatefulWidget {
 }
 
 class _FavoritesState extends ConsumerState<_Favorites> {
-  StatusKind? _sending;
+  Moment? _sending;
 
-  Future<void> _share(StatusKind kind) async {
+  Future<void> _share(Moment kind) async {
     if (_sending != null) return;
     final running = widget.pair.me.status;
     if (kind.hasEnd && running?.kind == kind && widget.pair.canChangeEnd) return moveEnd(context, ref, running!);
@@ -466,7 +484,10 @@ class _FavoritesState extends ConsumerState<_Favorites> {
   @override
   Widget build(BuildContext context) {
     final offered = widget.pair.kinds;
-    final chosen = ref.watch(appearanceProvider.select((a) => a.favorites)).where(offered.contains);
+    final own = ref.watch(ownMomentsProvider);
+    final chosen = ref
+        .watch(appearanceProvider.select((a) => a.favorites))
+        .where((kind) => offered.contains(kind) || own.contains(kind));
     // An older server knows too few moments for a second row. A single one there would look lost.
     final kinds = {
       ...chosen,
@@ -476,7 +497,7 @@ class _FavoritesState extends ConsumerState<_Favorites> {
       children: [
         for (final kind in kinds)
           MomentTile(
-            key: ValueKey('share-${kind.wire}'),
+            key: ValueKey('share-${kind.id}'),
             kind: kind,
             label: kind.action(Strings.of(context)),
             selected: kind == widget.pair.me.status?.kind,

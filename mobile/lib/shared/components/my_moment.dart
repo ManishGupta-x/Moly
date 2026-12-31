@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import 'how_long.dart';
 import 'live_time.dart';
+import 'liveliness.dart';
 import 'moly_page.dart';
 import 'moments.dart';
 import 'names.dart';
@@ -15,7 +16,7 @@ import 'needs_partner.dart';
 import 'soft_room.dart';
 
 /// Asks before a new moment takes the place of a different one. True when it may go ahead.
-Future<bool> mayReplace(BuildContext context, WidgetRef ref, StatusKind kind, {bool always = false}) async {
+Future<bool> mayReplace(BuildContext context, WidgetRef ref, Moment kind, {bool always = false}) async {
   final s = Strings.of(context);
   final pair = ref.read(molyProvider).pair;
   if (pair == null) return false;
@@ -111,7 +112,7 @@ class _Card extends ConsumerWidget {
     final what = Row(
       spacing: 12,
       children: [
-        MomentPicture(status.kind, size: 40),
+        LivelyThing(sways: true, child: MomentPicture(status.kind, size: 40)),
         Expanded(child: words),
       ],
     );
@@ -134,12 +135,12 @@ class _Card extends ConsumerWidget {
       ],
     );
     return MolyPanel(
-      padding: const EdgeInsets.fromLTRB(
+      padding: const EdgeInsetsDirectional.fromSTEB(
         MolyTokens.spaceMd,
         MolyTokens.spaceSm,
         MolyTokens.spaceSm,
         MolyTokens.spaceSm,
-      ),
+      ).resolve(Directionality.of(context)),
       child: LayoutBuilder(
         builder: (context, room) {
           // The time itself is what one taps to move the end.
@@ -171,7 +172,7 @@ class _Card extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     left,
-                    Align(alignment: Alignment.centerRight, child: buttons),
+                    Align(alignment: AlignmentDirectional.centerEnd, child: buttons),
                   ],
                 );
         },

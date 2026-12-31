@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -21,18 +23,25 @@ import 'package:moly/core/routing/router.dart';
 import 'package:moly/core/network/api_client.dart';
 import 'package:moly/core/state/access.dart';
 import 'package:moly/core/state/appearance.dart';
+import 'package:moly/core/state/guide.dart';
 import 'package:moly/core/state/intro.dart';
+import 'package:moly/core/state/language.dart';
 import 'package:moly/core/state/moly_controller.dart';
+import 'package:moly/core/storage/vault.dart';
 import 'package:moly/core/theme/app_theme.dart';
 import 'package:moly/core/theme/tokens.g.dart';
 import 'package:moly/features/auth/progress_track.dart';
+import 'package:moly/features/guide/guide_steps.dart';
 import 'package:moly/features/partner/partner_screen.dart';
 import 'package:moly/features/settings/settings_screen.dart';
 import 'package:moly/features/shell/tab_shell.dart';
 import 'package:moly/shared/components/couple_scene.dart';
+import 'package:moly/shared/components/decide_bar.dart';
 import 'package:moly/shared/components/moly_character.dart';
 import 'package:moly/shared/components/moly_page.dart';
 import 'package:moly/shared/components/legal.dart';
+import 'package:moly/shared/components/live_time.dart';
+import 'package:moly/shared/components/liveliness.dart';
 import 'package:moly/shared/components/moments.dart';
 import 'package:moly/shared/components/my_moment.dart';
 import 'package:moly/shared/components/names.dart';
@@ -40,6 +49,7 @@ import 'package:moly/shared/components/room_header.dart';
 import 'package:moly/shared/components/sections.dart';
 import 'package:moly/shared/components/widget_picture.dart';
 
+import '../tool/widget_words.dart';
 import 'fakes.dart';
 
 /// The app with a fixed state: no network, no storage.
@@ -71,12 +81,20 @@ class _Fixed extends MolyController {
   }
 
   bool? verifiedAgreed;
+
+  /// What the server knows about the account. Null while it doesn't matter.
+  MolyState? account;
   final tried = <String>[];
 
   @override
   Future<bool> verify(String email, String code, {bool agreed = false}) async {
     tried.add(code);
     verifiedAgreed = agreed;
+    if (account case final account?) {
+      state = const MolyState(phase: Phase.signedOut);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      state = account;
+    }
     return false;
   }
 
@@ -120,10 +138,10 @@ class _Fixed extends MolyController {
   @override
   Future<void> enterPreview() async => enteredPreview = true;
 
-  void Function(StatusKind kind, Duration? duration)? onShare;
+  void Function(Moment kind, Duration? duration)? onShare;
 
   @override
-  Future<void> share(StatusKind kind, {Duration? duration}) async {
+  Future<void> share(Moment kind, {Duration? duration}) async {
     if (state.previewing) return super.share(kind, duration: duration);
     onShare!(kind, duration);
   }
@@ -167,6 +185,12 @@ Future<void> reading(WidgetTester tester) async {
 Future<void> close(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
   _container.dispose();
+}
+
+/// The page on top, also when it was opened on top of another one.
+String _place(GoRouter router) {
+  final top = router.routerDelegate.currentConfiguration.last;
+  return (top is ImperativeRouteMatch ? top.matches.uri : router.routerDelegate.currentConfiguration.uri).toString();
 }
 
 Future<void> Function(Finder finder, {bool settle}) tapper(WidgetTester tester) => (finder, {settle = true}) async {
@@ -233,7 +257,7 @@ void main() {
   );
   final hug = {...statusJson('HUG'), 'id': 'g1'};
 
-  final all = [for (final kind in StatusKind.values) kind.wire];
+  final all = [for (final kind in StatusKind.values) kind.wire, OwnMoment.kind];
 
   final cases = <String, (MolyState, String?)>{
     'splash offline': (const MolyState(offline: true), null),
@@ -290,11 +314,17 @@ void main() {
       null,
     ),
     'moments': (paired(pair(mine: statusJson('IN_MEETING'), kinds: all)), '/moments?kind=IN_MEETING'),
+    'a moment of one’s own': (paired(pair(kinds: all)), '/own-moment'),
+    'a moment of one’s own, changed': (paired(pair(kinds: all)), '/own-moment?of=OWN%20%F0%9F%8D%B3%20Cooking'),
     'widgets': (paired(pair(theirs: statusJson('AWAKE'))), '/widgets'),
     'personalize': (paired(pair(theirs: statusJson('AWAKE'))), '/personalize'),
     'plans': (paired(pair()), '/plans'),
     'settings': (paired(pair()), '/settings'),
     'delete account': (paired(pair()), '/delete-account'),
+    'guide': (paired(pair(kinds: all)), '/guide'),
+    'guide, sending love': (paired(pair()), '/guide?at=1'),
+    'guide, how the widget looks': (paired(pair(name: 'Maximiliana-Alexandrine')), '/guide?part=widget'),
+    'guide, a step': (paired(pair()), '/guide?part=steps&at=1'),
   };
 
   Future<GoRouter> open(
@@ -304,8 +334,10 @@ void main() {
     double text = 1,
     Size? size,
     FakeWidget? widgets,
-    void Function(StatusKind kind, Duration? duration)? onShare,
+    void Function(Moment kind, Duration? duration)? onShare,
     bool intro = false,
+    bool? guideDue,
+    bool lively = false,
     Access access = const Access(),
   }) async {
     FlutterSecureStorage.setMockInitialValues({});
@@ -321,6 +353,8 @@ void main() {
         accessProvider.overrideWith(() => _NoShop(access)),
         manifestProvider.overrideWith((ref) => manifest),
         introProvider.overrideWith(() => Intro(plays: intro)),
+        guideProvider.overrideWith(() => Guide(guideDue)),
+        livelyProvider.overrideWithValue(lively),
         widgetBridgeProvider.overrideWithValue(widgets ?? FakeWidget()),
       ],
     );
@@ -422,6 +456,293 @@ void main() {
     await tap(find.text('Continue as guest'));
     expect((_container.read(molyProvider.notifier) as _Fixed).enteredPreview, isTrue);
     await close(tester);
+  });
+
+  group('the guide', () {
+    const phones = TargetPlatformVariant({TargetPlatform.iOS, TargetPlatform.android});
+    final next = find.byKey(const ValueKey('next'));
+    final skip = find.byKey(const ValueKey('skip'));
+    final guest = MolyState(
+      phase: Phase.guest,
+      profile: me,
+      pair: pair(theirs: statusJson('AWAKE'), kinds: all),
+    );
+
+    testWidgets('opens once for someone new, and skipping it is enough', (tester) async {
+      final router = await open(tester, const MolyState(), null);
+      final moly = _container.read(molyProvider.notifier) as _Fixed;
+      moly.show(const MolyState(phase: Phase.signedOut));
+      await tester.pumpAndSettle();
+      expect(_place(router), '/welcome');
+      expect(await _container.read(vaultProvider).guideDue, isTrue, reason: 'also when Moly is closed before home');
+      moly.show(guest);
+      await tester.pumpAndSettle();
+      expect(_place(router), '/guide');
+      await tester.tap(skip);
+      await tester.pumpAndSettle();
+      expect(_place(router), '/home');
+      expect(await _container.read(vaultProvider).guideDue, isFalse);
+
+      // Signing out and in again on this phone is nothing new.
+      moly.show(const MolyState(phase: Phase.signedOut));
+      await tester.pumpAndSettle();
+      moly.show(paired(pair()));
+      await tester.pumpAndSettle();
+      expect(_place(router), '/home');
+      await close(tester);
+    });
+
+    testWidgets('leaves everybody else alone', (tester) async {
+      for (final due in const [null, false]) {
+        final router = await open(tester, paired(pair()), null, guideDue: due);
+        expect(_place(router), '/home');
+        await close(tester);
+      }
+    });
+
+    testWidgets('waits for the page about the two of you, and for someone who comes from the widget', (tester) async {
+      final router = await open(tester, paired(pair(), justPaired: true), null, guideDue: true);
+      expect(_place(router), '/together');
+      (_container.read(molyProvider.notifier) as _Fixed).show(paired(pair()));
+      await tester.pumpAndSettle();
+      expect(_place(router), '/guide');
+      router.go('/home/partner');
+      await tester.pumpAndSettle();
+      expect(_place(router), '/home/partner');
+      await close(tester);
+    });
+
+    testWidgets('shows every step with a picture and where to tap', (tester) async {
+      final iPhone = defaultTargetPlatform == TargetPlatform.iOS;
+      final router = await open(tester, paired(pair()), null, guideDue: true);
+      final seen = <String>[];
+      for (var page = 0; page < 20 && find.byType(PageView).evaluate().isNotEmpty; page++) {
+        for (final phone in tester.widgetList<GuidePhone>(find.byType(GuidePhone))) {
+          seen.add(phone.shot);
+          await tester.runAsync(() => rootBundle.load('assets/images/guide_${phone.shot}.webp'));
+          if (phone.step case final step?) {
+            expect(const Rect.fromLTRB(0, 0, 1, 1).intersect(step.tap), step.tap, reason: 'on the screen');
+            expect(find.text(step.title), findsOneWidget);
+          }
+        }
+        await tester.tap(next);
+        await tester.pumpAndSettle();
+      }
+      expect(
+        seen,
+        iPhone
+            ? ['ios_home', 'ios_hold', 'ios_edit', 'ios_menu', 'ios_find', 'ios_size']
+            : ['android_home', 'android_add', 'android_ask'],
+      );
+      expect(_place(router), iPhone ? '/home' : '/widgets', reason: 'where Android adds it');
+      expect(_container.read(guideProvider), isFalse);
+      await close(tester);
+    }, variant: phones);
+
+    testWidgets('a finger turns the pages, and going back turns them back', (tester) async {
+      await open(tester, paired(pair()), null, guideDue: true);
+      expect(find.text('Share a moment'), findsOneWidget);
+      await tester.fling(find.byType(PageView), const Offset(-300, 0), 900);
+      await tester.pumpAndSettle();
+      expect(find.text('Send some love'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^2 of ')), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Share a moment'), findsOneWidget);
+      // Two quick taps are two pages.
+      await tester.tap(next);
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      expect(find.text('On your home screen'), findsOneWidget);
+      await close(tester);
+    }, variant: phones);
+
+    testWidgets('its first page shows one moment after another, and shares none', (tester) async {
+      await open(tester, paired(pair(kinds: all)), '/guide');
+      expect(find.text('Love you'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 2400));
+      await tester.pumpAndSettle();
+      expect(find.text('Free for a call'), findsOneWidget);
+      expect((_container.read(molyProvider.notifier) as _Fixed).done, isEmpty);
+      await close(tester);
+    });
+
+    testWidgets('can be read again from the settings', (tester) async {
+      final router = await open(tester, paired(pair()), '/settings');
+      await tapper(tester)(find.byKey(const ValueKey('guide')));
+      expect(_place(router), '/guide');
+      await tester.tap(skip);
+      await tester.pumpAndSettle();
+      expect(_place(router), '/settings');
+      await close(tester);
+    });
+
+    testWidgets('begins with the widget for two who just found each other', (tester) async {
+      final router = await open(tester, paired(pair(), justPaired: true), null, guideDue: false);
+      await tapper(tester)(find.text('Add widget'));
+      expect(_place(router), '/guide?part=widget');
+      expect(find.text('See Juno without opening Moly.'), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('a step shows only the part of the phone where the finger goes', (tester) async {
+      final marks = find.byWidgetPredicate((widget) => '${widget.runtimeType}' == '_TapHere');
+      final iPhone = defaultTargetPlatform == TargetPlatform.iOS;
+      for (final size in const [Size(320, 568), Size(375, 667), Size(402, 780), Size(1024, 1366)]) {
+        for (var at = 0; at < (iPhone ? 5 : 2); at++) {
+          await open(tester, paired(pair()), '/guide?part=steps&at=$at', size: size);
+          final place = tester.getRect(find.byType(GuidePhone));
+          final mark = tester.getRect(find.descendant(of: find.byType(GuidePhone), matching: marks));
+          expect(place.contains(mark.topLeft), isTrue, reason: '$at on $size: $mark in $place');
+          expect(place.contains(mark.bottomRight), isTrue, reason: '$at on $size: $mark in $place');
+          final screen = tester.getSize(find.descendant(of: find.byType(GuidePhone), matching: find.byType(Image)));
+          expect(screen.height / screen.width, closeTo((iPhone ? 1391 : 1422) / 640, 0.01));
+          final frame = tester.getSize(
+            find.descendant(of: find.byType(GuidePhone), matching: find.byType(Container)).first,
+          );
+          expect(screen.width / frame.width, closeTo(0.944, 0.01), reason: 'a thin frame on both sides');
+          final part = tester.getSize(
+            find.descendant(of: find.byType(GuidePhone), matching: find.byType(ClipRect)).first,
+          );
+          expect(part.height, lessThan(screen.height * 0.75), reason: 'close enough to see what to tap');
+          await close(tester);
+        }
+      }
+    }, variant: phones);
+  });
+
+  group('the characters', () {
+    /// Whether anything still moves, a while after the page has come up.
+    Future<bool> moving(WidgetTester tester) async {
+      for (var i = 0; i < 12; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40))); // their pictures
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      // Between two frames of calm movement nothing is planned for a moment.
+      await tester.binding.delayed(const Duration(milliseconds: 40));
+      return tester.binding.hasScheduledFrame;
+    }
+
+    testWidgets('breathe on the page in sight, and only there', (tester) async {
+      final router = await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null, lively: true);
+      expect(await moving(tester), isTrue);
+      expect(find.byType(LivelyPicture), findsNWidgets(2));
+      router.go('/widgets');
+      expect(await moving(tester), isFalse, reason: 'nobody sees them now');
+      router.go('/home');
+      expect(await moving(tester), isTrue);
+      unawaited(router.push('/settings'));
+      expect(await moving(tester), isFalse, reason: 'another page lies above');
+      await close(tester);
+    });
+
+    testWidgets('sit still for someone who asked for less motion', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        disableAnimations: true,
+      );
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await open(tester, paired(pair(theirs: statusJson('AWAKE'))), null, lively: true);
+      expect(await moving(tester), isFalse);
+      expect(find.byType(LivelyPicture), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('a drawing springs at a touch and rests again, and sways while its moment is shared', (tester) async {
+      Future<void> show({required bool sways}) => tester.pumpWidget(
+        ProviderScope(
+          overrides: [livelyProvider.overrideWithValue(true)],
+          child: Center(
+            child: LivelyThing(
+              sways: sways,
+              child: const SizedBox.square(dimension: 50, child: ColoredBox(color: Colors.pink)),
+            ),
+          ),
+        ),
+      );
+      final box = find.byType(ColoredBox);
+      double height() {
+        final drawn = tester.renderObject<RenderBox>(box).getTransformTo(null);
+        return MatrixUtils.transformRect(drawn, Offset.zero & const Size.square(50)).height;
+      }
+
+      await show(sways: false);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      await tester.tap(box);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(height(), lessThan(48));
+      await tester.pumpAndSettle();
+      expect(height(), closeTo(50, 0.2));
+      await show(sways: true);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.binding.delayed(const Duration(milliseconds: 40));
+      expect(tester.binding.hasScheduledFrame, isTrue);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    test('eating has a drawing of its own, for both', () {
+      expect(Pose.of(Status.fromJson(statusJson('EATING'))), Pose.eating);
+      for (final base in manifest.options['base']!) {
+        for (final layer in ['', '_skin', '_hairColor', '_outfitColor']) {
+          expect(File('assets/characters/$base/eating$layer.webp').existsSync(), isTrue);
+        }
+      }
+    });
+
+    test('keep their feet on the ground, and never jump', () {
+      for (final pose in Pose.values) {
+        final life = Liveliness(pose);
+        var last = life.at(0.5, 0.1);
+        var widest = 0.0;
+        for (var frame = 0; frame < 60 * 20; frame++) {
+          life.pass(1 / 60);
+          expect(life.at(0.4, Liveliness.feet).distance, 0, reason: '$pose');
+          final head = life.at(0.5, 0.1);
+          expect((head - last).distance, lessThan(0.002), reason: '$pose moves softly');
+          widest = max(widest, head.distance);
+          last = head;
+        }
+        expect(widest, inInclusiveRange(0.008, 0.045), reason: '$pose can be seen, and is not wild');
+      }
+    });
+
+    test('spring when they change, and come to rest again', () {
+      final (life, calm) = (Liveliness(Pose.neutral), Liveliness(Pose.neutral));
+      life.spring();
+      double apart() => (life.at(0.5, 0.1) - calm.at(0.5, 0.1)).distance;
+      var most = 0.0;
+      for (var frame = 0; frame < 90; frame++) {
+        life.pass(1 / 60);
+        calm.pass(1 / 60);
+        most = max(most, apart());
+      }
+      expect(most, greaterThan(0.02));
+      expect(apart(), lessThan(0.0005));
+    });
+
+    test('have a hand to wave, a heart to beat and a phone to ring', () {
+      for (final base in manifest.options['base']!) {
+        for (final (pose, doing) in const [
+          (Pose.awake, Doing.wave),
+          (Pose.heartHug, Doing.beat),
+          (Pose.freeForCall, Doing.ring),
+          (Pose.needHug, Doing.reach),
+        ]) {
+          final details = Detail.of(Look({'base': base}), pose);
+          expect(details.map((detail) => detail.doing), everyElement(doing), reason: '$base $pose');
+          expect(details, isNotEmpty);
+          for (final detail in details) {
+            double far(double x, double y) =>
+                [for (var t = 0.0; t < 6; t += 0.05) detail.at(x, y, t).distance].reduce(max);
+            expect(far(detail.x + 0.04, detail.y - 0.02), greaterThan(0.002), reason: '$base $pose moves');
+            expect(far(0.5, 0.94), lessThan(0.001), reason: 'and nothing far away does');
+          }
+        }
+      }
+      expect(Detail.of(Look(const {'base': 'somebody new'}), Pose.awake), isEmpty);
+    });
   });
 
   group('the opening', () {
@@ -729,6 +1050,35 @@ void main() {
     await tap(find.textContaining('Already have an account?'));
     expect(find.text('1 of 2'), findsOneWidget);
     await close(tester);
+  });
+
+  testWidgets('signing in from the preview leads on, whatever the account is like', (tester) async {
+    final guest = MolyState(
+      phase: Phase.guest,
+      profile: me,
+      pair: pair(theirs: statusJson('AWAKE')),
+    );
+    for (final (from, account, to) in [
+      ('/home', paired(pair()), '/home'),
+      ('/widgets', paired(pair()), '/home'),
+      ('/home', paired(pair(), justPaired: true), '/together'),
+      ('/home', MolyState(phase: Phase.unpaired, profile: me), '/pair'),
+      ('/home', const MolyState(phase: Phase.needsCharacter), '/name'),
+    ]) {
+      final router = await open(tester, guest, from, guideDue: false);
+      (_container.read(molyProvider.notifier) as _Fixed).account = account;
+      unawaited(router.push('/sign-in?new=1&next=/')); // as the button on every tab does
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('email')), 'robin@example.com');
+      await tapper(tester)(find.byKey(const ValueKey('agree')));
+      await tapper(tester)(find.text('Send code'));
+      await tester.enterText(find.byKey(const ValueKey('code')), '123456');
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+      expect(_place(router), to, reason: 'from $from');
+      expect(find.text('Check your email'), findsNothing);
+      await close(tester);
+    }
   });
 
   testWidgets('email and code are one page that fades from step to step', (tester) async {
@@ -1151,7 +1501,7 @@ void main() {
   });
 
   testWidgets('opening the meeting editor shares nothing, sharing it sends the chosen time', (tester) async {
-    final sent = <(StatusKind, Duration?)>[];
+    final sent = <(Moment, Duration?)>[];
     final kinds = [for (final kind in StatusKind.values) kind.wire];
     final state = paired(Pair.fromJson(pairJson(mine: statusJson('AWAKE'), kinds: kinds)));
     final router = await open(tester, state, null, onShare: (kind, time) => sent.add((kind, time)));
@@ -1281,6 +1631,117 @@ void main() {
     await tester.drag(find.byType(Dismissible), const Offset(-350, 0), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(find.byType(Dismissible), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('a moment of one’s own is made, shared, put on Home, changed and deleted', (tester) async {
+    final sent = <(Moment, Duration?)>[];
+    final state = paired(pair(theirs: statusJson('AWAKE'), kinds: all));
+    final router = await open(tester, state, null, onShare: (kind, time) => sent.add((kind, time)));
+    tester.view.physicalSize = const Size(393, 3000);
+    final tap = tapper(tester);
+    final (save, title) = (find.byKey(const ValueKey('own-save')), find.byKey(const ValueKey('own-title')));
+    List<OwnMoment> own() => _container.read(appearanceProvider).own;
+
+    unawaited(router.push('/moments'));
+    await tester.pumpAndSettle();
+    await tap(find.byKey(const ValueKey('own-new')));
+    await tap(save);
+    expect(own(), isEmpty, reason: 'it needs a name');
+    expect(tester.widget<TextField>(title).focusNode!.hasFocus, isTrue);
+    await tester.enterText(title, '  Cooking for the two of us ');
+    await tap(find.byKey(const ValueKey('signs-emoji')));
+    await tap(find.byKey(const ValueKey('sign-🍳')));
+    await tester.enterText(find.byKey(const ValueKey('own-emoji')), 'x🍲y🥘z');
+    await tester.pumpAndSettle();
+    await tap(save);
+    const stew = OwnMoment('Cooking for the', '🥘');
+    expect(own(), [stew], reason: 'cut to what a widget has room for');
+
+    // Chosen straight away, and it says how it gets to Home.
+    expect(find.text('Pin it to Home or change the order.'), findsOneWidget);
+    expect(
+      tester.getRect(find.byKey(ValueKey('moment-${stew.id}'))).bottom,
+      lessThan(tester.getRect(find.byType(FloatingBar)).top),
+    );
+    await tap(find.byKey(const ValueKey('minutes-30')));
+    await tap(find.byKey(const ValueKey('share')));
+    expect(sent.single, (stew, const Duration(minutes: 30)));
+    expect(find.byKey(ValueKey('share-${stew.id}')), findsNothing, reason: 'not on Home by itself');
+
+    unawaited(router.push('/moments'));
+    await tester.pumpAndSettle();
+    await tap(find.byKey(ValueKey('moment-${stew.id}')));
+    await tap(find.byKey(ValueKey('moment-${stew.id}')));
+    expect(router.state.uri.path, '/own-moment', reason: 'a second tap changes it');
+    await tester.enterText(title, 'Dinner');
+    await tap(find.byKey(const ValueKey('signs-pictures')));
+    await tap(find.byKey(const ValueKey('sign-eating')));
+    await tap(save);
+    const dinner = OwnMoment('Dinner', 'eating');
+    expect(own(), [dinner]);
+
+    // From here it goes to the shortcuts, where it is put on Home.
+    await tap(find.byKey(const ValueKey('own-new')));
+    await tester.enterText(title, 'Nap');
+    await tap(save);
+    const nap = OwnMoment('Nap', 'love');
+    await tap(find.byKey(const ValueKey('own-pin')));
+    expect(router.state.uri.path, '/personalize');
+    await tap(find.byKey(const ValueKey('add-shortcut')));
+    await tap(find.byKey(ValueKey('pick-${dinner.id}')));
+    // One can also be made here, and takes the next place.
+    await tap(find.byKey(const ValueKey('own-new')).last);
+    await tester.enterText(title, 'Walk');
+    await tap(save);
+    const walk = OwnMoment('Walk', 'love');
+    expect(find.text('6 of 8 places on Home'), findsOneWidget);
+    await tap(find.byKey(const ValueKey('picked')));
+    await tap(find.byKey(const ValueKey('apply')));
+    expect(_container.read(appearanceProvider).favorites, [...Appearance.standardFavorites, dinner, walk]);
+    expect(own(), [dinner, nap, walk], reason: 'a draft from before brings nothing old back');
+    router.go('/home');
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('share-${dinner.id}')), findsOneWidget);
+    await tap(find.byKey(ValueKey('share-${dinner.id}')));
+    await tap(find.byKey(const ValueKey('how-long-done')));
+    expect(sent.last.$1, dinner);
+
+    unawaited(router.push('/moments'));
+    await tester.pumpAndSettle();
+    await tap(find.byKey(ValueKey('moment-${dinner.id}')));
+    await tap(find.byKey(ValueKey('moment-${dinner.id}')));
+    await tap(find.byKey(const ValueKey('own-delete')));
+    await tap(find.text('Delete').last);
+    expect(own(), [nap, walk]);
+    expect(find.byType(FloatingBar), findsNothing, reason: 'nothing is chosen any more');
+    router.go('/home');
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('share-${dinner.id}')), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('a server that doesn’t take own moments isn’t offered any', (tester) async {
+    await open(tester, paired(pair(kinds: [for (final kind in StatusKind.values) kind.wire])), '/moments');
+    expect(find.byKey(const ValueKey('own-new')), findsNothing);
+    await _container.read(appearanceProvider.notifier).keepOwn(const OwnMoment('Tea', '🫖'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tea'), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('what the partner named themself is said by their character', (tester) async {
+    const own = OwnMoment('Baking a cake', '🎂');
+    await open(tester, paired(pair(theirs: sharedJson(own), kinds: all)), null);
+    tester.view.padding = const FakeViewPadding(top: 59, bottom: 34); // a usual iPhone, where both have a bubble
+    addTearDown(tester.view.resetPadding);
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byType(CoupleScene), matching: find.text('Baking a cake')), findsOneWidget);
+    expect(find.descendant(of: find.byType(CoupleScene), matching: find.text('🎂')), findsOneWidget);
+    expect(
+      statusSays(Strings.of(tester.element(find.byType(CoupleScene))), Status.fromJson(sharedJson(own))),
+      own.title,
+    );
     await close(tester);
   });
 
@@ -1607,6 +2068,151 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('the language is chosen in the settings, holds at once and is kept', (tester) async {
+    await open(tester, paired(pair()), '/settings');
+    final tap = tapper(tester);
+    await tap(find.byKey(const ValueKey('language')));
+    await tap(find.text('हिन्दी'));
+    expect(find.text('सेटिंग्स'), findsOneWidget);
+    expect(await _container.read(vaultProvider).language, 'hi');
+    await tap(find.byKey(const ValueKey('language')));
+    await tap(find.text('English').last);
+    expect(find.text('Settings'), findsOneWidget);
+    await tap(find.byKey(const ValueKey('language')));
+    await tap(find.text('Like my phone').last);
+    expect(await _container.read(vaultProvider).language, isNull);
+    await close(tester);
+  });
+
+  // Left out while there is still much to add: flutter test --exclude-tags languages
+  group('in every language', () {
+    for (final path in const [
+      '/home',
+      '/home/partner',
+      '/widgets',
+      '/personalize',
+      '/settings',
+      '/moments?kind=BUSY',
+      '/guide',
+      '/guide?part=steps&at=1',
+      '/plans',
+      '/character',
+      '/delete-account',
+    ]) {
+      testWidgets('$path fits on the smallest phone', (tester) async {
+        await open(
+          tester,
+          paired(pair(theirs: statusJson('AWAKE'), mine: statusJson('BUSY'), kinds: all)),
+          path,
+          size: const Size(320, 568),
+        );
+        for (final language in LanguageChoice.names.keys) {
+          _container.read(languageProvider.notifier).choose(language);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 700));
+          expect(tester.takeException(), isNull, reason: language);
+        }
+        await close(tester);
+      }, tags: 'languages');
+    }
+    for (final path in const ['/welcome', '/sign-in?new=1']) {
+      testWidgets('$path fits on the smallest phone', (tester) async {
+        await open(tester, const MolyState(phase: Phase.signedOut), path, size: const Size(320, 568));
+        for (final language in LanguageChoice.names.keys) {
+          _container.read(languageProvider.notifier).choose(language);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 700));
+          expect(tester.takeException(), isNull, reason: language);
+        }
+        await close(tester);
+      }, tags: 'languages');
+    }
+
+    testWidgets('Arabic goes from right to left, but nobody changes places', (tester) async {
+      final router = await open(tester, paired(pair(theirs: statusJson('AWAKE'), kinds: all)), null);
+      _container.read(languageProvider.notifier).choose('ar');
+      await tester.pumpAndSettle();
+      final people = find.descendant(of: find.byType(CoupleScene), matching: find.byType(MolyCharacter));
+      expect(tester.getCenter(find.text('Juno').first).dx, lessThan(200));
+      expect(tester.getCenter(find.text('أنا')).dx, greaterThan(200));
+      expect(tester.getCenter(people.first).dx, lessThan(200), reason: 'the partner sits on the left');
+      // The tabs begin on the right, and the light goes with them.
+      final light = find.byKey(const ValueKey('highlight'));
+      final home = find.descendant(of: find.byType(SlidingTabs), matching: find.text('الرئيسية'));
+      expect(tester.getRect(light).contains(tester.getCenter(home)), isTrue);
+      final widgets = find.descendant(of: find.byType(SlidingTabs), matching: find.text('التزيين'));
+      await tester.tap(widgets);
+      await tester.pumpAndSettle();
+      expect(_place(router), '/personalize');
+      expect(tester.getRect(light).contains(tester.getCenter(widgets)), isTrue);
+      // A finger that is drawn along the bar takes the light with it.
+      final finger = await tester.startGesture(tester.getCenter(widgets));
+      await finger.moveBy(const Offset(60, 0));
+      await finger.moveTo(tester.getCenter(home));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(_place(router), '/home');
+      router.go('/widgets');
+      await tester.pumpAndSettle();
+      final wide = find.byKey(const ValueKey('size-medium'));
+      final mark = find.descendant(
+        of: find.ancestor(of: wide, matching: find.byType(Stack)).first,
+        matching: find.byType(AnimatedPositionedDirectional),
+      );
+      final marked = tester.getRect(find.descendant(of: mark, matching: find.byType(DecoratedBox)));
+      expect(marked.contains(tester.getCenter(wide)), isTrue, reason: 'the pink lies behind the chosen word');
+      await close(tester);
+    }, tags: 'languages');
+
+    test('there is a name to choose it by', () {
+      expect({for (final locale in Strings.supportedLocales) locale.languageCode}, LanguageChoice.names.keys.toSet());
+    }, tags: 'languages');
+
+    test('every text is there, with the same places to fill in', () {
+      Json words(String language) =>
+          jsonDecode(File('lib/core/localization/app_$language.arb').readAsStringSync()) as Json;
+      final english = words('en')..removeWhere((key, _) => key.startsWith('@'));
+      Set<String> places(Object? text) => {
+        for (final match in RegExp(r'\{([A-Za-z]+)[,}]').allMatches('$text')) match[1]!,
+      };
+      for (final language in LanguageChoice.names.keys) {
+        final here = words(language);
+        for (final MapEntry(:key, value: text) in english.entries) {
+          expect(here, contains(key), reason: language);
+          expect(places(here[key]), places(text), reason: '$language $key');
+        }
+      }
+    }, tags: 'languages');
+
+    test('what people say is short enough for a widget, where words are never cut off', () {
+      // Letters of Chinese, Japanese and Korean are twice as wide. Marks above and below take no room.
+      int wide(String text) => text.runes.fold(
+        0,
+        (sum, rune) =>
+            sum +
+            (RegExp(r'\p{Mn}|\p{Mc}', unicode: true).hasMatch(String.fromCharCode(rune))
+                ? 0
+                : rune > 0x2E7F
+                ? 2
+                : 1),
+      );
+      for (final language in LanguageChoice.names.keys) {
+        final words = jsonDecode(File('lib/core/localization/app_$language.arb').readAsStringSync()) as Json;
+        for (final MapEntry(:key, :value) in words.entries) {
+          if (!RegExp('^(say|status|send(Hug|Hi)|hugSent|hiSent)').hasMatch(key)) continue;
+          expect(wide(value as String), lessThanOrEqualTo(24), reason: '$language $key: $value');
+          if (key.startsWith('say')) expect(wide(value), lessThanOrEqualTo(19), reason: '$language $key: $value');
+        }
+      }
+    }, tags: 'languages');
+  });
+
+  test('the widgets have the same words. After a change: dart run tool/widget_words.dart', () {
+    for (final MapEntry(key: path, value: text) in widgetFiles(Directory.current).entries) {
+      expect(File(path).readAsStringSync(), text, reason: path);
+    }
+  });
+
   testWidgets('the settings end with the version of the app', (tester) async {
     final written = RegExp(
       r'^version: (.+)\+(\d+)$',
@@ -1653,12 +2259,64 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('on Android adding and applying float above the tabs, wherever the page is', (tester) async {
+    final widgets = FakeWidget()
+      ..onHome = [
+        PlacedWidget.fromJson(const {'id': 7, 'size': 'medium', 'design': 'pink_heart', 'color': 'signature'}),
+      ];
+    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/widgets', widgets: widgets);
+    await tester.pumpAndSettle();
+    final bar = find.byType(DecideBar);
+    final page = find.byKey(const PageStorageKey('widgets'));
+    final add = find.text('Add widget');
+    expect(add.hitTestable(), findsOneWidget, reason: 'without scrolling');
+    expect(tester.getRect(bar).bottom, lessThan(tester.getRect(find.byType(SlidingTabs)).bottom - 68));
+    await tester.drag(page, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(add.hitTestable(), findsOneWidget);
+
+    // A message stands above the bar, not on it.
+    await tester.tap(add);
+    await tester.pump(const Duration(milliseconds: 400));
+    final note = find.text('Your phone is asking whether to add it.');
+    expect(tester.getRect(note).bottom, lessThan(tester.getRect(bar).top));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    // The last words of the page are not hidden behind it.
+    await tester.drag(page, const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.text('Add it yourself')).bottom, lessThan(tester.getRect(bar).top));
+
+    // Changing a placed one: both ways out are there at once.
+    await tester.drag(page, const Offset(0, 3000));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('placed-7')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('placed-7')));
+    await tester.pumpAndSettle();
+    expect(find.text('Apply').hitTestable(), findsOneWidget);
+    expect(add, findsNothing);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(add.hitTestable(), findsOneWidget);
+
+    // A phone that can't ask: the steps are far below, and come into view.
+    widgets.canPlace = false;
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    final steps = tester.getRect(find.textContaining('Drag a widget'));
+    expect(steps.top, greaterThan(100));
+    expect(steps.bottom, lessThan(tester.getRect(bar).top));
+    await close(tester);
+  });
+
   testWidgets('on an iPhone a design is saved as soon as it is chosen', (tester) async {
     final widgets = FakeWidget()
       ..onHome = null
       ..canPlace = false
       ..worn = const WidgetLook(design: 'simple', color: 'winter');
-    await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/widgets', widgets: widgets);
+    final router = await open(tester, paired(pair(theirs: statusJson('AWAKE'))), '/widgets', widgets: widgets);
     tester.view.physicalSize = const Size(393, 2600);
     await tester.pumpAndSettle();
     final tap = tapper(tester);
@@ -1666,6 +2324,7 @@ void main() {
     expect(shown().design, 'simple', reason: 'begins with what the widgets wear');
     expect(find.byKey(const ValueKey('design-simple')).hitTestable(), findsOneWidget, reason: 'and shows it');
     expect(shown().color, 'winter');
+    expect(find.byType(DecideBar), findsNothing, reason: 'there is nothing to apply');
     await tap(find.byKey(const ValueKey('color-signature')));
     widgets.changes.clear();
     await tap(find.byKey(const ValueKey('design-bloom')));
@@ -1676,7 +2335,15 @@ void main() {
     expect(widgets.worn!.design, 'bloom', reason: 'but belongs to a plan');
     await tap(find.byKey(const ValueKey('design-simple')));
     await tap(find.byKey(const ValueKey('add-widget')));
-    expect(find.text('Saved. To add a widget, follow the steps below.'), findsOneWidget);
+    // No app can place a widget on an iPhone. The guide shows how, and leads back here.
+    expect(_place(router), '/guide?part=steps');
+    expect(find.text('Touch and hold'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('skip')));
+    await tester.pumpAndSettle();
+    expect(_place(router), '/widgets');
+    await tap(find.byKey(const ValueKey('step-4')));
+    expect(_place(router), '/guide?part=steps&at=3');
+    expect(find.text('Look for Moly'), findsOneWidget);
     await close(tester);
 
     // With a made-up partner there is no widget to change.
@@ -1945,7 +2612,7 @@ void main() {
 
   testWidgets('Busy asks for how long, says until when, and starts with an hour', (tester) async {
     final semantics = tester.ensureSemantics();
-    final sent = <(StatusKind, int)>[];
+    final sent = <(Moment, int)>[];
     await open(tester, paired(pair(kinds: all)), null, onShare: (kind, time) => sent.add((kind, time!.inMinutes)));
     final tap = tapper(tester);
     final (busy, done) = (find.byKey(const ValueKey('share-BUSY')), find.byKey(const ValueKey('how-long-done')));
@@ -2033,7 +2700,7 @@ void main() {
   });
 
   testWidgets('tapping what already runs changes its end instead of starting anew', (tester) async {
-    final sent = <StatusKind>[];
+    final sent = <Moment>[];
     await open(
       tester,
       paired(pair(mine: statusJson('BUSY'), kinds: all)),
@@ -2286,6 +2953,55 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('until when stays together, also where it needs a line of its own', (tester) async {
+    for (final wide in [393.0, 360.0, 320.0]) {
+      await open(
+        tester,
+        paired(pair(theirs: statusJson('TAKING_BREAK'), kinds: all)),
+        null,
+        size: Size(wide, 900),
+      );
+      final line = find.descendant(of: find.byType(LiveLabel), matching: find.textContaining('· Until'));
+      final words = tester.renderObject<RenderParagraph>(
+        find.descendant(of: line.first, matching: find.byType(RichText)),
+      );
+      final text = words.text.toPlainText();
+      final from = text.indexOf('Until');
+      final tops = words
+          .getBoxesForSelection(TextSelection(baseOffset: from, extentOffset: text.length))
+          .map((box) => box.top.round())
+          .toSet();
+      expect(tops, hasLength(1), reason: '$wide: "$text"');
+      await close(tester);
+    }
+  });
+
+  testWidgets('the names of moments keep clear of each other, on narrow phones too', (tester) async {
+    for (final wide in [430.0, 393.0, 360.0, 320.0]) {
+      await open(tester, paired(pair(kinds: all)), '/moments', size: Size(wide, 1200));
+      // Where the letters are. A name of two lines is as wide as its tile, whatever stands in it.
+      Rect letters(StatusKind kind) {
+        final words = tester.renderObject<RenderParagraph>(
+          find.descendant(of: find.byKey(ValueKey('moment-${kind.wire}')), matching: find.byType(RichText)),
+        );
+        return words
+            .getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: words.text.toPlainText().length))
+            .map((box) => box.toRect().shift(words.localToGlobal(Offset.zero)))
+            .reduce((a, b) => a.expandToInclude(b));
+      }
+
+      for (final (i, kind) in StatusKind.values.indexed) {
+        for (final other in StatusKind.values.skip(i + 1)) {
+          final (a, b) = (letters(kind), letters(other));
+          if (a.bottom <= b.top || b.bottom <= a.top) continue;
+          final gap = a.left < b.left ? b.left - a.right : a.left - b.right;
+          expect(gap, greaterThanOrEqualTo(7), reason: '$wide: ${kind.name} and ${other.name}');
+        }
+      }
+      await close(tester);
+    }
+  });
+
   testWidgets('sharing a moment: the times and the button float together, and nothing has to be scrolled', (
     tester,
   ) async {
@@ -2408,8 +3124,8 @@ void main() {
     await tester.pumpAndSettle();
     final look = me!.look;
     final cut = <String>{};
-    for (final kind in [...StatusKind.values, null]) {
-      final status = kind == null ? null : Status.fromJson(statusJson(kind.wire));
+    for (final kind in [...StatusKind.values, const OwnMoment('Mommy’s warm meal', '🥞'), null]) {
+      final status = kind == null ? null : Status.fromJson(sharedJson(kind));
       for (final design in Catalog.widgets) {
         for (final calm in [false, true]) {
           await tester.pumpWidget(
@@ -2488,8 +3204,8 @@ void main() {
     tester.view.physicalSize = const Size(393, 2600);
     await tester.pumpAndSettle();
     final look = me!.look;
-    for (final kind in [...StatusKind.values, null]) {
-      final status = kind == null ? null : Status.fromJson(statusJson(kind.wire));
+    for (final kind in [...StatusKind.values, const OwnMoment('Mommy’s warm meal', '🥞'), null]) {
+      final status = kind == null ? null : Status.fromJson(sharedJson(kind));
       for (final design in Catalog.widgets) {
         await tester.pumpWidget(
           MaterialApp(

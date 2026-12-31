@@ -7,6 +7,7 @@ import '../../core/localization/strings.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../shared/components/liveliness.dart';
 import '../../shared/components/moly_page.dart';
 
 /// The first screen, after the owner's design. It keeps its own colours, whatever theme was used last on
@@ -63,7 +64,7 @@ class WelcomeScreen extends ConsumerWidget {
                               widthFactor: 0.683,
                               child: ConstrainedBox(
                                 constraints: const BoxConstraints(minHeight: 200),
-                                child: const _Couple(),
+                                child: const LivelyAsset('assets/images/couple.webp'),
                               ),
                             ),
                           ),
@@ -152,17 +153,4 @@ class WelcomeScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// As a background it has no size of its own, so the column alone decides the height.
-class _Couple extends StatelessWidget {
-  const _Couple();
-
-  @override
-  Widget build(BuildContext context) => const DecoratedBox(
-    decoration: BoxDecoration(
-      image: DecorationImage(image: AssetImage('assets/images/couple.webp'), fit: BoxFit.contain),
-    ),
-    child: SizedBox.expand(),
-  );
 }

@@ -5,6 +5,7 @@
 | Backend, against a real PostgreSQL | `cd backend && ./mvnw test` | Java 25, Docker. On this PC run it inside WSL |
 | Rewrite the API contract after a deliberate change | `./mvnw test -Dtest=OpenApiTest -Dcontracts.write=true` | same |
 | App: state rules, every screen at 200% text, tap targets, labels | `cd mobile && flutter test` | Flutter |
+| The same without the languages, while features are still being added | `flutter test --exclude-tags languages` | Flutter |
 | Static analysis and format | `flutter analyze`, `dart format --set-exit-if-changed lib test` | Flutter |
 | Theme and manifest copies are current, text contrast | `node design-system/scripts/generate.mjs --check` | Node |
 | Android widget: whose colors hold when, and when a plan ends | `cd mobile/android && ./gradlew app:testDebugUnitTest` | Android Studio's Java |

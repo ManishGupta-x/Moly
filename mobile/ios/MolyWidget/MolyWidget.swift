@@ -118,5 +118,6 @@ struct WidgetView: View {
         .lineLimit(1).minimumScaleFactor(0.7)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+        .environment(\.locale, card.display.locale)
     }
 }

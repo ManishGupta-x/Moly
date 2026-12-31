@@ -36,6 +36,8 @@ class WidgetContent(
         /** What the partner would say, and the drawing that belongs to the moment. */
         val says: String,
         val picture: String,
+        /** What the partner chose instead of a drawing. */
+        val emoji: String?,
         val until: String?,
         val sharedAt: Instant?,
         val sharedText: String?,
@@ -70,6 +72,7 @@ class WidgetContent(
             "STUDYING" to Moment(R.string.status_studying, R.string.status_studying, "moment_studying"),
             "FOCUSING" to Moment(R.string.status_focusing, R.string.status_focusing, "moment_focusing"),
             "ON_MY_WAY" to Moment(R.string.status_on_my_way, R.string.say_on_my_way, "moment_onway"),
+            "TRAVELLING" to Moment(R.string.status_travelling, R.string.say_travelling, "moment_travelling"),
             "TAKING_BREAK" to Moment(R.string.status_taking_break, R.string.status_taking_break, "moment_break"),
             "NEED_HUG" to Moment(R.string.status_need_hug, R.string.say_need_hug, "moment_needhug"),
             "THINKING_OF_YOU" to Moment(R.string.status_thinking_of_you, R.string.status_thinking_of_you, "moment_thinking"),
@@ -77,6 +80,7 @@ class WidgetContent(
             "EATING" to Moment(R.string.status_eating, R.string.say_eating, "moment_eating"),
             "WORKING_OUT" to Moment(R.string.status_working_out, R.string.status_working_out, "moment_gym"),
             "WATCHING" to Moment(R.string.status_watching, R.string.status_watching, "moment_watching"),
+            "GAMING" to Moment(R.string.status_gaming, R.string.status_gaming, "moment_gaming"),
             "UNWELL" to Moment(R.string.status_unwell, R.string.status_unwell, "moment_unwell"),
         )
         private val unknown = Moment(R.string.status_unknown, R.string.status_unknown, "icon_moly")
@@ -94,21 +98,28 @@ class WidgetContent(
 
         /** The partner plans around the end of these. Same as StatusKind.hasEnd in Dart. */
         private val withEnd = setOf(
-            "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "FREE_FOR_CALL", "ON_MY_WAY", "TAKING_BREAK", "EATING", "WORKING_OUT", "WATCHING",
+            "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "FREE_FOR_CALL", "ON_MY_WAY", "TRAVELLING", "TAKING_BREAK", "EATING", "WORKING_OUT", "WATCHING", "GAMING", "OWN",
         )
 
         /** For moments without a pose of their own. Same as Pose.of in Dart. */
         private val poses = mapOf(
-            "THINKING_OF_YOU" to "missing_you", "LOVE_YOU" to "heart_hug", "EATING" to "taking_break", "WORKING_OUT" to "on_my_way",
-            "WATCHING" to "phone", "UNWELL" to "need_hug",
+            "THINKING_OF_YOU" to "missing_you", "LOVE_YOU" to "heart_hug", "WORKING_OUT" to "on_my_way",
+            "WATCHING" to "phone", "UNWELL" to "need_hug", "TRAVELLING" to "on_my_way",
         )
 
-        fun load(context: Context, look: WidgetLook): WidgetContent {
+        /** Whether the partner chose an emoji. Otherwise a sign is the name of one of Moly's drawings. */
+        fun isEmoji(sign: String?) = !sign.isNullOrEmpty() && sign.none { it in 'a'..'z' }
+
+        /** The kind that a moment of one's own borrows drawing and pose from. */
+        fun borrowed(sign: String?): String? = kinds.entries.firstOrNull { it.value.picture == "moment_$sign" }?.key
+
+        fun load(phone: Context, look: WidgetLook): WidgetContent {
+            val context = phone.inMolysLanguage()
             val store = WidgetStore(context)
             val snapshot = store.snapshot()
             val blush = MolyTokens.palettes.getValue("blush")
             if (store.hidden || snapshot == null) {
-                val nobody = Words(null, "", "", none.picture, null, null, null, null, quiet = true)
+                val nobody = Words(null, "", "", none.picture, null, null, null, null, null, quiet = true)
                 return WidgetContent(
                     null, null, blush, plain = true, calm = true, null, nobody, sent = null, canSend = false, store.hidden,
                     context.getString(if (store.hidden) R.string.app_name else R.string.widget_open),
@@ -135,11 +146,15 @@ class WidgetContent(
             val plain = look.calm || design.flat
             val palette = tint ?: if (design.ink == androidx.compose.ui.graphics.Color.White) MolyTokens.palettes.getValue("midnight") else blush
 
-            val moment = gesture?.let { gestures.getValue(it.kind).first } ?: status?.let { kinds[it.kind] ?: unknown } ?: none
+            val own = status?.takeIf { gesture == null && it.kind == "OWN" && !it.title.isNullOrBlank() }
+            // What it is, or what it looks like.
+            val kind = if (own != null) borrowed(own.sign) else status?.kind
+            val moment = gesture?.let { gestures.getValue(it.kind).first } ?: status?.let { kinds[kind] ?: unknown } ?: none
             val shared = (gesture ?: status)?.createdAt
             val together = snapshot.togetherSince?.takeIf { look.showDays }?.let { Together.since(it, LocalDate.now()) }
             val words = Words(
-                snapshot.name.takeIf { look.showName }, context.getString(moment.what), context.getString(moment.says), moment.picture,
+                snapshot.name.takeIf { look.showName }, own?.title ?: context.getString(moment.what), own?.title ?: context.getString(moment.says),
+                moment.picture, own?.sign?.takeIf(::isEmoji),
                 until = status?.takeIf { gesture == null && it.kind in withEnd }?.let { context.time(R.string.until, it.expiresAt) },
                 shared, shared?.let { context.time(R.string.shared_at, it) },
                 days = when {
@@ -153,7 +168,7 @@ class WidgetContent(
             val pose = when {
                 gesture != null -> gestures.getValue(gesture.kind).second
                 status == null || design.resting == "heart_hug" && status.kind == "MISSING_YOU" -> design.resting
-                status.kind in kinds -> poses[status.kind] ?: status.kind.lowercase()
+                kind in kinds -> poses[kind] ?: kind!!.lowercase()
                 else -> "neutral"
             }
             val spoken = when { // how long together

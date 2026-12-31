@@ -16,20 +16,20 @@ class Design(
 
 object MolyTokens {
     val palettes = mapOf(
-        "blush" to Palette(0, Color(0xFFF8D9DF), Color(0xFF542339)),
-        "lavender" to Palette(0, Color(0xFFE7DBFA), Color(0xFF35234F)),
-        "sage" to Palette(0, Color(0xFFD8EAD6), Color(0xFF1F3A2B)),
-        "midnight" to Palette(0, Color(0xFF332D4A), Color(0xFFF4ECFF)),
-        "picnic" to Palette(1, Color(0xFFFFDCC6), Color(0xFF4E2412)),
-        "cafe" to Palette(1, Color(0xFFD5E5F1), Color(0xFF1D3244)),
-        "rose" to Palette(1, Color(0xFFFFD4E2), Color(0xFF4F1830)),
-        "starglow" to Palette(1, Color(0xFF2C3659), Color(0xFFF3F0E6)),
-        "cherry" to Palette(2, Color(0xFFFBDCE4), Color(0xFF4B1F33)),
-        "ocean" to Palette(2, Color(0xFFCFE8EA), Color(0xFF12363E)),
-        "autumn" to Palette(2, Color(0xFFF6DDBD), Color(0xFF44240F)),
-        "winter" to Palette(2, Color(0xFF2F3E58), Color(0xFFEAF2FF)),
+        "blush" to Palette(0, Color(0xFFFFCBD7), Color(0xFF542339)),
+        "lavender" to Palette(0, Color(0xFFE8CFFF), Color(0xFF35234F)),
+        "sage" to Palette(0, Color(0xFFC3E8C8), Color(0xFF1F3A2B)),
+        "midnight" to Palette(0, Color(0xFF29203D), Color(0xFFF4ECFF)),
+        "picnic" to Palette(1, Color(0xFFFFCFB2), Color(0xFF4E2412)),
+        "cafe" to Palette(1, Color(0xFFC1E0F1), Color(0xFF1D3244)),
+        "rose" to Palette(1, Color(0xFFFFC3DC), Color(0xFF4F1830)),
+        "starglow" to Palette(1, Color(0xFF1D284C), Color(0xFFF3F0E6)),
+        "cherry" to Palette(2, Color(0xFFFFCEDE), Color(0xFF4B1F33)),
+        "ocean" to Palette(2, Color(0xFFB4E6E6), Color(0xFF12363E)),
+        "autumn" to Palette(2, Color(0xFFFFD2A5), Color(0xFF44240F)),
+        "winter" to Palette(2, Color(0xFF1C304A), Color(0xFFEAF2FF)),
     )
-    val momentPalettes = mapOf("AWAKE" to "blush", "MISSING_YOU" to "blush", "NEED_HUG" to "blush", "SLEEPING" to "midnight", "FOCUSING" to "midnight", "BUSY" to "lavender", "IN_MEETING" to "lavender", "STUDYING" to "lavender", "FREE_FOR_CALL" to "sage", "ON_MY_WAY" to "sage", "TAKING_BREAK" to "sage", "THINKING_OF_YOU" to "blush", "LOVE_YOU" to "blush", "EATING" to "sage", "WORKING_OUT" to "sage", "WATCHING" to "lavender", "UNWELL" to "lavender")
+    val momentPalettes = mapOf("AWAKE" to "blush", "MISSING_YOU" to "blush", "NEED_HUG" to "blush", "SLEEPING" to "midnight", "FOCUSING" to "midnight", "BUSY" to "lavender", "IN_MEETING" to "lavender", "STUDYING" to "lavender", "FREE_FOR_CALL" to "sage", "ON_MY_WAY" to "sage", "TRAVELLING" to "sage", "TAKING_BREAK" to "sage", "THINKING_OF_YOU" to "blush", "LOVE_YOU" to "blush", "EATING" to "sage", "WORKING_OUT" to "sage", "WATCHING" to "lavender", "UNWELL" to "lavender", "GAMING" to "lavender", "OWN" to "blush")
     val designs = listOf(
         Design("pink_heart", 0, "pink_heart", 1180f, 745f, 770f, 800f, 100f, 80f, 660f, 640f, 780f, Color(0xFF4A2036), "heart_hug", centered = false, flat = false, front = false),
         Design("moonlight", 0, "moonlight", 465f, 715f, 716f, 800f, 900f, 80f, 600f, 640f, 70f, Color(0xFFFFFFFF), "phone", centered = false, flat = false, front = true),

@@ -33,8 +33,12 @@ class WidgetPicture extends ConsumerWidget {
 
   static Size box(bool small) => small ? const Size(164, 164) : const Size(344, 172);
 
+  /// It is a picture of the widget, which has its own places. In no language it is the other way round.
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) =>
+      Directionality(textDirection: TextDirection.ltr, child: _card(context, ref));
+
+  Widget _card(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
     final design = Catalog.widgets.firstWhere((d) => d.id == look.design, orElse: () => Catalog.widgets.first);
     final small = size == WidgetSize.small;
@@ -242,7 +246,7 @@ class WidgetPicture extends ConsumerWidget {
   /// About what shines through a panel on a dark scene.
   static Color? _dusk(WidgetDesign design) => switch (design.id) {
     'moonlight' => _Panel.dusk,
-    'heart_locket' => const Color(0xFF752B45),
+    'heart_locket' => const Color(0xFF740836),
     _ => null,
   };
 
@@ -336,8 +340,12 @@ class WidgetPicture extends ConsumerWidget {
   static Widget _bear(double height) =>
       Image.asset('assets/images/gesture_hi.webp', height: height, excludeFromSemantics: true);
 
-  Widget _line(String words, double size, int weight, Color ink, {double height = 1.2}) =>
-      _Fitting(words, _even(ink, size, weight, height: height));
+  Widget _line(String words, double size, int weight, Color ink, {double height = 1.2, double least = 0.6}) =>
+      _Fitting(words, _even(ink, size, weight, height: height), least: least);
+
+  /// The large line in a bubble. A name that somebody chose themself can be longer than what Moly says.
+  Widget _says(String words, double size, Color ink, {double height = 1.2}) =>
+      _line(words, size, 700, ink, height: height, least: 0.5);
 
   /// The same for a time, which changes while one looks.
   Widget _ago(DateTime shared, TextStyle style) => FittedBox(
@@ -419,7 +427,7 @@ class WidgetPicture extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _line(chat.says, (chat.quiet ? 15.5 : 16.5) * u * max(0.9, narrow), 700, panel.ink, height: 1.15),
+                      _says(chat.says, (chat.quiet ? 15.5 : 16.5) * u * max(0.9, narrow), panel.ink, height: 1.15),
                       if (chat.until case final until?) _line(until, quiet, 500, soft, height: 1.15),
                       if (chat.shared case final shared?) _ago(shared, _even(soft, quiet, 500, height: 1.15)),
                     ],
@@ -456,7 +464,7 @@ class WidgetPicture extends ConsumerWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [_line(chat.says, 13.5, 700, panel.ink, height: 1.15), ?chat.since(style)],
+                    children: [_says(chat.says, 13.5, panel.ink, height: 1.15), ?chat.since(style)],
                   ),
                 ),
               ],
@@ -502,7 +510,7 @@ class WidgetPicture extends ConsumerWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: look.calm ? CrossAxisAlignment.center : CrossAxisAlignment.start,
           children: [
-            _line(chat.says, 13, 700, ink),
+            _says(chat.says, 13, ink),
             ?chat.second(_even(ink.withValues(alpha: 0.85), 10.5, 500, height: 1.1)),
           ],
         ),
@@ -533,7 +541,7 @@ class WidgetPicture extends ConsumerWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _line(chat.says, chat.quiet ? 13.5 : 14.5, 700, ink, height: 1.15),
+            _says(chat.says, chat.quiet ? 13.5 : 14.5, ink, height: 1.15),
             ?chat.second(_even(ink.withValues(alpha: 0.85), 11, 500, height: 1.15)),
           ],
         ),
@@ -667,7 +675,7 @@ class _Panel {
   Color get tap => _dark ? const Color(0xFFFFB7DA) : fill;
 
   /// About what shines through a panel in the moonlight.
-  static const dusk = Color(0xFF735C94);
+  static const dusk = Color(0xFF69448A);
 
   static Color _white(double alpha) => Colors.white.withValues(alpha: alpha);
 }
@@ -788,7 +796,10 @@ class _Calendar extends CustomPainter {
 /// One line that becomes smaller instead of being cut off, down to three fifths, as the phone itself does it. The line
 /// keeps its height, so nothing around it moves.
 class _Fitting extends StatelessWidget {
-  const _Fitting(this.words, this.style);
+  const _Fitting(this.words, this.style, {this.least = 0.6});
+
+  /// How small it may become.
+  final double least;
 
   final String words;
   final TextStyle style;
@@ -801,7 +812,7 @@ class _Fitting extends StatelessWidget {
         textDirection: Directionality.of(context),
         maxLines: 1,
       )..layout();
-      final part = whole.width <= box.maxWidth ? 1.0 : max(0.6, box.maxWidth / whole.width * 0.99);
+      final part = whole.width <= box.maxWidth ? 1.0 : max(least, box.maxWidth / whole.width * 0.99);
       final height = whole.height;
       whole.dispose();
       return SizedBox(

@@ -38,7 +38,7 @@ Built and tested on the development computer. Not on the test server, not in a s
 - [x] iPhone widget: send a hug or a hi from it, and see one that arrives (D34)
 - [x] Offer "Hi" in the app too, where the server knows it (D40)
 - [ ] iPhone widget: on a real iPhone, does the age go on counting while one looks at it? In simulators it can stop, and once the line was empty ([device-runs](docs/testing/device-runs.md))
-- [ ] Server: run the tests with the anniversary and the gestures from a widget in them. They were written without Java 25 at hand
+- [ ] Server: run the tests with the anniversary, the gestures from a widget and moments of one's own in them. They were written without Java 25 at hand
 - [ ] Android widget: the same change for a refusal (`RefreshWorker.kt`) has been built. Try it
 - [x] Android: moment ends while the app is killed, with the new widget
 - [ ] Android: update from the old version, the placed widget keeps the postcard look
@@ -65,13 +65,15 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [ ] The full app instead of a preview: the strip above the tabs is gone, the "Nothing sent" notes are left. Tapping something that needs an account opens sign-in at once, then continues there. Today a dialog comes first
 - [x] More gradient colors: behind every page and on the main buttons, in all twelve themes
 - [ ] More scrolling. Home and most pages scroll already, so first name the screens that feel too fixed
-- [ ] Smooth animations for characters and moment pictures. Today things only fade
+- [x] Smooth animations for the characters (D46)
+- [x] Smooth animations for the pictures of the moments (D46)
 - [x] New app icon: the Blush heart, also on the opening screens and on widgets without a partner. Seen on a simulated iPhone, not yet on an Android phone
 - [ ] More colorful widgets. 0.2 has ten designs and twelve themes: look at them on a real phone and note what is still too plain
 
 ### New features
 
-- [ ] Traveling, as a new moment with its own picture and poses
+- [x] Travelling and playing a game, as new moments with their own pictures
+- [x] Moments of one's own, with a name and a drawing or an emoji
 - [x] Anniversary: enter the date, then see how many days together in the app and on the widget (D33). The Android widget shows it since D42
 - [ ] Share a photo that disappears after 24 hours, shows on the widget and can be saved to the phone
 - [ ] Sleeping ends when the phone has been used for a minute. Check first what Android and iPhone allow
@@ -82,7 +84,7 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [ ] Paid plans: Plus, Pro and Lifetime are built, with a test shop only. Real buying is missing
 - [ ] RevenueCat handles the subscriptions, instead of our own receipt checks with Google and Apple
 - [ ] Hearts as the currency in the app
-- [ ] Buy with hearts: clothes, new avatars, new phones. Clothes are only colors today, a new shape needs all fourteen poses
+- [ ] Buy with hearts: clothes, new avatars, new phones. Clothes are only colors today, a new shape needs all sixteen poses
 - [ ] Jewelry and other gifts for the partner, bought with hearts
 - [ ] Gift a membership to the partner or to friends. A plan already covers the partner while paired. Check what the stores allow
 
@@ -93,12 +95,13 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 ### Already in 0.2
 
 - [x] Add a widget straight from the app (Android). iOS allows no app to do this, so Moly explains the steps
-- [x] Instructions for adding the widget to the home screen
+- [x] Instructions for adding the widget to the home screen, since D45 with a real picture for every step
+- [x] A guide for someone new, once and with "Skip" (D45)
 - [x] Continue without signing in and explore the app
 - [x] In a meeting, with a timer
 - [x] More moments: studying, deep focus, on my way, taking a break, need a hug
 - [x] And six more: thinking of you, love you, eating, working out, watching a show, not feeling well (D38)
-- [ ] Poses of their own for those six. Until then the characters borrow one
+- [ ] Poses of their own for those six and for travelling. Eating and playing have one, the others borrow
 - [x] Pages and tabs fade, nothing slides
 - [x] Own pictures for the sun and every other moment, no emojis
 - [x] "10s ago" and "2 mins ago" instead of 21:09. The widget counts in minutes. Moments with an end also say until when
@@ -123,7 +126,7 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [ ] Confirmation email after an account deletion
 - [ ] Data export
 - [x] A way in without an account, and a widget hint on home after pairing
-- [ ] App settings: language, about
+- [x] App settings: language (D47), about
 - [x] Terms of use and privacy policy in the app. New accounts have to tick the terms (D26)
 - [ ] **Before anyone outside the test signs up:** fill in everything in double brackets in `mobile/assets/legal`, and have a lawyer read both texts. Until then both pages say that they are a draft
 - [ ] Keep on the server which terms an account agreed to, and when. So far only the phone knows
@@ -135,7 +138,7 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [x] iPhone: quiet pushes that refresh the widget and the open app, tried between two simulators (D31)
 - [ ] Server: APNs sender behind `PushSender`, a column for the widget's own address, no more than about three background pushes an hour
 - [ ] Android: FCM sender behind `PushSender`, token registration in the app, stale-token cleanup
-- [ ] More hairstyles (each one is a new set of fourteen poses)
+- [ ] More hairstyles (each one is a new set of sixteen poses)
 - [ ] Android widget: instrumented tests for `WidgetStore` and drawing. So far only checked by hand
 - [x] Release signing for Android reads `android/key.properties`
 - [ ] Create the upload key, after the owner's yes
@@ -152,5 +155,6 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [ ] Real devices: Pixel, Samsung and one maker with strict battery saving, following Plan.md §7
 - [ ] TalkBack and VoiceOver with someone who uses them
 - [x] Dark mode: Midnight and other dark themes
-- [ ] Second language, including one written right to left
+- [x] Thirteen more languages, one of them written right to left (D47)
+- [ ] Have each language read by someone who speaks it
 - [ ] Load test

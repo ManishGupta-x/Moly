@@ -11,7 +11,7 @@ Our representative in the European Union: [[NAME, ADDRESS AND EMAIL, NEEDED IF W
 - Your nickname and your character, to show them to your partner. Until your account is erased.
 - Who you are paired with, and since when. After you disconnect, a note that the pairing existed and when it ended stays until one of the two accounts is erased.
 - The day you two count from, if one of you enters it. Until one of you removes it or disconnects.
-- The moment you are sharing, with its start and end. Until it ends, at most 24 hours. A list of recent changes is deleted after 24 hours. Disconnecting deletes both at once.
+- The moment you are sharing, with its start and end, and its name and picture if you made it yourself. Until it ends, at most 24 hours. A list of recent changes is deleted after 24 hours. Disconnecting deletes both at once.
 - Hugs, kisses and other replies. At most 4 hours.
 - Codes for signing in, only in a scrambled form. 10 minutes.
 - Invites, only in a scrambled form. Up to a day after they run out.
@@ -25,7 +25,7 @@ Our representative in the European Union: [[NAME, ADDRESS AND EMAIL, NEEDED IF W
 Moly doesn’t ask for your location, your contacts, your photos or your microphone.
 
 # What stays on your phone
-How Moly looks, your shortcuts, when you agreed to the terms, and a copy of your last moments for the widget. Your widget can be seen by anyone who sees your phone. You can hide your partner there.
+How Moly looks, your shortcuts, the moments you made yourself, when you agreed to the terms, and a copy of your last moments for the widget. Your widget can be seen by anyone who sees your phone. You can hide your partner there.
 
 # Why we are allowed to
 - To do what you signed up for (Article 6(1)(b) of the GDPR): your account, your character, pairing, moments, replies and purchases.

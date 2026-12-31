@@ -19,6 +19,7 @@ import '../../shared/components/my_moment.dart';
 import '../../shared/components/names.dart';
 import '../../shared/components/needs_partner.dart';
 import '../../shared/components/sections.dart';
+import 'own_moment_screen.dart';
 
 /// Every moment, and how long it lasts. Opening this or choosing something never shares by itself.
 class MomentsScreen extends ConsumerStatefulWidget {
@@ -32,7 +33,11 @@ class MomentsScreen extends ConsumerStatefulWidget {
 }
 
 class _MomentsScreenState extends ConsumerState<MomentsScreen> {
-  late StatusKind? _kind = widget.kind;
+  late Moment? _kind = widget.kind;
+
+  /// Just made, and chosen since. How it gets to Home is said once.
+  OwnMoment? _made;
+  final _madeTile = GlobalKey();
   Duration? _duration;
   bool _custom = false;
   final _minutes = TextEditingController();
@@ -48,7 +53,7 @@ class _MomentsScreenState extends ConsumerState<MomentsScreen> {
     super.dispose();
   }
 
-  Duration _usual(StatusKind kind) => ref.read(appearanceProvider).usual(kind);
+  Duration _usual(Moment kind) => ref.read(appearanceProvider).usual(kind);
 
   /// Null while the custom field holds nothing the server would take.
   Duration? get _chosen {
@@ -59,16 +64,38 @@ class _MomentsScreenState extends ConsumerState<MomentsScreen> {
         : Duration(minutes: minutes);
   }
 
-  /// [tile] is what was tapped.
-  void _choose(StatusKind kind, BuildContext tile) {
-    setState(() {
-      _kind = kind;
-      _duration = null;
-      _custom = false;
-    });
+  void _select(Moment? kind) => setState(() {
+    _kind = kind;
+    _made = null;
+    _duration = null;
+    _custom = false;
+  });
+
+  /// Makes a moment of one's own, or changes one. It is chosen straight away, ready to be shared.
+  Future<void> _name([OwnMoment? before]) async {
+    final own = await nameMoment(context, before);
+    if (!mounted) return;
+    if (own == null) {
+      if (before != null && !ref.read(ownMomentsProvider).contains(before)) _select(null); // deleted
+      return;
+    }
+    if (own == before) return;
+    _select(own);
+    if (before == null) setState(() => _made = own);
+    _uncover(() => _madeTile.currentContext);
+  }
+
+  void _choose(Moment kind, BuildContext tile) {
+    _select(kind);
+    _uncover(() => tile.mounted ? tile : null);
+  }
+
+  /// Brings the usual time into view, and the chosen moment out from under the card with the button.
+  void _uncover(BuildContext? Function() where) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !tile.mounted) return;
-      final usual = _times[_usual(kind).inMinutes]?.currentContext;
+      final tile = mounted ? where() : null;
+      if (tile == null) return;
+      final usual = _times[_usual(_kind!).inMinutes]?.currentContext;
       if (usual != null) unawaited(Scrollable.ensureVisible(usual, alignment: 0.5));
       // On a low screen the button may cover what was just chosen.
       Rect? place(BuildContext? part) => switch (part?.findRenderObject()) {
@@ -98,6 +125,7 @@ class _MomentsScreenState extends ConsumerState<MomentsScreen> {
     if (pair == null) return const Scaffold();
     final kind = _kind;
     final usual = kind == null ? null : _usual(kind);
+    final own = ref.watch(ownMomentsProvider);
     final choices = kind == null
         ? const <int>{}
         : ({...(kind.usual > const Duration(minutes: 60) ? _long : _short), usual!.inMinutes}.toList()..sort());
@@ -114,6 +142,7 @@ class _MomentsScreenState extends ConsumerState<MomentsScreen> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (_made != null) _pinHint(s),
                       _timesRow(s, choices, usual!),
                       if (_custom)
                         Padding(
@@ -165,7 +194,7 @@ class _MomentsScreenState extends ConsumerState<MomentsScreen> {
                     builder: (tile) => MomentTile(
                       key: ValueKey('moment-${option.wire}'),
                       kind: option,
-                      label: option.label(s),
+                      label: option.action(s),
                       selected: option == kind,
                       onTap: pair.paused ? null : () => _choose(option, tile),
                     ),
@@ -173,9 +202,48 @@ class _MomentsScreenState extends ConsumerState<MomentsScreen> {
               ],
             ),
           ],
+        if (pair.takesOwn) ...[
+          MolyHeading(s.ownTitle),
+          TileGrid(
+            perRow: 5,
+            children: [
+              for (final option in own)
+                Builder(
+                  key: option == kind ? _madeTile : null,
+                  builder: (tile) => MomentTile(
+                    key: ValueKey('moment-${option.id}'),
+                    kind: option,
+                    label: option.title,
+                    selected: option == kind,
+                    onTap: pair.paused ? null : () => _choose(option, tile),
+                    onEdit: () => _name(option),
+                  ),
+                ),
+              if (own.length < Appearance.mostOwn) NewMomentTile(key: const ValueKey('own-new'), onTap: _name),
+            ],
+          ),
+          if (_made != null) const SizedBox(height: 56), // for the line that is on the bar now
+        ],
       ],
     );
   }
+
+  Widget _pinHint(Strings s) => Padding(
+    padding: const EdgeInsetsDirectional.fromSTEB(12, 0, MolyTokens.spaceXs, MolyTokens.spaceXs),
+    child: Row(
+      spacing: MolyTokens.spaceSm,
+      children: [
+        Icon(Icons.push_pin_rounded, size: 18, color: context.colors.primary),
+        Expanded(child: Text(s.ownMade, style: context.text.labelSmall)),
+        TextButton(
+          key: const ValueKey('own-pin'),
+          style: TextButton.styleFrom(textStyle: buttonFont(14)),
+          onPressed: () => context.go('/personalize?shortcuts=${DateTime.now().millisecondsSinceEpoch}'),
+          child: Text(s.personalizeOpen),
+        ),
+      ],
+    ),
+  );
 
   /// What lies on the bar and shouldn't look like a button of its own.
   Color _quiet(BuildContext context) => Color.lerp(context.colors.surface, context.moly.glow, 0.45)!;

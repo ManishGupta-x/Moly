@@ -5,7 +5,20 @@ import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
+import 'strings_ar.dart';
+import 'strings_de.dart';
 import 'strings_en.dart';
+import 'strings_es.dart';
+import 'strings_fr.dart';
+import 'strings_hi.dart';
+import 'strings_id.dart';
+import 'strings_it.dart';
+import 'strings_ja.dart';
+import 'strings_ko.dart';
+import 'strings_pt.dart';
+import 'strings_ru.dart';
+import 'strings_tr.dart';
+import 'strings_zh.dart';
 
 // ignore_for_file: type=lint
 
@@ -86,7 +99,22 @@ abstract class Strings {
   ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('de'),
+    Locale('en'),
+    Locale('es'),
+    Locale('fr'),
+    Locale('hi'),
+    Locale('id'),
+    Locale('it'),
+    Locale('ja'),
+    Locale('ko'),
+    Locale('pt'),
+    Locale('ru'),
+    Locale('tr'),
+    Locale('zh'),
+  ];
 
   /// No description provided for @appName.
   ///
@@ -603,6 +631,12 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'On my way!'**
   String get sayOnMyWay;
+
+  /// No description provided for @sayTravelling.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m travelling'**
+  String get sayTravelling;
 
   /// No description provided for @sayNeedHug.
   ///
@@ -1204,6 +1238,12 @@ abstract class Strings {
   /// **'On my way'**
   String get statusOnMyWay;
 
+  /// No description provided for @statusTravelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Travelling'**
+  String get statusTravelling;
+
   /// No description provided for @statusTakingBreak.
   ///
   /// In en, this message translates to:
@@ -1245,6 +1285,12 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Watching a show'**
   String get statusWatching;
+
+  /// No description provided for @statusGaming.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing a game'**
+  String get statusGaming;
 
   /// No description provided for @statusUnwell.
   ///
@@ -1377,6 +1423,18 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Good night'**
   String get shareSleeping;
+
+  /// No description provided for @shareWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Watching'**
+  String get shareWatching;
+
+  /// No description provided for @shareUnwell.
+  ///
+  /// In en, this message translates to:
+  /// **'Unwell'**
+  String get shareUnwell;
 
   /// No description provided for @nothingYet.
   ///
@@ -1582,12 +1640,6 @@ abstract class Strings {
   /// **'Saved. Your widget is being redrawn.'**
   String get widgetApplied;
 
-  /// No description provided for @widgetByHand.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved. To add a widget, follow the steps below.'**
-  String get widgetByHand;
-
   /// No description provided for @widgetAsked.
   ///
   /// In en, this message translates to:
@@ -1609,7 +1661,7 @@ abstract class Strings {
   /// No description provided for @widgetManualIos.
   ///
   /// In en, this message translates to:
-  /// **'1. Touch and hold an empty spot on your Home Screen.\n2. Tap Edit, then Add Widget.\n3. Look for Moly, choose a size and tap Add Widget.\nYour widgets wear the look you choose here. To change just one, touch and hold it and tap Edit Widget.'**
+  /// **'Your widgets wear the look you choose here. To change just one, touch and hold it and tap Edit Widget.'**
   String get widgetManualIos;
 
   /// No description provided for @widgetManualTitle.
@@ -1984,6 +2036,66 @@ abstract class Strings {
   /// **'{count} of {most} places on Home'**
   String shortcutPickBody(int count, int most);
 
+  /// No description provided for @ownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own'**
+  String get ownTitle;
+
+  /// No description provided for @ownNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get ownNew;
+
+  /// No description provided for @ownPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own moment'**
+  String get ownPage;
+
+  /// No description provided for @ownPictures.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures'**
+  String get ownPictures;
+
+  /// No description provided for @ownEmoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Emoji'**
+  String get ownEmoji;
+
+  /// No description provided for @ownAnyEmoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Any other emoji'**
+  String get ownAnyEmoji;
+
+  /// No description provided for @ownHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Cooking'**
+  String get ownHint;
+
+  /// No description provided for @ownMade.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin it to Home or change the order.'**
+  String get ownMade;
+
+  /// No description provided for @ownDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It goes from your Home too.'**
+  String get ownDeleteBody;
+
+  /// No description provided for @ownEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit moment'**
+  String get ownEdit;
+
   /// No description provided for @usualLength.
   ///
   /// In en, this message translates to:
@@ -2197,7 +2309,7 @@ abstract class Strings {
   /// No description provided for @planFreeBody.
   ///
   /// In en, this message translates to:
-  /// **'All 11 moments, timers, replies, pairing and privacy. Both picture widgets.'**
+  /// **'All moments, timers, replies, pairing and privacy. Both picture widgets.'**
   String get planFreeBody;
 
   /// No description provided for @planMonthly.
@@ -2596,6 +2708,150 @@ abstract class Strings {
   /// **'About'**
   String get settingsAbout;
 
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// No description provided for @legalEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'This text is only in English.'**
+  String get legalEnglish;
+
+  /// No description provided for @guide.
+  ///
+  /// In en, this message translates to:
+  /// **'How Moly works'**
+  String get guide;
+
+  /// No description provided for @guideSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get guideSkip;
+
+  /// No description provided for @guideNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get guideNext;
+
+  /// No description provided for @guideHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show me how'**
+  String get guideHow;
+
+  /// No description provided for @guideOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Widgets'**
+  String get guideOpen;
+
+  /// No description provided for @guideShareBody.
+  ///
+  /// In en, this message translates to:
+  /// **'One tap shows your partner how you are.'**
+  String get guideShareBody;
+
+  /// No description provided for @guideLove.
+  ///
+  /// In en, this message translates to:
+  /// **'Send some love'**
+  String get guideLove;
+
+  /// No description provided for @guideLoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A hug, a kiss or just a hi.'**
+  String get guideLoveBody;
+
+  /// No description provided for @guideHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch and hold'**
+  String get guideHold;
+
+  /// No description provided for @guideHoldBody.
+  ///
+  /// In en, this message translates to:
+  /// **'An empty spot on your Home Screen.'**
+  String get guideHoldBody;
+
+  /// No description provided for @guideEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the brush'**
+  String get guideEdit;
+
+  /// No description provided for @guideEditBody.
+  ///
+  /// In en, this message translates to:
+  /// **'On some iPhones it says Edit.'**
+  String get guideEditBody;
+
+  /// No description provided for @guideMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Add Widget'**
+  String get guideMenu;
+
+  /// No description provided for @guideMenuBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It’s the first one.'**
+  String get guideMenuBody;
+
+  /// No description provided for @guideFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for Moly'**
+  String get guideFind;
+
+  /// No description provided for @guideFindBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Type its name, then tap it.'**
+  String get guideFindBody;
+
+  /// No description provided for @guideSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a size'**
+  String get guideSize;
+
+  /// No description provided for @guideSizeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe, then tap Add Widget.'**
+  String get guideSizeBody;
+
+  /// No description provided for @guideAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Add widget'**
+  String get guideAdd;
+
+  /// No description provided for @guideAddBody.
+  ///
+  /// In en, this message translates to:
+  /// **'In Moly, under Widgets.'**
+  String get guideAddBody;
+
+  /// No description provided for @guideAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to home screen'**
+  String get guideAsk;
+
+  /// No description provided for @guideAskBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone asks once. That’s all.'**
+  String get guideAskBody;
+
   /// No description provided for @errorPlan.
   ///
   /// In en, this message translates to:
@@ -2721,6 +2977,78 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'We couldn’t confirm that purchase. Nothing has changed.'**
   String get errorPurchase;
+
+  /// For the widgets only, see tool/widget_words.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Your partner’s character and the moment they shared. Updates when your phone refreshes.'**
+  String get widgetDescription;
+
+  /// For the widgets only, see tool/widget_words.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Open Moly'**
+  String get widgetOpen;
+
+  /// For the widgets only, see tool/widget_words.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Hug sent'**
+  String get hugSent;
+
+  /// For the widgets only, see tool/widget_words.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Hi sent'**
+  String get hiSent;
+
+  /// For the widgets only, see tool/widget_words.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Shared {time}'**
+  String sharedAt(String time);
+
+  /// For the widgets only, see tool/widget_words.dart
+  ///
+  /// In en, this message translates to:
+  /// **'{days}d together'**
+  String togetherDays(int days);
+
+  /// For the widgets only, see tool/widget_words.dart
+  ///
+  /// In en, this message translates to:
+  /// **'{years}y together'**
+  String togetherYears(int years);
+
+  /// For the widgets only, see tool/widget_words.dart
+  ///
+  /// In en, this message translates to:
+  /// **'{years}y {days}d together'**
+  String togetherYearsDays(int years, int days);
+
+  /// Android writes the age, like 12m. What stands behind it, with its space. Empty where the word would stand before it.
+  ///
+  /// In en, this message translates to:
+  /// **' ago'**
+  String get agoAfter;
+
+  /// For the widgets only, see tool/widget_words.dart
+  ///
+  /// In en, this message translates to:
+  /// **'As chosen in Moly'**
+  String get widgetAsChosen;
+
+  /// For the widgets only, see tool/widget_words.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Look'**
+  String get widgetLook;
+
+  /// For the widgets only, see tool/widget_words.dart
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a design and colors for this widget.'**
+  String get widgetLookBody;
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {
@@ -2732,7 +3060,22 @@ class _StringsDelegate extends LocalizationsDelegate<Strings> {
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>[
+    'ar',
+    'de',
+    'en',
+    'es',
+    'fr',
+    'hi',
+    'id',
+    'it',
+    'ja',
+    'ko',
+    'pt',
+    'ru',
+    'tr',
+    'zh',
+  ].contains(locale.languageCode);
 
   @override
   bool shouldReload(_StringsDelegate old) => false;
@@ -2741,8 +3084,34 @@ class _StringsDelegate extends LocalizationsDelegate<Strings> {
 Strings lookupStrings(Locale locale) {
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
+    case 'ar':
+      return StringsAr();
+    case 'de':
+      return StringsDe();
     case 'en':
       return StringsEn();
+    case 'es':
+      return StringsEs();
+    case 'fr':
+      return StringsFr();
+    case 'hi':
+      return StringsHi();
+    case 'id':
+      return StringsId();
+    case 'it':
+      return StringsIt();
+    case 'ja':
+      return StringsJa();
+    case 'ko':
+      return StringsKo();
+    case 'pt':
+      return StringsPt();
+    case 'ru':
+      return StringsRu();
+    case 'tr':
+      return StringsTr();
+    case 'zh':
+      return StringsZh();
   }
 
   throw FlutterError(

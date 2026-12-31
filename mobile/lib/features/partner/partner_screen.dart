@@ -8,6 +8,7 @@ import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../shared/components/live_time.dart';
+import '../../shared/components/liveliness.dart';
 import '../../shared/components/moments.dart';
 import '../../shared/components/moly_character.dart';
 import '../../shared/components/moly_page.dart';
@@ -63,7 +64,7 @@ class _PartnerScreenState extends ConsumerState<PartnerScreen> {
               child: MolyPostcard(
                 frame: ref.watch(styleProvider).frame,
                 signature: s.fromPartner(partner.nickname),
-                child: MolyCharacter(look: partner.look, pose: Pose.of(status)),
+                child: MolyCharacter(look: partner.look, pose: Pose.of(status), beat: 0),
               ),
             ),
           ),
@@ -78,7 +79,7 @@ class _PartnerScreenState extends ConsumerState<PartnerScreen> {
                   if (status == null)
                     Image.asset('assets/images/moment_none.webp', width: 40, height: 40, excludeFromSemantics: true)
                   else
-                    MomentPicture(status.kind, size: 40),
+                    LivelyThing(sways: true, child: MomentPicture(status.kind, size: 40)),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

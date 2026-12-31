@@ -4,6 +4,7 @@ import app.moly.auth.Caller;
 import app.moly.common.ApiException;
 import app.moly.common.RateLimiter;
 import app.moly.pair.Moments.InteractionKind;
+import app.moly.pair.Moments.Own;
 import app.moly.pair.Moments.StatusKind;
 import app.moly.pair.PairService.Write;
 import app.moly.pair.PairView.WidgetSnapshot;
@@ -11,6 +12,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -66,7 +69,12 @@ class PairController {
 
 	@PutMapping("/pair/status")
 	PairView setStatus(@AuthenticationPrincipal Caller caller, @RequestHeader(KEY) String key, @Valid @RequestBody SetStatus body) {
-		return pair.setStatus(write(caller, body.pairId(), key), body.kind(), body.durationMinutes(), body.expectedVersion());
+		var own = body.title() == null && body.sign() == null ? null : new Own(body.title(), body.sign());
+		// Only a moment of one's own has a name and a sign, and it always has both.
+		if (body.kind() == StatusKind.OWN ? own == null || !own.valid() : own != null) {
+			throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_INPUT", "title and sign belong to OWN");
+		}
+		return pair.setStatus(write(caller, body.pairId(), key), body.kind(), own, body.durationMinutes(), body.expectedVersion());
 	}
 
 	@DeleteMapping("/pair/status")
@@ -116,8 +124,9 @@ class PairController {
 		return new Write(caller.userId(), pairId, key);
 	}
 
-	record SetStatus(@NotNull UUID pairId, @NotNull StatusKind kind, @Min(5) @Max(1440) Integer durationMinutes,
-			Long expectedVersion) {
+	record SetStatus(@NotNull UUID pairId, @NotNull StatusKind kind,
+			@Size(max = 20) @Pattern(regexp = "[^\\p{Cntrl}]*", message = "contains control characters") String title,
+			@Size(max = 32) String sign, @Min(5) @Max(1440) Integer durationMinutes, Long expectedVersion) {
 	}
 
 	/** Exactly one of {@code extendMinutes} (counted from the current end) and {@code expiresAt}. */

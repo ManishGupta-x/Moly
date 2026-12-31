@@ -1,5 +1,7 @@
 package app.moly.moly.widget
 
+import android.content.res.Configuration
+import java.util.Locale
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -39,7 +41,8 @@ data class Snapshot(
      */
     val canSend: Boolean,
 ) {
-    data class Status(val kind: String, val createdAt: Instant, val expiresAt: Instant)
+    /** [title] and [sign], a drawing's name or an emoji, only come with a moment that the partner named themself. */
+    data class Status(val kind: String, val createdAt: Instant, val expiresAt: Instant, val title: String? = null, val sign: String? = null)
 
     /** On this phone's clock, whatever the server's says. */
     private fun Status.here() = copy(createdAt = minOf(createdAt.minus(serverAhead), savedAt), expiresAt = expiresAt.minus(serverAhead))
@@ -188,7 +191,10 @@ class WidgetStore(private val context: Context) {
         val partner = root.getJSONObject("partner")
         val look = partner.getJSONObject("look")
         fun status(json: JSONObject?) = json?.let {
-            Snapshot.Status(it.getString("kind"), Instant.parse(it.getString("createdAt")), Instant.parse(it.getString("expiresAt")))
+            fun text(name: String) = if (it.isNull(name)) null else it.getString(name)
+            Snapshot.Status(
+                it.getString("kind"), Instant.parse(it.getString("createdAt")), Instant.parse(it.getString("expiresAt")), text("title"), text("sign"),
+            )
         }
         return Snapshot(
             pairId = root.getString("pairId"),
@@ -234,4 +240,11 @@ class WidgetStore(private val context: Context) {
         const val AES = "AES/GCM/NoPadding"
         val lock = Any()
     }
+}
+
+/** The same phone, with the words of the language that was chosen in Moly. */
+internal fun Context.inMolysLanguage(): Context {
+    val language = WidgetStore(this).display.language ?: return this
+    val here = Configuration(resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) }
+    return createConfigurationContext(here)
 }

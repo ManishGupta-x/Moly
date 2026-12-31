@@ -156,7 +156,7 @@ TO_SRGB = np.array([[1.2249, -0.2251, 0], [-0.042, 1.0422, 0], [-0.0196, -0.0786
 
 
 def strong(picture):
-    """The same picture in the strong colours. For the room of Blush, the small drawings, and characters with their clothes."""
+    """The same picture in the strong colours. For the room of Blush, the small drawings, characters with their clothes, and widgets."""
     def light(c):
         return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
     px = np.asarray(picture).astype(float) / 255
@@ -213,7 +213,7 @@ def shared_art():
 def moment_pictures():
     """What people tap to share a moment, larger than the icons. A moment without a picture of its own shows its icon."""
     for name in ("awake", "sleeping", "busy", "missing", "call", "meeting", "studying", "focusing", "onway", "break", "needhug", "thinking", "love", "eating", "gym",
-                 "watching", "unwell", "none"):
+                 "watching", "unwell", "travelling", "gaming", "none"):
         own = SRC / f"moment-{name}.png"
         picture = Image.open(own if own.exists() else SRC / f"icon-{name}.png").convert("RGBA")
         strong(picture.resize((192, 192), Image.LANCZOS)).save(ROOT / f"mobile/assets/images/moment_{name}.webp", quality=90)
@@ -290,10 +290,10 @@ def widget_scenes():
     ios = ROOT / "mobile/ios/MolyWidget/Assets.xcassets"
     app.mkdir(parents=True, exist_ok=True)
     for name, picture in pictures.items():
-        small = picture.resize((1000, 500), Image.LANCZOS)
+        small = strong(picture.resize((1000, 500), Image.LANCZOS))
         if name.endswith("_back"):
             small = small.convert("RGB")
-        small.save(app / f"{name}.webp", quality=86)
+        small.save(app / f"{name}.webp", quality=90)
         folder = ios / f"widget_{name}.imageset"  # WidgetKit refuses large pictures, 1000 x 500 is well inside its limit
         folder.mkdir(parents=True, exist_ok=True)
         small.save(folder / "picture.png", optimize=True)

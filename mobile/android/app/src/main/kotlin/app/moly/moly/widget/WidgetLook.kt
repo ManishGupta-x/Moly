@@ -34,7 +34,11 @@ data class WidgetLook(
 }
 
 /** The app's colours on this phone, for widgets that follow them, and up to which plan things may be drawn. */
-data class Display(val always: Colors, val timetable: List<Colors>, val level: Int, val until: Instant?) {
+data class Display(
+    val always: Colors, val timetable: List<Colors>, val level: Int, val until: Instant?,
+    /** Chosen in Moly, like `hi`. Null follows the phone. */
+    val language: String? = null,
+) {
 
     /** @param minute of the day from which these colours hold */
     data class Colors(val minute: Int, val light: String, val dark: String, val mode: String) {
@@ -70,6 +74,7 @@ data class Display(val always: Colors, val timetable: List<Colors>, val level: I
                 List(timetable?.length() ?: 0) { colors(timetable!!.getJSONObject(it)) }.sortedBy(Colors::minute),
                 root.optInt("level"),
                 if (root.isNull("until")) null else Instant.ofEpochMilli(root.getLong("until")),
+                if (root.isNull("language")) null else root.getString("language"),
             )
         }
     }

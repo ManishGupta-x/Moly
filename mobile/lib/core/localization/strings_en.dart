@@ -282,6 +282,9 @@ class StringsEn extends Strings {
   String get sayOnMyWay => 'On my way!';
 
   @override
+  String get sayTravelling => 'I’m travelling';
+
+  @override
   String get sayNeedHug => 'I need a hug';
 
   @override
@@ -626,6 +629,9 @@ class StringsEn extends Strings {
   String get statusOnMyWay => 'On my way';
 
   @override
+  String get statusTravelling => 'Travelling';
+
+  @override
   String get statusTakingBreak => 'Taking a break';
 
   @override
@@ -645,6 +651,9 @@ class StringsEn extends Strings {
 
   @override
   String get statusWatching => 'Watching a show';
+
+  @override
+  String get statusGaming => 'Playing a game';
 
   @override
   String get statusUnwell => 'Not feeling well';
@@ -731,6 +740,12 @@ class StringsEn extends Strings {
 
   @override
   String get shareSleeping => 'Good night';
+
+  @override
+  String get shareWatching => 'Watching';
+
+  @override
+  String get shareUnwell => 'Unwell';
 
   @override
   String get nothingYet => 'No moments yet';
@@ -853,9 +868,6 @@ class StringsEn extends Strings {
   String get widgetApplied => 'Saved. Your widget is being redrawn.';
 
   @override
-  String get widgetByHand => 'Saved. To add a widget, follow the steps below.';
-
-  @override
   String get widgetAsked => 'Your phone is asking whether to add it.';
 
   @override
@@ -867,7 +879,7 @@ class StringsEn extends Strings {
 
   @override
   String get widgetManualIos =>
-      '1. Touch and hold an empty spot on your Home Screen.\n2. Tap Edit, then Add Widget.\n3. Look for Moly, choose a size and tap Add Widget.\nYour widgets wear the look you choose here. To change just one, touch and hold it and tap Edit Widget.';
+      'Your widgets wear the look you choose here. To change just one, touch and hold it and tap Edit Widget.';
 
   @override
   String get widgetManualTitle => 'Add it yourself';
@@ -1060,6 +1072,36 @@ class StringsEn extends Strings {
   }
 
   @override
+  String get ownTitle => 'Your own';
+
+  @override
+  String get ownNew => 'New';
+
+  @override
+  String get ownPage => 'Your own moment';
+
+  @override
+  String get ownPictures => 'Pictures';
+
+  @override
+  String get ownEmoji => 'Emoji';
+
+  @override
+  String get ownAnyEmoji => 'Any other emoji';
+
+  @override
+  String get ownHint => 'Cooking';
+
+  @override
+  String get ownMade => 'Pin it to Home or change the order.';
+
+  @override
+  String get ownDeleteBody => 'It goes from your Home too.';
+
+  @override
+  String get ownEdit => 'Edit moment';
+
+  @override
   String get usualLength => 'Usual length';
 
   @override
@@ -1181,7 +1223,7 @@ class StringsEn extends Strings {
   String get planFree => 'Nothing to pay';
 
   @override
-  String get planFreeBody => 'All 11 moments, timers, replies, pairing and privacy. Both picture widgets.';
+  String get planFreeBody => 'All moments, timers, replies, pairing and privacy. Both picture widgets.';
 
   @override
   String get planMonthly => 'Monthly';
@@ -1431,6 +1473,78 @@ class StringsEn extends Strings {
   String get settingsAbout => 'About';
 
   @override
+  String get language => 'Language';
+
+  @override
+  String get legalEnglish => 'This text is only in English.';
+
+  @override
+  String get guide => 'How Moly works';
+
+  @override
+  String get guideSkip => 'Skip';
+
+  @override
+  String get guideNext => 'Next';
+
+  @override
+  String get guideHow => 'Show me how';
+
+  @override
+  String get guideOpen => 'Open Widgets';
+
+  @override
+  String get guideShareBody => 'One tap shows your partner how you are.';
+
+  @override
+  String get guideLove => 'Send some love';
+
+  @override
+  String get guideLoveBody => 'A hug, a kiss or just a hi.';
+
+  @override
+  String get guideHold => 'Touch and hold';
+
+  @override
+  String get guideHoldBody => 'An empty spot on your Home Screen.';
+
+  @override
+  String get guideEdit => 'Tap the brush';
+
+  @override
+  String get guideEditBody => 'On some iPhones it says Edit.';
+
+  @override
+  String get guideMenu => 'Tap Add Widget';
+
+  @override
+  String get guideMenuBody => 'It’s the first one.';
+
+  @override
+  String get guideFind => 'Look for Moly';
+
+  @override
+  String get guideFindBody => 'Type its name, then tap it.';
+
+  @override
+  String get guideSize => 'Pick a size';
+
+  @override
+  String get guideSizeBody => 'Swipe, then tap Add Widget.';
+
+  @override
+  String get guideAdd => 'Tap Add widget';
+
+  @override
+  String get guideAddBody => 'In Moly, under Widgets.';
+
+  @override
+  String get guideAsk => 'Add to home screen';
+
+  @override
+  String get guideAskBody => 'Your phone asks once. That’s all.';
+
+  @override
   String get errorPlan => 'That isn’t in your plan.';
 
   @override
@@ -1506,4 +1620,49 @@ class StringsEn extends Strings {
 
   @override
   String get errorPurchase => 'We couldn’t confirm that purchase. Nothing has changed.';
+
+  @override
+  String get widgetDescription =>
+      'Your partner’s character and the moment they shared. Updates when your phone refreshes.';
+
+  @override
+  String get widgetOpen => 'Open Moly';
+
+  @override
+  String get hugSent => 'Hug sent';
+
+  @override
+  String get hiSent => 'Hi sent';
+
+  @override
+  String sharedAt(String time) {
+    return 'Shared $time';
+  }
+
+  @override
+  String togetherDays(int days) {
+    return '${days}d together';
+  }
+
+  @override
+  String togetherYears(int years) {
+    return '${years}y together';
+  }
+
+  @override
+  String togetherYearsDays(int years, int days) {
+    return '${years}y ${days}d together';
+  }
+
+  @override
+  String get agoAfter => ' ago';
+
+  @override
+  String get widgetAsChosen => 'As chosen in Moly';
+
+  @override
+  String get widgetLook => 'Look';
+
+  @override
+  String get widgetLookBody => 'Choose a design and colors for this widget.';
 }
