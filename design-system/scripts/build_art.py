@@ -166,6 +166,7 @@ def shared_art():
         Image.open(path).convert("RGBA").resize((160, 160), Image.LANCZOS).save(images / f"{path.stem.replace('-', '_')}.webp", quality=90)
 
     moment_pictures()
+    waving_bear()
     widget_scenes()
     launcher_icons()
     res = ROOT / "mobile/android/app/src/main/res"
@@ -188,10 +189,19 @@ def shared_art():
 
 def moment_pictures():
     """What people tap to share a moment, larger than the icons. A moment without a picture of its own shows its icon."""
-    for name in ("awake", "sleeping", "busy", "missing", "call", "meeting", "studying", "focusing", "onway", "break", "needhug"):
+    for name in ("awake", "sleeping", "busy", "missing", "call", "meeting", "studying", "focusing", "onway", "break", "needhug", "thinking", "love", "eating", "gym",
+                 "watching", "unwell", "none"):
         own = SRC / f"moment-{name}.png"
         picture = Image.open(own if own.exists() else SRC / f"icon-{name}.png").convert("RGBA")
         picture.resize((192, 192), Image.LANCZOS).save(ROOT / f"mobile/assets/images/moment_{name}.webp", quality=90)
+
+
+def waving_bear():
+    """Says hi on the widget's button. Wider than high, so it is cut from the square icon."""
+    icon = Image.open(SRC / "icon-hi.png").convert("RGBA")
+    bear = icon.crop((0, round(icon.height * 0.19), icon.width, round(icon.height * 0.81))).resize((200, 124), Image.LANCZOS)
+    bear.save(ROOT / "mobile/assets/images/gesture_hi.webp", quality=90)
+    bear.save(ROOT / "mobile/ios/MolyWidget/Assets.xcassets/gesture_hi.imageset/gesture_hi.png")
 
 
 def welcome_couple():
@@ -244,8 +254,9 @@ def widget_scenes():
     if (SRC / "pink-heart-scene.png").exists():
         pink, moon = scene("pink-heart-scene.png"), scene("moonlight-scene.png")
         put(pink, "heart-float.png", 110, 772, 210)
-        put(moon, "pet-sleeping.png", 270, 690, 752)
-        pictures |= {"pink_heart_back": pink, "moonlight_back": moon}
+        cat = Image.new("RGBA", moon.size)  # in front of the hair, and clear of the words
+        put(cat, "pet-sleeping.png", 228, 552, 738)
+        pictures |= {"pink_heart_back": pink, "moonlight_back": moon, "moonlight_front": cat}
     for path in [*SRC.glob("*-back.png"), *SRC.glob("*-front.png")]:
         if not path.stem.startswith("layer"):
             pictures[path.stem.replace("-", "_")] = scene(path.name)

@@ -44,6 +44,7 @@ String designName(Strings s, String id) => switch (id) {
   _ => id,
 };
 
+/// The ids are older than the names. They stay, because the server and the offers in the shops go by them.
 String planName(Strings s, String plan) => switch (plan) {
   'smitten' => s.planSmitten,
   'devoted' => s.planDevoted,
@@ -60,6 +61,13 @@ String groupName(Strings s, MomentGroup group) => switch (group) {
 String durationName(Strings s, Duration time) =>
     time.inMinutes % 60 == 0 ? s.hours(time.inHours) : s.minutes(time.inMinutes);
 
+/// `30m`, `4h` and `1h 30m`, where many stand in one row.
+String durationShort(Strings s, int minutes) => switch ((minutes ~/ 60, minutes % 60)) {
+  (0, final rest) => s.minutesShort(rest),
+  (final hours, 0) => s.hoursShort(hours),
+  (final hours, final rest) => '${s.hoursShort(hours)} ${s.minutesShort(rest)}',
+};
+
 /// Something to choose by its picture. Shows a check when chosen, and the plan it belongs to while that is missing.
 class PictureChoice extends StatelessWidget {
   const PictureChoice({
@@ -70,6 +78,7 @@ class PictureChoice extends StatelessWidget {
     this.locked,
     this.namesPlan = true,
     this.aspectRatio = 1,
+    this.signBelow = false,
     super.key,
   });
 
@@ -77,6 +86,9 @@ class PictureChoice extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final Widget picture;
+
+  /// Puts the check or the lock next to the name, for pictures with words in every corner.
+  final bool signBelow;
 
   /// The plan that includes it, or null when it is open.
   final PlanLevel? locked;
@@ -89,6 +101,16 @@ class PictureChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final lock = locked == null ? null : planName(s, locked!.name);
+    final marked = selected || lock != null;
+    Widget sign(double radius) => CircleAvatar(
+      radius: radius,
+      backgroundColor: context.moly.fill,
+      child: Icon(
+        selected ? Icons.check_rounded : Icons.lock_outline_rounded,
+        size: radius * 1.27,
+        color: context.colors.onPrimary,
+      ),
+    );
     return Semantics(
       button: true,
       selected: selected,
@@ -118,27 +140,29 @@ class PictureChoice extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     ClipRRect(borderRadius: BorderRadius.circular(13), child: picture),
-                    if (selected || lock != null)
+                    if (marked && !signBelow)
                       Align(
                         alignment: AlignmentDirectional.topEnd,
-                        child: Padding(
-                          padding: const EdgeInsets.all(3),
-                          child: CircleAvatar(
-                            radius: 11,
-                            backgroundColor: context.colors.primary,
-                            child: Icon(
-                              selected ? Icons.check_rounded : Icons.lock_outline_rounded,
-                              size: 14,
-                              color: context.colors.onPrimary,
-                            ),
-                          ),
-                        ),
+                        child: Padding(padding: const EdgeInsets.all(3), child: sign(11)),
                       ),
                   ],
                 ),
               ),
             ),
-            Text(label, textAlign: TextAlign.center, style: context.text.bodySmall!.copyWith(height: 1.15)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 5,
+              children: [
+                if (marked && signBelow) sign(8),
+                Flexible(
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: context.text.bodySmall!.copyWith(height: 1.15),
+                  ),
+                ),
+              ],
+            ),
             if (lock != null && namesPlan)
               Text(
                 lock,

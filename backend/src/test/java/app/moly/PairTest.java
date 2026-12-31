@@ -127,6 +127,61 @@ class PairTest extends ApiTest {
 	}
 
 	@Test
+	void theDayTheyCountFromIsOneForBoth() {
+		var mira = person("mira");
+		var kai = person("kai");
+		var pairId = pair(mira, kai);
+		assertThat(mira.get("/v1/pair").ok().body().at("/togetherSince").isNull()).isTrue();
+		var before = mira.get("/v1/pair").body().at("/revision").asLong();
+		var after = anniversary(mira, pairId, "2024-02-29").ok().body();
+		assertThat(after.at("/togetherSince").asString()).isEqualTo("2024-02-29");
+		assertThat(after.at("/revision").asLong()).as("so the partner's phone hears about it").isGreaterThan(before);
+		assertThat(kai.get("/v1/pair").ok().body().at("/togetherSince").asString()).isEqualTo("2024-02-29");
+		anniversary(kai, pairId, "2999-01-01").refused(422, "INVALID_INPUT");
+		anniversary(kai, pairId, "1066-10-14").refused(422, "INVALID_INPUT");
+		anniversary(kai, pairId, "someday").refused(422, "INVALID_INPUT");
+		assertThat(anniversary(kai, pairId, null).ok().body().at("/togetherSince").isNull()).isTrue();
+		assertThat(mira.get("/v1/pair").body().at("/togetherSince").isNull()).isTrue();
+	}
+
+	private Reply anniversary(Person who, UUID pairId, String date) {
+		var body = new HashMap<String, Object>();
+		body.put("pairId", pairId);
+		body.put("date", date);
+		return call(HttpMethod.PUT, "/v1/pair/anniversary", who.token, body, newKey());
+	}
+
+	@Test
+	void aWidgetCanSendAHugOrSayHiAndNothingElse() {
+		var mira = person("mira");
+		var kai = person("kai");
+		var pairId = pair(mira, kai);
+		mira.share(pairId, "MISSING_YOU").ok();
+		var widget = kai.post("/v1/me/widget-token", null).ok().body().get("token").asString();
+		assertThat(get("/v1/widget/snapshot", widget).ok().body().at("/canSend").asBoolean()).isTrue();
+
+		var key = newKey();
+		var body = Map.of("pairId", pairId, "kind", "HUG");
+		call(HttpMethod.POST, "/v1/widget/gesture", widget, body, key).ok();
+		call(HttpMethod.POST, "/v1/widget/gesture", widget, body, key).ok(); // the answer got lost, the widget asks again
+		assertThat(db.sql("select count(*) from interactions").query(Integer.class).single()).isEqualTo(1);
+		var theirs = mira.post("/v1/me/widget-token", null).ok().body().get("token").asString();
+		assertThat(get("/v1/widget/snapshot", theirs).ok().body().at("/reaction/kind").asString()).isEqualTo("HUG");
+		assertThat(mira.get("/v1/pair").body().at("/partner/status").isNull()).isTrue(); // a hug is not a moment
+
+		call(HttpMethod.POST, "/v1/widget/gesture", widget, Map.of("pairId", pairId, "kind", "HI"), newKey()).ok();
+		assertThat(mira.get("/v1/pair").body().at("/reaction/kind").asString()).isEqualTo("HI");
+		call(HttpMethod.POST, "/v1/widget/gesture", widget, Map.of("pairId", pairId, "kind", "KISS"), newKey())
+				.refused(422, "INVALID_INPUT");
+		call(HttpMethod.POST, "/v1/pair/interactions", widget, Map.of("pairId", pairId, "kind", "KISS"), newKey())
+				.refused(403, "FORBIDDEN");
+		call(HttpMethod.POST, "/v1/widget/gesture", kai.token, body, newKey()).refused(403, "FORBIDDEN"); // the app has its own way
+		call(HttpMethod.PUT, "/v1/pair/sharing", kai.token, Map.of("pairId", pairId, "paused", true), newKey()).ok();
+		assertThat(get("/v1/widget/snapshot", widget).ok().body().at("/canSend").asBoolean()).isFalse();
+		call(HttpMethod.POST, "/v1/widget/gesture", widget, body, newKey()).refused(409, "SHARING_PAUSED");
+	}
+
+	@Test
 	void disconnectingEndsReadsAndErasesContentForBoth() {
 		var mira = person("mira");
 		var kai = person("kai");

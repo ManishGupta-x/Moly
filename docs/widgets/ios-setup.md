@@ -18,12 +18,12 @@ It builds the app, takes a screenshot in the simulator and runs the native tests
 
 Open `mobile/ios/Runner.xcworkspace`, choose a team under *Signing & Capabilities* for Runner **and** MolyWidget, and run `flutter run --release --dart-define=MOLY_API=https://<your backend>`. iOS refuses plain HTTP.
 
-An Apple ID without the paid programme signs for 7 days. Then use other ids than `app.moly.moly` for the app, the widget and the App Group (also in `Shared/WidgetStore.swift`), so that the real ones stay free for the paid account. Don't commit that change.
+An Apple ID without the paid programme signs for 7 days. Then use other ids than `app.moly.moly` for the app, the widget and the App Group (also in `Shared/WidgetStore.swift`), so that the real ones stay free for the paid account, and take `aps-environment` out of both `.entitlements` files, because pushes need the paid programme. Don't commit that change.
 
 Then check on a real iPhone:
 
 - [ ] The app builds, signs in and pairs with an Android phone
-- [ ] Small, medium and lock-screen widgets show the partner's pose, name and age, and the age keeps counting
+- [ ] Small, medium and lock-screen widgets show the partner's pose, name and age, and the age keeps counting on each of them while the Home Screen stays open (on the simulator the small one stops)
 - [ ] A new widget has the look chosen in the app. *Edit Widget* gives one its own
 - [ ] Tinted and clear Home Screens (long press, Edit, Customize) keep it readable
 - [ ] A moment ends by itself in flight mode

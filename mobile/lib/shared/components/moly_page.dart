@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/localization/strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import 'sections.dart';
 
 /// Standard page: a quiet top bar, scrolling content and actions that stay in reach at the bottom.
 /// Everything scrolls together when text is large or the screen is short.
@@ -15,6 +16,7 @@ class MolyPage extends StatelessWidget {
     required this.children,
     this.title,
     this.actions = const [],
+    this.bar,
     this.canGoBack = true,
     this.showSettings = false,
     super.key,
@@ -23,62 +25,73 @@ class MolyPage extends StatelessWidget {
   final String? title;
   final List<Widget> children;
   final List<Widget> actions;
+
+  /// Floats above the content instead, always in reach. The page leaves room for it below its last line.
+  final Widget? bar;
   final bool canGoBack;
   final bool showSettings;
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      bottom: false, // words may pass behind the tabs and the phone's own bar
-      child: Column(
-        children: [
-          MolyTopBar(canGoBack: canGoBack, showSettings: showSettings),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, box) => SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                  MolyTokens.spaceGutter,
-                  MolyTokens.spaceSm,
-                  MolyTokens.spaceGutter,
-                  MediaQuery.paddingOf(context).bottom,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: max(0, box.maxHeight - MolyTokens.spaceSm - MediaQuery.paddingOf(context).bottom),
-                      maxWidth: 480,
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (title != null) ...[
-                              Semantics(header: true, child: Text(title!, style: context.text.headlineMedium)),
-                              const SizedBox(height: MolyTokens.spaceSm),
-                            ],
-                            ...children,
+    body: Stack(
+      children: [
+        _page(context),
+        BottomBar(bar: bar),
+      ],
+    ),
+  );
+
+  Widget _page(BuildContext context) => SafeArea(
+    bottom: false, // words may pass behind the tabs and the phone's own bar
+    child: Column(
+      children: [
+        MolyTopBar(canGoBack: canGoBack, showSettings: showSettings),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                MolyTokens.spaceGutter,
+                MolyTokens.spaceSm,
+                MolyTokens.spaceGutter,
+                MediaQuery.paddingOf(context).bottom,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: max(0, box.maxHeight - MolyTokens.spaceSm - MediaQuery.paddingOf(context).bottom),
+                    maxWidth: 480,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (title != null) ...[
+                            Semantics(header: true, child: Text(title!, style: context.text.headlineMedium)),
+                            const SizedBox(height: MolyTokens.spaceSm),
                           ],
+                          ...children,
+                        ],
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: MolyTokens.spaceMd),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: MolyTokens.spaceSm,
+                          children: actions,
                         ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: MolyTokens.spaceMd),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            spacing: MolyTokens.spaceSm,
-                            children: actions,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                      if (bar != null) SizedBox(height: MediaQuery.textScalerOf(context).scale(148)),
+                    ],
                   ),
                 ),
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }
@@ -147,13 +160,10 @@ class RoundButton extends StatelessWidget {
 
 /// The name in the middle on main pages, a back arrow elsewhere, settings when wanted.
 class MolyTopBar extends StatefulWidget {
-  const MolyTopBar({this.canGoBack = true, this.showSettings = false, this.named = false, this.leading, super.key});
+  const MolyTopBar({this.canGoBack = true, this.showSettings = false, this.leading, super.key});
 
   final bool canGoBack;
   final bool showSettings;
-
-  /// Shows the name beside an arrow too.
-  final bool named;
 
   /// Stands on the left where there is no arrow.
   final Widget? leading;
@@ -174,7 +184,7 @@ class _MolyTopBarState extends State<MolyTopBar> {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          if (!_arrow || widget.named) const MolyWordmark(),
+          if (!_arrow) const MolyWordmark(),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -206,11 +216,13 @@ final flushText = TextButton.styleFrom(padding: EdgeInsets.zero);
 
 /// A button that shows it is working and can't be tapped twice.
 class MolyButton extends StatefulWidget {
-  const MolyButton(this.label, {required this.onPressed, this.icon, this.onLocked, super.key}) : _primary = true;
+  const MolyButton(this.label, {required this.onPressed, this.icon, this.onLocked, this.onward = false, super.key})
+    : _primary = true;
 
   const MolyButton.soft(this.label, {required this.onPressed, this.icon, super.key})
     : _primary = false,
-      onLocked = null;
+      onLocked = null,
+      onward = false;
 
   final String label;
   final Widget? icon;
@@ -218,6 +230,9 @@ class MolyButton extends StatefulWidget {
 
   /// While this is set the button is locked, and a tap only explains why.
   final VoidCallback? onLocked;
+
+  /// An arrow after the words.
+  final bool onward;
   final bool _primary;
 
   @override
@@ -253,6 +268,8 @@ class _MolyButtonState extends State<MolyButton> {
         else
           ?widget.icon,
         Flexible(child: Text(widget.label, textAlign: TextAlign.center)),
+        if (widget.onward && !locked)
+          const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.arrow_forward_rounded, size: 24)),
       ],
     );
     if (!widget._primary) return ElevatedButton(onPressed: onPressed, child: child);

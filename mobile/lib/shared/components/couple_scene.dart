@@ -20,6 +20,8 @@ class CoupleScene extends ConsumerWidget {
     this.room,
     this.closeness = 0,
     this.behind,
+    this.above,
+    this.outfit,
     this.onPartner,
     this.onMe,
     super.key,
@@ -36,6 +38,12 @@ class CoupleScene extends ConsumerWidget {
 
   /// Drawn in the room, but behind the two and what they say.
   final Widget? behind;
+
+  /// Small, in the middle above the two heads, next to what they say. It fades while they move closer together.
+  final Widget? above;
+
+  /// Puts both in this outfit, to show it. Null for what they wear.
+  final String? outfit;
   final VoidCallback? onPartner;
   final VoidCallback? onMe;
 
@@ -44,6 +52,9 @@ class CoupleScene extends ConsumerWidget {
       size.height - _person(size) > 110 && MediaQuery.textScalerOf(context).scale(1) < 1.3;
 
   static double _person(Size size) => min(size.width * 0.5, size.height * 0.8);
+
+  /// How far the hair reaches above the feet, as a part of the picture's size.
+  static const _head = 0.88;
 
   /// All room pictures share this size, and the line where the feet stand.
   static const _width = 1290.0, _height = 1500.0, _feet = 1345.0;
@@ -59,6 +70,8 @@ class CoupleScene extends ConsumerWidget {
         final size = _person(box.biggest);
         final speaks = bubbles && CoupleScene.speaks(context, box.biggest);
         final gap = max(0.0, box.maxWidth / 2 - size) * (0.35 + 0.65 * closeness) + size * 0.15 * closeness;
+        // What stands between the two bubbles keeps about sixty points for itself.
+        final widest = above == null ? size : min(size, box.maxWidth - 60 - 2 * gap - size);
         return ClipRect(
           child: Stack(
             children: [
@@ -85,14 +98,28 @@ class CoupleScene extends ConsumerWidget {
                 left: gap,
                 width: size,
                 bottom: box.maxHeight - feet - size * 0.06,
-                child: _figure(context, pair.partner, speaks, partner: true),
+                child: _figure(context, pair.partner, speaks ? widest : null, partner: true),
               ),
               Positioned(
                 right: gap,
                 width: size,
                 bottom: box.maxHeight - feet - size * 0.06,
-                child: _figure(context, pair.me, speaks, partner: false),
+                child: _figure(context, pair.me, speaks ? widest : null, partner: false),
               ),
+              if (above case final above?)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  // As high as the bubbles. In a low room it slides down between the heads, clear of the top bar.
+                  top: max(MediaQuery.paddingOf(context).top + 50, feet - size * _head - 50),
+                  child: Opacity(
+                    opacity: (1 - 3 * closeness).clamp(0, 1),
+                    child: IgnorePointer(
+                      ignoring: closeness > 0.3,
+                      child: Center(child: above),
+                    ),
+                  ),
+                ),
             ],
           ),
         );
@@ -100,13 +127,18 @@ class CoupleScene extends ConsumerWidget {
     );
   }
 
-  Widget _figure(BuildContext context, Person person, bool speaks, {required bool partner}) {
+  /// [widest] is the room for what they say. Null where the words belong next to the scene.
+  Widget _figure(BuildContext context, Person person, double? widest, {required bool partner}) {
     final s = Strings.of(context);
     final label = '${partner ? person.nickname : s.you}. ${statusText(s, person.status)}';
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (speaks && person.status != null) _Bubble(person.status!),
+        if ((widest, person.status) case (final widest?, final status?))
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: widest),
+            child: _Bubble(status),
+          ),
         Semantics(
           label: label,
           button: (partner ? onPartner : onMe) != null,
@@ -115,7 +147,10 @@ class CoupleScene extends ConsumerWidget {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: partner ? onPartner : onMe,
-            child: MolyCharacter(look: person.look, pose: Pose.of(person.status)),
+            child: MolyCharacter(
+              look: outfit == null ? person.look : person.look.with_('outfitColor', outfit!),
+              pose: Pose.of(person.status),
+            ),
           ),
         ),
       ],
@@ -138,7 +173,7 @@ class _Bubble extends StatelessWidget {
         shadows: const [MolyTokens.postcardShadow],
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: 7,
@@ -150,11 +185,14 @@ class _Bubble extends StatelessWidget {
               color: (status.kind ?? StatusKind.missingYou).sign.$2,
             ),
             Flexible(
-              child: Text(
-                statusText(Strings.of(context), status),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.text.labelSmall!.copyWith(color: context.moly.onPostcard, fontWeight: FontWeight.w600),
+              // Long words become a little smaller and are never cut off.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  statusText(Strings.of(context), status),
+                  maxLines: 1,
+                  style: context.text.labelSmall!.copyWith(color: context.moly.onPostcard, fontWeight: FontWeight.w600),
+                ),
               ),
             ),
           ],

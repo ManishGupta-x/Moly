@@ -83,7 +83,7 @@ class ShortcutRows extends StatelessWidget {
     direction: now.favorites.length > 1 ? DismissDirection.endToStart : DismissDirection.none,
     onDismissed: (_) => onChoose([...now.favorites]..remove(kind)),
     background: Container(
-      color: context.colors.primary,
+      color: context.moly.fill,
       alignment: AlignmentDirectional.centerEnd,
       padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceLg),
       child: Text(s.shortcutRemove, style: context.text.labelLarge!.copyWith(color: context.colors.onPrimary)),
@@ -237,7 +237,7 @@ class _Place extends StatelessWidget {
     child: ExcludeSemantics(
       child: CircleAvatar(
         radius: 10,
-        backgroundColor: context.colors.primary,
+        backgroundColor: context.moly.fill,
         child: MediaQuery.withNoTextScaling(
           child: Text(
             '$number',

@@ -133,7 +133,7 @@ abstract class Strings {
   /// No description provided for @signUpTitle.
   ///
   /// In en, this message translates to:
-  /// **'Let’s get started'**
+  /// **'Join Moly'**
   String get signUpTitle;
 
   /// No description provided for @signInTitle.
@@ -157,7 +157,7 @@ abstract class Strings {
   /// No description provided for @emailHelp.
   ///
   /// In en, this message translates to:
-  /// **'We’ll email you a 6-digit sign-in code.'**
+  /// **'We’ll email you a 6-digit code.'**
   String get emailHelp;
 
   /// No description provided for @emailHelpMore.
@@ -190,22 +190,82 @@ abstract class Strings {
   /// **'Check your email'**
   String get codeTitle;
 
-  /// No description provided for @codeSentTo.
+  /// No description provided for @codeHelp.
   ///
   /// In en, this message translates to:
-  /// **'We sent a code to\n{email}'**
-  String codeSentTo(String email);
+  /// **'Enter the 6-digit code we sent to'**
+  String get codeHelp;
+
+  /// No description provided for @codeMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Didn’t get a code?'**
+  String get codeMissing;
+
+  /// No description provided for @codeResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code'**
+  String get codeResend;
+
+  /// No description provided for @codeChangeEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Change email address'**
+  String get codeChangeEmail;
+
+  /// No description provided for @nameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What’s your name?'**
+  String get nameTitle;
+
+  /// No description provided for @nameHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the name your partner\nwill see on Moly.'**
+  String get nameHelp;
+
+  /// No description provided for @nameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'First name or nickname'**
+  String get nameLabel;
+
+  /// No description provided for @nameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Alex'**
+  String get nameHint;
+
+  /// No description provided for @nameLater.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change this later.'**
+  String get nameLater;
+
+  /// No description provided for @nameSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get nameSubmit;
+
+  /// No description provided for @stepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{step} of {count}'**
+  String stepOf(int step, int count);
 
   /// No description provided for @codeLabel.
   ///
   /// In en, this message translates to:
-  /// **'6-digit code'**
+  /// **'Verification code'**
   String get codeLabel;
 
   /// No description provided for @codeSubmit.
   ///
   /// In en, this message translates to:
-  /// **'Continue'**
+  /// **'Verify email'**
   String get codeSubmit;
 
   /// No description provided for @codeAgain.
@@ -481,7 +541,7 @@ abstract class Strings {
   /// No description provided for @statusBusy.
   ///
   /// In en, this message translates to:
-  /// **'Busy'**
+  /// **'I’m busy'**
   String get statusBusy;
 
   /// No description provided for @statusMissingYou.
@@ -508,6 +568,96 @@ abstract class Strings {
   /// **'No moment shared'**
   String get statusNone;
 
+  /// No description provided for @sayAwake.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m awake!'**
+  String get sayAwake;
+
+  /// No description provided for @saySleeping.
+  ///
+  /// In en, this message translates to:
+  /// **'Good night'**
+  String get saySleeping;
+
+  /// No description provided for @sayBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m busy'**
+  String get sayBusy;
+
+  /// No description provided for @sayMissingYou.
+  ///
+  /// In en, this message translates to:
+  /// **'I miss you'**
+  String get sayMissingYou;
+
+  /// No description provided for @sayFreeForCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Free for a call?'**
+  String get sayFreeForCall;
+
+  /// No description provided for @sayOnMyWay.
+  ///
+  /// In en, this message translates to:
+  /// **'On my way!'**
+  String get sayOnMyWay;
+
+  /// No description provided for @sayNeedHug.
+  ///
+  /// In en, this message translates to:
+  /// **'I need a hug'**
+  String get sayNeedHug;
+
+  /// No description provided for @sayLoveYou.
+  ///
+  /// In en, this message translates to:
+  /// **'I love you'**
+  String get sayLoveYou;
+
+  /// No description provided for @sayEating.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m eating'**
+  String get sayEating;
+
+  /// No description provided for @sayNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No moments yet'**
+  String get sayNone;
+
+  /// No description provided for @sayHug.
+  ///
+  /// In en, this message translates to:
+  /// **'A hug for you!'**
+  String get sayHug;
+
+  /// No description provided for @sayHi.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi!'**
+  String get sayHi;
+
+  /// No description provided for @sayKiss.
+  ///
+  /// In en, this message translates to:
+  /// **'A kiss for you!'**
+  String get sayKiss;
+
+  /// No description provided for @sayMissYouToo.
+  ///
+  /// In en, this message translates to:
+  /// **'Miss you too!'**
+  String get sayMissYouToo;
+
+  /// No description provided for @sayFreeNow.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m free now!'**
+  String get sayFreeNow;
+
   /// No description provided for @gestureMissYouToo.
   ///
   /// In en, this message translates to:
@@ -519,6 +669,12 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Hug'**
   String get gestureHug;
+
+  /// No description provided for @gestureHi.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi'**
+  String get gestureHi;
 
   /// No description provided for @gestureKiss.
   ///
@@ -550,6 +706,12 @@ abstract class Strings {
   /// **'Send a hug'**
   String get sendHug;
 
+  /// No description provided for @sendHi.
+  ///
+  /// In en, this message translates to:
+  /// **'Say hi'**
+  String get sendHi;
+
   /// No description provided for @sendKiss.
   ///
   /// In en, this message translates to:
@@ -573,6 +735,12 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'{name} misses you too'**
   String receivedMissYouToo(String name);
+
+  /// No description provided for @receivedHi.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} says hi'**
+  String receivedHi(String name);
 
   /// No description provided for @receivedHug.
   ///
@@ -898,6 +1066,12 @@ abstract class Strings {
   /// **'Personalize'**
   String get tabPersonalize;
 
+  /// No description provided for @previewPartner.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, your partner in this preview'**
+  String previewPartner(String name);
+
   /// No description provided for @previewWith.
   ///
   /// In en, this message translates to:
@@ -1042,6 +1216,42 @@ abstract class Strings {
   /// **'Need a hug'**
   String get statusNeedHug;
 
+  /// No description provided for @statusThinkingOfYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking of you'**
+  String get statusThinkingOfYou;
+
+  /// No description provided for @statusLoveYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Love you'**
+  String get statusLoveYou;
+
+  /// No description provided for @statusEating.
+  ///
+  /// In en, this message translates to:
+  /// **'Eating'**
+  String get statusEating;
+
+  /// No description provided for @statusWorkingOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Working out'**
+  String get statusWorkingOut;
+
+  /// No description provided for @statusWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Watching a show'**
+  String get statusWatching;
+
+  /// No description provided for @statusUnwell.
+  ///
+  /// In en, this message translates to:
+  /// **'Not feeling well'**
+  String get statusUnwell;
+
   /// No description provided for @agoNow.
   ///
   /// In en, this message translates to:
@@ -1171,14 +1381,32 @@ abstract class Strings {
   /// No description provided for @nothingYet.
   ///
   /// In en, this message translates to:
-  /// **'No moment yet'**
+  /// **'No moments yet'**
   String get nothingYet;
+
+  /// No description provided for @minutesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}m'**
+  String minutesShort(int count);
+
+  /// No description provided for @hoursShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}h'**
+  String hoursShort(int count);
 
   /// No description provided for @howLong.
   ///
   /// In en, this message translates to:
   /// **'For how long?'**
   String get howLong;
+
+  /// No description provided for @untilWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'Until when?'**
+  String get untilWhen;
 
   /// No description provided for @custom.
   ///
@@ -1191,12 +1419,6 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Minutes, from 5 to 1440'**
   String get customMinutes;
-
-  /// No description provided for @customInvalid.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose between 5 minutes and 24 hours.'**
-  String get customInvalid;
 
   /// No description provided for @visibleTo.
   ///
@@ -1348,6 +1570,12 @@ abstract class Strings {
   /// **'Saved. Your widget is being redrawn.'**
   String get widgetApplied;
 
+  /// No description provided for @widgetByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. To add a widget, follow the steps below.'**
+  String get widgetByHand;
+
   /// No description provided for @widgetAsked.
   ///
   /// In en, this message translates to:
@@ -1369,7 +1597,7 @@ abstract class Strings {
   /// No description provided for @widgetManualIos.
   ///
   /// In en, this message translates to:
-  /// **'1. Touch and hold an empty spot on your Home Screen.\n2. Tap Edit, then Add Widget.\n3. Look for Moly, choose a size and tap Add Widget.\nIt starts with the look you chose here. To change just that one, touch and hold it and tap Edit Widget.'**
+  /// **'1. Touch and hold an empty spot on your Home Screen.\n2. Tap Edit, then Add Widget.\n3. Look for Moly, choose a size and tap Add Widget.\nYour widgets wear the look you choose here. To change just one, touch and hold it and tap Edit Widget.'**
   String get widgetManualIos;
 
   /// No description provided for @widgetManualTitle.
@@ -1915,31 +2143,31 @@ abstract class Strings {
   /// No description provided for @planFond.
   ///
   /// In en, this message translates to:
-  /// **'Fond'**
+  /// **'Free'**
   String get planFond;
 
   /// No description provided for @planSmitten.
   ///
   /// In en, this message translates to:
-  /// **'Smitten'**
+  /// **'Plus'**
   String get planSmitten;
 
   /// No description provided for @planDevoted.
   ///
   /// In en, this message translates to:
-  /// **'Devoted'**
+  /// **'Pro'**
   String get planDevoted;
 
   /// No description provided for @planEvermore.
   ///
   /// In en, this message translates to:
-  /// **'Evermore'**
+  /// **'Lifetime'**
   String get planEvermore;
 
   /// No description provided for @planFree.
   ///
   /// In en, this message translates to:
-  /// **'Free'**
+  /// **'Nothing to pay'**
   String get planFree;
 
   /// No description provided for @planFreeBody.
@@ -1960,11 +2188,29 @@ abstract class Strings {
   /// **'Yearly'**
   String get planYearly;
 
+  /// No description provided for @planInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'{price}, instead of {before} for twelve single months'**
+  String planInstead(String price, String before);
+
+  /// No description provided for @planSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {percent}%'**
+  String planSave(int percent);
+
   /// No description provided for @planOnce.
   ///
   /// In en, this message translates to:
   /// **'Pay once, keep it'**
   String get planOnce;
+
+  /// No description provided for @planOncePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} once'**
+  String planOncePrice(String price);
 
   /// No description provided for @planPerMonth.
   ///
@@ -1999,7 +2245,7 @@ abstract class Strings {
   /// No description provided for @planLifetime.
   ///
   /// In en, this message translates to:
-  /// **'Everything in Devoted, for good'**
+  /// **'Everything in Pro, for good'**
   String get planLifetime;
 
   /// No description provided for @planCovers.
@@ -2007,6 +2253,126 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Covers both of you'**
   String get planCovers;
+
+  /// No description provided for @planAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything in {plan}'**
+  String planAll(String plan);
+
+  /// No description provided for @planMoreThemes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more themes, each with its own room'**
+  String planMoreThemes(int count);
+
+  /// No description provided for @planMoreThings.
+  ///
+  /// In en, this message translates to:
+  /// **'{frames} more postcards and {outfits} patterned outfits'**
+  String planMoreThings(int frames, int outfits);
+
+  /// No description provided for @planMoreWidgets.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more widget designs'**
+  String planMoreWidgets(int count);
+
+  /// No description provided for @planMorePresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {count} saved looks'**
+  String planMorePresets(int count);
+
+  /// No description provided for @planNoSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'One payment, no subscription'**
+  String get planNoSubscription;
+
+  /// No description provided for @planWidgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Widget designs'**
+  String get planWidgets;
+
+  /// No description provided for @planCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Side by side'**
+  String get planCompare;
+
+  /// No description provided for @planCompareNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Lifetime has everything that Pro has.'**
+  String get planCompareNote;
+
+  /// No description provided for @planRowMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Price a month'**
+  String get planRowMonth;
+
+  /// No description provided for @planRowYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Price a year'**
+  String get planRowYear;
+
+  /// No description provided for @planRowMoments.
+  ///
+  /// In en, this message translates to:
+  /// **'Moments, replies and pairing'**
+  String get planRowMoments;
+
+  /// No description provided for @planRowWidgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Widget designs'**
+  String get planRowWidgets;
+
+  /// No description provided for @planRowThemes.
+  ///
+  /// In en, this message translates to:
+  /// **'Themes and rooms'**
+  String get planRowThemes;
+
+  /// No description provided for @planRowFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Postcards'**
+  String get planRowFrames;
+
+  /// No description provided for @planRowPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved looks'**
+  String get planRowPresets;
+
+  /// No description provided for @planHas.
+  ///
+  /// In en, this message translates to:
+  /// **'yes'**
+  String get planHas;
+
+  /// No description provided for @planHasNot.
+  ///
+  /// In en, this message translates to:
+  /// **'no'**
+  String get planHasNot;
+
+  /// No description provided for @planOffShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on sale yet. Prices may change.'**
+  String get planOffShort;
+
+  /// No description provided for @planOpenPersonalize.
+  ///
+  /// In en, this message translates to:
+  /// **'Try it in Personalize'**
+  String get planOpenPersonalize;
 
   /// No description provided for @planCurrent.
   ///
@@ -2101,13 +2467,13 @@ abstract class Strings {
   /// No description provided for @planLifetimeNote.
   ///
   /// In en, this message translates to:
-  /// **'Already subscribed? Buying Evermore doesn’t cancel a subscription. Please end it in your store.'**
+  /// **'Already subscribed? Buying Lifetime doesn’t cancel a subscription. Please end it in your store.'**
   String get planLifetimeNote;
 
   /// No description provided for @planLifetimeRunning.
   ///
   /// In en, this message translates to:
-  /// **'You have a running subscription. Evermore doesn’t cancel it, so please end it in your store too.'**
+  /// **'You have a running subscription. Lifetime doesn’t cancel it, so please end it in your store too.'**
   String get planLifetimeRunning;
 
   /// No description provided for @planNeedsAccount.
@@ -2205,6 +2571,102 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'That isn’t in your plan.'**
   String get errorPlan;
+
+  /// No description provided for @togetherFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Together for'**
+  String get togetherFor;
+
+  /// No description provided for @togetherSinceToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Together since today'**
+  String get togetherSinceToday;
+
+  /// No description provided for @today.
+  ///
+  /// In en, this message translates to:
+  /// **'today'**
+  String get today;
+
+  /// No description provided for @days.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 day} other{{count} days}}'**
+  String days(int count);
+
+  /// No description provided for @years.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 year} other{{count} years}}'**
+  String years(int count);
+
+  /// No description provided for @daysShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}d'**
+  String daysShort(int days);
+
+  /// No description provided for @yearsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{years}y'**
+  String yearsShort(int years);
+
+  /// No description provided for @yearsDaysShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{years}y {days}d'**
+  String yearsDaysShort(int years, int days);
+
+  /// No description provided for @anniversaryAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add anniversary'**
+  String get anniversaryAdd;
+
+  /// No description provided for @anniversaryChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the day'**
+  String get anniversaryChange;
+
+  /// No description provided for @anniversaryToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Happy anniversary'**
+  String get anniversaryToday;
+
+  /// No description provided for @anniversaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When did you meet?'**
+  String get anniversaryTitle;
+
+  /// No description provided for @anniversarySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved for you and {name}'**
+  String anniversarySaved(String name);
+
+  /// No description provided for @anniversaryRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your anniversary is removed'**
+  String get anniversaryRemoved;
+
+  /// No description provided for @remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
 
   /// No description provided for @errorLimit.
   ///

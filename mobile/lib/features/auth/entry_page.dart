@@ -1,49 +1,103 @@
 import 'dart:math';
 
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/strings.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/swipe_back.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../shared/components/moly_page.dart';
+import 'progress_track.dart';
 
-const _ink = Color(0xFF2E2324);
-const _quiet = Color(0xFF6A5359);
+/// What the pages of the way in are painted with, whatever theme was used last on this phone.
+abstract final class EntryColors {
+  static const ink = Color(0xFF2E2324);
+  static const quiet = Color(0xFF6A5359);
+  static const edge = Color(0xFFEFCDD7);
+}
+
+const _ink = EntryColors.ink;
+const _quiet = EntryColors.quiet;
 const _edge = 24.0;
+
+/// Brings up the keyboard for a field once its page is there. Both at the same time would stutter.
+void typeWhenArrived(BuildContext context, FocusNode field, {bool Function()? unless}) {
+  void type() {
+    if (context.mounted && !(unless?.call() ?? false)) field.requestFocus();
+  }
+
+  // In its very first frame a page is measured out of sight and claims to have arrived already.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!context.mounted) return;
+    final arriving = ModalRoute.of(context)?.animation;
+    if (arriving == null || arriving.isCompleted) return type();
+    late final AnimationStatusListener listener;
+    listener = (status) {
+      if (!status.isCompleted) return;
+      arriving.removeStatusListener(listener);
+      type();
+    };
+    arriving.addStatusListener(listener);
+  });
+}
 
 /// The way in, after the owner's design. Like the first screen it keeps its own colours, whatever theme was used last
 /// on this phone. While the keyboard is open everything moves closer together and the couple becomes small.
 class EntryPage extends StatelessWidget {
   const EntryPage({
+    required this.step,
+    required this.of,
+    required this.from,
     required this.title,
     required this.body,
     required this.field,
+    required this.below,
     required this.button,
-    required this.footer,
+    this.footer,
     this.more,
-    this.agree,
+    this.strong,
+    this.onBack,
     super.key,
   });
 
+  /// See [ProgressTrack].
+  final int step;
+  final int of;
+  final int from;
+
+  /// Where the arrow leads. Without it, to the page before.
+  final VoidCallback? onBack;
   final String title;
   final String body;
 
   /// A second line for when there is room.
   final String? more;
+
+  /// A second line that matters, such as an address.
+  final String? strong;
   final Widget field;
-  final Widget? agree;
+
+  /// What belongs to the field.
+  final Widget below;
   final Widget button;
-  final Widget footer;
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
+    final back = onBack;
+    if (back == null || Theme.of(context).platform != TargetPlatform.iOS) return _page(context);
+    return SwipeBack.to(back, child: _page(context));
+  }
+
+  Widget _page(BuildContext context) {
     final media = MediaQuery.of(context);
     final typing = media.viewInsets.bottom > 0;
     final room =
         media.size.height - media.viewPadding.top - max(media.viewInsets.bottom, media.viewPadding.bottom) - 50;
     final large = media.textScaler.scale(1) > 1.3;
-    final theme = molyTheme(molyPalettes['blush']!, accent: const Color(0xFFB52A55));
+    final theme = molyTheme(molyPalettes['blush']!);
     final motion = context.feedback;
     Widget gap(double normal, double tight) =>
         AnimatedContainer(duration: motion, curve: Curves.easeOut, height: typing ? tight : normal);
@@ -69,7 +123,8 @@ class EntryPage extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Color(0xFFFFC9DB), Color(0xFFFFE2E8), Color(0xFFFFF6F6)],
+                    stops: [0, 0.5, 0.7, 1],
+                    colors: [Color(0xFFFFC5DB), Color(0xFFFFE8EF), Color(0xFFFFF6F9), Colors.white],
                   ),
                 ),
               ),
@@ -78,7 +133,23 @@ class EntryPage extends StatelessWidget {
               body: SafeArea(
                 child: Column(
                   children: [
-                    const MolyTopBar(named: true),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 16, right: _edge),
+                      child: Row(
+                        children: [
+                          RoundButton(
+                            Icons.arrow_back_ios_new_rounded,
+                            size: 20,
+                            tooltip: Strings.of(context).back,
+                            onPressed: onBack ?? () => context.canPop() ? context.pop() : null,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: ProgressTrack(step: step, of: of, from: from),
+                          ),
+                        ],
+                      ),
+                    ),
                     Expanded(
                       child: CustomScrollView(
                         slivers: [
@@ -98,7 +169,7 @@ class EntryPage extends StatelessWidget {
                                         child: AnimatedOpacity(
                                           opacity: room > 390 && !(typing && large) ? 1 : 0,
                                           duration: motion,
-                                          child: _Couple(decorated: !typing),
+                                          child: const _Couple(),
                                         ),
                                       ),
                                     ),
@@ -114,7 +185,7 @@ class EntryPage extends StatelessWidget {
                                               duration: motion,
                                               style: typing
                                                   ? words(28, 34, FontWeight.w700, _ink)
-                                                  : words(34, 41, FontWeight.w700, _ink),
+                                                  : words(32, 39, FontWeight.w700, _ink),
                                               textAlign: TextAlign.center,
                                               child: Text(title),
                                             ),
@@ -122,7 +193,7 @@ class EntryPage extends StatelessWidget {
                                           gap(10, 4),
                                           Text(
                                             body,
-                                            style: words(17, 23, FontWeight.w400, _quiet),
+                                            style: words(16, 23, FontWeight.w400, _quiet),
                                             textAlign: TextAlign.center,
                                           ),
                                           if (more case final more?)
@@ -134,18 +205,27 @@ class EntryPage extends StatelessWidget {
                                                   ? const SizedBox(width: double.infinity)
                                                   : Text(
                                                       more,
-                                                      style: words(17, 23, FontWeight.w400, _quiet),
+                                                      style: words(16, 23, FontWeight.w400, _quiet),
                                                       textAlign: TextAlign.center,
                                                     ),
                                             ),
-                                          gap(26, 10),
+                                          if (strong case final strong?)
+                                            Text(
+                                              strong,
+                                              style: words(16, 23, FontWeight.w600, _quiet),
+                                              textAlign: TextAlign.center,
+                                            ),
+                                          gap(28, 10),
                                           field,
-                                          gap(16, agree == null ? 14 : 6),
-                                          ?agree,
-                                          if (agree != null) gap(26, 12),
+                                          gap(16, 6),
+                                          below,
+                                          gap(32, 12),
                                           button,
                                           gap(10, 0),
-                                          Center(child: footer),
+                                          ConstrainedBox(
+                                            constraints: const BoxConstraints(minHeight: MolyTokens.minTapSize),
+                                            child: Center(child: footer),
+                                          ),
                                         ],
                                       ),
                                     ),
@@ -170,19 +250,19 @@ class EntryPage extends StatelessWidget {
 }
 
 /// The one thing to fill in: its name above, a sign at its start and a way to empty it at its end.
-class EntryField extends StatefulWidget {
+class EntryField extends StatelessWidget {
   const EntryField({
     required this.controller,
     required this.label,
     required this.hint,
     required this.sign,
+    required this.focus,
     this.error,
-    this.focus,
     this.keyboard,
+    this.capitals = TextCapitalization.none,
     this.action,
     this.autofill,
-    this.digits,
-    this.onChanged,
+    this.most,
     this.onSubmitted,
     super.key,
   });
@@ -192,97 +272,67 @@ class EntryField extends StatefulWidget {
   final String hint;
   final Widget Function(Color color) sign;
   final String? error;
-
-  /// Without one the field takes the keyboard by itself.
-  final FocusNode? focus;
+  final FocusNode focus;
   final TextInputType? keyboard;
+  final TextCapitalization capitals;
   final TextInputAction? action;
   final List<String>? autofill;
 
-  /// Takes only so many digits.
-  final int? digits;
-  final ValueChanged<String>? onChanged;
+  /// The longest it may be.
+  final int? most;
   final ValueChanged<String>? onSubmitted;
-
-  @override
-  State<EntryField> createState() => _EntryFieldState();
-}
-
-class _EntryFieldState extends State<EntryField> {
-  late final _focus = widget.focus ?? FocusNode();
-
-  @override
-  void dispose() {
-    if (widget.focus == null) _focus.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     final berry = context.colors.primary;
     OutlineInputBorder edge(Color color, double width) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(16),
       borderSide: BorderSide(color: color, width: width),
     );
     final typed = phoneFont(const TextStyle(fontSize: 17, height: 22 / 17, fontWeight: FontWeight.w400, color: _ink));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ExcludeSemantics(
-          child: Padding(
-            padding: const EdgeInsets.only(left: 2, bottom: 8),
-            child: Text(
-              widget.label,
-              style: phoneFont(
-                const TextStyle(fontSize: 15, height: 20 / 15, fontWeight: FontWeight.w600, color: _ink),
-              ),
-            ),
-          ),
-        ),
+        EntryLabel(label),
         Semantics(
-          label: widget.label,
+          label: label,
           child: TextField(
-            controller: widget.controller,
-            focusNode: _focus,
-            autofocus: widget.focus == null,
-            keyboardType: widget.keyboard,
-            textInputAction: widget.action,
-            autofillHints: widget.autofill,
+            controller: controller,
+            focusNode: focus,
+            cursorColor: berry, // an iPhone would take it from the theme of the whole app
+            keyboardType: keyboard,
+            textInputAction: action,
+            autofillHints: autofill,
             autocorrect: false,
-            inputFormatters: [
-              if (widget.digits case final digits?) ...[
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(digits),
-              ],
-            ],
-            onChanged: widget.onChanged,
-            onSubmitted: widget.onSubmitted,
+            textCapitalization: capitals,
+            inputFormatters: [if (most case final most?) LengthLimitingTextInputFormatter(most)],
+            onSubmitted: onSubmitted,
             style: typed,
             decoration: InputDecoration(
-              hintText: widget.hint,
+              hintText: hint,
               hintStyle: typed.copyWith(color: const Color(0xFF857579)),
-              errorText: widget.error,
+              errorText: error,
               fillColor: Colors.white,
               contentPadding: const EdgeInsets.symmetric(vertical: 16),
-              prefixIconConstraints: const BoxConstraints(minWidth: 52, minHeight: 54),
+              prefixIconConstraints: const BoxConstraints(minWidth: 52, minHeight: 56),
               prefixIcon: ListenableBuilder(
-                listenable: _focus,
-                builder: (context, _) => widget.sign(_focus.hasFocus ? berry : _quiet),
+                listenable: focus,
+                builder: (context, _) => sign(focus.hasFocus ? berry : _quiet),
               ),
               suffixIcon: ValueListenableBuilder(
-                valueListenable: widget.controller,
+                valueListenable: controller,
                 builder: (context, value, _) => value.text.isEmpty
                     ? const SizedBox.shrink()
                     : IconButton(
                         tooltip: Strings.of(context).clear,
                         icon: const Icon(Icons.cancel_rounded, size: 20, color: Color(0xFFB3A3A8)),
                         onPressed: () {
-                          widget.controller.clear();
-                          _focus.requestFocus();
+                          controller.clear();
+                          focus.requestFocus();
                         },
                       ),
               ),
-              enabledBorder: edge(const Color(0xFFF0D9E0), 1),
+              enabledBorder: edge(EntryColors.edge, 1),
               focusedBorder: edge(berry, 1.8),
               errorBorder: edge(context.colors.error, 1.4),
               focusedErrorBorder: edge(context.colors.error, 1.8),
@@ -294,12 +344,45 @@ class _EntryFieldState extends State<EntryField> {
   }
 }
 
+/// The name of a field, above it. Screen readers hear it from the field itself.
+class EntryLabel extends StatelessWidget {
+  const EntryLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Padding(
+      padding: const EdgeInsets.only(left: 2, bottom: 8),
+      child: Text(
+        text,
+        style: phoneFont(const TextStyle(fontSize: 15, height: 20 / 15, fontWeight: FontWeight.w600, color: _ink)),
+      ),
+    ),
+  );
+}
+
+/// A quiet line that belongs to a field.
+class EntryNote extends StatelessWidget {
+  const EntryNote(this.text, {this.align = TextAlign.start, super.key});
+
+  final String text;
+  final TextAlign align;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 2),
+    child: Text(
+      text,
+      textAlign: align,
+      style: phoneFont(const TextStyle(fontSize: 15, height: 20 / 15, fontWeight: FontWeight.w400, color: _quiet)),
+    ),
+  );
+}
+
 /// The couple on a stage as wide as the page. It shrinks as a whole and never asks for height itself.
 class _Couple extends StatelessWidget {
-  const _Couple({required this.decorated});
-
-  /// Hearts and sparkles around them.
-  final bool decorated;
+  const _Couple();
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
@@ -309,13 +392,13 @@ class _Couple extends StatelessWidget {
           child: FittedBox(
             alignment: const Alignment(0, 0.1),
             child: SizedBox(
-              width: 393,
-              height: 226,
+              width: 402,
+              height: 230,
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
                   const Positioned(
-                    left: 27,
+                    left: 31,
                     top: -50,
                     width: 340,
                     height: 340,
@@ -326,32 +409,12 @@ class _Couple extends StatelessWidget {
                     ),
                   ),
                   Positioned(
-                    left: 95,
-                    top: 18,
-                    width: 206,
-                    height: 202,
+                    left: 94,
+                    top: 10,
+                    width: 216,
+                    height: 212,
                     child: Image.asset('assets/images/couple.webp', fit: BoxFit.contain),
                   ),
-                  for (final (i, (x, y, size, turn)) in const [
-                    (304.0, 52.0, 17.0, 0.25),
-                    (76.0, 103.0, 14.0, -0.3),
-                    (85.0, 67.0, 13.0, null),
-                    (326.0, 83.0, 11.0, null),
-                  ].indexed)
-                    Positioned(
-                      left: x - size / 2,
-                      top: y - size / 2,
-                      child: _Appearing(
-                        shown: decorated,
-                        after: i,
-                        child: turn == null
-                            ? CustomPaint(size: Size.square(size), painter: const _Sparkle())
-                            : Transform.rotate(
-                                angle: turn,
-                                child: Icon(Icons.favorite_rounded, size: size, color: const Color(0xFFEE8FA8)),
-                              ),
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -360,41 +423,6 @@ class _Couple extends StatelessWidget {
       ],
     ),
   );
-}
-
-/// Grows out of nothing, one after the other, and goes back when it isn't wanted.
-class _Appearing extends StatelessWidget {
-  const _Appearing({required this.shown, required this.after, required this.child});
-
-  final bool shown;
-  final int after;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder(
-    tween: Tween<double>(begin: 0, end: shown ? 1 : 0),
-    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Duration(milliseconds: 500 + 140 * after),
-    curve: Interval(shown ? 0.4 : 0, 1, curve: shown ? Curves.easeOutBack : Curves.easeOut),
-    builder: (context, size, child) => Transform.scale(scale: max(0, size), child: child),
-    child: child,
-  );
-}
-
-class _Sparkle extends CustomPainter {
-  const _Sparkle();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = size.width / 2;
-    final star = Path()..moveTo(r, 0);
-    for (final (x, y) in const [(2.0, 1.0), (1.0, 2.0), (0.0, 1.0), (1.0, 0.0)]) {
-      star.quadraticBezierTo(r, r, x * r, y * r);
-    }
-    canvas.drawPath(star, Paint()..color = Colors.white);
-  }
-
-  @override
-  bool shouldRepaint(_Sparkle old) => false;
 }
 
 /// An envelope with round corners and a soft flap, drawn like the signs of the bottom bar.
@@ -440,4 +468,51 @@ class _Mail extends CustomPainter {
 
   @override
   bool shouldRepaint(_Mail old) => old.color != color;
+}
+
+/// Head and shoulders, drawn like the envelope.
+class PersonSign extends StatelessWidget {
+  const PersonSign(this.color, {this.size = 24, super.key});
+
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    widthFactor: 1,
+    heightFactor: 1,
+    child: CustomPaint(size: Size.square(size), painter: _Person(color)),
+  );
+}
+
+class _Person extends CustomPainter {
+  const _Person(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24);
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeJoin = StrokeJoin.round
+      ..color = color;
+    canvas
+      ..drawCircle(const Offset(12, 7.8), 3.9, line)
+      ..drawPath(
+        Path()
+          ..moveTo(4.4, 18.6)
+          ..cubicTo(4.4, 15.6, 7.8, 14.4, 12, 14.4)
+          ..cubicTo(16.2, 14.4, 19.6, 15.6, 19.6, 18.6)
+          ..quadraticBezierTo(19.6, 20.4, 17.8, 20.4)
+          ..lineTo(6.2, 20.4)
+          ..quadraticBezierTo(4.4, 20.4, 4.4, 18.6)
+          ..close(),
+        line,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_Person old) => old.color != color;
 }

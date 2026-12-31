@@ -7,7 +7,7 @@
     <string name="widget_open">Open Moly</string>
     <string name="status_awake">Awake</string>
     <string name="status_sleeping">Sleeping</string>
-    <string name="status_busy">Busy</string>
+    <string name="status_busy">I’m busy</string>
     <string name="status_missing_you">Missing you</string>
     <string name="status_free_for_call">Free for a call</string>
     <string name="status_in_meeting">In a meeting</string>
@@ -16,6 +16,12 @@
     <string name="status_on_my_way">On my way</string>
     <string name="status_taking_break">Taking a break</string>
     <string name="status_need_hug">Need a hug</string>
+    <string name="status_thinking_of_you">Thinking of you</string>
+    <string name="status_love_you">Love you</string>
+    <string name="status_eating">Eating</string>
+    <string name="status_working_out">Working out</string>
+    <string name="status_watching">Watching a show</string>
+    <string name="status_unwell">Not feeling well</string>
     <string name="status_unknown">Sharing a moment</string>
     <string name="status_none">No moment shared</string>
     <!-- After an age such as "12m". The space belongs to it. -->

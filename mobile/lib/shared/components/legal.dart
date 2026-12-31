@@ -55,7 +55,7 @@ class AgreeBox extends StatelessWidget {
                     width: missing ? 1.8 : 1.2,
                   ),
                   fillColor: WidgetStateProperty.resolveWith(
-                    (states) => states.contains(WidgetState.selected) ? colors.primary : colors.secondary,
+                    (states) => states.contains(WidgetState.selected) ? context.moly.fill : colors.secondary,
                   ),
                   value: agreed,
                   onChanged: (on) => onChanged(on!),

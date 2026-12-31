@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'swipe_back.dart';
 import 'tokens.g.dart';
 
 /// Moly-specific roles that Material has no slot for. Screens read them with `context.moly`.
@@ -15,6 +16,8 @@ class MolyStyle extends ThemeExtension<MolyStyle> {
     required this.onPostcard,
     required this.signature,
     required this.glow,
+    required this.fill,
+    required this.button,
   });
 
   final MolyPalette palette;
@@ -25,6 +28,12 @@ class MolyStyle extends ThemeExtension<MolyStyle> {
   final Color onPostcard;
   final TextStyle signature;
 
+  /// Behind small words and signs in [ColorScheme.onPrimary]: a chosen chip, a switch, a badge.
+  final Color fill;
+
+  /// A main button from top to bottom. Only for large, bold words, which can be read on a lighter colour.
+  final (Color, Color) button;
+
   /// The main colour, a little brighter. For signs, not for words.
   Color get heart {
     final color = HSLColor.fromColor(palette.primary);
@@ -32,14 +41,23 @@ class MolyStyle extends ThemeExtension<MolyStyle> {
   }
 
   @override
-  MolyStyle copyWith({MolyPalette? palette, Color? postcard, Color? onPostcard, TextStyle? signature, Color? glow}) =>
-      MolyStyle(
-        palette: palette ?? this.palette,
-        postcard: postcard ?? this.postcard,
-        onPostcard: onPostcard ?? this.onPostcard,
-        signature: signature ?? this.signature,
-        glow: glow ?? this.glow,
-      );
+  MolyStyle copyWith({
+    MolyPalette? palette,
+    Color? postcard,
+    Color? onPostcard,
+    TextStyle? signature,
+    Color? glow,
+    Color? fill,
+    (Color, Color)? button,
+  }) => MolyStyle(
+    fill: fill ?? this.fill,
+    button: button ?? this.button,
+    palette: palette ?? this.palette,
+    postcard: postcard ?? this.postcard,
+    onPostcard: onPostcard ?? this.onPostcard,
+    signature: signature ?? this.signature,
+    glow: glow ?? this.glow,
+  );
 
   @override
   MolyStyle lerp(MolyStyle? other, double t) => other == null
@@ -50,6 +68,8 @@ class MolyStyle extends ThemeExtension<MolyStyle> {
           onPostcard: Color.lerp(onPostcard, other.onPostcard, t)!,
           signature: TextStyle.lerp(signature, other.signature, t)!,
           glow: Color.lerp(glow, other.glow, t)!,
+          fill: Color.lerp(fill, other.fill, t)!,
+          button: (Color.lerp(button.$1, other.button.$1, t)!, Color.lerp(button.$2, other.button.$2, t)!),
         );
 }
 
@@ -74,6 +94,7 @@ bool accentFits(MolyPalette palette, Color accent) =>
 /// The rounded font of the name Moly, for everything that is a button. Its letters are small for their size and sit high
 /// in their line. So this is set a little larger, to look like [size] in the phone's font, and in the middle.
 TextStyle buttonFont([double size = 17]) => MolyTokens.button.copyWith(
+  fontWeight: FontWeight.w700,
   fontSize: size * 1.12,
   height: MolyTokens.button.height! / 1.12,
   letterSpacing: 0,
@@ -113,10 +134,29 @@ Color _lifted(Color color, Color words) {
   return color;
 }
 
+/// Themes that are red by day have rosy buttons, in the owner's colours. An own accent stays as it was chosen.
+bool _isRosy(MolyPalette palette) {
+  final hue = HSLColor.fromColor(palette.primary).hue;
+  return !palette.dark && hue > 325 && hue < 350;
+}
+
+const _roseTop = Color(0xFFE76183);
+const _roseBottom = Color(0xFFD54C73);
+
+/// Deep enough for small words on it.
+const _roseFill = Color(0xFFC93F66);
+
+/// Blush's red, for words and lines on a light ground.
+const _raspberry = Color(0xFFB3154C);
+
+/// The palette's main colour, for words and lines. Blush has it from the owner's later design.
+Color molyPrimary(MolyPalette palette) => palette.id == 'blush' ? _raspberry : palette.primary;
+
 /// The theme for one palette. Blush is the approved look, all others follow the same rules.
 ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
   final own = accent != null && accentFits(palette, accent) ? accent : null;
-  final primary = own ?? palette.primary;
+  final rosy = own == null && _isRosy(palette);
+  final primary = own ?? molyPrimary(palette);
   final onPrimary = own == null
       ? palette.onPrimary
       : contrast(own, Colors.white) >= 4.5
@@ -146,6 +186,8 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
     surfaceTint: Colors.transparent,
     scrim: const Color(0xFF1A0F16),
   );
+  final fill = rosy ? _roseFill : primary;
+  final (Color, Color) main = rosy ? (_roseTop, _roseBottom) : (_lifted(primary, onPrimary), primary);
   // It is lighter than the rounded font, so titles are a step bolder.
   final heading = phoneFont(MolyTokens.heading).copyWith(fontWeight: FontWeight.w700);
   final signature = phoneFont(MolyTokens.signature).copyWith(fontWeight: FontWeight.w700);
@@ -192,29 +234,34 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
     scaffoldBackgroundColor: Colors.transparent, // the gradient lies behind, see MolyBackdrop
     splashFactory: InkSparkle.splashFactory,
     filledButtonTheme: FilledButtonThemeData(
-      style: button(back: scheme.primary, front: scheme.onPrimary).copyWith(
+      style: button(back: main.$2, front: scheme.onPrimary).copyWith(
         backgroundBuilder: (context, states, child) => DecoratedBox(
           decoration: ShapeDecoration(
             shape: const StadiumBorder(),
             gradient: states.contains(WidgetState.disabled)
                 ? null
-                : LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [_lifted(scheme.primary, scheme.onPrimary), scheme.primary],
-                  ),
+                : LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [main.$1, main.$2]),
           ),
           child: child,
         ),
       ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
-      style: button(back: scheme.secondary, front: scheme.onSecondary),
+      style: button(back: scheme.secondary, front: scheme.primary),
     ),
     textButtonTheme: TextButtonThemeData(
       style: button(back: Colors.transparent, front: scheme.primary),
     ),
     iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(foregroundColor: scheme.onSurface)),
+    // AM or PM is marked like the chosen hour. By itself the two would look alike here.
+    timePickerTheme: TimePickerThemeData(
+      dayPeriodColor: WidgetStateColor.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? scheme.primary : Colors.transparent,
+      ),
+      dayPeriodTextColor: WidgetStateColor.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? scheme.onPrimary : scheme.onSurface,
+      ),
+    ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
       fillColor: scheme.secondary,
@@ -242,9 +289,7 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
     // The usual check mark would push the label aside.
     chipTheme: ChipThemeData(
       showCheckmark: false,
-      color: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? scheme.primary : scheme.secondary,
-      ),
+      color: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? fill : scheme.secondary),
       // Chips look at the state of the colour only, not of the whole style.
       labelStyle: body.copyWith(
         color: WidgetStateColor.resolveWith(
@@ -254,6 +299,9 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
       side: BorderSide.none,
       shape: pill,
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+    ),
+    switchTheme: SwitchThemeData(
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? fill : null),
     ),
     dividerTheme: DividerThemeData(color: scheme.onSurface.withValues(alpha: 0.12), thickness: 1, space: 1),
     dialogTheme: DialogThemeData(
@@ -269,6 +317,8 @@ ThemeData molyTheme(MolyPalette palette, {Color? accent}) {
         onPostcard: palette.onPostcard,
         signature: signature.copyWith(color: palette.onPostcard, fontStyle: FontStyle.italic),
         glow: glow,
+        fill: fill,
+        button: main,
       ),
     ],
   );
@@ -361,7 +411,7 @@ class PageSteps extends StatelessWidget {
   );
 }
 
-/// Every page, back and all, uses [PageFade]. On iPhone a swipe from the left edge still goes back.
+/// Every page, back and all, uses [PageFade]. On iPhone a swipe goes back too, see [SwipeBack].
 class FadePages extends PageTransitionsBuilder {
   const FadePages();
 
@@ -379,26 +429,9 @@ class FadePages extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final page = PageFade(animation: animation, next: secondaryAnimation, child: child);
-    if (Theme.of(context).platform != TargetPlatform.iOS || route.isFirst) return page;
-    return Stack(
-      children: [
-        page,
-        PositionedDirectional(
-          start: 0,
-          top: 0,
-          bottom: 0,
-          width: 20,
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            excludeFromSemantics: true,
-            onHorizontalDragEnd: (drag) {
-              if (drag.velocity.pixelsPerSecond.dx > 200) unawaited(Navigator.of(context).maybePop());
-            },
-          ),
-        ),
-      ],
-    );
+    Widget page(Animation<double> animation) => PageFade(animation: animation, next: secondaryAnimation, child: child);
+    if (Theme.of(context).platform != TargetPlatform.iOS || route.isFirst) return page(animation);
+    return SwipeBack.route(route, builder: page);
   }
 }
 

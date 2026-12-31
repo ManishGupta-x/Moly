@@ -21,6 +21,12 @@ extension StatusWords on StatusKind {
     StatusKind.onMyWay => s.statusOnMyWay,
     StatusKind.takingBreak => s.statusTakingBreak,
     StatusKind.needHug => s.statusNeedHug,
+    StatusKind.thinkingOfYou => s.statusThinkingOfYou,
+    StatusKind.loveYou => s.statusLoveYou,
+    StatusKind.eating => s.statusEating,
+    StatusKind.workingOut => s.statusWorkingOut,
+    StatusKind.watching => s.statusWatching,
+    StatusKind.unwell => s.statusUnwell,
   };
 
   /// What a tap on it says. Shorter and warmer than the name where there is something better.
@@ -38,12 +44,18 @@ extension StatusWords on StatusKind {
     StatusKind.freeForCall => (Icons.call_rounded, const Color(0xFF1F8767)),
     StatusKind.sleeping => (Icons.bedtime_rounded, const Color(0xFF705CBB)),
     StatusKind.awake => (Icons.wb_sunny_rounded, const Color(0xFFCB821B)),
-    StatusKind.busy => (Icons.laptop_mac_rounded, const Color(0xFF586A8E)),
+    StatusKind.busy => (Icons.work_rounded, const Color(0xFFA4573D)),
     StatusKind.inMeeting => (Icons.headset_mic_rounded, const Color(0xFF93509F)),
     StatusKind.studying => (Icons.menu_book_rounded, const Color(0xFF2B78A6)),
     StatusKind.focusing => (Icons.center_focus_strong_rounded, const Color(0xFF4C5FAE)),
     StatusKind.onMyWay => (Icons.directions_walk_rounded, const Color(0xFF26837F)),
     StatusKind.takingBreak => (Icons.local_cafe_rounded, const Color(0xFF9A6338)),
+    StatusKind.thinkingOfYou => (Icons.cloud_rounded, const Color(0xFF6F86C9)),
+    StatusKind.loveYou => (Icons.volunteer_activism_rounded, const Color(0xFFCC3A5E)),
+    StatusKind.eating => (Icons.ramen_dining_rounded, const Color(0xFFBF6A22)),
+    StatusKind.workingOut => (Icons.fitness_center_rounded, const Color(0xFF7A62C4)),
+    StatusKind.watching => (Icons.live_tv_rounded, const Color(0xFF93509F)),
+    StatusKind.unwell => (Icons.thermostat_rounded, const Color(0xFFC4503F)),
   };
 
   String get icon => switch (this) {
@@ -58,6 +70,12 @@ extension StatusWords on StatusKind {
     StatusKind.onMyWay => 'onway',
     StatusKind.takingBreak => 'break',
     StatusKind.needHug => 'needhug',
+    StatusKind.thinkingOfYou => 'thinking',
+    StatusKind.loveYou => 'love',
+    StatusKind.eating => 'eating',
+    StatusKind.workingOut => 'gym',
+    StatusKind.watching => 'watching',
+    StatusKind.unwell => 'unwell',
   };
 }
 
@@ -65,6 +83,7 @@ extension GestureWords on GestureKind {
   String label(Strings s) => switch (this) {
     GestureKind.missYouToo => s.gestureMissYouToo,
     GestureKind.hug => s.gestureHug,
+    GestureKind.hi => s.gestureHi,
     GestureKind.kiss => s.gestureKiss,
     GestureKind.freeNow => s.gestureFreeNow,
     GestureKind.busyNow => s.gestureBusyNow,
@@ -73,6 +92,7 @@ extension GestureWords on GestureKind {
   String action(Strings s) => switch (this) {
     GestureKind.missYouToo => s.sendMissYouToo,
     GestureKind.hug => s.sendHug,
+    GestureKind.hi => s.sendHi,
     GestureKind.kiss => s.sendKiss,
     GestureKind.freeNow => s.sendFreeNow,
     GestureKind.busyNow => s.sendBusyNow,
@@ -81,6 +101,7 @@ extension GestureWords on GestureKind {
   String get icon => switch (this) {
     GestureKind.missYouToo => 'misstoo',
     GestureKind.hug => 'hug',
+    GestureKind.hi => 'hi',
     GestureKind.kiss => 'kiss',
     GestureKind.freeNow => 'call',
     GestureKind.busyNow => 'busy',
@@ -90,6 +111,7 @@ extension GestureWords on GestureKind {
 String receivedText(Strings s, String name, GestureKind? kind) => switch (kind) {
   GestureKind.missYouToo => s.receivedMissYouToo(name),
   GestureKind.hug => s.receivedHug(name),
+  GestureKind.hi => s.receivedHi(name),
   GestureKind.kiss => s.receivedKiss(name),
   GestureKind.freeNow => s.receivedFreeNow(name),
   GestureKind.busyNow => s.receivedBusyNow(name),
@@ -104,9 +126,37 @@ List<GestureKind> repliesTo(StatusKind? status, {GestureKind? favorite}) {
 
 List<GestureKind> _fitting(StatusKind? status) => switch (status) {
   StatusKind.sleeping => const [GestureKind.kiss, GestureKind.hug, GestureKind.missYouToo, GestureKind.busyNow],
-  StatusKind.missingYou => const [GestureKind.missYouToo, GestureKind.hug, GestureKind.kiss, GestureKind.busyNow],
+  StatusKind.missingYou ||
+  StatusKind.thinkingOfYou => const [GestureKind.missYouToo, GestureKind.hug, GestureKind.kiss, GestureKind.busyNow],
+  StatusKind.loveYou => const [GestureKind.kiss, GestureKind.hug, GestureKind.missYouToo, GestureKind.busyNow],
   StatusKind.freeForCall => const [GestureKind.freeNow, GestureKind.busyNow, GestureKind.hug, GestureKind.kiss],
   _ => const [GestureKind.hug, GestureKind.kiss, GestureKind.missYouToo, GestureKind.busyNow],
+};
+
+/// What the partner would say, for a widget. The same words as in the iPhone's own files.
+String statusSays(Strings s, Status? status) => switch (status?.kind) {
+  _ when status == null => s.sayNone,
+  StatusKind.awake => s.sayAwake,
+  StatusKind.sleeping => s.saySleeping,
+  StatusKind.busy => s.sayBusy,
+  StatusKind.missingYou => s.sayMissingYou,
+  StatusKind.freeForCall => s.sayFreeForCall,
+  StatusKind.onMyWay => s.sayOnMyWay,
+  StatusKind.needHug => s.sayNeedHug,
+  StatusKind.loveYou => s.sayLoveYou,
+  StatusKind.eating => s.sayEating,
+  _ => statusText(s, status),
+};
+
+/// What a partner who sent something would say.
+String? gestureSays(Strings s, GestureKind? kind) => switch (kind) {
+  GestureKind.missYouToo => s.sayMissYouToo,
+  GestureKind.hug => s.sayHug,
+  GestureKind.hi => s.sayHi,
+  GestureKind.kiss => s.sayKiss,
+  GestureKind.freeNow => s.sayFreeNow,
+  GestureKind.busyNow => s.sayBusy,
+  null => null,
 };
 
 String statusText(Strings s, Status? status) =>
@@ -240,11 +290,15 @@ class TileGrid extends StatelessWidget {
                   ? 2
                   : large > 1.25 || box.maxWidth < 300
                   ? 3
+                  : box.maxWidth < 320
+                  ? 4
                   : perRow)
               .clamp(1, perRow);
-      final width = (box.maxWidth - MolyTokens.spaceSm * (columns - 1)) / columns;
+      // Five need the room for their words.
+      final gap = columns > 4 ? MolyTokens.spaceXs : MolyTokens.spaceSm;
+      final width = (box.maxWidth - gap * (columns - 1)) / columns;
       return Wrap(
-        spacing: MolyTokens.spaceSm,
+        spacing: gap,
         runSpacing: MolyTokens.spaceSm + MolyTokens.spaceXs,
         children: [for (final child in children) SizedBox(width: width.floorToDouble(), child: child)],
       );

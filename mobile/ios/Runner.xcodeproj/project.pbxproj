@@ -17,6 +17,8 @@
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		A1B2C3D4E5F600000000000E /* WidgetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000001 /* WidgetStore.swift */; };
+		A1B2C3D4E5F6000000000A04 /* PracticePush.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000A03 /* PracticePush.swift */; };
+		A1B2C3D4E5F6000000000A02 /* Push.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000A01 /* Push.swift */; };
 		A1B2C3D4E5F600000000000F /* WidgetChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000002 /* WidgetChannel.swift */; };
 		A1B2C3D4E5F6000000000010 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000004 /* PrivacyInfo.xcprivacy */; };
 		A1B2C3D4E5F6000000000011 /* WidgetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000001 /* WidgetStore.swift */; };
@@ -94,6 +96,8 @@
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A1B2C3D4E5F6000000000001 /* WidgetStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetStore.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6000000000004 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A1B2C3D4E5F6000000000A03 /* PracticePush.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticePush.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F6000000000A01 /* Push.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Push.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6000000000002 /* WidgetChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetChannel.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6000000000003 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		A1B2C3D4E5F6000000000005 /* MolyWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MolyWidget.swift; sourceTree = "<group>"; };
@@ -181,6 +185,8 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
+				A1B2C3D4E5F6000000000A03 /* PracticePush.swift */,
+				A1B2C3D4E5F6000000000A01 /* Push.swift */,
 				A1B2C3D4E5F6000000000002 /* WidgetChannel.swift */,
 				A1B2C3D4E5F6000000000003 /* Runner.entitlements */,
 			);
@@ -403,6 +409,8 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
+				A1B2C3D4E5F6000000000A04 /* PracticePush.swift in Sources */,
+				A1B2C3D4E5F6000000000A02 /* Push.swift in Sources */,
 				A1B2C3D4E5F600000000000F /* WidgetChannel.swift in Sources */,
 				A1B2C3D4E5F600000000000E /* WidgetStore.swift in Sources */,
 				A1B2C3D4E5F6000000000032 /* WidgetCard.swift in Sources */,

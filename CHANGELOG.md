@@ -9,7 +9,24 @@
 - Ten widget designs, chosen per widget, with their own colors, with or without the nickname
 - Twelve themes with matching rooms, postcards and patterned outfits, light and dark
 - Saved looks and a timetable for them
-- Plans: Fond (free), Smitten, Devoted and Evermore. Nothing is on sale yet
+- Plans: Free, Plus, Pro and Lifetime, with planned prices. Nothing is on sale yet
+- Moly opens with a beating heart, its name and small rising hearts. A tap skips it, and so does coming from the widget
+- Signing up in three steps, with a heart that shows how far you are
+- The plans page shows one plan at a time, tries its themes on the two of you, and compares all of them
+- Your anniversary: either of you enters the day, both see how long you have been together, as a tiny heart with the days above your two characters and on the iPhone widget
+- iPhone: widgets like a small chat. The partner says what they share in a bubble, and one tap sends a hug back without opening Moly
+- iPhone: a hug or kiss that arrives is on the widget for an hour
+- iPhone: while nothing is shared, the widget says hi with one tap
+- iPhone: the small widget is calmer, with the name above the head, one bubble and no days
+- Home page: what you share is one low line with "+15m" and a cross, and a tap on the time moves the end
+- Six more moments: thinking of you, love you, eating, working out, watching a show, not feeling well
+- New drawings for seven moments: a briefcase for "I'm busy", small bears that are in a meeting, studying or in deep focus, and a sun, a bag and a cup with a face
+- "Busy" and everything else with an end asks "For how long?" and says until when. Busy starts with one hour instead of two
+- Moonlight, the purple widget, has more room for its words, and the cat moved closer
+- Sharing a moment: how long and the button float together, always in reach, and nothing has to be scrolled
+- Signing in: a pasted code fills all six boxes, also in place of a wrong one. A tap on the boxes offers to paste
+- iPhone: quiet pushes can refresh the widget and the open app, once the server sends them
+- iPhone: a swipe to the right goes back, from anywhere on a page, and the page follows the finger
 - Terms of use and a privacy policy, still drafts. New accounts agree to the terms first
 - Try the whole app without an account, also offline
 - Artwork for every new moment and design

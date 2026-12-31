@@ -9,11 +9,28 @@ import 'needs_partner.dart';
 
 /// The room at the top of a tab. It fades into the page below, and pulled down it grows instead of leaving a gap.
 class RoomHeader extends StatelessWidget {
-  const RoomHeader({required this.builder, super.key});
+  const RoomHeader({
+    required this.builder,
+    this.bar = const MolyTopBar(canGoBack: false, showSettings: true, leading: ConnectButton()),
+    this.stays = false,
+    this.edge,
+    super.key,
+  });
+
+  final Widget bar;
+
+  /// Small, in the middle of the lower edge, where the room has already faded out.
+  final Widget? edge;
+
+  /// Becomes lower while the page is scrolled, and then stays, for something that has to be seen all the time. Only
+  /// where the screen is high enough for both.
+  final bool stays;
 
   /// What is in the room. Gets how far it is pulled, from 0 to 1. Always 0 for people who asked their phone for less
   /// motion: for them the room only grows.
   final Widget Function(BuildContext context, double pull) builder;
+
+  static bool _roomy(BuildContext context) => MediaQuery.sizeOf(context).height > 640;
 
   /// Under two fifths of the screen. On a short one the picture shrinks before any words do.
   static double heightOn(BuildContext context) {
@@ -24,8 +41,10 @@ class RoomHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SliverPersistentHeader(
+    pinned: stays && _roomy(context),
     delegate: _Stretching(
       height: heightOn(context),
+      least: stays && _roomy(context) ? MediaQuery.paddingOf(context).top + 178 : null,
       builder: (context, pull) => Stack(
         children: [
           // Fades into the page instead of ending in a hard edge.
@@ -50,10 +69,8 @@ class RoomHeader extends StatelessWidget {
             height: MediaQuery.paddingOf(context).top + 68, // ends above the bubbles
             child: IgnorePointer(child: DecoratedBox(decoration: _fade(context, 0.9, from: 0.2))),
           ),
-          const SafeArea(
-            bottom: false,
-            child: MolyTopBar(canGoBack: false, showSettings: true, leading: ConnectButton()),
-          ),
+          SafeArea(bottom: false, child: bar),
+          if (edge case final edge?) Positioned(left: 0, right: 0, bottom: 0, child: Center(child: edge)),
         ],
       ),
     ),
@@ -87,15 +104,16 @@ BoxDecoration _fade(BuildContext context, double strength, {required double from
 );
 
 class _Stretching extends SliverPersistentHeaderDelegate {
-  const _Stretching({required this.height, required this.builder});
+  const _Stretching({required this.height, required this.builder, this.least});
 
   final double height;
+  final double? least;
   final Widget Function(BuildContext context, double pull) builder;
 
   static const _full = 140.0;
 
   @override
-  double get minExtent => height;
+  double get minExtent => min(least ?? height, height);
 
   @override
   double get maxExtent => height;

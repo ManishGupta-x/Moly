@@ -374,7 +374,9 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                             else
                               ListTile(
                                 title: Text(s.presetLimit(saved.presets.length), style: small),
-                                subtitle: access.level == PlanLevel.devoted ? null : const _SeePlans(),
+                                subtitle: access.level == PlanLevel.devoted
+                                    ? null
+                                    : _SeePlans(PlanLevel.values[access.level.index + 1]),
                               ),
                           ],
                         ),
@@ -386,7 +388,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                               ListTile(
                                 leading: Icon(Icons.lock_outline_rounded, color: context.colors.primary),
                                 title: Text(s.includedIn(planName(s, needed.name)), style: context.text.labelLarge),
-                                subtitle: const _SeePlans(),
+                                subtitle: _SeePlans(needed),
                               )
                             else ...[
                               for (final minute in saved.schedule.keys.toList()..sort())
@@ -436,6 +438,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                       hint: blocked == null ? null : s.lockedApply(planName(s, blocked.name)),
                       onCancel: () => setState(() => _draft = null),
                       onApply: blocked == null ? _apply : null,
+                      plan: blocked,
                     ),
             ),
           ),
@@ -455,7 +458,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
       context,
       title: s.favoriteReply,
       selected: _now.reply?.wire ?? '',
-      options: {'': s.favoriteReplyNone, for (final k in GestureKind.values) k.wire: k.label(s)},
+      options: {'': s.favoriteReplyNone, for (final k in GestureKind.offered) k.wire: k.label(s)},
     );
     if (reply == null) return;
     final kind = GestureKind.values.where((k) => k.wire == reply).firstOrNull;
@@ -465,7 +468,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
 
 /// Keep what is being tried, or not. Floats above the tabs.
 class _Decide extends StatelessWidget {
-  const _Decide({required this.hint, required this.onCancel, required this.onApply});
+  const _Decide({required this.hint, required this.onCancel, required this.onApply, required this.plan});
 
   /// Why it can't be kept.
   final String? hint;
@@ -474,58 +477,43 @@ class _Decide extends StatelessWidget {
   /// Null when it belongs to a plan. Then the plans are offered instead.
   final Future<void> Function()? onApply;
 
+  /// The plan it belongs to.
+  final PlanLevel? plan;
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return Center(
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 480),
-        padding: const EdgeInsets.all(MolyTokens.spaceSm),
-        decoration: BoxDecoration(
-          color: context.colors.secondary,
-          borderRadius: BorderRadius.circular(34),
-          boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 18, offset: const Offset(0, 6)),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (hint != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(MolyTokens.spaceSm, MolyTokens.spaceXs, MolyTokens.spaceSm, 8),
-                child: Text(hint!, textAlign: TextAlign.center, style: context.text.labelSmall),
-              ),
-            Row(
-              spacing: MolyTokens.spaceSm,
-              children: [
-                Expanded(
-                  child: TextButton(key: const ValueKey('cancel'), onPressed: onCancel, child: Text(s.cancel)),
-                ),
-                Expanded(
-                  child: onApply == null
-                      ? MolyButton(s.seePlans, onPressed: () => context.push('/plans'))
-                      : MolyButton(s.apply, key: const ValueKey('apply'), onPressed: onApply),
-                ),
-              ],
-            ),
-          ],
-        ),
+    return FloatingBar(
+      hint: hint,
+      child: Row(
+        spacing: MolyTokens.spaceSm,
+        children: [
+          Expanded(
+            child: TextButton(key: const ValueKey('cancel'), onPressed: onCancel, child: Text(s.cancel)),
+          ),
+          Expanded(
+            child: onApply == null
+                ? MolyButton(s.seePlans, onPressed: () => context.push('/plans?plan=${plan!.name}'))
+                : MolyButton(s.apply, key: const ValueKey('apply'), onPressed: onApply),
+          ),
+        ],
       ),
     );
   }
 }
 
 class _SeePlans extends StatelessWidget {
-  const _SeePlans();
+  const _SeePlans(this.plan);
+
+  /// The one that includes it.
+  final PlanLevel plan;
 
   @override
   Widget build(BuildContext context) => Align(
     alignment: AlignmentDirectional.centerStart,
     child: TextButton(
       style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(MolyTokens.minTapSize, 36)),
-      onPressed: () => context.push('/plans'),
+      onPressed: () => context.push('/plans?plan=${plan.name}'),
       child: Text(Strings.of(context).seePlans),
     ),
   );
@@ -603,7 +591,7 @@ class _Accent extends StatelessWidget {
       final color = HSLColor.fromAHSL(1, hue, 0.55, lightness).toColor();
       if (accentFits(palette, color)) return color;
     }
-    return palette.primary;
+    return molyPrimary(palette);
   }
 
   @override
@@ -618,12 +606,12 @@ class _Accent extends StatelessWidget {
           Row(
             spacing: MolyTokens.spaceSm,
             children: [
-              CircleAvatar(radius: 16, backgroundColor: color ?? palette.primary),
+              CircleAvatar(radius: 16, backgroundColor: color ?? molyPrimary(palette)),
               Expanded(
                 child: Slider(
                   key: const ValueKey('accent'),
                   max: 359,
-                  value: HSLColor.fromColor(color ?? palette.primary).hue.clamp(0, 359),
+                  value: HSLColor.fromColor(color ?? molyPrimary(palette)).hue.clamp(0, 359),
                   semanticFormatterCallback: (hue) => '${hue.round()}°',
                   onChanged: (hue) => onChanged(_readable(hue)),
                 ),

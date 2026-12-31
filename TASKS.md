@@ -15,7 +15,8 @@ Tick when it works **and** is tested. Results go into [PROGRESS.md](PROGRESS.md)
 - [ ] Check the name "Moly" in both stores and trademark registers
 - [ ] Two real Android phones for a week of ordinary use. One has run Moly for the first time
 
-- [ ] Expansion: approve plan names and prices, or change them
+- [x] Expansion: plan names are Free, Plus, Pro and Lifetime (D30)
+- [ ] Expansion: approve the planned prices, or change them (D30)
 - [ ] Expansion: say yes to putting it on the test server
 
 ## Expansion: moments, looks, widgets, plans
@@ -30,6 +31,15 @@ Built and tested on the development computer. Not on the test server, not in a s
 - [x] iPhone widget: build and native tests on a Mac
 - [x] iPhone widget: look at the pictures of the free designs
 - [ ] iPhone widget: look at the pictures of the paid designs, which the first run replaced with free ones
+- [x] iPhone widget: on the Home Screen of two simulated iPhones, with every kind of refresh ([device-runs](docs/testing/device-runs.md))
+- [x] iPhone widget: a refusal while Moly renews its key doesn't wipe it, all widgets forget a partner together, a chosen design needs one tap, the pill fits its words
+- [ ] Android widget: look at Moonlight, whose cat is now a picture in front of the character
+- [ ] Android widget: a chat with a hug button like the iPhone's (D34), with the time together (D33). The server's part is there
+- [x] iPhone widget: send a hug or a hi from it, and see one that arrives (D34)
+- [ ] Offer "Say hi" in the app too, once every server knows it
+- [ ] iPhone widget: on a real iPhone, does the age go on counting while one looks at it? In simulators it can stop, and once the line was empty ([device-runs](docs/testing/device-runs.md))
+- [ ] Server: run the tests with the anniversary and the gestures from a widget in them. They were written without Java 25 at hand
+- [ ] Android widget: the same change for a refusal (`RefreshWorker.kt`) was written on a Mac that can't build Android. Build it and try it
 - [ ] Android: moment ends while the app is killed, with the new widget
 - [ ] Android: update from the old version, the placed widget keeps the postcard look
 - [ ] Android: resized widgets, 200% text, hidden, timetable at its time
@@ -43,7 +53,7 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 ### Decide first
 
 - [ ] Hearts: how people get them (bought, earned or both), and whether outfits move from the plans to hearts. The idea: items cost hearts, plans cover everything else
-- [ ] Shop, gifts and "N days together" were left out on purpose (D15). Confirm that this changes
+- [ ] Shop and gifts were left out on purpose (D15). Confirm that this changes. "N days together" did (D33)
 - [ ] Sleeping that ends by itself: the spec rules out guessing sleep from phone use (§9.1, §10). Gentler: Moly asks "Are you awake?" when it is opened
 - [ ] Guests without a "Preview" label: how they still know that Juno isn't a real person (D18)
 - [ ] Photos: where they are stored, how to report or block one, and that a saved photo outlives its 24 hours
@@ -62,14 +72,14 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 ### New features
 
 - [ ] Traveling, as a new moment with its own picture and poses
-- [ ] Anniversary: enter the date, then see how many days together in the app and on the widget
+- [x] Anniversary: enter the date, then see how many days together in the app and on the widget (D33). The Android widget doesn't show it yet
 - [ ] Share a photo that disappears after 24 hours, shows on the widget and can be saved to the phone
 - [ ] Sleeping ends when the phone has been used for a minute. Check first what Android and iPhone allow
 - [ ] Rooms for three partners or for friends. The largest item: the database allows two people per couple and one couple per person
 
 ### Plans, hearts and gifts
 
-- [ ] Paid plans: Smitten, Devoted and Evermore are built, with a test shop only. Real buying is missing
+- [ ] Paid plans: Plus, Pro and Lifetime are built, with a test shop only. Real buying is missing
 - [ ] RevenueCat handles the subscriptions, instead of our own receipt checks with Google and Apple
 - [ ] Hearts as the currency in the app
 - [ ] Buy with hearts: clothes, new avatars, new phones. Clothes are only colors today, a new shape needs all fourteen poses
@@ -87,6 +97,8 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [x] Continue without signing in and explore the app
 - [x] In a meeting, with a timer
 - [x] More moments: studying, deep focus, on my way, taking a break, need a hug
+- [x] And six more: thinking of you, love you, eating, working out, watching a show, not feeling well (D38)
+- [ ] Poses of their own for those six. Until then the characters borrow one
 - [x] Pages and tabs fade, nothing slides
 - [x] Own pictures for the sun and every other moment, no emojis
 - [x] "10s ago" and "2 mins ago" instead of 21:09. The widget counts in minutes. Moments with an end also say until when
@@ -120,7 +132,9 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [ ] Privacy policy at a public address, for the App Store and Google Play
 - [ ] Finish an offline disconnection in the background, without waiting for the app to be opened
 - [ ] List of signed-in devices, with "log out everywhere"
-- [ ] FCM sender behind `PushSender`, token registration in the app, stale-token cleanup
+- [x] iPhone: quiet pushes that refresh the widget and the open app, tried between two simulators (D31)
+- [ ] Server: APNs sender behind `PushSender`, a column for the widget's own address, no more than about three background pushes an hour
+- [ ] Android: FCM sender behind `PushSender`, token registration in the app, stale-token cleanup
 - [ ] More hairstyles (each one is a new set of fourteen poses)
 - [ ] Android widget: instrumented tests for `WidgetStore` and drawing. So far only checked by hand
 - [x] Release signing for Android reads `android/key.properties`

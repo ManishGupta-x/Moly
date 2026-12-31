@@ -8,7 +8,7 @@ enum MomentGroup { together, focus, daily }
 enum StatusKind {
   awake('AWAKE', Duration(hours: 2), MomentGroup.daily),
   sleeping('SLEEPING', Duration(hours: 8), MomentGroup.daily),
-  busy('BUSY', Duration(hours: 2), MomentGroup.focus),
+  busy('BUSY', Duration(hours: 1), MomentGroup.focus),
   missingYou('MISSING_YOU', Duration(hours: 4), MomentGroup.together),
   freeForCall('FREE_FOR_CALL', Duration(minutes: 30), MomentGroup.together),
   inMeeting('IN_MEETING', Duration(minutes: 30), MomentGroup.focus),
@@ -16,7 +16,13 @@ enum StatusKind {
   focusing('FOCUSING', Duration(minutes: 45), MomentGroup.focus),
   onMyWay('ON_MY_WAY', Duration(minutes: 30), MomentGroup.daily),
   takingBreak('TAKING_BREAK', Duration(minutes: 15), MomentGroup.daily),
-  needHug('NEED_HUG', Duration(minutes: 60), MomentGroup.together);
+  needHug('NEED_HUG', Duration(minutes: 60), MomentGroup.together),
+  thinkingOfYou('THINKING_OF_YOU', Duration(hours: 4), MomentGroup.together),
+  loveYou('LOVE_YOU', Duration(hours: 4), MomentGroup.together),
+  eating('EATING', Duration(minutes: 30), MomentGroup.daily),
+  workingOut('WORKING_OUT', Duration(minutes: 60), MomentGroup.focus),
+  watching('WATCHING', Duration(minutes: 60), MomentGroup.daily),
+  unwell('UNWELL', Duration(hours: 4), MomentGroup.daily);
 
   const StatusKind(this.wire, this.usual, this.group);
 
@@ -30,7 +36,8 @@ enum StatusKind {
   static const first = [awake, sleeping, busy, missingYou, freeForCall];
 
   /// The partner plans around when these end, so the end is shown next to how long ago it was shared.
-  bool get hasEnd => group == MomentGroup.focus || const [freeForCall, onMyWay, takingBreak].contains(this);
+  bool get hasEnd =>
+      group == MomentGroup.focus || const [freeForCall, onMyWay, takingBreak, eating, watching].contains(this);
 }
 
 /// The server refuses anything outside, and anything that would end later than a day after it was shared.
@@ -41,12 +48,18 @@ enum GestureKind {
   missYouToo('MISS_YOU_TOO'),
   hug('HUG'),
   kiss('KISS'),
+
+  /// Only from the widget so far, where nothing has been shared yet.
+  hi('HI'),
   freeNow('FREE_NOW'),
   busyNow('BUSY_NOW');
 
   const GestureKind(this.wire);
 
   final String wire;
+
+  /// What the app itself offers. Every server knows these.
+  static const offered = [missYouToo, hug, kiss, freeNow, busyNow];
 }
 
 enum Pose {
@@ -63,7 +76,7 @@ enum Pose {
   takingBreak,
   needHug,
 
-  /// Only on widgets, while nothing particular is shared.
+  /// On widgets while nothing particular is shared, and for moments without a pose of their own.
   heartHug,
   phone;
 
@@ -82,6 +95,13 @@ enum Pose {
     StatusKind.onMyWay => onMyWay,
     StatusKind.takingBreak => takingBreak,
     StatusKind.needHug => needHug,
+    // These have no pose of their own yet. The iPhone's and Android's widgets choose the same ones.
+    StatusKind.thinkingOfYou => missingYou,
+    StatusKind.loveYou => heartHug,
+    StatusKind.eating => takingBreak,
+    StatusKind.workingOut => onMyWay,
+    StatusKind.watching => phone,
+    StatusKind.unwell => needHug,
     null => neutral,
   };
 }
@@ -176,6 +196,28 @@ class Person {
       status != null && !status!.expiresAt.isAfter(now) ? Person(nickname: nickname, look: look) : this;
 }
 
+/// A day on the calendar. It has no time and no time zone, so it is the same one on both phones.
+DateTime dayOf(DateTime time) => DateTime.utc(time.year, time.month, time.day);
+
+/// How long two people have been together: full years, and the days since their last anniversary. Who began on a
+/// 29 February has it on 1 March in the years between. Same as Together in WidgetStore.swift.
+@immutable
+class Together {
+  const Together._(this.years, this.days);
+
+  /// [today] is the day where this phone is.
+  factory Together(DateTime since, DateTime today) {
+    final (from, to) = (dayOf(since), dayOf(today));
+    if (!to.isAfter(from)) return const Together._(0, 0); // where the partner is it may already be tomorrow
+    final passed = to.month > from.month || to.month == from.month && to.day >= from.day;
+    final years = to.year - from.year - (passed ? 0 : 1);
+    return Together._(years, to.difference(DateTime.utc(from.year + years, from.month, from.day)).inDays);
+  }
+
+  final int years;
+  final int days;
+}
+
 /// The couple as the server last described it.
 @immutable
 class Pair {
@@ -191,6 +233,8 @@ class Pair {
     required this.raw,
     this.kinds = StatusKind.first,
     this.canChangeEnd = false,
+    this.togetherSince,
+    this.canCount = false,
   });
 
   Pair.fromJson(Json json)
@@ -206,6 +250,8 @@ class Pair {
           ? StatusKind.first
           : StatusKind.values.where((k) => (json['statusKinds'] as List<dynamic>).contains(k.wire)).toList(),
       canChangeEnd = json['statusKinds'] != null,
+      togetherSince = json['togetherSince'] == null ? null : dayOf(DateTime.parse(json['togetherSince'] as String)),
+      canCount = json.containsKey('togetherSince'),
       raw = json;
 
   final String id;
@@ -220,6 +266,12 @@ class Pair {
   /// What this server lets people share. An older one, or one that was switched back, offers less.
   final List<StatusKind> kinds;
   final bool canChangeEnd;
+
+  /// The day the two count from. Null while neither has entered one.
+  final DateTime? togetherSince;
+
+  /// Whether this server can keep that day. An older one doesn't mention it.
+  final bool canCount;
   final Json raw;
 
   /// The same pair with everything that has expired by [now] (server time) taken out.
@@ -235,6 +287,8 @@ class Pair {
     raw: raw,
     kinds: kinds,
     canChangeEnd: canChangeEnd,
+    togetherSince: togetherSince,
+    canCount: canCount,
   );
 
   DateTime? get nextExpiry => [

@@ -10,12 +10,23 @@ struct MolyWidgets: WidgetBundle {
 /// The partner on the Home Screen. It never claims to be live: there is always an age next to a moment.
 struct MolyWidget: Widget {
     var body: some WidgetConfiguration {
+        if #available(iOS 26, *) { return card.pushHandler(NewsHandler.self) } else { return card }
+    }
+
+    private var card: some WidgetConfiguration {
         AppIntentConfiguration(kind: "MolyWidget", intent: LookIntent.self, provider: Provider()) { WidgetView(card: $0) }
             .configurationDisplayName("Moly")
             .description("widget_description")
             .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
             .contentMarginsDisabled()
     }
+}
+
+/// Lets the server tell the widget itself that there is news. iOS then asks for a new timeline, which fetches it.
+/// Moly passes the address on when it is opened, because the widget's own key can only read.
+@available(iOS 26, *)
+struct NewsHandler: WidgetPushHandler {
+    func pushTokenDidChange(_ pushInfo: WidgetPushInfo, widgets: [WidgetInfo]) {}
 }
 
 /// What "Edit Widget" offers. Every widget keeps its own answers.
@@ -57,7 +68,11 @@ struct Provider: AppIntentTimelineProvider {
     /// iOS decides when this runs and how often (a daily budget), so no delivery time is promised anywhere.
     func timeline(for configuration: LookIntent, in context: Context) async -> Timeline<Card> {
         let store = WidgetStore()
+        let hadPartner = store.snapshot != nil
         await store.refresh()
+        // This widget has just learnt that the pair is over. The others would show the partner until their own turn.
+        // It happens once: from now on there is nobody to forget.
+        if hadPartner, store.snapshot == nil { WidgetCenter.shared.reloadAllTimelines() }
         let now = Date.now
         // An ended moment leaves by itself, without another refresh or a connection.
         let entries = ([now] + store.changes(after: now)).map { store.card(at: $0, look: configuration.look(store)) }
@@ -87,9 +102,12 @@ struct WidgetView: View {
         let words = Words(card)
         return VStack(alignment: .leading, spacing: 0) {
             if card.hidden {
-                Text(verbatim: "Moly ♡").font(.headline)
+                (Text(verbatim: "Moly ") + Text(Image(systemName: "heart.fill"))).font(.headline)
             } else {
-                if let name = words.name { Text(verbatim: "\(name) ♡").font(.headline) }
+                if let name = words.name {
+                    (Text(verbatim: "\(name) ") + Text(Image(systemName: "heart.fill")) + (words.short.map { Text(verbatim: " ") + $0 } ?? Text(verbatim: "")))
+                        .font(.headline)
+                }
                 words.what.font(words.name == nil ? .headline : .body)
                 words.until?.font(.caption)
                 if words.until == nil, let shared = words.shared { Words.ago(shared).font(.caption) }

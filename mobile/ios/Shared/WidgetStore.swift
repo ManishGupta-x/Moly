@@ -20,10 +20,23 @@ struct Snapshot: Codable {
         let expiresAt: Date
     }
 
+    /// A small gesture from the partner, like a hug.
+    struct Reaction: Codable {
+        let kind: String
+        let createdAt: Date
+        let expiresAt: Date
+    }
+
     let pairId: String
     let revision: Int
     let serverTime: Date
+    /// `2024-12-28`, the day the two count from. Nil while neither has entered one.
+    let togetherSince: String?
     let partner: Partner
+    let reaction: Reaction?
+    /// Whether the button works right now. Only the server's own answer to the widget says so: not one that doesn't know
+    /// buttons on widgets yet, and not while this person has paused sharing.
+    let canSend: Bool?
 
     /// The server sends 6 or 9 decimals, which the built-in ISO 8601 strategy refuses.
     static let decoder: JSONDecoder = {
@@ -38,6 +51,40 @@ struct Snapshot: Codable {
         }
         return decoder
     }()
+}
+
+/// How long the two have been together: full years, and the days since their last anniversary. Who began on a 29 February
+/// has it on 1 March in the years between. Same as Together in Dart.
+struct Together: Equatable {
+    let years, days: Int
+
+    init?(since: String?, on date: Date, zone: TimeZone = .current) {
+        guard let from = since?.split(separator: "-").compactMap({ Int($0) }), from.count == 3 else { return nil }
+        // Days are counted without a time zone, or one of them would be an hour short each spring.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let today = calendar.dateComponents([.year, .month, .day], from: date)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        func day(_ year: Int, _ month: Int, _ day: Int) -> Date { calendar.date(from: DateComponents(year: year, month: month, day: day))! }
+        let now = day(today.year!, today.month!, today.day!)
+        guard now > day(from[0], from[1], from[2]) else { // where the partner is it may already be tomorrow
+            (years, days) = (0, 0)
+            return
+        }
+        let passed = (today.month!, today.day!) >= (from[1], from[2])
+        years = today.year! - from[0] - (passed ? 0 : 1)
+        days = calendar.dateComponents([.day], from: day(from[0] + years, from[1], from[2]), to: now).day!
+    }
+}
+
+/// The last gesture that was sent from a widget of this phone, or that didn't get through.
+struct Sent: Codable, Equatable {
+    let kind: String
+    let at: Date
+    let arrived: Bool
+
+    /// How long the button says so before it offers the next one.
+    var end: Date { at + (arrived ? 10 * 60 : 60) }
 }
 
 /// How a widget looks. Same fields as WidgetLook in Dart.
@@ -129,10 +176,15 @@ struct WidgetStore {
         defaults.set(Date().timeIntervalSince1970, forKey: "savedAt")
     }
 
+    var sent: Sent? { defaults.data(forKey: "sent").flatMap { try? JSONDecoder().decode(Sent.self, from: $0) } }
+
+    func save(_ sent: Sent, startedIn: Int) {
+        if startedIn == epoch { defaults.set(try? JSONEncoder().encode(sent), forKey: "sent") }
+    }
+
     func clear(forgetToken: Bool) {
         defaults.set(epoch + 1, forKey: "epoch")
-        defaults.removeObject(forKey: "snapshot")
-        defaults.removeObject(forKey: "savedAt")
+        for key in ["snapshot", "savedAt", "sent"] { defaults.removeObject(forKey: key) }
         if forgetToken {
             defaults.removeObject(forKey: "baseUrl")
             SecItemDelete(tokenQuery as CFDictionary)
@@ -161,7 +213,7 @@ struct WidgetStore {
         SecItemAdd(item as CFDictionary, nil)
     }
 
-    private var token: String? {
+    var token: String? {
         var query = tokenQuery
         query[kSecReturnData] = true
         var found: CFTypeRef?
@@ -169,20 +221,54 @@ struct WidgetStore {
         return String(data: data, encoding: .utf8)
     }
 
+    /// The two things the widget's own key can do: read this snapshot, and send a hug or say hi. Nil without an answer.
+    private func ask(_ method: String, _ path: String, token: String, key: String? = nil, body: [String: String]? = nil) async -> (Int, Data)? {
+        guard let baseUrl = defaults.string(forKey: "baseUrl"), let url = URL(string: baseUrl + path) else { return nil }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+        request.httpMethod = method
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        if let key, let body {
+            request.setValue(key, forHTTPHeaderField: "Idempotency-Key")
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try? JSONEncoder().encode(body)
+        }
+        guard let (data, response) = try? await URLSession(configuration: .ephemeral).data(for: request),
+              let status = (response as? HTTPURLResponse)?.statusCode else { return nil }
+        return (status, data)
+    }
+
     /// Best effort. Offline or refused, the widget keeps its last picture together with its time.
     func refresh() async {
         let startedIn = epoch // before the token, so nothing forgotten in between can come back
-        guard let baseUrl = defaults.string(forKey: "baseUrl"), let token,
-              let url = URL(string: baseUrl + "/v1/widget/snapshot") else { return }
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        guard let (data, response) = try? await URLSession(configuration: .ephemeral).data(for: request),
-              let status = (response as? HTTPURLResponse)?.statusCode else { return }
+        guard let token, let (status, data) = await ask("GET", "/v1/widget/snapshot", token: token) else { return }
         switch status {
         case 200: save(data, startedIn: startedIn)
         case 404 where epoch == startedIn: clear(forgetToken: false) // no longer paired
-        case 401 where self.token == token: clear(forgetToken: true) // signed out
+        case 401: await refused(token)
         default: break
         }
+    }
+
+    /// From the button on the widget. What the button says afterwards is what really happened. After a lost answer it asks
+    /// once more with the same key, so that one tap never becomes two.
+    func send(_ kind: String) async {
+        let startedIn = epoch
+        guard let token, let pair = snapshot?.pairId else { return }
+        let key = UUID().uuidString
+        func ask() async -> (Int, Data)? {
+            await self.ask("POST", "/v1/widget/gesture", token: token, key: key, body: ["pairId": pair, "kind": kind])
+        }
+        var answer = await ask()
+        if answer == nil { answer = await ask() }
+        let arrived = answer?.0 == 200
+        if arrived, let answer { save(answer.1, startedIn: startedIn) }
+        save(Sent(kind: kind, at: .now, arrived: arrived), startedIn: startedIn)
+    }
+
+    /// Signed out, or Moly has just started: it renews this key each time, and the old one ends at once. So the new one
+    /// gets time to arrive, or a widget that asks in that very moment would wipe itself.
+    func refused(_ old: String, patience: TimeInterval = 5) async {
+        if token == old { try? await Task.sleep(nanoseconds: UInt64(patience * 1_000_000_000)) }
+        if token == old { clear(forgetToken: true) }
     }
 }

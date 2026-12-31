@@ -4,12 +4,14 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:moly/core/catalog.g.dart';
 import 'package:moly/core/localization/strings.dart';
 import 'package:moly/core/model/models.dart';
+import 'package:moly/core/network/api_client.dart';
 import 'package:moly/core/state/access.dart';
 import 'package:moly/core/state/appearance.dart';
 import 'package:moly/core/state/moly_controller.dart';
 import 'package:moly/core/theme/app_theme.dart';
 import 'package:moly/core/theme/tokens.g.dart';
 import 'package:moly/shared/components/live_time.dart';
+import 'package:moly/shared/components/together.dart';
 
 import 'fakes.dart';
 
@@ -29,6 +31,41 @@ void main() {
     final noon = DateTime(2026, 12, 29, 12);
     expect(agoText(s, noon, DateTime(2026, 12, 30, 13)), 'Yesterday');
     expect(agoText(s, noon, DateTime(2027, 1, 2, 13)), 'Dec 29');
+  });
+
+  test('time together is counted in full years and days, like on the iPhone widget', () {
+    Together time(String since, String today) => Together(DateTime.parse(since), DateTime.parse('$today 12:00'));
+    // The same list as in RunnerTests.swift.
+    for (final (since, today, years, days, short) in [
+      ('2026-12-30', '2026-12-30', 0, 0, null),
+      ('2026-12-31', '2026-12-30', 0, 0, null),
+      ('2026-04-06', '2026-12-30', 0, 268, '268d'),
+      ('2025-12-31', '2026-12-30', 0, 364, '364d'),
+      ('2025-12-30', '2026-12-30', 1, 0, '1y'),
+      ('2024-12-28', '2026-12-30', 2, 2, '2y 2d'),
+      ('2024-02-29', '2025-02-28', 0, 365, '365d'),
+      ('2024-02-29', '2025-03-01', 1, 0, '1y'),
+      ('2024-02-29', '2028-02-29', 4, 0, '4y'),
+    ]) {
+      final together = time(since, today);
+      expect((together.years, together.days), (years, days), reason: '$since to $today');
+      expect(togetherShort(s, together), short);
+    }
+    // Every day adds exactly one, also where clocks change and across leap days.
+    for (
+      var day = DateTime(2024, 2, 29), before = -1;
+      day.year < 2030;
+      day = DateTime(day.year, day.month, day.day + 1)
+    ) {
+      final now = Together(DateTime(2024, 2, 29), day);
+      expect(now.days, now.days == 0 ? 0 : before + 1, reason: '$day');
+      before = now.days;
+    }
+    // The screen only shows a heart and the short form. Whoever listens hears whole words.
+    expect(togetherSpoken(s, time('2026-12-30', '2026-12-30')), 'Together since today');
+    expect(togetherSpoken(s, time('2026-12-29', '2026-12-30')), 'Together for 1 day');
+    expect(togetherSpoken(s, time('2024-12-28', '2026-12-30')), 'Together for 2 years, 2 days');
+    expect(togetherSpoken(s, time('2024-12-30', '2026-12-30')), 'Happy anniversary. Together for 2 years');
   });
 
   test('a label wakes up exactly when its words change', () {
@@ -116,7 +153,7 @@ void main() {
     Style at(int hour, [PlanLevel level = PlanLevel.devoted]) =>
         appearance.styleAt(DateTime(2026, 12, 29, hour), level);
     expect([at(7), at(8), at(19), at(20)], [night, day, day, night]);
-    expect(at(8, PlanLevel.smitten), const Style(), reason: 'a timetable belongs to Devoted');
+    expect(at(8, PlanLevel.smitten), const Style(), reason: 'a timetable belongs to Pro');
   });
 
   test('every theme stays readable, and an own accent that is not is left out', () {
@@ -124,7 +161,15 @@ void main() {
       expect(contrast(palette.onSurface, palette.surface), greaterThan(4.5), reason: palette.id);
       expect(contrast(palette.onSurface, molyGlow(palette)), greaterThan(4.5), reason: palette.id);
       expect(contrast(palette.primary, molyGlow(palette)), greaterThan(4.5), reason: palette.id);
-      final colors = molyTheme(palette).colorScheme;
+      final theme = molyTheme(palette);
+      final colors = theme.colorScheme;
+      final moly = theme.extension<MolyStyle>()!;
+      expect(contrast(colors.primary, moly.glow), greaterThan(4.5), reason: palette.id);
+      expect(contrast(colors.primary, palette.surface), greaterThan(4.5), reason: palette.id);
+      expect(contrast(colors.onPrimary, moly.fill), greaterThan(4.5), reason: palette.id);
+      // The words of a main button are large and bold, for which 3 is enough.
+      expect(contrast(colors.onPrimary, moly.button.$1), greaterThan(3), reason: palette.id);
+      expect(contrast(colors.onPrimary, moly.button.$2), greaterThan(3), reason: palette.id);
       expect(contrast(colors.onSecondary, colors.secondary), greaterThan(4.5), reason: palette.id);
       expect(contrast(colors.primary, colors.secondary), greaterThan(4.5), reason: palette.id);
       expect(contrast(palette.onPrimary, palette.primary), greaterThan(4.5), reason: palette.id);
@@ -133,8 +178,10 @@ void main() {
       expect(contrast(palette.onWidget, palette.widget), greaterThan(4.5), reason: palette.id);
     }
     final blush = molyPalettes['blush']!;
-    expect(molyTheme(blush, accent: const Color(0xFFFFEE88)).colorScheme.primary, blush.primary);
+    expect(molyTheme(blush, accent: const Color(0xFFFFEE88)).colorScheme.primary, molyPrimary(blush));
     expect(molyTheme(blush, accent: const Color(0xFF1B4D8F)).colorScheme.primary, const Color(0xFF1B4D8F));
+    expect(buttonFont().fontSize, greaterThan(18.66), reason: 'large enough for a rosy button');
+    expect(buttonFont().fontWeight, FontWeight.w700);
   });
 
   test('the catalog holds what the plans promise', () {
@@ -187,6 +234,25 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 600));
       phone1.invalidate(accessProvider);
       expect(phone1.read(accessProvider).level, PlanLevel.fond);
+    });
+
+    test('a plan that the partner buys arrives with the next news, and trouble does not take it away', () async {
+      server.routes['GET /plan'] = (_) => (404, {'code': 'NOT_FOUND'});
+      final (phone1, _) = await phone(server);
+      phone1.listen(accessProvider, (_, _) {});
+      await settle();
+      expect(phone1.read(accessProvider).level, PlanLevel.fond);
+
+      server.routes['GET /plan'] = (_) => (200, plan('smitten', source: 'PARTNER'));
+      server.routes['GET /pair'] = (_) => (200, pairJson(revision: 9));
+      await phone1.read(molyProvider.notifier).refresh();
+      await settle();
+      expect(phone1.read(accessProvider).level, PlanLevel.smitten);
+
+      server.routes['GET /plan'] = (_) => (500, {'code': 'INTERNAL_ERROR'});
+      await phone1.read(accessProvider.notifier).refresh();
+      expect(phone1.read(accessProvider).level, PlanLevel.smitten, reason: 'or it would be sold again');
+      await expectLater(phone1.read(accessProvider.notifier).check(), throwsA(isA<ApiFailure>()));
     });
 
     test('logging out ends the benefit on this phone', () async {

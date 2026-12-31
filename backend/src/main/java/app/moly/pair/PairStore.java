@@ -16,6 +16,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -100,8 +101,9 @@ public class PairStore {
 	PairView view(UUID userId) {
 		var now = clock.instant();
 		var m = membership(userId, false).orElseThrow(PairStore::notPaired);
-		var head = db.sql("select revision, created_at from couples where id = ?").param(m.coupleId())
-				.query((rs, i) -> new Head(rs.getLong("revision"), Sql.instant(rs, "created_at"))).single();
+		var head = db.sql("select revision, created_at, together_since from couples where id = ?").param(m.coupleId())
+				.query((rs, i) -> new Head(rs.getLong("revision"), Sql.instant(rs, "created_at"),
+						rs.getObject("together_since", LocalDate.class))).single();
 		var level = plans.level(userId); // the same for both, a purchase covers the couple
 		var mine = person(m.coupleId(), userId, now, level);
 		var theirs = person(m.coupleId(), m.partnerId(), now, level);
@@ -112,7 +114,7 @@ public class PairStore {
 				.query((rs, i) -> new Reaction(rs.getObject("id", UUID.class), InteractionKind.valueOf(rs.getString("kind")),
 						Sql.instant(rs, "created_at"), Sql.instant(rs, "expires_at")))
 				.optional().orElse(null);
-		return new PairView(m.coupleId(), head.revision(), now, head.createdAt(),
+		return new PairView(m.coupleId(), head.revision(), now, head.createdAt(), head.togetherSince(),
 				new Me(mine.nickname(), mine.look(), mine.lookRevision(), mine.status(), mine.version(), m.paused()),
 				new Partner(theirs.nickname(), theirs.look(), theirs.lookRevision(), theirs.status()), reaction,
 				statusKinds);
@@ -152,7 +154,7 @@ public class PairStore {
 	record Membership(UUID coupleId, UUID partnerId, boolean paused) {
 	}
 
-	private record Head(long revision, Instant createdAt) {
+	private record Head(long revision, Instant createdAt, LocalDate togetherSince) {
 	}
 
 	private record Person(String nickname, Look look, int lookRevision, Status status, long version) {

@@ -67,7 +67,7 @@ class PlacedWidget {
 }
 
 /// Talks to the native home-screen widget. Native code keeps working while Flutter isn't running, so it gets
-/// its own display snapshot, its own read-only token and finished pictures of the partner.
+/// its own display snapshot, its own token, which can only read that and send a hug, and finished pictures of the partner.
 class WidgetBridge {
   const WidgetBridge();
 
@@ -87,13 +87,26 @@ class WidgetBridge {
         'pairId': pair.id,
         'revision': pair.revision,
         'serverTime': pair.raw['serverTime'],
+        'togetherSince': pair.raw['togetherSince'],
         'partner': pair.raw['partner'],
+        'reaction': pair.raw['reaction'],
       }),
     });
   });
 
   Future<void> saveToken(String token) =>
       _inOrder(() => _invoke<void>('saveToken', {'token': token, 'baseUrl': apiBaseUrl}));
+
+  /// Where Apple can reach this phone and its widget, for a quiet "there is news", as far as Apple has told. Null where
+  /// that isn't possible, like on Android so far.
+  Future<Json?> get addresses async => (await _invoke<Map<dynamic, dynamic>>('addresses'))?.cast<String, dynamic>();
+
+  /// Calls [onNews] when a push arrives while the app is open. When it isn't, the widget's side handles it alone.
+  void listen({required void Function() onNews, required void Function() onAddresses}) =>
+      _channel.setMethodCallHandler((call) async {
+        if (call.method == 'news') onNews();
+        if (call.method == 'addresses') onAddresses();
+      });
 
   /// Removes the partner from every widget and ends its background access.
   Future<void> clear() => _inOrder(() => _invoke<void>('clear'));
@@ -105,6 +118,16 @@ class WidgetBridge {
   /// that the phone is asking. [placed] knows whether it ended up on the home screen.
   Future<bool> offerToPlace(WidgetSize size, WidgetLook look) async =>
       await _invoke<bool>('place', {'size': size.name, ...look.toJson()}) ?? false;
+
+  /// iPhone: what every widget wears that has no look of its own from *Edit Widget*. Null on Android, where each
+  /// widget has its own.
+  Future<WidgetLook?> get chosen async {
+    final look = await _invoke<Map<dynamic, dynamic>>('look');
+    return look == null ? null : WidgetLook.fromJson(look);
+  }
+
+  /// iPhone: gives them this look.
+  Future<void> choose(WidgetLook look) => _inOrder(() => _invoke<void>('place', look.toJson()));
 
   /// Null on iPhone, where the system itself edits each widget.
   Future<List<PlacedWidget>?> placed() async {

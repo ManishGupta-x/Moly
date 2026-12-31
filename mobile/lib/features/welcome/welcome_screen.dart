@@ -17,24 +17,16 @@ class WelcomeScreen extends ConsumerWidget {
   static const _pink = Color(0xFFFFBCD5);
   static const _ink = Color(0xFF2E2324);
   static const _quiet = Color(0xFF6B6062);
-  static const _berry = Color(0xFFAD3F52);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
-    final theme = Theme.of(context);
+    final theme = molyTheme(molyPalettes['blush']!);
     TextStyle font(double size, double height, FontWeight weight, Color color, {double spacing = 0}) =>
         phoneFont(TextStyle(fontSize: size, height: height / size, fontWeight: weight, color: color))
             .copyWith(letterSpacing: spacing);
-    ButtonStyle pill(ButtonStyle style, Color back, Color front) => style.copyWith(
-      minimumSize: const WidgetStatePropertyAll(Size(MolyTokens.minTapSize, 54)),
-      shape: const WidgetStatePropertyAll(StadiumBorder()),
-      textStyle: WidgetStatePropertyAll(buttonFont()),
-      backgroundColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.disabled) ? back.withValues(alpha: 0.45) : back,
-      ),
-      foregroundColor: WidgetStatePropertyAll(front),
-    );
+    ButtonStyle tall(ButtonStyle style) =>
+        style.copyWith(minimumSize: const WidgetStatePropertyAll(Size(MolyTokens.minTapSize, 54)));
 
     return AnnotatedRegion(
       value: SystemUiOverlayStyle.dark.copyWith(
@@ -63,7 +55,7 @@ class WelcomeScreen extends ConsumerWidget {
                       child: Column(
                         children: [
                           const SizedBox(height: 15),
-                          const MolyWordmark(size: 27, color: _ink, heart: Color(0xFFD36069)),
+                          const MolyWordmark(size: 27, color: _ink, heart: Color(0xFFE0607D)),
                           // Takes the room the words leave, and never less than enough to see both faces.
                           Expanded(
                             flex: 289,
@@ -102,15 +94,10 @@ class WelcomeScreen extends ConsumerWidget {
                           const Spacer(flex: 35),
                           Theme(
                             data: theme.copyWith(
-                              filledButtonTheme: FilledButtonThemeData(
-                                style: pill(theme.filledButtonTheme.style!, _berry, const Color(0xFFFFFCFA)),
-                              ),
+                              filledButtonTheme: FilledButtonThemeData(style: tall(theme.filledButtonTheme.style!)),
                               elevatedButtonTheme: ElevatedButtonThemeData(
-                                style: pill(
-                                  theme.elevatedButtonTheme.style!,
-                                  const Color(0xFFF7EAE7),
-                                  const Color(0xFF8F3346),
-                                ),
+                                style: tall(theme.elevatedButtonTheme.style!)
+                                    .copyWith(backgroundColor: const WidgetStatePropertyAll(Color(0xFFFCE4EE))),
                               ),
                             ),
                             child: Padding(
@@ -119,7 +106,11 @@ class WelcomeScreen extends ConsumerWidget {
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 spacing: 12,
                                 children: [
-                                  MolyButton(s.welcomeGuest, onPressed: ref.read(molyProvider.notifier).enterPreview),
+                                  MolyButton(
+                                    s.welcomeGuest,
+                                    onPressed: ref.read(molyProvider.notifier).enterPreview,
+                                    onward: true,
+                                  ),
                                   MolyButton.soft(
                                     s.welcomeStart,
                                     onPressed: () async => context.push('/sign-in?new=1'),
@@ -134,7 +125,10 @@ class WelcomeScreen extends ConsumerWidget {
                                         children: [
                                           TextSpan(
                                             text: s.welcomeSignIn,
-                                            style: const TextStyle(fontWeight: FontWeight.w600, color: _berry),
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w600,
+                                              color: theme.colorScheme.primary,
+                                            ),
                                           ),
                                         ],
                                       ),

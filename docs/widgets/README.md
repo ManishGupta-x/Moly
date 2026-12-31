@@ -20,7 +20,13 @@ Ten designs, defined once in [contracts/catalog.json](../../contracts/catalog.js
 - Every placed widget has its own design, color, nickname on or off, and "less decoration".
 - Colors: as painted, like the app (also its timetable and dark mode), by moment, or one theme. The painting is recolored by code, the character never.
 - When a plan ends, the widget stays, in the closest free design.
-- With large text the ornament goes first, then the name, and only then the text gets smaller. The moment and its end always stay.
+- With large text the ornament goes first, then the name, and only then the text gets smaller. The moment stays, with its end and its age. The small iPhone widget has room for one of the two: the end, or the age of a moment without one.
+- On an iPhone the wide widget is a small chat (D34): the name, a bubble with the drawing of the moment, what they say, its end if it has one, and its age, and a button that sends a hug, or says hi while nothing is shared. `Measure` has two sizes for its parts: the usual one, and a roomy one for Moonlight, with the days next to the name. The words are in `Localizable.strings` and, for the preview in the app, in `app_en.arb`. The places are in `roomy`, in `WidgetCard.swift` and `widget_picture.dart`.
+- The name, the bubble and the button begin at the same place, and the bubble and the button are equally wide, whatever is said. The tail points at the character, whichever side that is on. In Bloom and Night Garden, with the partner in the middle, the two are next to each other below. `Panel` decides how much of the scene shines through.
+- The small iPhone widget is the partner, the name above the head, and one bubble (`caption` in Swift, `_note` in Dart). `smaller` moves the character down in scenes without a painted frame, so that the name never lies on the hair. Nothing shines through the bubble, because the partner is behind it. On a tinted Home Screen, where it has to be see-through, the character ends above it.
+- On a narrow paper the drawing becomes smaller before the words do. The tests draw every design with the longest words there are: look at `widgets.png` after changing anything.
+- Text goes through `line`, which gives it the height of its letters: Baloo asks for more room above and below, unevenly, and gaps then never look the same. Baloo has no heart either, so never write ♡ on a widget. `heart` draws the one from the name Moly.
+- How long the two have been together (D33) is only a number with a tiny calendar ("2y 2d"), in a corner of a wide widget where it covers neither a face nor any words (`sign`), or next to the name in Moonlight. A small widget only reads it aloud. `Together` counts it, once in Swift and once in Dart. At midnight it changes by itself.
 
 | | Android | iPhone |
 |---|---|---|
@@ -36,11 +42,12 @@ Known limits on Android: when the phone turns dark by itself, a widget that foll
 ```
 Flutter app ──show(snapshot) + 14 pose pictures──► app-private store ──► widget
                                                        ▲
-RefreshWorker / TimelineProvider ──GET /v1/widget/snapshot with a read-only token
+RefreshWorker / TimelineProvider ──GET /v1/widget/snapshot with the widget's own token
+          GestureIntent (iPhone) ──POST /v1/widget/gesture, a hug or a hi, the only things that token can send
 ```
 
 - The widget never starts Flutter. The app draws the partner's fourteen poses once per look and stores them as PNG files.
-- The widget has its own token. It can read the snapshot and nothing else, lasts 30 days, and dies with the session. It is encrypted with an Android Keystore key, or kept in the iOS Keychain.
+- The widget has its own token. It can read the snapshot and send a hug or a hi (D34) and nothing else, lasts 30 days, and dies with the session. It is encrypted with an Android Keystore key, or kept in the iOS Keychain.
 - Disconnecting also deletes the token on this phone. The server may not know yet, so the widget must not be able to ask.
 - `epoch` rises whenever the pair or account is forgotten. A download that started earlier may no longer write, so a disconnect can't be undone by a slow answer.
 - `404` means "not paired any more" and deletes the partner. `401` also deletes the token. Any other failure keeps the last picture with its time.
@@ -52,15 +59,31 @@ RefreshWorker / TimelineProvider ──GET /v1/widget/snapshot with a read-only 
 | Sizes | 2×2 and 4×2, both resizable | small, medium, lock-screen rectangle |
 | Font | System font. Glance can't use custom fonts | Baloo 2 |
 | Needs | Android 7 | iOS 17 (D24) |
-| Status | Seen on an Android 16 emulator, see [device-runs](../testing/device-runs.md) | Not seen on an iPhone yet, see [ios-setup.md](ios-setup.md) |
+| Status | Seen on an Android 16 emulator, see [device-runs](../testing/device-runs.md) | Seen on two simulated iPhones, see [device-runs](../testing/device-runs.md). Not on a real one yet, see [ios-setup.md](ios-setup.md) |
 
 ## Push
 
-There is no Firebase or Apple push account yet. The backend queues a hint for each change and marks it `PUSH_NOT_CONFIGURED`. Until then the app asks every 20 seconds while it is open, and widgets refresh about every 30 to 60 minutes. Push would make updates faster but not instant: normal-priority messages wait during Doze, and high priority is reserved for visible notifications, which Moly doesn't send for moments.
+**iPhone, built on 2026-12-30:** the app tells the server its addresses (`PUT /v1/me/device`, with a `widgetToken` from iOS 26 on). A push says only "there is news". `Push.swift` then fetches the snapshot and redraws every widget, or tells the open app. Nothing is shown and nobody is asked for permission (D31). `PracticePush.swift` exists only in simulators.
+
+**Still missing:** a sender on the server, and a paid Apple Developer account for its key. There is no Firebase account for Android either. The backend queues a hint for each change and marks it `PUSH_NOT_CONFIGURED`. Until then the app asks every 20 seconds while it is open, and widgets refresh about every 30 to 60 minutes. Push would make updates faster but not instant: normal-priority messages wait during Doze, and high priority is reserved for visible notifications, which Moly doesn't send for moments.
+
+What Apple offers, read on 2026-12-30:
+
+| | From | What Apple says about it |
+|---|---|---|
+| Timeline (used today, every 30 min) | iOS 14 | About 40 to 70 refreshes a day for a widget people look at often |
+| Widget push: the server tells the widget to refresh, with Moly closed | iOS 26 | Has a budget too, arrives when iOS sees fit, and doesn't replace the timeline |
+| Background push: wakes the app, which redraws the widget | iOS 7 | Not guaranteed, no more than two or three an hour, and one that is still waiting is thrown away when the app is killed |
+| Live Activity on the lock screen and in the Dynamic Island | iOS 16.1 | Made for live news, ends after 8 hours |
+
+None of them makes a widget real time. All pushes need a paid Apple Developer account.
 
 ## Sources
 
 - [WidgetKit: keeping a widget up to date](https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date)
+- [WidgetKit: push notifications for widgets](https://developer.apple.com/documentation/widgetkit/updating-widgets-with-widgetkit-push-notifications)
+- [Background pushes on iOS](https://developer.apple.com/documentation/usernotifications/pushing-background-updates-to-your-app)
+- [Live Activities](https://developer.apple.com/documentation/activitykit/displaying-live-data-with-live-activities)
 - [Glance: manage and update](https://developer.android.com/develop/ui/compose/glance/glance-app-widget)
 - [Android: advanced widgets](https://developer.android.com/develop/ui/views/appwidgets/advanced)
 - [FCM message priority](https://firebase.google.com/docs/cloud-messaging/customize-messages/setting-message-priority)

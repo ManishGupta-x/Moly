@@ -52,6 +52,19 @@ class FakeWidget extends WidgetBridge {
   @override
   Future<void> saveToken(String token) async => this.token = token;
 
+  /// Null is a phone without pushes.
+  Json? reachedAt;
+  void Function()? news, moved;
+
+  @override
+  Future<Json?> get addresses async => reachedAt;
+
+  @override
+  void listen({required void Function() onNews, required void Function() onAddresses}) {
+    news = onNews;
+    moved = onAddresses;
+  }
+
   @override
   Future<void> clear() async {
     shown = null;
@@ -75,6 +88,15 @@ class FakeWidget extends WidgetBridge {
     changes.add(('place', look));
     return canPlace;
   }
+
+  /// What an iPhone's widgets wear. Null is Android.
+  WidgetLook? worn;
+
+  @override
+  Future<WidgetLook?> get chosen async => worn;
+
+  @override
+  Future<void> choose(WidgetLook look) async => changes.add(('choose', worn = look));
 
   @override
   Future<List<PlacedWidget>?> placed() async => onHome;
@@ -103,11 +125,15 @@ Json pairJson({
   bool paused = false,
   String name = 'Juno',
   List<String>? kinds,
+  bool counts = false,
+  String? since,
 }) => {
   'pairId': 'pair-1',
   'revision': revision,
   'serverTime': DateTime.now().toUtc().toIso8601String(),
   'pairedAt': '2026-12-01T10:00:00Z',
+  // An older server doesn't mention it at all.
+  if (counts || since != null) 'togetherSince': since,
   'me': {'nickname': 'Robin', 'look': look, 'lookRevision': 1, 'status': mine, 'statusVersion': 1, 'paused': paused},
   'partner': {'nickname': name, 'look': look, 'lookRevision': 1, 'status': theirs},
   'reaction': reaction,
@@ -147,7 +173,17 @@ Future<(ProviderContainer, FakeWidget)> phone(
     await wait();
   } else {
     // Until the phone has stopped asking. A fixed pause is too short on a busy computer.
-    for (var seen = -1; seen != server.requests.length;) {
+    // It also has to have started: on a very busy one it may not even have asked for the first time.
+    bool starting() {
+      final state = container.read(molyProvider);
+      return state.phase == Phase.loading && !state.offline;
+    }
+
+    final patience = Stopwatch()..start();
+    for (
+      var seen = -1;
+      seen != server.requests.length || starting() && patience.elapsed < const Duration(seconds: 5);
+    ) {
       seen = server.requests.length;
       await settle();
     }

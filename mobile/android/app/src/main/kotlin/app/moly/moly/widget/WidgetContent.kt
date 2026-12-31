@@ -39,10 +39,24 @@ class WidgetContent(
             "ON_MY_WAY" to R.string.status_on_my_way,
             "TAKING_BREAK" to R.string.status_taking_break,
             "NEED_HUG" to R.string.status_need_hug,
+            "THINKING_OF_YOU" to R.string.status_thinking_of_you,
+            "LOVE_YOU" to R.string.status_love_you,
+            "EATING" to R.string.status_eating,
+            "WORKING_OUT" to R.string.status_working_out,
+            "WATCHING" to R.string.status_watching,
+            "UNWELL" to R.string.status_unwell,
         )
 
         /** The partner plans around the end of these. Same as StatusKind.hasEnd in Dart. */
-        private val withEnd = setOf("BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "FREE_FOR_CALL", "ON_MY_WAY", "TAKING_BREAK")
+        private val withEnd = setOf(
+            "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "FREE_FOR_CALL", "ON_MY_WAY", "TAKING_BREAK", "EATING", "WORKING_OUT", "WATCHING",
+        )
+
+        /** For moments without a pose of their own. Same as Pose.of in Dart. */
+        private val poses = mapOf(
+            "THINKING_OF_YOU" to "missing_you", "LOVE_YOU" to "heart_hug", "EATING" to "taking_break", "WORKING_OUT" to "on_my_way",
+            "WATCHING" to "phone", "UNWELL" to "need_hug",
+        )
 
         fun load(context: Context, look: WidgetLook): WidgetContent {
             val store = WidgetStore(context)
@@ -79,7 +93,7 @@ class WidgetContent(
             val sharedText = shared?.let { context.time(R.string.shared_at, it) }
             val pose = when {
                 status == null || design.resting == "heart_hug" && status.kind == "MISSING_YOU" -> design.resting
-                status.kind in kinds -> status.kind.lowercase()
+                status.kind in kinds -> poses[status.kind] ?: status.kind.lowercase()
                 else -> "neutral"
             }
             return WidgetContent(

@@ -29,6 +29,57 @@ void main() {
     expect(widget.shown!.revision, 5);
   });
 
+  test('the server hears where a phone can be reached, and a push brings the news at once', () async {
+    server.routes['GET /pair'] = (_) => (200, pairJson(revision: 1));
+    server.routes['PUT /me/device'] = (_) => (204, null);
+    final (phone1, widget) = await phone(server);
+    expect(server.to('PUT /me/device'), isEmpty, reason: 'nothing to tell on a phone without pushes');
+
+    widget.reachedAt = {'platform': 'IOS', 'token': 'a1', 'widgetToken': 'b2'};
+    server.routes['GET /pair'] = (_) => (200, {...pairJson(), 'pairId': 'pair-2'});
+    widget.news!();
+    await settle();
+    expect(phone1.read(molyProvider).pair!.id, 'pair-2');
+    expect(server.to('PUT /me/device').single.data, widget.reachedAt);
+
+    server.routes['GET /pair'] = (_) =>
+        (200, {...pairJson(revision: 2, theirs: statusJson('AWAKE')), 'pairId': 'pair-2'});
+    widget.news!();
+    await settle();
+    expect(phone1.read(molyProvider).pair!.partner.status!.kind, StatusKind.awake);
+    expect(server.to('PUT /me/device'), hasLength(1), reason: 'told once');
+
+    // Apple may answer late, or give a new address.
+    widget.reachedAt = {...?widget.reachedAt, 'widgetToken': 'c3'};
+    widget.moved!();
+    await settle();
+    expect(server.to('PUT /me/device').last.data, widget.reachedAt);
+  });
+
+  test('the day they count from goes to the server as a plain date and on to the widget', () async {
+    server.routes['GET /pair'] = (_) => (200, pairJson());
+    final (phone1, widget) = await phone(server);
+    final moly = phone1.read(molyProvider.notifier);
+    expect(phone1.read(molyProvider).pair!.canCount, isFalse, reason: 'an older server');
+
+    server.routes['GET /pair'] = (_) => (200, pairJson(revision: 2, counts: true));
+    await moly.refresh();
+    expect(phone1.read(molyProvider).pair!.canCount, isTrue);
+    expect(phone1.read(molyProvider).pair!.togetherSince, isNull);
+
+    server.routes['PUT /pair/anniversary'] = (request) =>
+        (200, pairJson(revision: 3, counts: true, since: (request.data as Json)['date'] as String?));
+    await moly.setAnniversary(DateTime.utc(2024, 2, 9));
+    expect(server.to('PUT /pair/anniversary').single.data, {'pairId': 'pair-1', 'date': '2024-02-09'});
+    expect(phone1.read(molyProvider).pair!.togetherSince, DateTime.utc(2024, 2, 9));
+    expect(widget.shown!.raw['togetherSince'], '2024-02-09');
+
+    server.routes['PUT /pair/anniversary'] = (_) => (200, pairJson(revision: 4, counts: true));
+    await moly.setAnniversary(null);
+    expect(server.to('PUT /pair/anniversary').last.data, {'pairId': 'pair-1', 'date': null});
+    expect(widget.shown!.togetherSince, isNull);
+  });
+
   test('a moment disappears by itself when its time is up', () async {
     server.routes['GET /pair'] = (_) =>
         (200, pairJson(theirs: statusJson('AWAKE', left: const Duration(milliseconds: 400))));
@@ -207,6 +258,8 @@ void main() {
     final longer = phone1.read(molyProvider).pair!.me.status!;
     expect(longer.expiresAt.difference(busy.expiresAt), const Duration(minutes: 15));
     expect(longer.createdAt, busy.createdAt);
+    expect(phone1.read(molyProvider).pair!.togetherSince, isNotNull, reason: 'shows what it looks like');
+    await expectLater(moly.setAnniversary(DateTime.utc(2025, 5, 5)), failsWith('NEEDS_PARTNER'));
     await moly.send(GestureKind.hug);
     await expectLater(moly.setPaused(true), failsWith('NEEDS_PARTNER'));
     await moly.clearStatus();
@@ -339,6 +392,44 @@ void main() {
       expect((await moly.guestCharacter)!.nickname, 'Preview me');
     });
 
+    test('the sample partner is never worked out from who someone is', () async {
+      final (guest, _) = await phone(server, signedIn: false);
+      final moly = guest.read(molyProvider.notifier);
+      await moly.enterPreview();
+      (String?, String?) who() {
+        final pair = guest.read(molyProvider).pair!;
+        return (pair.me.look.choices['base'], pair.partner.look.choices['base']);
+      }
+
+      for (final theirs in ['bun', 'kit']) {
+        moly.chooseSample(theirs);
+        for (final mine in ['bun', 'kit']) {
+          await moly.saveCharacter('Kim', Look({...look, 'base': mine}));
+          expect(who(), (mine, theirs));
+          moly.nextSample();
+          expect(who(), (mine, theirs));
+        }
+      }
+      // It is kept for the next time.
+      moly.chooseSample('bun');
+      await moly.saveCharacter('Kim', Look(look));
+      expect((await guest.read(vaultProvider).guest)!['partner'], 'bun');
+    });
+
+    test('a real partner looks the way they chose, whoever both are', () async {
+      for (final mine in ['bun', 'kit']) {
+        for (final theirs in ['bun', 'kit']) {
+          final json = pairJson();
+          (json['me'] as Map)['look'] = {...look, 'base': mine};
+          (json['partner'] as Map)['look'] = {...look, 'base': theirs};
+          server.routes['GET /pair'] = (_) => (200, json);
+          final (phone1, _) = await phone(server);
+          final pair = phone1.read(molyProvider).pair!;
+          expect((pair.me.look.choices['base'], pair.partner.look.choices['base']), (mine, theirs));
+        }
+      }
+    });
+
     test('continues where someone stopped looking around', () async {
       final guest = jsonEncode({'nickname': 'Kim', 'look': look, 'inside': true});
       final (phone1, _) = await phone(server, signedIn: false, stored: {'guest': guest});
@@ -362,6 +453,16 @@ void main() {
     final kept = (await vault.agreement)!;
     expect(kept['version'], Legal.version);
     expect(DateTime.now().difference(DateTime.parse(kept['at'] as String)).inMinutes, 0);
+
+    // With a name the account is complete. Once, the page for its character comes next.
+    server.routes['PUT /me/character'] = (request) =>
+        (200, {'id': 'u1', 'nickname': request.data['nickname'], 'look': request.data['look'], 'lookRevision': 1});
+    server.routes['GET /pair'] = (_) => (404, {'code': 'NOT_PAIRED'});
+    await moly.saveCharacter('Robin', Look(look));
+    expect(phone1.read(molyProvider).phase, Phase.unpaired);
+    expect(phone1.read(molyProvider).fresh, isTrue);
+    await moly.saveCharacter('Robin', Look({...look, 'base': 'kit'}));
+    expect(phone1.read(molyProvider).fresh, isFalse);
 
     await moly.logOut();
     expect(await vault.agreement, isNull);

@@ -10,6 +10,7 @@ import '../../core/theme/app_theme.dart';
 import '../../shared/components/legal.dart';
 import '../../shared/components/moments.dart';
 import '../../shared/components/moly_page.dart';
+import 'code_boxes.dart';
 import 'entry_page.dart';
 
 /// Email, then code. New and returning people take the same two steps, and both agree to the terms: an address that
@@ -27,34 +28,24 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _email = TextEditingController();
   final _code = TextEditingController();
   final _emailField = FocusNode();
-  Animation<double>? _arriving;
   bool _codeSent = false;
   bool _agreed = false;
   String? _error;
   int _reminders = 0;
+
+  /// The step before this one, where the heart of the track sets off.
+  int _from = 0;
 
   MolyController get _moly => ref.read(molyProvider.notifier);
 
   @override
   void initState() {
     super.initState();
-    // In its very first frame a page is measured out of sight and claims to have arrived already.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _arriving = ModalRoute.of(context)?.animation ?? kAlwaysCompleteAnimation;
-      _arriving!.addStatusListener(_type);
-      _type(_arriving!.status);
-    });
-  }
-
-  /// Brings up the keyboard once the page is there. Both at the same time would stutter.
-  void _type(AnimationStatus status) {
-    if (status.isCompleted && !_codeSent && _email.text.isEmpty) _emailField.requestFocus();
+    typeWhenArrived(context, _emailField, unless: () => _codeSent || _email.text.isNotEmpty);
   }
 
   @override
   void dispose() {
-    _arriving?.removeStatusListener(_type);
     _emailField.dispose();
     _email.dispose();
     _code.dispose();
@@ -86,7 +77,22 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     }
     await _attempt(() async {
       await _moly.requestCode(email);
-      if (mounted) setState(() => _codeSent = true);
+      if (!mounted) return;
+      setState(() {
+        _codeSent = true;
+        _from = 1;
+      });
+    });
+  }
+
+  /// Back to the address, which stays as it was typed.
+  void _changeEmail() {
+    hideNote();
+    _code.clear();
+    setState(() {
+      _codeSent = false;
+      _from = 2;
+      _error = null;
     });
   }
 
@@ -97,11 +103,20 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   });
 
   @override
-  Widget build(BuildContext context) => PageSteps(step: _codeSent, child: _step(Strings.of(context)));
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_codeSent,
+    onPopInvokedWithResult: (popped, _) => popped ? null : _changeEmail(),
+    child: PageSteps(step: _codeSent, child: _step(Strings.of(context))),
+  );
 
   Widget _step(Strings s) {
+    // Someone who has an account is in after the code. Only a new one needs a name.
+    final steps = widget.isNew ? 3 : 2;
     if (!_codeSent) {
       return EntryPage(
+        step: 1,
+        of: steps,
+        from: _from,
         title: widget.isNew ? s.signUpTitle : s.signInTitle,
         body: s.emailHelp,
         more: s.emailHelpMore,
@@ -118,7 +133,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           action: TextInputAction.go,
           onSubmitted: (_) => _sendCode(),
         ),
-        agree: AgreeBox(
+        below: AgreeBox(
           agreed: _agreed,
           reminders: _reminders,
           onChanged: (on) {
@@ -126,35 +141,45 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             setState(() => _agreed = on);
           },
         ),
-        button: MolyButton(s.sendCode, onPressed: _sendCode, onLocked: _agreed ? null : _remind),
+        button: MolyButton(s.sendCode, onPressed: _sendCode, onLocked: _agreed ? null : _remind, onward: true),
         footer: const PrivacyLine(),
       );
     }
     return EntryPage(
+      step: 2,
+      of: steps,
+      from: _from,
+      onBack: _changeEmail,
       title: s.codeTitle,
-      body: s.codeSentTo(_email.text.trim()),
-      field: EntryField(
+      body: s.codeHelp,
+      strong: _email.text.trim(),
+      field: CodeBoxes(
         key: const ValueKey('code'),
         controller: _code,
         label: s.codeLabel,
-        hint: '123456',
-        sign: (color) => Icon(Icons.password_rounded, size: 22, color: color),
         error: _error,
-        keyboard: TextInputType.number,
-        autofill: const [AutofillHints.oneTimeCode],
-        digits: 6,
         onChanged: (code) {
-          if (code.length == 6) unawaited(_verify());
+          if (code.length == CodeBoxes.count) {
+            unawaited(_verify());
+          } else if (_error != null) {
+            setState(() => _error = null);
+          }
         },
       ),
-      button: MolyButton(s.codeSubmit, onPressed: _verify),
-      footer: TextButton(
-        onPressed: () => _attempt(() async {
-          await _moly.requestCode(_email.text.trim());
-          if (mounted) showNote(context, s.codeResent, low: true);
-        }),
-        child: Text(s.codeAgain),
+      below: Column(
+        children: [
+          EntryNote(s.codeMissing, align: TextAlign.center),
+          TextButton(
+            onPressed: () => _attempt(() async {
+              await _moly.requestCode(_email.text.trim());
+              if (mounted) showNote(context, s.codeResent, low: true);
+            }),
+            child: Text(s.codeResend),
+          ),
+        ],
       ),
+      button: MolyButton(s.codeSubmit, onPressed: _verify, onward: true),
+      footer: TextButton(onPressed: _changeEmail, child: Text(s.codeChangeEmail)),
     );
   }
 }

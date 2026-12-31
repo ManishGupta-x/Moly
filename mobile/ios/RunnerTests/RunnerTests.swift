@@ -9,13 +9,18 @@ import Testing
 @Suite(.serialized) struct WidgetStoreTests {
     private let store = WidgetStore()
 
-    init() { store.clear(forgetToken: true) }
+    init() {
+        store.clear(forgetToken: true)
+        store.save(display: Data()) // or the timetable of another test comes first in the evening
+    }
 
-    private func snapshot(pair: String = "p1", revision: Int, kind: String = "AWAKE") -> Data {
-        Data("""
-        {"pairId":"\(pair)","revision":\(revision),"serverTime":"2026-12-29T14:00:00.123456789Z","partner":{"nickname":"Juno",
+    private func snapshot(pair: String = "p1", revision: Int, kind: String? = "AWAKE", since: String? = nil, gesture: String? = nil, name: String = "Juno") -> Data {
+        let status = kind.map { #"{"kind":"\#($0)","createdAt":"2026-12-29T13:59:00Z","expiresAt":"2026-12-29T15:59:00.123456Z","version":1}"# }
+        let reaction = gesture.map { #"{"id":"1","kind":"\#($0)","createdAt":"2026-12-29T13:59:30Z","expiresAt":"2026-12-29T17:59:30Z"}"# }
+        return Data("""
+        {"pairId":"\(pair)","canSend":true,"reaction":\(reaction ?? "null"),"revision":\(revision),"togetherSince":\(since.map { "\"\($0)\"" } ?? "null"),"serverTime":"2026-12-29T14:00:00.123456789Z","partner":{"nickname":"\(name)",
         "look":{"skin":"honey","base":"kit","outfitColor":"pink","hairColor":"ink"},"lookRevision":1,
-        "status":{"kind":"\(kind)","createdAt":"2026-12-29T13:59:00Z","expiresAt":"2026-12-29T15:59:00.123456Z","version":1}}}
+        "status":\(status ?? "null")}}
         """.utf8)
     }
 
@@ -39,12 +44,95 @@ import Testing
         store.save(snapshot(revision: 2), startedIn: startedIn) // a download that was still on its way
         #expect(store.snapshot == nil)
     }
+
+    @Test func aRefusalWhileMolyRenewsTheKeyWipesNothing() async {
+        store.saveAccess(baseUrl: "https://example.com", token: "old")
+        store.save(snapshot(revision: 1), startedIn: store.epoch)
+        async let refused: Void = store.refused("old", patience: 0.6)
+        try? await Task.sleep(nanoseconds: 200_000_000)
+        store.saveAccess(baseUrl: "https://example.com", token: "new")
+        await refused
+        #expect(store.snapshot != nil)
+        #expect(store.token == "new")
+    }
+
+    @Test func aRefusalThatStaysForgetsThePartner() async {
+        store.saveAccess(baseUrl: "https://example.com", token: "old")
+        store.save(snapshot(revision: 1), startedIn: store.epoch)
+        await store.refused("old", patience: 0.1)
+        #expect(store.snapshot == nil)
+        #expect(store.token == nil)
+    }
+
     @Test func anEndedMomentLeavesByItself() throws {
         store.save(snapshot(revision: 1), startedIn: store.epoch)
         let end = try #require(store.changes(after: store.savedAt).first)
         #expect(abs(end.timeIntervalSince(store.savedAt) - 7140) < 1) // by this phone's clock, whatever the server's says
         #expect(store.card(at: end - 1, look: WidgetLook()).status?.kind == "AWAKE")
         #expect(store.card(at: end, look: WidgetLook()).status == nil)
+    }
+
+    @Test func aHugIsSaidForAnHourAndThenTheMomentAgain() throws {
+        store.save(snapshot(revision: 1, gesture: "HUG"), startedIn: store.epoch)
+        let sent = store.savedAt - 30
+        func gesture(_ date: Date) -> String? { store.card(at: date, look: WidgetLook()).gesture?.kind }
+        #expect(gesture(store.savedAt) == "HUG")
+        let end = try #require(store.changes(after: store.savedAt).first)
+        #expect(abs(end.timeIntervalSince(sent) - 3600) < 1)
+        #expect(gesture(end - 1) == "HUG")
+        #expect(gesture(end) == nil)
+        #expect(store.card(at: end, look: WidgetLook()).status?.kind == "AWAKE")
+        store.save(snapshot(revision: 2, gesture: "WAVE"), startedIn: store.epoch) // from a newer app
+        #expect(gesture(store.savedAt) == nil)
+    }
+
+    @Test func theButtonOnlySaysWhatHappened() async throws {
+        store.save(snapshot(revision: 1), startedIn: store.epoch)
+        await store.send("HUG") // without a key there is nobody to ask
+        #expect(store.sent == nil)
+        store.saveAccess(baseUrl: "http://127.0.0.1:9", token: "key") // nobody listens there
+        await store.send("HI")
+        let failed = try #require(store.sent)
+        #expect(!failed.arrived)
+        #expect(failed.kind == "HI")
+        #expect(store.card(at: failed.at, look: WidgetLook()).sent == failed)
+        #expect(store.changes(after: failed.at).contains(failed.end))
+        #expect(store.card(at: failed.end, look: WidgetLook()).sent == nil)
+        store.clear(forgetToken: true)
+        #expect(store.sent == nil)
+    }
+
+    @Test func countsYearsAndDaysLikeTheApp() throws {
+        let utc = TimeZone(identifier: "UTC")!
+        func time(_ since: String, _ today: String, _ zone: TimeZone? = nil) throws -> [Int] {
+            let date = try #require(ISO8601DateFormatter().date(from: today + "T12:00:00Z"))
+            let together = try #require(Together(since: since, on: date, zone: zone ?? utc))
+            return [together.years, together.days]
+        }
+        // The same list as in looks_test.dart.
+        #expect(try time("2026-12-30", "2026-12-30") == [0, 0])
+        #expect(try time("2026-12-31", "2026-12-30") == [0, 0])
+        #expect(try time("2026-04-06", "2026-12-30") == [0, 268])
+        #expect(try time("2025-12-31", "2026-12-30") == [0, 364])
+        #expect(try time("2025-12-30", "2026-12-30") == [1, 0])
+        #expect(try time("2024-12-28", "2026-12-30") == [2, 2])
+        #expect(try time("2024-02-29", "2025-02-28") == [0, 365])
+        #expect(try time("2024-02-29", "2025-03-01") == [1, 0])
+        #expect(try time("2024-02-29", "2028-02-29") == [4, 0])
+        #expect(try time("2026-12-30", "2026-12-30", TimeZone(identifier: "Pacific/Kiritimati")) == [0, 1])
+        #expect(Together(since: nil, on: .now) == nil)
+        #expect(Together(since: "soon", on: .now) == nil)
+    }
+
+    @Test func aNewDayTogetherBeginsAtMidnight() throws {
+        store.save(snapshot(revision: 1, since: "2024-12-28"), startedIn: store.epoch)
+        let midnight = try #require(Calendar.current.dateInterval(of: .day, for: store.savedAt)?.end)
+        #expect(store.changes(after: store.savedAt).contains(midnight))
+        let before = try #require(store.card(at: midnight - 1, look: WidgetLook()).together)
+        let after = try #require(store.card(at: midnight, look: WidgetLook()).together)
+        #expect(before != after)
+        store.save(snapshot(revision: 2), startedIn: store.epoch)
+        #expect(!store.changes(after: store.savedAt).contains(midnight))
     }
 
     @Test func colorsFollowTheTimetableAndThePlan() throws {
@@ -64,6 +152,21 @@ import Testing
         #expect(display.changes(after: Date(timeIntervalSince1970: 0), calendar: calendar).sorted() == [4000, 28800, 79200].map(Date.init(timeIntervalSince1970:)))
     }
 
+    @Test func everyMomentHasWordsAPictureAndAPose() throws {
+        #expect(Words.kinds.count == 17)
+        #expect(Set(Words.kinds.keys) == Set(Words.pictures.keys))
+        #expect(Set(Words.kinds.keys) == Set(MolyTokens.momentPalettes.keys))
+        let people = Bundle.main.bundleURL.appendingPathComponent("Frameworks/App.framework/flutter_assets/assets/characters/bun")
+        for (kind, picture) in Words.pictures {
+            #expect(UIImage(named: "moment_\(picture)", in: Words.bundle, with: nil) != nil, "\(kind)")
+            for key in ["status_", "say_"].map({ $0 + kind.lowercased() }) {
+                #expect(Words.bundle.localizedString(forKey: key, value: nil, table: nil) != key)
+            }
+            let pose = Words.poses[kind] ?? kind.lowercased()
+            #expect(FileManager.default.fileExists(atPath: people.appendingPathComponent("\(pose).webp").path), "\(pose)")
+        }
+    }
+
     /// Draws every design, for looking at. check.sh says where to.
     @available(iOS 17, *) @MainActor
     @Test func drawsEveryDesign() throws {
@@ -71,27 +174,52 @@ import Testing
         let people = Bundle.main.bundleURL.appendingPathComponent("Frameworks/App.framework/flutter_assets/assets/characters/bun")
         let folder = store.artDirectory.appendingPathComponent("kit-ink-pink-honey")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        for pose in ["neutral", "in_meeting", "missing_you", "sleeping", "need_hug", "heart_hug", "phone"] {
+        for pose in ["neutral", "in_meeting", "missing_you", "sleeping", "need_hug", "heart_hug", "phone", "awake", "taking_break", "free_for_call", "busy", "on_my_way"] {
             let picture = try #require(UIImage(contentsOfFile: people.appendingPathComponent("\(pose).webp").path), "\(pose)")
             try picture.pngData()!.write(to: folder.appendingPathComponent("\(pose).png"))
         }
         let kinds = ["IN_MEETING", "MISSING_YOU", "SLEEPING", "NEED_HUG"]
         let cards: [Card] = MolyTokens.designs.enumerated().map { i, design in
-            store.save(snapshot(revision: i, kind: kinds[i % kinds.count]), startedIn: store.epoch)
+            store.save(snapshot(revision: i, kind: kinds[i % kinds.count], since: "2024-12-28"), startedIn: store.epoch)
             var card = store.card(at: .now, look: WidgetLook(design: design.id, color: i % 3 == 2 ? "sage" : "signature"))
             card.display = Display(level: 2) // whatever another test left behind
             return card
         }
-        let sheet = VStack(spacing: 10) {
-            ForEach(cards.indices, id: \.self) { i in
-                HStack(spacing: 10) {
-                    CardView(card: cards[i], small: false).frame(width: 338, height: 158).clipShape(RoundedRectangle(cornerRadius: 22))
-                    CardView(card: cards[i], small: true).frame(width: 158, height: 158).clipShape(RoundedRectangle(cornerRadius: 22))
-                    CardView(card: cards[i], small: false, bare: true).frame(width: 338, height: 158)
-                        .background(.gray, in: RoundedRectangle(cornerRadius: 22))
+        // Nothing shared yet, a hug from the partner, one that was sent, one that wasn't, and little to see.
+        store.save(snapshot(revision: 50, kind: nil, since: "2024-12-28"), startedIn: store.epoch)
+        var others = ["moonlight", "pink_heart", "postcard", "bloom", "heart_locket"].map { store.card(at: .now, look: WidgetLook(design: $0)) }
+        store.save(snapshot(revision: 51, since: "2024-12-28", gesture: "HUG"), startedIn: store.epoch)
+        others += ["pink_heart", "night_garden", "moonlight"].map { store.card(at: .now, look: WidgetLook(design: $0)) }
+        others[5].sent = Sent(kind: "HUG", at: .now, arrived: true)
+        others[6].sent = Sent(kind: "HUG", at: .now, arrived: false)
+        others[7].sent = Sent(kind: "HUG", at: .now, arrived: true)
+        store.save(snapshot(revision: 52, since: "2024-12-28", gesture: "HI"), startedIn: store.epoch)
+        others.append(store.card(at: .now, look: WidgetLook(design: "moonlight")))
+        others.append(store.card(at: .now, look: WidgetLook(design: "simple", calm: true)))
+        for i in others.indices { others[i].display = Display(level: 2) }
+        // The same designs with the longest words there are, which become smaller and are never cut off.
+        let long = ["FREE_FOR_CALL", "WATCHING", "UNWELL", "EATING", "LOVE_YOU", "WORKING_OUT", "THINKING_OF_YOU"]
+        let full: [Card] = MolyTokens.designs.enumerated().map { i, design in
+            store.save(snapshot(revision: 100 + i, kind: long[i % long.count], since: "2024-12-28", name: "Shashank"), startedIn: store.epoch)
+            var card = store.card(at: .now, look: WidgetLook(design: design.id))
+            card.display = Display(level: 2)
+            return card
+        }
+        func rows(_ cards: [Card]) -> some View {
+            VStack(spacing: 10) {
+                ForEach(cards.indices, id: \.self) { i in
+                    HStack(spacing: 10) {
+                        CardView(card: cards[i], small: false).frame(width: 338, height: 158).clipShape(RoundedRectangle(cornerRadius: 22))
+                        CardView(card: cards[i], small: true).frame(width: 158, height: 158).clipShape(RoundedRectangle(cornerRadius: 22))
+                        CardView(card: cards[i], small: false, bare: true).frame(width: 338, height: 158)
+                            .background(.gray, in: RoundedRectangle(cornerRadius: 22))
+                        CardView(card: cards[i], small: true, bare: true).frame(width: 158, height: 158)
+                            .background(.gray, in: RoundedRectangle(cornerRadius: 22))
+                    }
                 }
             }
         }
+        let sheet = HStack(alignment: .top, spacing: 10) { rows(cards); rows(full); rows(others) }
         let renderer = ImageRenderer(content: sheet.padding(10).background(.white))
         renderer.scale = 2
         let png = try #require(renderer.uiImage?.pngData())

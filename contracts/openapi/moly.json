@@ -158,6 +158,42 @@
         }
       }
     },
+    "/v1/pair/anniversary" : {
+      "put" : {
+        "tags" : [ "pair-controller" ],
+        "operationId" : "setAnniversary",
+        "parameters" : [ {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Anniversary"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PairView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/me/device" : {
       "put" : {
         "tags" : [ "device-controller" ],
@@ -237,6 +273,42 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PlanView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/widget/gesture" : {
+      "post" : {
+        "tags" : [ "pair-controller" ],
+        "operationId" : "fromWidget",
+        "parameters" : [ {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WidgetGesture"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WidgetSnapshot"
                 }
               }
             }
@@ -671,7 +743,7 @@
           },
           "kind" : {
             "type" : "string",
-            "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "ON_MY_WAY", "TAKING_BREAK", "NEED_HUG" ]
+            "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "ON_MY_WAY", "TAKING_BREAK", "NEED_HUG", "THINKING_OF_YOU", "LOVE_YOU", "EATING", "WORKING_OUT", "WATCHING", "UNWELL" ]
           },
           "durationMinutes" : {
             "type" : "integer",
@@ -733,6 +805,10 @@
             "type" : "string",
             "format" : "date-time"
           },
+          "togetherSince" : {
+            "type" : "string",
+            "format" : "date"
+          },
           "me" : {
             "$ref" : "#/components/schemas/Me"
           },
@@ -746,7 +822,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "ON_MY_WAY", "TAKING_BREAK", "NEED_HUG" ]
+              "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "ON_MY_WAY", "TAKING_BREAK", "NEED_HUG", "THINKING_OF_YOU", "LOVE_YOU", "EATING", "WORKING_OUT", "WATCHING", "UNWELL" ]
             }
           }
         }
@@ -781,7 +857,7 @@
           },
           "kind" : {
             "type" : "string",
-            "enum" : [ "MISS_YOU_TOO", "HUG", "KISS", "FREE_NOW", "BUSY_NOW" ]
+            "enum" : [ "MISS_YOU_TOO", "HUG", "KISS", "HI", "FREE_NOW", "BUSY_NOW" ]
           },
           "createdAt" : {
             "type" : "string",
@@ -798,7 +874,7 @@
         "properties" : {
           "kind" : {
             "type" : "string",
-            "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "ON_MY_WAY", "TAKING_BREAK", "NEED_HUG" ]
+            "enum" : [ "AWAKE", "SLEEPING", "MISSING_YOU", "FREE_FOR_CALL", "BUSY", "IN_MEETING", "STUDYING", "FOCUSING", "ON_MY_WAY", "TAKING_BREAK", "NEED_HUG", "THINKING_OF_YOU", "LOVE_YOU", "EATING", "WORKING_OUT", "WATCHING", "UNWELL" ]
           },
           "createdAt" : {
             "type" : "string",
@@ -826,6 +902,20 @@
           }
         },
         "required" : [ "pairId", "paused" ]
+      },
+      "Anniversary" : {
+        "type" : "object",
+        "properties" : {
+          "pairId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "pairId" ]
       },
       "Registration" : {
         "type" : "object",
@@ -941,7 +1031,7 @@
           },
           "kind" : {
             "type" : "string",
-            "enum" : [ "MISS_YOU_TOO", "HUG", "KISS", "FREE_NOW", "BUSY_NOW" ]
+            "enum" : [ "MISS_YOU_TOO", "HUG", "KISS", "HI", "FREE_NOW", "BUSY_NOW" ]
           },
           "replyToVersion" : {
             "type" : "integer",
@@ -1130,6 +1220,20 @@
         },
         "required" : [ "expectedVersion", "pairId" ]
       },
+      "WidgetGesture" : {
+        "type" : "object",
+        "properties" : {
+          "pairId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "MISS_YOU_TOO", "HUG", "KISS", "HI", "FREE_NOW", "BUSY_NOW" ]
+          }
+        },
+        "required" : [ "kind", "pairId" ]
+      },
       "WidgetSnapshot" : {
         "type" : "object",
         "properties" : {
@@ -1145,8 +1249,18 @@
             "type" : "string",
             "format" : "date-time"
           },
+          "togetherSince" : {
+            "type" : "string",
+            "format" : "date"
+          },
           "partner" : {
             "$ref" : "#/components/schemas/Partner"
+          },
+          "reaction" : {
+            "$ref" : "#/components/schemas/Reaction"
+          },
+          "canSend" : {
+            "type" : "boolean"
           }
         }
       },

@@ -2,9 +2,82 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D38 · Six more moments (2026-12-31).** Chosen by the owner from a list: Thinking of you, Love you, Eating, Working out, Watching a show, Not feeling well. V11 lets the database store them.
+
+- *The same switch as the last six* (`MOLY_NEW_MOMENTS`, D23): no released app knows either of them.
+- *Eating, Working out and Watching a show have an end,* so they ask for how long (D36). The other three are shared with one tap and last four hours.
+- *No poses of their own yet.* The characters borrow a fitting one: hugging a heart, holding a cup, a bag or a phone, or open arms. `Pose.of` in Dart decides, and both widgets follow the same list.
+- *Five in a row* on the page with all moments, so that all 17 are in sight at once. Home still shows eight, and which ones is chosen under Personalize.
+
+**D37 · Every moment has a face (2026-12-31).** The owner found the laptop, the headset, the notebook and the headphones plain next to the hearts and the hugging bears. Now those two bears do these things themselves: one in a meeting, one reading, one listening. Busy is a brown briefcase after the owner's picture, and says "I'm busy". The sun, the bag and the cup have a face too. They are drawn by `design-system/scripts/draw_moments.py`, in the lines and colours of the hugging bears, so another moment can follow without buying a picture.
+
+**D36 · What has an end asks for how long, and says until when (2026-12-31).** The owner couldn't tell whether the clock meant "until then", and couldn't choose half an hour. Now one window asks "For how long?" with 15 minutes to 2 hours, and says below what that means: "Until 1:52 PM". Tapping that line is the way to an exact time.
+
+- *It comes before sharing,* for Busy, a meeting, studying, focus, a call, being on the way and a break: the other one plans around their end. The usual length is chosen already, so it is one tap more. Everything else is still shared with one tap.
+- *Tapping what already runs* moves its end instead of starting it anew.
+- *Busy starts with one hour,* no longer two. A length someone has set as their own usual one stays.
+
+**D35 · What I share is one low line (2026-12-31).** The owner found the card on the home page big and not nice. It has the drawing, the name with the time left, "+15m" and a cross. Tapping the time asks for how long (D36), so "Change end time" needs no button. "Until 2:40 PM" stands above it under "You" already. Every part is still at least 48 points high to the finger, and has its full words for a screen reader. On the smallest phones, and with large text, the two buttons go below.
+
+**D34 · The wide iPhone widget is a soft chat, and can send a hug (2026-12-31).** After the owner's pictures, in two rounds. The first was a white bubble with a filled button, which the owner took back the same day. The second is the box of D32 with a small tail towards the character, a pale "Send a hug" below it, and the days with a tiny calendar in a corner. The scene shines through both.
+
+- *The hug is the gesture that Moly already had.* It lasts four hours, never changes what the sender is doing, and is sent without opening Moly.
+- *"Say hi"* takes the hug's place while nobody has shared anything, with a bear that waves, and next to it a sleeping letter says "No moments yet". It is a small gesture of its own (`HI`, V10), only sent from the widget so far. The app shows one that arrives, and offers it nowhere yet, because older servers would refuse it.
+- *Moonlight has a layout of its own,* after a third picture: the days stand next to the name, the button is large and pink, and the cat lies in front of the character, clear of the words. The pink button is on every dark scene. The letter and the bear are cut from that picture.
+- *The widget's key can now do two things* instead of one (D7): read the snapshot, and send a hug or a hi to the partner of this pair, at most as often as the app may write. If it leaked, someone could read one snapshot and send those. No other gesture, no moment and no setting can be changed with it.
+- *The button only says what happened.* "Hug sent" stands there for ten minutes after the server has confirmed it, "Try again" for a minute if it hasn't. After a lost answer the widget asks once more with the same key, so one tap is never two hugs.
+- *A hug that arrives is shown too,* for an hour or until a newer moment: "A hug for you!". So are the other gestures. Otherwise nobody would see it without opening Moly.
+- *Without the server's help* (an older one, or while sharing is paused) the button looks the same, and a tap opens the partner's page, where a hug can be sent as before. The snapshot's `canHug` decides.
+- *The small widget* has no button: there is no room for one that can be hit safely. A tap opens Moly.
+- *The small widget is calmer* (2026-12-31). The owner found the days cluttered there, so they are gone from it, and stay on the wide one and in the app. The name stands above the head instead of on it, the bubble is lower and as soft as the wide one, and below what the partner says is one line: until when, or else how long ago. A moment with an end goes away by itself, so its age says little there. The wide widget keeps both.
+
+**D33 · Time together, after all (2026-12-30).** Asked for by the owner, with a picture. This overrules that part of D15. The shop, gifts and the "Online" dot stay out.
+
+- *One day for both.* It belongs to the couple, not to a person. Either of them can enter, change or remove it, and disconnecting erases it. Nobody has to: until then Home only offers it.
+- *How it is counted:* days in the first year ("268d"), then full years and the days since the last anniversary ("2y 2d"). Who began on a 29 February has it on 1 March in the years between. Dart and Swift have the same list of examples in their tests.
+- *A calendar day without a time zone,* so both mean the same one. Each phone counts by its own midnight, and the iPhone widget has the next day ready before it begins.
+- *Never a streak.* It counts from a day, not from what people do in Moly, so nothing can be missed or broken.
+- *Older servers* don't mention the day, and then the app doesn't offer it. Older apps ignore it. The database only gets one more column (V9).
+- *A sign, not a sentence.* The owner found "Together for" too much text. On Home a tiny heart with "2y 2d" stands in the middle above the two heads, without a box around it, and fades when they move closer together. In the corner across from the settings, and between the two bodies, the owner liked it less. On the day itself it is a cake. People who listen still hear whole sentences.
+- *Asked for in words* (2026-12-31): before anyone has entered the day, a small button between the two says "+ Add anniversary", and the window asks "When did you meet?". A heart with a plus alone, across from the settings, was not understood. A preview has no such button, because the way to a real partner comes first there.
+- *Android's* widget doesn't show it yet, and neither does its preview in the app.
+
+**D32 · A full widget, without inventing anything (2026-12-30).** After the owner's picture. Every design shows a large name, a bubble with the drawing of the moment and what the partner says ("I miss you…"), a second line, and how long ago it was. Moonlight has the picture's list next to a line.
+
+- *Left out:* the "Online" dot of the picture (D15: no last seen). The time stands there instead.
+- *Moonlight* had a list with a line beside it, as in the owner's picture. The owner found the line disturbing, and since D34 it has the same bubble as every other design.
+- *Later the same day:* one box instead of a bubble and a pill, and no second line such as "Send one?" any more. Only "No moment yet" still has one.
+- *No word is ever cut off* (2026-12-31). Long ones become smaller, down to three fifths. The preview in the app used to cut them off where the real widget didn't. What the partner says has no dots at the end any more ("I miss you"), because they looked cut off too. Tests go through every design, moment and size.
+- *"Less decoration"* keeps the old, quiet widget.
+- *Android* still draws the old one, and so does its preview in the app: its code can't be built on the owner's Mac yet.
+
+**D31 · Pushes are quiet (2026-12-30).** Asked for by the owner: the widget should hear about news soon.
+
+- *No banner, no sound, no question for permission.* The plan wants no visible alerts. A push says "there is news" and nothing about whom or what, so Apple learns nothing either. *Still open: whether some moments, like "Missing you", should be allowed to show a notification. Only that is meant to arrive at once.*
+- *Two addresses on an iPhone:* the app's, and from iOS 26 on the widget's own, which also works after Moly was swiped away. Both go to the server with the app's key, because the widget's key can't change anything there (D7).
+- *Never real time.* Apple limits both kinds and promises no time. The refresh every 30 minutes stays, and so does asking every 20 seconds in the open app.
+- *Not done:* the sender on the server, which needs a paid Apple Developer account, and Android, which needs Firebase.
+
+**D30 · Plans are called Free, Plus, Pro and Lifetime (2026-12-30).** Asked for by the owner, in place of Fond, Smitten, Devoted and Evermore: these say by themselves which one holds more, and which one is paid once.
+
+- *The ids stay* `fond`, `smitten`, `devoted` and `evermore`. The server, its database and the offers go by them, and nobody sees them.
+- *Prices* are shown before anything is on sale: ₹99 a month or ₹949 a year for Plus, ₹179 or ₹1,699 for Pro, ₹4,999 once for Lifetime. The test shop has the same ones, and the page says that they may change. *Still open: the owner's yes to the amounts.*
+- *A year* is 20% off twelve months, as the owner asked, rounded to a price that ends in 99 or 49. The app works out "Save 20%" from the prices it shows, so it stays true when a shop has other ones. In front of a year's price stands what twelve single months cost, crossed out. That is a price anyone can really pay, not a made-up one.
+- *Once a shop is connected*, only its own prices show, in the buyer's currency. A planned price never stands next to a button that buys.
+
+**D29 · Moly never guesses who someone's partner is (2026-12-30).** Any two characters can be a couple. A real partner looks the way they chose, and neither the app nor the server knows a gender. The preview used to give everyone the character they hadn't picked. Now its partner stays the same whoever someone is, and can be chosen on the page for characters. *Still open: the picture of the couple on the first screen and while signing up shows one pair only.*
+
+**D28 · Signing up has three steps: address, code, name (2026-12-30).** The owner's design, with a heart on a line that goes from step to step. The server creates an account from a name and a character together, so the name is saved with a character to start from: the one from the preview, or the standard one. The page for characters opens right after, once. Whoever has an account is in after two steps. The arrow on the last step logs out, because the code is used up.
+
+**D27 · Rosy buttons instead of red (2026-12-30).** The owner's design. It holds for the themes that were red by day: Blush, Rose Garden and Cherry Blossom. All others keep their color, and so does an own accent.
+
+- *Main buttons* go from #E76183 to #D54C73. White on that has a contrast of 3.3 to 4.1, which is enough only for large, bold words (WCAG). So their words are 19 points and bold, and a test makes sure of it.
+- *Small white words* (switches, chips, badges) stand on a deeper rose with more than 4.5.
+- *Words and lines* in Blush are raspberry instead of red. `theme.json` still holds the old red. `app_theme.dart` replaces it, and the native widgets never used it.
+
 **D26 · One tick for the terms, none for the privacy policy (2026-12-30).** Asked for by the owner, by the rules of the EU and of Apple.
 
-- *The box* is never ticked in advance (GDPR, recital 32) and covers only the terms and the age. No code is sent before it is ticked. Signing in creates an account for an unknown address too, so the box is on that page as well. An unfinished account from before is asked when its character is saved, and can log out or be deleted instead.
+- *The box* is never ticked in advance (GDPR, recital 32) and covers only the terms and the age. No code is sent before it is ticked. Signing in creates an account for an unknown address too, so the box is on that page as well. An unfinished account from before is asked when its name is saved, and can go back or be deleted instead.
 - *The privacy policy* is linked where the email address is asked for. People have to be told (Article 13), but what Moly stores is needed for the service or its safety, so there is no consent to ask for. A tick for it would suggest a choice that doesn't exist.
 - *16 years* is the age at which someone can decide alone in every EU country (Article 8). *Revisit with a lawyer: other countries, such as India, may ask for more.*
 - *Both texts* are in the app, in Settings and on the plans page, and can be saved. The terms contain Apple's minimum terms for an own licence agreement. The privacy policy follows what the server really does, so a change to `Housekeeping` or the backups means a change there.
@@ -58,7 +131,7 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 
 **D8 · Failed changes are reported, never queued.** "I'm awake" arriving three hours late would be wrong. The one exception is disconnecting: it takes effect on this phone at once, and is repeated whenever Moly is open until the server knows, even after logging out and in again.
 
-**D7 · The widget has its own read-only token.** If it leaked, someone could read one snapshot. They couldn't write anything or see the account.
+**D7 · The widget has its own read-only token.** If it leaked, someone could read one snapshot. They couldn't write anything or see the account. *Since D34 it can also send a hug or a hi.*
 
 **D6 · Random tokens stored as hashes instead of JWT.** Logging out and disconnecting take effect immediately, and there is no signing key to protect. The cost is one indexed lookup per request.
 

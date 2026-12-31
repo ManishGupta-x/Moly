@@ -13,6 +13,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -47,11 +48,20 @@ class PairController {
 		return pair.view(caller.userId());
 	}
 
-	/** The only call a widget token may make. */
+	/** Together with {@link #fromWidget} the only calls a widget token may make. */
 	@GetMapping("/widget/snapshot")
 	WidgetSnapshot snapshot(@AuthenticationPrincipal Caller caller) {
-		var view = pair.view(caller.userId());
-		return new WidgetSnapshot(view.pairId(), view.revision(), view.serverTime(), view.partner());
+		return WidgetSnapshot.of(pair.view(caller.userId()));
+	}
+
+	/** The button on a widget. The same gestures as from the app, but only these two, and nothing else can be sent from there. */
+	@PostMapping("/widget/gesture")
+	WidgetSnapshot fromWidget(@AuthenticationPrincipal Caller caller, @RequestHeader(KEY) String key,
+			@Valid @RequestBody WidgetGesture body) {
+		if (body.kind() != InteractionKind.HUG && body.kind() != InteractionKind.HI) {
+			throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_INPUT", "A widget can only send a hug or say hi");
+		}
+		return WidgetSnapshot.of(pair.interact(write(caller, body.pairId(), key), body.kind(), null));
 	}
 
 	@PutMapping("/pair/status")
@@ -84,6 +94,13 @@ class PairController {
 		return pair.setPaused(write(caller, body.pairId(), key), body.paused());
 	}
 
+	/** Without a date it takes the day away. */
+	@PutMapping("/pair/anniversary")
+	PairView setAnniversary(@AuthenticationPrincipal Caller caller, @RequestHeader(KEY) String key,
+			@Valid @RequestBody Anniversary body) {
+		return pair.setAnniversary(write(caller, body.pairId(), key), body.date());
+	}
+
 	@DeleteMapping("/pair")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void disconnect(@AuthenticationPrincipal Caller caller, @RequestParam UUID pairId) {
@@ -112,6 +129,12 @@ class PairController {
 	record Interact(@NotNull UUID pairId, @NotNull InteractionKind kind, Long replyToVersion) {
 	}
 
+	record WidgetGesture(@NotNull UUID pairId, @NotNull InteractionKind kind) {
+	}
+
 	record Sharing(@NotNull UUID pairId, @NotNull Boolean paused) {
+	}
+
+	record Anniversary(@NotNull UUID pairId, LocalDate date) {
 	}
 }

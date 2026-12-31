@@ -16,13 +16,19 @@ public final class Moments {
 		SLEEPING(Duration.ofHours(8)),
 		MISSING_YOU(Duration.ofHours(4)),
 		FREE_FOR_CALL(Duration.ofMinutes(30)),
-		BUSY(Duration.ofHours(2)),
+		BUSY(Duration.ofHours(1)),
 		IN_MEETING(Duration.ofMinutes(30)),
 		STUDYING(Duration.ofMinutes(60)),
 		FOCUSING(Duration.ofMinutes(45)),
 		ON_MY_WAY(Duration.ofMinutes(30)),
 		TAKING_BREAK(Duration.ofMinutes(15)),
-		NEED_HUG(Duration.ofMinutes(60));
+		NEED_HUG(Duration.ofMinutes(60)),
+		THINKING_OF_YOU(Duration.ofHours(4)),
+		LOVE_YOU(Duration.ofHours(4)),
+		EATING(Duration.ofMinutes(30)),
+		WORKING_OUT(Duration.ofMinutes(60)),
+		WATCHING(Duration.ofMinutes(60)),
+		UNWELL(Duration.ofHours(4));
 
 		/** What every released server understands. The rest is only accepted once it is switched on. */
 		static final List<StatusKind> FIRST = List.of(AWAKE, SLEEPING, MISSING_YOU, FREE_FOR_CALL, BUSY);
@@ -44,6 +50,7 @@ public final class Moments {
 		MISS_YOU_TOO(Duration.ofHours(4)),
 		HUG(Duration.ofHours(4)),
 		KISS(Duration.ofHours(4)),
+		HI(Duration.ofHours(4)),
 		FREE_NOW(Duration.ofMinutes(15)),
 		BUSY_NOW(Duration.ofMinutes(30));
 

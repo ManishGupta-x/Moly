@@ -36,21 +36,24 @@ class MolyCharacter extends ConsumerWidget {
 
 /// Round portrait for lists and confirmation.
 class MolyAvatar extends StatelessWidget {
-  const MolyAvatar({required this.look, this.size = 112, super.key});
+  const MolyAvatar({required this.look, this.size = 112, this.close = false, super.key});
 
   final Look look;
   final double size;
 
+  /// Only the face, for where the picture is small.
+  final bool close;
+
   @override
   Widget build(BuildContext context) => ClipOval(
     child: ColoredBox(
-      color: context.colors.secondary,
+      color: close ? context.moly.glow : context.colors.secondary,
       child: SizedBox.square(
         dimension: size,
         // The face sits in the upper middle of every pose.
         child: Transform.scale(
-          scale: 1.45,
-          alignment: const Alignment(0, -0.5),
+          scale: close ? 2.05 : 1.45,
+          alignment: Alignment(0, close ? -0.62 : -0.5),
           child: MolyCharacter(look: look),
         ),
       ),

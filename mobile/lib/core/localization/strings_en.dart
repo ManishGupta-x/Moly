@@ -31,7 +31,7 @@ class StringsEn extends Strings {
   String get settings => 'Settings';
 
   @override
-  String get signUpTitle => 'Let’s get started';
+  String get signUpTitle => 'Join Moly';
 
   @override
   String get signInTitle => 'Welcome back';
@@ -43,7 +43,7 @@ class StringsEn extends Strings {
   String get emailHint => 'you@example.com';
 
   @override
-  String get emailHelp => 'We’ll email you a 6-digit sign-in code.';
+  String get emailHelp => 'We’ll email you a 6-digit code.';
 
   @override
   String get emailHelpMore => 'No password needed.';
@@ -61,15 +61,45 @@ class StringsEn extends Strings {
   String get codeTitle => 'Check your email';
 
   @override
-  String codeSentTo(String email) {
-    return 'We sent a code to\n$email';
+  String get codeHelp => 'Enter the 6-digit code we sent to';
+
+  @override
+  String get codeMissing => 'Didn’t get a code?';
+
+  @override
+  String get codeResend => 'Resend code';
+
+  @override
+  String get codeChangeEmail => 'Change email address';
+
+  @override
+  String get nameTitle => 'What’s your name?';
+
+  @override
+  String get nameHelp => 'Choose the name your partner\nwill see on Moly.';
+
+  @override
+  String get nameLabel => 'First name or nickname';
+
+  @override
+  String get nameHint => 'Alex';
+
+  @override
+  String get nameLater => 'You can change this later.';
+
+  @override
+  String get nameSubmit => 'Create account';
+
+  @override
+  String stepOf(int step, int count) {
+    return '$step of $count';
   }
 
   @override
-  String get codeLabel => '6-digit code';
+  String get codeLabel => 'Verification code';
 
   @override
-  String get codeSubmit => 'Continue';
+  String get codeSubmit => 'Verify email';
 
   @override
   String get codeAgain => 'Send a new code';
@@ -219,7 +249,7 @@ class StringsEn extends Strings {
   String get statusSleeping => 'Sleeping';
 
   @override
-  String get statusBusy => 'Busy';
+  String get statusBusy => 'I’m busy';
 
   @override
   String get statusMissingYou => 'Missing you';
@@ -234,10 +264,58 @@ class StringsEn extends Strings {
   String get statusNone => 'No moment shared';
 
   @override
+  String get sayAwake => 'I’m awake!';
+
+  @override
+  String get saySleeping => 'Good night';
+
+  @override
+  String get sayBusy => 'I’m busy';
+
+  @override
+  String get sayMissingYou => 'I miss you';
+
+  @override
+  String get sayFreeForCall => 'Free for a call?';
+
+  @override
+  String get sayOnMyWay => 'On my way!';
+
+  @override
+  String get sayNeedHug => 'I need a hug';
+
+  @override
+  String get sayLoveYou => 'I love you';
+
+  @override
+  String get sayEating => 'I’m eating';
+
+  @override
+  String get sayNone => 'No moments yet';
+
+  @override
+  String get sayHug => 'A hug for you!';
+
+  @override
+  String get sayHi => 'Hi!';
+
+  @override
+  String get sayKiss => 'A kiss for you!';
+
+  @override
+  String get sayMissYouToo => 'Miss you too!';
+
+  @override
+  String get sayFreeNow => 'I’m free now!';
+
+  @override
   String get gestureMissYouToo => 'Miss you too';
 
   @override
   String get gestureHug => 'Hug';
+
+  @override
+  String get gestureHi => 'Hi';
 
   @override
   String get gestureKiss => 'Kiss';
@@ -255,6 +333,9 @@ class StringsEn extends Strings {
   String get sendHug => 'Send a hug';
 
   @override
+  String get sendHi => 'Say hi';
+
+  @override
   String get sendKiss => 'Send a kiss';
 
   @override
@@ -266,6 +347,11 @@ class StringsEn extends Strings {
   @override
   String receivedMissYouToo(String name) {
     return '$name misses you too';
+  }
+
+  @override
+  String receivedHi(String name) {
+    return '$name says hi';
   }
 
   @override
@@ -465,6 +551,11 @@ class StringsEn extends Strings {
   String get tabPersonalize => 'Personalize';
 
   @override
+  String previewPartner(String name) {
+    return '$name, your partner in this preview';
+  }
+
+  @override
   String previewWith(String name) {
     return 'Preview with $name';
   }
@@ -539,6 +630,24 @@ class StringsEn extends Strings {
 
   @override
   String get statusNeedHug => 'Need a hug';
+
+  @override
+  String get statusThinkingOfYou => 'Thinking of you';
+
+  @override
+  String get statusLoveYou => 'Love you';
+
+  @override
+  String get statusEating => 'Eating';
+
+  @override
+  String get statusWorkingOut => 'Working out';
+
+  @override
+  String get statusWatching => 'Watching a show';
+
+  @override
+  String get statusUnwell => 'Not feeling well';
 
   @override
   String get agoNow => 'Just now';
@@ -624,19 +733,29 @@ class StringsEn extends Strings {
   String get shareSleeping => 'Good night';
 
   @override
-  String get nothingYet => 'No moment yet';
+  String get nothingYet => 'No moments yet';
+
+  @override
+  String minutesShort(int count) {
+    return '${count}m';
+  }
+
+  @override
+  String hoursShort(int count) {
+    return '${count}h';
+  }
 
   @override
   String get howLong => 'For how long?';
+
+  @override
+  String get untilWhen => 'Until when?';
 
   @override
   String get custom => 'Custom';
 
   @override
   String get customMinutes => 'Minutes, from 5 to 1440';
-
-  @override
-  String get customInvalid => 'Choose between 5 minutes and 24 hours.';
 
   @override
   String visibleTo(String time, String name) {
@@ -730,6 +849,9 @@ class StringsEn extends Strings {
   String get widgetApplied => 'Saved. Your widget is being redrawn.';
 
   @override
+  String get widgetByHand => 'Saved. To add a widget, follow the steps below.';
+
+  @override
   String get widgetAsked => 'Your phone is asking whether to add it.';
 
   @override
@@ -741,7 +863,7 @@ class StringsEn extends Strings {
 
   @override
   String get widgetManualIos =>
-      '1. Touch and hold an empty spot on your Home Screen.\n2. Tap Edit, then Add Widget.\n3. Look for Moly, choose a size and tap Add Widget.\nIt starts with the look you chose here. To change just that one, touch and hold it and tap Edit Widget.';
+      '1. Touch and hold an empty spot on your Home Screen.\n2. Tap Edit, then Add Widget.\n3. Look for Moly, choose a size and tap Add Widget.\nYour widgets wear the look you choose here. To change just one, touch and hold it and tap Edit Widget.';
 
   @override
   String get widgetManualTitle => 'Add it yourself';
@@ -1034,19 +1156,19 @@ class StringsEn extends Strings {
       'Everything that connects you is free, for both of you. Plans only add more ways to decorate.';
 
   @override
-  String get planFond => 'Fond';
+  String get planFond => 'Free';
 
   @override
-  String get planSmitten => 'Smitten';
+  String get planSmitten => 'Plus';
 
   @override
-  String get planDevoted => 'Devoted';
+  String get planDevoted => 'Pro';
 
   @override
-  String get planEvermore => 'Evermore';
+  String get planEvermore => 'Lifetime';
 
   @override
-  String get planFree => 'Free';
+  String get planFree => 'Nothing to pay';
 
   @override
   String get planFreeBody => 'All 11 moments, timers, replies, pairing and privacy. Both picture widgets.';
@@ -1058,7 +1180,22 @@ class StringsEn extends Strings {
   String get planYearly => 'Yearly';
 
   @override
+  String planInstead(String price, String before) {
+    return '$price, instead of $before for twelve single months';
+  }
+
+  @override
+  String planSave(int percent) {
+    return 'Save $percent%';
+  }
+
+  @override
   String get planOnce => 'Pay once, keep it';
+
+  @override
+  String planOncePrice(String price) {
+    return '$price once';
+  }
 
   @override
   String planPerMonth(String price) {
@@ -1091,10 +1228,80 @@ class StringsEn extends Strings {
   String get planCustom => 'Own accent color and a timetable for your looks';
 
   @override
-  String get planLifetime => 'Everything in Devoted, for good';
+  String get planLifetime => 'Everything in Pro, for good';
 
   @override
   String get planCovers => 'Covers both of you';
+
+  @override
+  String planAll(String plan) {
+    return 'Everything in $plan';
+  }
+
+  @override
+  String planMoreThemes(int count) {
+    return '$count more themes, each with its own room';
+  }
+
+  @override
+  String planMoreThings(int frames, int outfits) {
+    return '$frames more postcards and $outfits patterned outfits';
+  }
+
+  @override
+  String planMoreWidgets(int count) {
+    return '$count more widget designs';
+  }
+
+  @override
+  String planMorePresets(int count) {
+    return 'Up to $count saved looks';
+  }
+
+  @override
+  String get planNoSubscription => 'One payment, no subscription';
+
+  @override
+  String get planWidgets => 'Widget designs';
+
+  @override
+  String get planCompare => 'Side by side';
+
+  @override
+  String get planCompareNote => 'Lifetime has everything that Pro has.';
+
+  @override
+  String get planRowMonth => 'Price a month';
+
+  @override
+  String get planRowYear => 'Price a year';
+
+  @override
+  String get planRowMoments => 'Moments, replies and pairing';
+
+  @override
+  String get planRowWidgets => 'Widget designs';
+
+  @override
+  String get planRowThemes => 'Themes and rooms';
+
+  @override
+  String get planRowFrames => 'Postcards';
+
+  @override
+  String get planRowPresets => 'Saved looks';
+
+  @override
+  String get planHas => 'yes';
+
+  @override
+  String get planHasNot => 'no';
+
+  @override
+  String get planOffShort => 'Not on sale yet. Prices may change.';
+
+  @override
+  String get planOpenPersonalize => 'Try it in Personalize';
 
   @override
   String get planCurrent => 'Your plan';
@@ -1150,11 +1357,11 @@ class StringsEn extends Strings {
 
   @override
   String get planLifetimeNote =>
-      'Already subscribed? Buying Evermore doesn’t cancel a subscription. Please end it in your store.';
+      'Already subscribed? Buying Lifetime doesn’t cancel a subscription. Please end it in your store.';
 
   @override
   String get planLifetimeRunning =>
-      'You have a running subscription. Evermore doesn’t cancel it, so please end it in your store too.';
+      'You have a running subscription. Lifetime doesn’t cancel it, so please end it in your store too.';
 
   @override
   String get planNeedsAccount => 'Sign in first, so your plan belongs to you.';
@@ -1210,6 +1417,68 @@ class StringsEn extends Strings {
 
   @override
   String get errorPlan => 'That isn’t in your plan.';
+
+  @override
+  String get togetherFor => 'Together for';
+
+  @override
+  String get togetherSinceToday => 'Together since today';
+
+  @override
+  String get today => 'today';
+
+  @override
+  String days(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count days', one: '1 day');
+    return '$_temp0';
+  }
+
+  @override
+  String years(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count years', one: '1 year');
+    return '$_temp0';
+  }
+
+  @override
+  String daysShort(int days) {
+    return '${days}d';
+  }
+
+  @override
+  String yearsShort(int years) {
+    return '${years}y';
+  }
+
+  @override
+  String yearsDaysShort(int years, int days) {
+    return '${years}y ${days}d';
+  }
+
+  @override
+  String get anniversaryAdd => 'Add anniversary';
+
+  @override
+  String get anniversaryChange => 'Change the day';
+
+  @override
+  String get anniversaryToday => 'Happy anniversary';
+
+  @override
+  String get anniversaryTitle => 'When did you meet?';
+
+  @override
+  String anniversarySaved(String name) {
+    return 'Saved for you and $name';
+  }
+
+  @override
+  String get anniversaryRemoved => 'Your anniversary is removed';
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get save => 'Save';
 
   @override
   String get errorLimit => 'A moment can last 24 hours at most.';

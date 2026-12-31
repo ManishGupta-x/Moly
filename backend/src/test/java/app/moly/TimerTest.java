@@ -139,7 +139,7 @@ class TimerTest extends ApiTest {
 		var kai = person("kai");
 		var pairId = pair(mira, kai);
 		var kinds = mira.get("/v1/pair").body().get("statusKinds");
-		assertThat(kinds).hasSize(11);
+		assertThat(kinds).hasSize(17);
 		for (var kind : kinds) {
 			mira.share(pairId, kind.asString()).ok();
 			assertThat(kai.get("/v1/pair").body().at("/partner/status/kind")).isEqualTo(kind);
@@ -162,7 +162,7 @@ class TimerTest extends ApiTest {
 			db.sql("""
 					alter table current_status add constraint current_status_kind_check check (kind in ('AWAKE', 'SLEEPING',
 					  'MISSING_YOU', 'FREE_FOR_CALL', 'BUSY', 'IN_MEETING', 'STUDYING', 'FOCUSING', 'ON_MY_WAY', 'TAKING_BREAK',
-					  'NEED_HUG'))""").update();
+					  'NEED_HUG', 'THINKING_OF_YOU', 'LOVE_YOU', 'EATING', 'WORKING_OUT', 'WATCHING', 'UNWELL'))""").update();
 		}
 	}
 }
