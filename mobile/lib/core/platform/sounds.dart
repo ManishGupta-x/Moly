@@ -3,11 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Made by design-system/scripts/make_sounds.py. Native code looks for `assets/sounds/<name>.wav`.
 enum MolySound {
-  /// Hearts are collected.
+  /// Today's Hearts are collected.
   collect,
 
-  /// A whole week, an achievement, or something unlocked.
+  /// A whole week, or something unlocked.
   celebrate,
+
+  /// An achievement is collected.
+  achievement,
 }
 
 /// Plays Moly's own short sounds. They mix with music, and a phone that is silent stays silent.

@@ -1090,7 +1090,7 @@ void main() {
         await tap(find.byKey(const ValueKey('to-achievements')));
         await tap(find.byKey(const ValueKey('collect-hugs')));
         expect(shop.collected, [Achievement.hugs]);
-        expect(_ears.heard, [MolySound.celebrate]);
+        expect(_ears.heard, [MolySound.achievement]);
         expect(find.byKey(const ValueKey('collect-hugs')), findsNothing);
         router.pop();
         await tester.pumpAndSettle();
@@ -1109,6 +1109,15 @@ void main() {
         expect(_ears.heard, isEmpty);
         await tester.pump(const Duration(seconds: 6));
         await close(tester);
+      });
+
+      testWidgets('every sound is a file that the app has with it', (tester) async {
+        for (final sound in MolySound.values) {
+          final file = await rootBundle.load('assets/sounds/${sound.name}.wav');
+          expect(String.fromCharCodes(file.buffer.asUint8List(file.offsetInBytes, 4)), 'RIFF', reason: sound.name);
+          // Android keeps a sound of up to a megabyte ready.
+          expect(file.lengthInBytes, lessThan(400000), reason: sound.name);
+        }
       });
 
       testWidgets('nothing is heard once the sounds are off', (tester) async {
@@ -1273,6 +1282,7 @@ void main() {
         final moly = _container.read(molyProvider.notifier) as _Fixed;
         await tap(find.text('Unlock for 200 Hearts'));
         expect(shop.unlocked, [ShopItem.bunny]);
+        expect(_ears.heard, [MolySound.celebrate]);
         expect(find.text('60 Hearts left'), findsOneWidget);
         await tap(find.byKey(const ValueKey('wear-now')));
         expect(moly.done, ['dress bunny']);

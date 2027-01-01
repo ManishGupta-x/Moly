@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/strings.dart';
 import '../../core/network/api_client.dart';
+import '../../core/platform/sounds.dart';
 import '../../core/state/hearts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
@@ -44,7 +45,7 @@ class ItemScreen extends ConsumerWidget {
     if (needsWallet(context, ref)) return;
     final party = Party.from(context, ref);
     if (!await _try(context, () => ref.read(wardrobeProvider).unlock(item)) || !context.mounted) return;
-    party.begin(null, big: true);
+    party.begin(null, MolySound.celebrate);
     unawaited(
       showFade<bool>(context, (_) => _Unlocked(item)).then((wear) async {
         if (wear == true && context.mounted) await _wear(context, ref);

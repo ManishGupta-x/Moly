@@ -69,7 +69,15 @@ class _CollectButtonState extends ConsumerState<CollectButton> with SingleTicker
       final collector = ref.read(collectorProvider);
       final brought = await (widget.achievement == null ? collector.day() : collector.goal(widget.achievement!));
       if (brought > 0) {
-        party.begin(brought, big: widget.achievement != null || week != null && week % 7 == 0, number: widget.number);
+        party.begin(
+          brought,
+          widget.achievement != null
+              ? MolySound.achievement
+              : week != null && week % 7 == 0
+              ? MolySound.celebrate
+              : MolySound.collect,
+          number: widget.number,
+        );
       }
       widget.onCollected?.call(brought);
     } on ApiFailure catch (failure) {
@@ -169,9 +177,10 @@ class Party {
   final void Function(int hearts) _says;
   final bool still;
 
-  /// With [hearts] it also says how many there are.
-  void begin(int? hearts, {bool big = false, bool number = true}) {
-    unawaited(_sounds?.play(big ? MolySound.celebrate : MolySound.collect));
+  /// With [hearts] it also says how many there are. Everything but an ordinary day gets a bigger one.
+  void begin(int? hearts, MolySound sound, {bool number = true}) {
+    final big = sound != MolySound.collect;
+    unawaited(_sounds?.play(sound));
     unawaited(big ? HapticFeedback.heavyImpact() : HapticFeedback.mediumImpact());
     if (hearts != null) _says(hearts);
     if (still || !_overlay.mounted) return;
