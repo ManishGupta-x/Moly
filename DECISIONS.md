@@ -2,6 +2,10 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D56 · iPhone only (2027-01-01).** Asked for by the owner, before the first release, because Apple doesn't let an app drop the iPad later. Adding it is always possible.
+- *The app and its widget are made for the iPhone.* On an iPad they can still be installed, in the small iPhone window that Apple gives such apps, and no iPad pictures are needed in the store.
+- *Why not both:* Moly runs on an iPad, but the room is cut off at the top and the speech bubbles are missing. *Revisit when people ask for it.*
+
 **D55 · One bar for every tab, and the shop on one page (2027-01-01).** Asked for by the owner. Only where there are Hearts.
 - *What someone has stands on the right of every tab,* the settings on the left. Both are 40 high and end where the cards below them do. Without Hearts the settings stay on the right, as before.
 - *The shop is one long page.* Avatars, Extras and Hearts are places on it: a tap scrolls there, and the choice follows when the page is scrolled by hand. The ways to more Hearts are the same part there and on "Get Hearts".
