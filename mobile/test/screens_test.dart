@@ -1310,6 +1310,37 @@ void main() {
         },
       );
 
+      for (final (phone, edge) in const [('an iPhone', 34.0), ('a phone with buttons', 48.0), ('no edge', 0.0)]) {
+        testWidgets('messages on a tab stand above the bar with the tabs, on $phone', (tester) async {
+          tester.view.padding = tester.view.viewPadding = FakeViewPadding(top: 59, bottom: edge);
+          addTearDown(tester.view.reset);
+          final router = await open(tester, there, '/shop', real: told());
+          // The bar that can be seen. The words behind it fade out a little higher.
+          final bar = tester.getRect(
+            find.descendant(
+              of: find.byType(SlidingTabs),
+              matching: find.byWidgetPredicate((w) => w is Container && w.decoration is ShapeDecoration),
+            ),
+          );
+          Rect note(String words) =>
+              tester.getRect(find.ancestor(of: find.text(words), matching: find.byType(Material)).first);
+          await tester.tap(find.byKey(const ValueKey('shelf-hearts')));
+          await tester.pumpAndSettle();
+          await tapper(tester)(find.byKey(const ValueKey('pack-trio')));
+          expect(bar.top - note('Heart packs open soon').bottom, closeTo(12, 0.1));
+          await tester.pump(const Duration(seconds: 6));
+          await tapper(tester)(find.byKey(const ValueKey('ad-soon')));
+          expect(bar.top - note('Ads for Hearts open soon').bottom, closeTo(12, 0.1));
+          await tester.pump(const Duration(seconds: 6));
+          // Elsewhere there is no bar, and it stands low.
+          router.go('/hearts');
+          await tester.pumpAndSettle();
+          await tapper(tester)(find.byKey(const ValueKey('pack-trio')));
+          expect(note('Heart packs open soon').bottom, greaterThan(bar.top));
+          await close(tester);
+        });
+      }
+
       testWidgets('the shop is one page: a tap scrolls there, and the choice follows a finger', (tester) async {
         await open(tester, there, '/shop', real: told());
         bool isChosen(String shelf) =>
@@ -2948,6 +2979,57 @@ void main() {
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/personalize');
       expect(_container.read(appearanceProvider).style, const Style(), reason: 'trying keeps nothing');
+      await close(tester);
+    });
+
+    for (final (phone, edge) in const [('an iPhone', 34.0), ('a phone with buttons', 48.0)]) {
+      testWidgets('messages stay clear of the button, on $phone', (tester) async {
+        tester.view.padding = tester.view.viewPadding = FakeViewPadding(top: 59, bottom: edge);
+        addTearDown(tester.view.reset);
+        await open(
+          tester,
+          paired(pair()),
+          '/plans',
+          access: const Access(billing: 'SANDBOX', prices: prices),
+        );
+        await tapper(tester)(find.text('Restore purchases'));
+        final note = find
+            .ancestor(of: find.text('No purchase found for this account'), matching: find.byType(Material))
+            .first;
+        final gap = tester.getRect(find.byType(FloatingBar)).top - tester.getRect(note).bottom;
+        expect(gap, inInclusiveRange(10, 40));
+        await close(tester);
+      });
+    }
+
+    testWidgets('the discount hops until a year is chosen, and keeps still where nothing should move', (tester) async {
+      Iterable<double> sizes() => tester
+          .widgetList<Transform>(find.ancestor(of: find.text('Save 20%'), matching: find.byType(Transform)))
+          .map((t) => t.transform.getMaxScaleOnAxis());
+      Future<double> largest() async {
+        var found = 1.0;
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+          found = max(found, sizes().reduce(max));
+        }
+        return found;
+      }
+
+      await open(tester, paired(pair()), '/plans', lively: true);
+      await tester.ensureVisible(find.text('Save 20%'));
+      expect(await largest(), greaterThan(1.1));
+      await tester.tap(find.byKey(const ValueKey('period-year')));
+      expect(await largest(), greaterThan(1.1), reason: 'once more, for the one who chose it');
+      expect(await largest(), 1);
+      await close(tester);
+
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        disableAnimations: true,
+      );
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await open(tester, paired(pair()), '/plans', lively: true);
+      await tester.ensureVisible(find.text('Save 20%'));
+      expect(await largest(), 1);
       await close(tester);
     });
 

@@ -389,9 +389,14 @@ enum NoteKind { done, info, problem }
 
 /// A short message on a small card above the bottom edge. It only fades, takes no space and closes by itself or with a tap.
 ///
-/// [low] where there are no tabs to stay clear of. [lift] where something else floats above them.
-void showNote(BuildContext context, String text, {NoteKind kind = NoteKind.info, bool low = false, double lift = 0}) =>
-    showNoteIn(Overlay.of(context, rootOverlay: true), text, kind: kind, low: low, lift: lift);
+/// On a tab it always stands right above the bar with the tabs, and elsewhere where a button would end. [low] where
+/// there is no such button. [lift] where something else floats there.
+void showNote(BuildContext context, String text, {NoteKind kind = NoteKind.info, bool low = false, double lift = 0}) {
+  // A page that passes behind the tabs is told how high they are. Everywhere else this is the phone's own edge.
+  final under = MediaQuery.paddingOf(context).bottom;
+  final tabs = under > MediaQuery.viewPaddingOf(context).bottom ? under : null;
+  showNoteIn(Overlay.of(context, rootOverlay: true), text, kind: kind, low: low, lift: lift, tabs: tabs);
+}
 
 /// Takes the message away when what it covers is needed.
 void hideNote() {
@@ -400,7 +405,14 @@ void hideNote() {
 }
 
 /// For messages that outlive the page they come from.
-void showNoteIn(OverlayState overlay, String text, {NoteKind kind = NoteKind.info, bool low = false, double lift = 0}) {
+void showNoteIn(
+  OverlayState overlay,
+  String text, {
+  NoteKind kind = NoteKind.info,
+  bool low = false,
+  double lift = 0,
+  double? tabs,
+}) {
   hideNote();
   late final OverlayEntry entry;
   entry = OverlayEntry(
@@ -409,6 +421,7 @@ void showNoteIn(OverlayState overlay, String text, {NoteKind kind = NoteKind.inf
       kind: kind,
       low: low,
       lift: lift,
+      tabs: tabs,
       onDone: () {
         if (_note != entry) return;
         entry.remove();
@@ -421,12 +434,22 @@ void showNoteIn(OverlayState overlay, String text, {NoteKind kind = NoteKind.inf
 }
 
 class _Note extends StatefulWidget {
-  const _Note(this.text, {required this.kind, required this.low, required this.lift, required this.onDone});
+  const _Note(
+    this.text, {
+    required this.kind,
+    required this.low,
+    required this.lift,
+    required this.tabs,
+    required this.onDone,
+  });
 
   final String text;
   final NoteKind kind;
   final bool low;
   final double lift;
+
+  /// How much of the lower edge the tabs take. Null without them.
+  final double? tabs;
   final VoidCallback onDone;
 
   @override
@@ -461,14 +484,18 @@ class _NoteState extends State<_Note> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
+  double _bottom(BuildContext context) {
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final edge = MediaQuery.viewPaddingOf(context).bottom;
+    if (widget.tabs case final tabs?) return max(keyboard, tabs + widget.lift) + 4;
+    return widget.low ? max(keyboard + 4, edge) : max(keyboard, edge + 72 + widget.lift) + 24;
+  }
+
   @override
   Widget build(BuildContext context) => Positioned(
     left: MolyTokens.spaceGutter,
     right: MolyTokens.spaceGutter,
-    bottom: widget.low
-        ? max(MediaQuery.viewInsetsOf(context).bottom + 4, MediaQuery.viewPaddingOf(context).bottom)
-        : max(MediaQuery.viewInsetsOf(context).bottom, MediaQuery.viewPaddingOf(context).bottom + 72 + widget.lift) +
-              24,
+    bottom: _bottom(context),
     child: FadeTransition(
       opacity: _soft,
       child: ScaleTransition(

@@ -223,6 +223,9 @@ class BottomBar extends StatelessWidget {
   /// How high a bar with one row is. A page leaves this free below its last line, and messages stand this much higher.
   static const room = 74.0;
 
+  /// How much higher it is with a hint.
+  static const hint = 26.0;
+
   @override
   Widget build(BuildContext context) {
     final edge = MediaQuery.paddingOf(context).bottom;

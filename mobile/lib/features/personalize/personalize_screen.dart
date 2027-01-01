@@ -164,7 +164,9 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
 
   Future<void> _addTime() async {
     final s = Strings.of(context);
-    if (_saved.presets.isEmpty) return showNote(context, s.scheduleNeedsPreset);
+    if (_saved.presets.isEmpty) {
+      return showNote(context, s.scheduleNeedsPreset, lift: _draft == null ? 0 : BottomBar.room);
+    }
     final time = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 20, minute: 0));
     if (time == null || !mounted) return;
     final name = await pickOne(

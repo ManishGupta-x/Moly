@@ -6,6 +6,8 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 - *What someone has stands on the right of every tab,* the settings on the left. Both are 40 high and end where the cards below them do. Without Hearts the settings stay on the right, as before.
 - *The shop is one long page.* Avatars, Extras and Hearts are places on it: a tap scrolls there, and the choice follows when the page is scrolled by hand. The ways to more Hearts are the same part there and on "Get Hearts".
 - *Watching an ad can be seen again, and says "Soon",* like the packs, until there is a contract with somebody who shows ads.
+- *A short message stands right above the bar with the tabs,* 12 away from it, on every tab and phone. The page tells how high the bar is, so no screen has to guess.
+- *"Save 20%" hops every few seconds* with a light passing over it, until the year is chosen. It keeps still where the phone asks for less motion.
 
 **D54 · Hearts are collected by hand, with a sound (2027-01-01).** Asked for by the owner. Replaces two things in D51 and D52: nothing is booked any more just because Moly was opened, and "Buy Hearts" may be seen. Still off everywhere.
 - *Something waits until it is tapped.* Today's visit, and every achievement that was reached. `GET /v1/hearts` says what waits, `POST /v1/hearts/check-in` collects the day, `POST /v1/hearts/collect` an achievement. An achievement waits forever. A day that isn't collected is a missed one.
