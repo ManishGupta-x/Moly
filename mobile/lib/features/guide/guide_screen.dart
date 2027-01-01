@@ -83,12 +83,12 @@ class _GuideScreenState extends ConsumerState<GuideScreen> with SingleTickerProv
     final steps = GuideStep.of(s, iPhone: iPhone);
     final pages = [
       if (widget.part == GuidePart.all) ...[
-        _GuidePage(picture: _Sharing(pair), title: s.shareMoment, body: s.guideShareBody),
+        _GuidePage(picture: _Sharing(pair.kinds), title: s.shareMoment, body: s.guideShareBody),
         _GuidePage(picture: const _Love(), title: s.guideLove, body: s.guideLoveBody),
       ],
       if (widget.part != GuidePart.steps)
         _GuidePage(
-          picture: GuidePhone(iPhone ? 'ios_home' : 'android_home'),
+          picture: iPhone ? const GuideCouple() : const GuidePhone('android_home'),
           title: s.widgetOnHome,
           body: s.widgetHint(pair.partner.nickname),
         ),
@@ -232,11 +232,16 @@ class _GuidePage extends StatelessWidget {
   );
 }
 
-/// What sharing looks like: the moments take turns, and your own character shows each one.
+/// What sharing looks like: the moments take turns, and a girl shows each one to her boyfriend. The same two as in every
+/// other picture here, whoever is looking.
 class _Sharing extends StatefulWidget {
-  const _Sharing(this.pair);
+  const _Sharing(this.kinds);
 
-  final Pair pair;
+  /// What can be shared on this server.
+  final List<StatusKind> kinds;
+
+  static final _mia = Look(const {'base': 'bun', 'skin': 'honey', 'hairColor': 'chestnut', 'outfitColor': 'pink'});
+  static final _leo = Look(const {'base': 'kit', 'skin': 'peach', 'hairColor': 'espresso', 'outfitColor': 'charcoal'});
 
   @override
   State<_Sharing> createState() => _SharingState();
@@ -251,7 +256,7 @@ class _SharingState extends State<_Sharing> {
     StatusKind.sleeping,
     StatusKind.missingYou,
     StatusKind.awake,
-  ].where(widget.pair.kinds.contains).take(4).toList();
+  ].where(widget.kinds.contains).take(4).toList();
   int _at = 0;
   Timer? _turns;
 
@@ -273,17 +278,16 @@ class _SharingState extends State<_Sharing> {
   Widget build(BuildContext context) {
     final shown = _kinds[_at];
     final now = DateTime.now();
-    final Pair(:me, :partner) = widget.pair;
     final couple = Pair(
       id: 'guide',
       revision: 0,
       serverTime: now,
       me: Person(
-        nickname: me.nickname,
-        look: me.look,
+        nickname: 'Mia',
+        look: _Sharing._mia,
         status: Status(kind: shown, createdAt: now, expiresAt: now.add(shown.usual), version: 0),
       ),
-      partner: Person(nickname: partner.nickname, look: partner.look),
+      partner: Person(nickname: 'Leo', look: _Sharing._leo),
       myStatusVersion: 0,
       paused: false,
       gesture: null,

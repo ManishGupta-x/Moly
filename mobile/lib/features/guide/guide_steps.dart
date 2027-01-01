@@ -62,7 +62,7 @@ class GuideStep {
             body: s.guideMenuBody,
             zoom: 1.4,
           ),
-          GuideStep('ios_find', const Rect.fromLTRB(0.035, 0.254, 0.965, 0.329), s.guideFind, body: s.guideFindBody),
+          GuideStep('ios_find', const Rect.fromLTRB(0.05, 0.255, 0.95, 0.328), s.guideFind, body: s.guideFindBody),
           GuideStep(
             'ios_size',
             const Rect.fromLTRB(0.058, 0.8756, 0.942, 0.9344),
@@ -209,15 +209,7 @@ class GuidePhone extends StatelessWidget {
   final String shot;
   final GuideStep? step;
 
-  static const _case = Color(0xFF17100F);
-  static const _metal = Color(0xFF6F6469);
   static const _above = 16.0, _below = 30.0, _fade = 60.0; // the first two for its shadow
-
-  /// Around the screen, as a part of the phone's width.
-  static const _edge = 0.028;
-
-  static double _heightOf(String shot, double width) =>
-      _Screen.heightOf(shot, width * (1 - 2 * _edge)) + 2 * _edge * width;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -225,10 +217,13 @@ class GuidePhone extends StatelessWidget {
       final step = this.step;
       final shown = step == null
           // In one piece. On a small screen it doesn't shrink any more, but loses its lower end.
-          ? min(min(290.0, box.maxWidth * 0.8), max(225.0, (box.maxHeight - _above - _below) / _heightOf(shot, 1)))
+          ? min(
+              min(290.0, box.maxWidth * 0.8),
+              max(225.0, (box.maxHeight - _above - _below) / _Phone.heightOf(shot, 1)),
+            )
           : min(360.0, box.maxWidth * 0.88);
       final width = shown * (step?.zoom ?? 1);
-      final long = _heightOf(shot, width);
+      final long = _Phone.heightOf(shot, width);
       final full = _above + long + _below;
       final high = min(min(full, box.maxHeight), step == null ? double.infinity : _above + shown * 1.25);
       final left = (box.maxWidth - shown) / 2;
@@ -247,7 +242,7 @@ class GuidePhone extends StatelessWidget {
                     top: _above - _hidden(width, full, high),
                     width: width,
                     height: long,
-                    child: _phone(width),
+                    child: _Phone(shot, width: width, step: step),
                   ),
                 ],
               ),
@@ -262,15 +257,94 @@ class GuidePhone extends StatelessWidget {
   double _hidden(double width, double full, double high) {
     final step = this.step;
     if (step == null || full <= high) return 0;
-    final inner = width * (1 - 2 * _edge);
-    final tap = step.on(Size(inner, _Screen.heightOf(shot, inner))).shift(Offset(0, _above + _edge * width));
+    final inner = width * (1 - 2 * _Phone.edge);
+    final tap = step.on(Size(inner, _Screen.heightOf(shot, inner))).shift(Offset(0, _above + _Phone.edge * width));
     final most = full - high;
     final wanted = step.low ? min(most, tap.top - _fade - 12) : max(0.0, tap.bottom + _fade + 12 - high);
     return wanted.clamp(0.0, most);
   }
+}
 
-  Widget _phone(double width) {
-    final edge = width * _edge;
+/// Two phones of one couple. Each has the other one on it, so that it is clear at a glance who sees whom.
+class GuideCouple extends StatelessWidget {
+  const GuideCouple({super.key});
+
+  /// As parts of a phone's width: how far the front one stands aside and below, so that both widgets are in sight, and how
+  /// much of the two is shown.
+  static const _aside = 0.33, _down = 0.69, _least = 1.66, _most = 2.05;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final width = min(
+        min(290.0, (box.maxWidth - 2 * MolyTokens.spaceGutter) / (1 + _aside)),
+        max(150.0, (box.maxHeight - GuidePhone._above) / _least),
+      );
+      final high = min(box.maxHeight, GuidePhone._above + width * _most);
+      Widget sticker(String name, double size, {double? left, double? right, required double top, double turn = 0}) =>
+          Positioned(
+            left: left,
+            right: right,
+            top: GuidePhone._above + width * top,
+            child: Transform.rotate(
+              angle: turn,
+              child: Image.asset('assets/images/$name.webp', width: width * size, excludeFromSemantics: true),
+            ),
+          );
+      final side = (box.maxWidth - width * (1 + _aside)) / 2;
+      return Center(
+        child: SizedBox(
+          width: box.maxWidth, // with the shadows at the sides, so that they fade out as well
+          height: high,
+          child: _FadeOut(
+            top: false,
+            right: false,
+            bottom: true,
+            child: ClipRect(
+              child: Stack(
+                children: [
+                  Positioned(
+                    right: side,
+                    top: GuidePhone._above,
+                    child: _Phone('ios_his', width: width),
+                  ),
+                  Positioned(
+                    left: side,
+                    top: GuidePhone._above + width * _down,
+                    child: _Phone('ios_home', width: width),
+                  ),
+                  sticker('moment_love', 0.27, left: side, top: 0.2, turn: -0.16),
+                  sticker('icon_hug', 0.3, right: side, top: 1.16, turn: 0.12),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// The phone around a picture of its screen.
+class _Phone extends StatelessWidget {
+  const _Phone(this.shot, {required this.width, this.step});
+
+  final String shot;
+  final double width;
+  final GuideStep? step;
+
+  static const _case = Color(0xFF17100F);
+  static const _metal = Color(0xFF6F6469);
+
+  /// Around the screen, as a part of the phone's width.
+  static const edge = 0.028;
+
+  static double heightOf(String shot, double width) =>
+      _Screen.heightOf(shot, width * (1 - 2 * edge)) + 2 * edge * width;
+
+  @override
+  Widget build(BuildContext context) {
+    final edge = width * _Phone.edge;
     final iPhone = shot.startsWith('ios');
     return Stack(
       clipBehavior: Clip.none,
@@ -299,6 +373,7 @@ class GuidePhone extends StatelessWidget {
           ),
         Container(
           width: width,
+          height: heightOf(shot, width),
           padding: EdgeInsets.all(edge),
           decoration: BoxDecoration(
             color: _case,

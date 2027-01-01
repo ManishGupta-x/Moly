@@ -1647,6 +1647,12 @@ void main() {
       final router = await open(tester, paired(pair()), null, guideDue: true);
       final seen = <String>[];
       for (var page = 0; page < 20 && find.byType(PageView).evaluate().isNotEmpty; page++) {
+        if (find.byType(GuideCouple).evaluate().isNotEmpty) {
+          seen.add('couple');
+          for (final shot in const ['ios_his', 'ios_home']) {
+            await tester.runAsync(() => rootBundle.load('assets/images/guide_$shot.webp'));
+          }
+        }
         for (final phone in tester.widgetList<GuidePhone>(find.byType(GuidePhone))) {
           seen.add(phone.shot);
           await tester.runAsync(() => rootBundle.load('assets/images/guide_${phone.shot}.webp'));
@@ -1661,7 +1667,7 @@ void main() {
       expect(
         seen,
         iPhone
-            ? ['ios_home', 'ios_hold', 'ios_edit', 'ios_menu', 'ios_find', 'ios_size']
+            ? ['couple', 'ios_hold', 'ios_edit', 'ios_menu', 'ios_find', 'ios_size']
             : ['android_home', 'android_add', 'android_ask'],
       );
       expect(_place(router), iPhone ? '/home' : '/widgets', reason: 'where Android adds it');
@@ -1697,6 +1703,41 @@ void main() {
       expect((_container.read(molyProvider.notifier) as _Fixed).done, isEmpty);
       await close(tester);
     });
+
+    testWidgets('its couple is a girl and a boy, whoever is looking', (tester) async {
+      await open(tester, paired(pair(kinds: all)), '/guide');
+      final CoupleScene(pair: Pair(:me, :partner)) = tester.widget<CoupleScene>(find.byType(CoupleScene));
+      expect((me.look.choices['base'], partner.look.choices['base']), ('bun', 'kit'));
+      await close(tester);
+    });
+
+    testWidgets('on an iPhone each of the two phones shows its widget in full', (tester) async {
+      for (final size in const [Size(320, 568), Size(375, 667), Size(402, 874), Size(440, 956), Size(1024, 1366)]) {
+        await open(tester, paired(pair()), '/guide?part=widget', size: size);
+        final area = tester.getRect(find.byType(GuideCouple));
+        final [his, hers] = [
+          for (final shot in const ['ios_his', 'ios_home'])
+            tester.getRect(
+              find.byWidgetPredicate((widget) => widget is Image && '${widget.image}'.contains('guide_$shot.')),
+            ),
+        ];
+        Rect widgetOn(Rect screen) => Rect.fromLTRB(
+          screen.left + 0.065 * screen.width,
+          screen.top + 0.103 * screen.height,
+          screen.right - 0.065 * screen.width,
+          screen.top + 0.291 * screen.height,
+        );
+        expect(widgetOn(his).bottom, lessThan(hers.top), reason: '$size: the front one covers it');
+        if (size.height > 600) {
+          expect(area.bottom - widgetOn(hers).bottom, greaterThan(40), reason: '$size: it fades out');
+        }
+        for (final place in [widgetOn(his), widgetOn(hers)]) {
+          expect(place.left, greaterThanOrEqualTo(area.left), reason: '$size');
+          expect(place.right, lessThanOrEqualTo(area.right), reason: '$size');
+        }
+        await close(tester);
+      }
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
     testWidgets('can be read again from the settings', (tester) async {
       final router = await open(tester, paired(pair()), '/settings');

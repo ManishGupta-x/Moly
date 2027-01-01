@@ -2,6 +2,12 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D59 · The tutorial looks like the store pictures (2027-01-02).** Asked for by the owner. Changes D45.
+- *A soft pink Home Screen* in all iPhone pictures instead of Apple's brown one, and only a few apps on it.
+- *A boy and a girl, always.* The first page used to show the two who were looking, and some couples chose the same character. Now it is the same pair as in every other picture there, Mia and Leo. Everywhere else people still see themselves.
+- *Two phones on the page about the widget.* Hers shows him, and his shows her, so that it is clear at a glance who sees whom. Android keeps its one phone.
+- *To take them again:* an iPhone 17 simulator with the store couple, the wallpaper *Colour ► pink ► Solid* from the Lock Screen's gallery, and the status bar at 9:41.
+
 **D58 · Notifications that can be seen, for who wants them (2027-01-02).** Asked for by the owner, for the iPhone first. Settles what D31 left open.
 - *Only what was meant for the partner:* "I miss you", "I need a hug", "Thinking of you", "I love you", "Free for a call?", "Not feeling well", and everything that is sent back. "I'm busy" and the other moments of a day stay quiet, and so does a goodbye. The plan's rule holds: a routine change never causes a visible alert.
 - *Two yeses.* Moly asks once, on Home, with a picture of what would come. Only after that the phone asks its own question, because it does so a single time. The settings have a switch, and lead to the phone's when that said no.
