@@ -5,11 +5,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.test.context.TestPropertySource;
 
 /** The server as it is delivered: new moments, the shop and Hearts are off until someone decides otherwise. */
+@ExtendWith(OutputCaptureExtension.class)
 @TestPropertySource(properties = { "moly.new-moments=false", "moly.billing=off", "moly.hearts=false" })
 class SwitchesTest extends ApiTest {
 
@@ -59,5 +63,14 @@ class SwitchesTest extends ApiTest {
 		var app = new SpringApplicationBuilder(MolyApplication.class).web(WebApplicationType.NONE).profiles("prod");
 		assertThatThrownBy(() -> app.run("--moly.billing=sandbox", "--moly.secret=" + "s".repeat(40), "--spring.flyway.enabled=false",
 				"--spring.datasource.password=none", "--logging.level.root=OFF")).rootCause().hasMessageContaining("MOLY_BILLING");
+	}
+
+	/** The update then goes back to the version before, instead of running without pushes unnoticed. */
+	@Test
+	void halfASettingForPushesIsNoticedAndTheKeyIsNotShown(CapturedOutput output) {
+		var app = new SpringApplicationBuilder(MolyApplication.class).web(WebApplicationType.NONE);
+		assertThatThrownBy(() -> app.run("--moly.apns.key=very-private", "--moly.apns.key-id=KEY4567890", "--moly.secret=" + "s".repeat(40),
+				"--spring.flyway.enabled=false", "--spring.datasource.password=none")).rootCause().hasMessageContaining("MOLY_APNS_TEAM_ID");
+		assertThat(output).contains("MOLY_APNS_TEAM_ID").doesNotContain("very-private");
 	}
 }

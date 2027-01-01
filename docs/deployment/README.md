@@ -72,9 +72,48 @@ Builds contain the address, so do this before anyone outside the test gets the a
 | SSH stops working | Your home address has changed. Use the browser terminal in the Lightsail console, or update the rule for port 22 there |
 | System updates | Install themselves. A needed restart happens at 03:30 Indian time |
 
+## Pushes to iPhones
+
+With a key from Apple the server tells an iPhone that there is news, and its widget fetches it. Without one everything works as before, only later (D57). It needs app version 1.0.5 or newer, from TestFlight or the App Store. A build that Xcode puts on a phone has another kind of address, and the server forgets it.
+
+**The owner of the Apple account** makes the key once, at [developer.apple.com/account](https://developer.apple.com/account):
+
+1. *Certificates, Identifiers & Profiles* ► *Keys* ► **+**. Any name, tick *Apple Push Notifications service (APNs)*, then *Configure*: environment **Production**, restriction *Team Scoped (All Topics)*. Neither can be changed later.
+2. *Save*, *Continue*, *Register*, **Download**. Apple gives the file `AuthKey_….p8` out **only once**. Keep it in a password manager.
+3. Note the **Key ID** (below the key's name) and the **Team ID** (on the account page, under *Membership details*).
+
+Whoever has the file can send pushes as Moly. Hand it over through a password manager, never through GitHub, a chat or an email. If it gets lost or seen, use *Revoke* on the key's page and make a new one.
+
+**On the server,** before the update, so that a mistake makes `deploy.sh` go back by itself:
+
+1. The key, from the computer that has the file:
+   ```bash
+   ssh ubuntu@SERVER 'sudo tee /opt/moly/secrets/MOLY_APNS_KEY > /dev/null' < AuthKey_XXXXXXXXXX.p8
+   ```
+2. Two lines in `/opt/moly/.env`: `MOLY_APNS_KEY_ID=…` and `MOLY_APNS_TEAM_ID=…`, ten characters each.
+3. `deploy.sh ubuntu@SERVER`. For another key later, this is enough: `sudo docker compose -f /opt/moly/compose.yaml up -d --force-recreate --wait api`
+
+4. On every iPhone, swipe Moly away and open it once. The version before didn't keep the widget's address, and the app only tells it when it starts.
+
+**Is it working?** The log says `Pushes to iPhones are on` at the start. What became of the news of the last 24 hours:
+
+```bash
+sudo docker compose -f /opt/moly/compose.yaml exec -T db psql -U moly -d moly -c "select outcome, count(*) from outbox group by outcome"
+```
+
+| | |
+|---|---|
+| `SENT` | Apple took it. That isn't proof that the phone showed it |
+| `NO_DEVICE` | That person is on no phone that can be told, or hasn't opened the new app yet |
+| `PUSH_NOT_CONFIGURED` | An Android phone, or there is no key |
+| `REFUSED` | Something about the key is wrong. The log has Apple's reason |
+| `GAVE_UP`, `GONE` | Apple couldn't be reached, or the app was deleted from the phone |
+
+To switch pushes off, empty both lines in `.env` **and** the key file (`sudo truncate -s 0 /opt/moly/secrets/MOLY_APNS_KEY`), then recreate `api` as above.
+
 ## Going back
 
-The expansion adds seven database changes, V7 to V13. They only allow more, or add a table or a column, so the version before them runs on the same database. **Never go back by deleting people's data.**
+The expansion adds ten database changes, V7 to V16. They only allow more, or add a table or a column, so the version before them runs on the same database. **Never go back by deleting people's data.**
 
 1. Set `MOLY_NEW_MOMENTS=false` in `.env` and run `deploy.sh` again. Nobody can share a new kind any more.
 2. Wait until the last shared one has ended, at most 24 hours. The version before doesn't know the new kinds and would fail on them.
@@ -124,5 +163,5 @@ Not used for the server. It is an option later for the landing page, invitation 
 - [ ] Name check for "Moly" in both stores and trademark registers
 - [ ] The application id `app.moly.moly` is final. It can't change after publishing
 - [ ] Android upload key (the release build currently uses the debug key), Apple Developer account and a Mac
-- [ ] Firebase project and Apple push key, for faster widget updates
+- [ ] Apple push key on the server (see "Pushes to iPhones"), and a Firebase project for Android
 - [ ] Restore a backup once on the real server

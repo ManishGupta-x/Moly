@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** One push registration per signed-in installation. It disappears with the session. */
+/** One push registration per signed-in installation, with an own address for an iPhone's widget. It disappears with the session. */
 @RestController
 @RequestMapping("/v1/me/device")
 class DeviceController {
@@ -41,12 +41,15 @@ class DeviceController {
 	@PutMapping
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void register(@AuthenticationPrincipal Caller caller, @Valid @RequestBody Registration body) {
+		// A phone that has just started knows its own address before it knows the widget's. Until then the old one stays.
 		db.sql("""
-				insert into devices (id, session_id, platform, encrypted_token, updated_at) values (?, ?, ?, ?, ?)
-				on conflict (session_id) do update set platform = excluded.platform,
-				  encrypted_token = excluded.encrypted_token, updated_at = excluded.updated_at""")
+				insert into devices (id, session_id, platform, encrypted_token, encrypted_widget_token, updated_at)
+				values (?, ?, ?, ?, ?, ?)
+				on conflict (session_id) do update set platform = excluded.platform, encrypted_token = excluded.encrypted_token,
+				  encrypted_widget_token = coalesce(excluded.encrypted_widget_token, devices.encrypted_widget_token),
+				  updated_at = excluded.updated_at""")
 				.params(UUID.randomUUID(), caller.sessionId(), body.platform().name(), crypto.encrypt(body.token()),
-						Sql.ts(clock.instant())).update();
+						body.widgetToken() == null ? null : crypto.encrypt(body.widgetToken()), Sql.ts(clock.instant())).update();
 	}
 
 	@DeleteMapping
@@ -55,6 +58,8 @@ class DeviceController {
 		db.sql("delete from devices where session_id = ?").param(caller.sessionId()).update();
 	}
 
-	record Registration(@NotNull Platform platform, @NotBlank @Size(max = 4096) String token) {
+	/** @param widgetToken only on an iPhone from iOS 26 on */
+	record Registration(@NotNull Platform platform, @NotBlank @Size(max = 4096) String token,
+			@Size(min = 1, max = 4096) String widgetToken) {
 	}
 }

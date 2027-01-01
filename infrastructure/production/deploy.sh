@@ -22,6 +22,7 @@ use() { sed -i "s/^MOLY_VERSION=.*/MOLY_VERSION=$1/" .env; docker compose up -d 
 if [[ -n $(docker compose ps -q db) ]]; then
 	./backup.sh < /dev/null
 fi
+[[ -e secrets/MOLY_APNS_KEY ]] || install -m 444 /dev/null secrets/MOLY_APNS_KEY # empty: no pushes yet
 if ! use "$1"; then
 	docker compose logs --tail 40 api < /dev/null
 	echo "Version $1 didn't start."

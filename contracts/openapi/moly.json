@@ -1098,6 +1098,11 @@
             "type" : "string",
             "maxLength" : 4096,
             "minLength" : 0
+          },
+          "widgetToken" : {
+            "type" : "string",
+            "maxLength" : 4096,
+            "minLength" : 1
           }
         },
         "required" : [ "platform", "token" ]

@@ -28,6 +28,13 @@ moly:
   hearts: ${MOLY_HEARTS:false}
   # off, or sandbox for a shop without money. Production refuses to start with the sandbox.
   billing: ${MOLY_BILLING:off}
+  # Quiet pushes to iPhones, off without a key. See "Pushes to iPhones" in docs/deployment/README.md.
+  apns:
+    key: ${MOLY_APNS_KEY:}
+    key-id: ${MOLY_APNS_KEY_ID:}
+    team-id: ${MOLY_APNS_TEAM_ID:}
+    topic: app.moly.moly
+    host: https://api.push.apple.com
 
 server:
   port: ${PORT:8080}

@@ -1,15 +1,28 @@
 package app.moly.delivery;
 
 /**
- * Delivers a content-free "something changed" hint. There is deliberately no implementation yet: it needs a
- * Firebase project (see TASKS.md). Until a bean exists the worker records PUSH_NOT_CONFIGURED and clients rely
- * on scheduled refresh and on opening the app.
+ * Tells a phone that there is news. Whoever delivers it learns neither what nor from whom. Apple's part is
+ * {@link ApnsSender}. Android has none yet: it needs a Firebase project (see TASKS.md), and until then its widgets ask.
  */
 public interface PushSender {
 
-	enum Result {
-		SENT, INVALID_TOKEN, RETRY
+	enum Address {
+		ANDROID, IPHONE,
+		/** The widget itself. Works from iOS 26 on, also after Moly was swiped away. */
+		IPHONE_WIDGET
 	}
 
-	Result send(String platform, String token, long revision);
+	enum Result {
+		SENT,
+		/** Nobody is there any more. */
+		INVALID_TOKEN,
+		/** Our mistake, such as a wrong key. Asking again changes nothing. */
+		REFUSED,
+		RETRY
+	}
+
+	/** False as long as there is no key for it. */
+	boolean reaches(Address address);
+
+	Result send(Address address, String token);
 }
