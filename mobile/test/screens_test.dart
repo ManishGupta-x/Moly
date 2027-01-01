@@ -36,6 +36,7 @@ import 'package:moly/core/theme/tokens.g.dart';
 import 'package:moly/features/auth/progress_track.dart';
 import 'package:moly/features/guide/guide_steps.dart';
 import 'package:moly/features/hearts/daily_greeting.dart';
+import 'package:moly/features/hearts/hearts_parts.dart';
 import 'package:moly/features/pairing/two_places.dart';
 import 'package:moly/features/partner/partner_screen.dart';
 import 'package:moly/features/settings/settings_screen.dart';
@@ -1067,6 +1068,13 @@ void main() {
         expect(find.text('6-day streak'), findsOneWidget);
         expect(find.text('+10 Hearts today'), findsOneWidget);
         expect(find.byKey(const ValueKey('collect-day')), findsNothing);
+        _container.read(routerProvider).go('/achievements');
+        await tester.pumpAndSettle();
+        bool dot() => tester.widget<SoftPlus>(find.byType(SoftPlus)).dot;
+        expect(dot(), isTrue, reason: 'the hugs still wait');
+        await tap(find.byKey(const ValueKey('collect-hugs')));
+        expect(shop.collected, [null, Achievement.hugs]);
+        expect(dot(), isFalse);
         await close(tester);
       });
 

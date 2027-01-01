@@ -42,6 +42,9 @@ class MolyStyle extends ThemeExtension<MolyStyle> {
     return palette.dark ? palette.primary : color.withLightness(min(1, color.lightness + 0.14)).toColor();
   }
 
+  /// Darker than [heart], for a thin sign on a pale ground. Rosy themes have it from the owner's drawing.
+  Color get berry => fill == _roseFill ? _berry : fill;
+
   @override
   MolyStyle copyWith({
     MolyPalette? palette,
@@ -148,6 +151,8 @@ const _roseBottom = Color(0xFFF2005E);
 
 /// Deep enough for small words on it.
 const _roseFill = Color(0xFFE20050);
+
+const _berry = Color(0xFFC02756);
 
 /// Blush's red, for words and lines on a light ground.
 const _raspberry = Color(0xFFB40038);

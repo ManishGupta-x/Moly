@@ -201,24 +201,36 @@ class BalancePill extends ConsumerWidget {
               fit: BoxFit.scaleDown,
               child: Container(
                 height: 44,
-                padding: const EdgeInsetsDirectional.only(start: 11, end: 9),
+                padding: const EdgeInsetsDirectional.only(start: 10, end: 8.5),
                 decoration: ShapeDecoration(
-                  color: context.colors.secondary.withValues(alpha: 0.86),
-                  shape: const StadiumBorder(),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      context.colors.secondary,
+                      Color.alphaBlend(context.moly.heart.withValues(alpha: 0.035), context.colors.secondary),
+                    ],
+                  ),
+                  shape: StadiumBorder(side: BorderSide(color: softRim(context), width: 1.1)),
                 ),
                 child: Row(
-                  spacing: 6,
                   children: [
                     PopsWith(value: balance, child: const HeartsPicture.gem(size: 22)),
+                    const SizedBox(width: 5.5),
                     CountingHearts(
                       balance,
                       builder: (context, shown) => Text(
                         heartsText(shown),
-                        style: buttonFont(
-                          16,
-                        ).copyWith(color: context.colors.onSurface, fontFeatures: const [FontFeature.tabularFigures()]),
+                        style: context.text.labelLarge!.copyWith(
+                          fontSize: 18.5,
+                          height: 1.2,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: context.text.labelLarge!.letterSpacing! - 0.6,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 10),
                     SoftPlus(dot: ready > 0),
                   ],
                 ),
@@ -231,9 +243,9 @@ class BalancePill extends ConsumerWidget {
   }
 }
 
-/// A plus as round as everything else here, in the color of the large buttons. The [dot] says that something waits.
+/// A plus on a pale round button. The [dot] says that something waits. It sits in a bite out of the button's edge.
 class SoftPlus extends StatelessWidget {
-  const SoftPlus({this.dot = false, this.size = 23, super.key});
+  const SoftPlus({this.dot = false, this.size = 28, super.key});
 
   final bool dot;
   final double size;
@@ -242,42 +254,62 @@ class SoftPlus extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
     child: CustomPaint(
-      painter: _Plus(context.moly.fill, context.colors.onPrimary, dot ? context.colors.secondary : null),
+      painter: _Plus(sign: context.moly.berry, tint: context.moly.heart, rim: softRim(context), dot: dot),
     ),
   );
 }
 
+/// The fine light line around what lies on a picture.
+Color softRim(BuildContext context) =>
+    Color.lerp(context.colors.secondary, Colors.white, context.moly.palette.dark ? 0.14 : 0.7)!;
+
 class _Plus extends CustomPainter {
-  const _Plus(this.ground, this.sign, this.around);
+  const _Plus({required this.sign, required this.tint, required this.rim, required this.dot});
 
-  final Color ground;
   final Color sign;
-
-  /// What the dot stands out from. Null without one.
-  final Color? around;
+  final Color tint;
+  final Color rim;
+  final bool dot;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final unit = size.width / 28;
     final middle = size.center(Offset.zero);
-    canvas.drawCircle(middle, size.width / 2, Paint()..color = ground);
+    final corner = middle + Offset(11.2, -11.2) * unit;
+    // A real bite: what is behind the button shows around the dot, whatever that is.
+    Path round(Offset center, double radius) {
+      final whole = Path()..addOval(Rect.fromCircle(center: center, radius: radius * unit));
+      if (!dot) return whole;
+      final bite = Path()..addOval(Rect.fromCircle(center: corner, radius: 6.1 * unit));
+      return Path.combine(PathOperation.difference, whole, bite);
+    }
+
+    final ground = Rect.fromCircle(center: middle, radius: 13 * unit);
+    canvas
+      ..drawPath(round(middle + Offset(0, 0.55 * unit), 13.7), Paint()..color = tint.withValues(alpha: 0.22))
+      ..drawPath(round(middle, 13.7), Paint()..color = rim)
+      ..drawPath(
+        round(middle, 13),
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [tint.withValues(alpha: 0.06), tint.withValues(alpha: 0.14)],
+          ).createShader(ground),
+      );
     final line = Paint()
       ..color = sign
-      ..strokeWidth = size.width * 0.15
+      ..strokeWidth = 3.2 * unit
       ..strokeCap = StrokeCap.round;
-    final arm = size.width * 0.2;
+    final arm = 5.75 * unit;
     canvas
       ..drawLine(middle - Offset(arm, 0), middle + Offset(arm, 0), line)
       ..drawLine(middle - Offset(0, arm), middle + Offset(0, arm), line);
-    if (around case final around?) {
-      final corner = Offset(size.width * 0.94, size.width * 0.06);
-      canvas
-        ..drawCircle(corner, size.width * 0.27, Paint()..color = around)
-        ..drawCircle(corner, size.width * 0.18, Paint()..color = ground);
-    }
+    if (dot) canvas.drawCircle(corner, 4.2 * unit, Paint()..color = sign);
   }
 
   @override
-  bool shouldRepaint(_Plus old) => old.ground != ground || old.sign != sign || old.around != around;
+  bool shouldRepaint(_Plus old) => old.sign != sign || old.tint != tint || old.rim != rim || old.dot != dot;
 }
 
 /// A large picture with a few sparkles around it. It floats a little, unless someone asked for less motion.

@@ -86,7 +86,7 @@ class ClockFade extends StatelessWidget {
     left: 0,
     right: 0,
     top: 0,
-    height: MediaQuery.paddingOf(context).top + 24,
+    height: MediaQuery.paddingOf(context).top + 4, // the bar below the clock keeps its own colors
     child: IgnorePointer(child: DecoratedBox(decoration: _fade(context, 0.9, from: 0.45))),
   );
 }
