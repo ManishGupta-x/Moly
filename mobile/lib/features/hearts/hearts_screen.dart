@@ -9,12 +9,13 @@ import '../../core/state/hearts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../shared/components/moly_page.dart';
+import 'collecting.dart';
 import 'hearts_parts.dart';
 import 'item_screen.dart';
 import 'sample_ad.dart';
 import 'streak_screen.dart';
 
-/// The wallet, and the two ways to fill it faster: an ad now and then, or money. Neither is ever needed.
+/// The wallet, what fills it, and Hearts for money. Those are never needed.
 class HeartsScreen extends ConsumerWidget {
   const HeartsScreen({super.key});
 
@@ -75,8 +76,16 @@ class HeartsScreen extends ConsumerWidget {
         const SizedBox(height: MolyTokens.spaceGutter),
         if (ref.watch(heartsModeProvider) == HeartsMode.sample)
           ..._sample(context, ref)
-        else
+        else ...[
           _earning(context, ref, hearts),
+          MolyHeading(s.heartsBuy),
+          HeartsList(
+            children: [
+              for (final pack in HeartPack.values)
+                _Pack(pack, soon: true, onTap: () => showNote(context, s.packsSoon, low: true)),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -90,22 +99,24 @@ class HeartsScreen extends ConsumerWidget {
         HeartsWay(
           'assets/hearts/flame.webp',
           s.reasonVisit,
-          hearts == null ? s.streakTitle : s.heartsPlus(hearts.daily),
+          hearts == null ? s.streakTitle : s.heartsPlus(hearts.waiting?.hearts ?? hearts.daily),
           key: const ValueKey('to-streak'),
+          collect: hearts?.waiting == null ? null : const CollectButton.day(key: ValueKey('collect-day')),
           onTap: () => to('/streak'),
         ),
         HeartsWay(
           'assets/hearts/trophy.webp',
           s.achievements,
-          hearts == null ? s.achievementsBody : s.achievementsDone(hearts.reachedCount, hearts.goals.length),
+          hearts == null ? s.achievementsBody : s.achievementsDone(hearts.collectedCount, hearts.goals.length),
           key: const ValueKey('to-achievements'),
+          ready: hearts?.goals.where((goal) => goal.ready).length ?? 0,
           onTap: () => to('/achievements'),
         ),
       ],
     );
   }
 
-  /// Ads and packs. They come last, and until then only exist as samples.
+  /// Ads and packs that can be tried. They come last, and until then only exist as samples.
   List<Widget> _sample(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
     final wallet = ref.watch(hasWalletProvider);
@@ -113,6 +124,8 @@ class HeartsScreen extends ConsumerWidget {
     final offline = ref.watch(heartsOfflineProvider);
     final quiet = context.text.labelSmall!.copyWith(fontWeight: FontWeight.w400);
     return [
+      _earning(context, ref, wallet ? hearts : null),
+      const SizedBox(height: MolyTokens.spaceMd),
       MolyPanel(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -140,7 +153,7 @@ class HeartsScreen extends ConsumerWidget {
           ],
         ),
       ),
-      MolyHeading(s.packs),
+      MolyHeading(s.heartsBuy),
       HeartsList(
         children: [
           for (final pack in HeartPack.values)
@@ -192,7 +205,7 @@ class _AdButtonState extends ConsumerState<AdButton> {
     final state = hearts.ad;
     var left = 0;
     if (state == AdState.waiting) {
-      final wait = hearts.nextAd!.difference(hearts.today);
+      final wait = hearts.nextAd!.difference(hearts.clock);
       left = (wait.inSeconds / 60).ceil().clamp(1, SampleHearts.adPause.inMinutes);
       // Until the number changes, or the next ad is there.
       _timer = Timer(wait - Duration(minutes: left - 1) + const Duration(milliseconds: 50), () {
@@ -222,10 +235,13 @@ class _AdButtonState extends ConsumerState<AdButton> {
 }
 
 class _Pack extends StatelessWidget {
-  const _Pack(this.pack, {required this.waits, required this.onTap});
+  const _Pack(this.pack, {required this.onTap, this.waits = false, this.soon = false});
 
   final HeartPack pack;
   final bool waits;
+
+  /// It can't be bought yet, and has no price: only a store knows that.
+  final bool soon;
   final VoidCallback? onTap;
 
   @override
@@ -239,11 +255,11 @@ class _Pack extends StatelessWidget {
           key: ValueKey('pack-${pack.name}'),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(MolyTokens.spaceMd, 9, 12, 9),
+            padding: const EdgeInsetsDirectional.fromSTEB(MolyTokens.spaceMd, 9, MolyTokens.spaceMd, 9),
             child: Row(
               children: [
                 HeartsPicture('assets/hearts/${pack.name}.webp', size: 48),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -266,7 +282,10 @@ class _Pack extends StatelessWidget {
                           child: CircularProgressIndicator(strokeWidth: 2.5, color: context.colors.primary),
                         )
                       : HeartsTag(
-                          child: Text(pack.price, style: buttonFont(15).copyWith(color: context.colors.primary)),
+                          child: Text(
+                            soon ? s.soon : pack.price,
+                            style: buttonFont(15).copyWith(color: context.colors.primary),
+                          ),
                         ),
                 ),
               ],
@@ -309,9 +328,9 @@ class TryStates extends ConsumerWidget {
         );
         switch (chosen) {
           case 'next':
-            hearts.visitAgainIn(1);
+            hearts.comeBackIn(1);
           case 'miss':
-            hearts.visitAgainIn(2);
+            hearts.comeBackIn(2);
           case 'skip':
             hearts.skipPause();
           case 'none':

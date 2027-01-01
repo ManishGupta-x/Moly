@@ -55,6 +55,10 @@ class HeartsTest extends ApiTest {
 		return visit(again(person), zone);
 	}
 
+	private Reply collect(Person person, String achievement) {
+		return person.post("/v1/hearts/collect", Map.of("achievement", achievement));
+	}
+
 	private static String summary(JsonNode hearts) {
 		return hearts.get("balance").asInt() + " Hearts, day " + hearts.get("streak").asInt() + ", best " + hearts.get("best").asInt();
 	}
@@ -92,18 +96,20 @@ class HeartsTest extends ApiTest {
 		var before = mira.get("/v1/hearts").ok().body();
 		assertThat(summary(before)).isEqualTo("0 Hearts, day 0, best 0");
 		assertThat(before.get("earnedToday").asInt()).isZero();
+		assertThat(before.at("/waiting/day").asInt() + " " + before.at("/waiting/hearts").asInt()).as("it waits to be collected").isEqualTo("1 10");
 		assertThat(db.sql("select count(*) from wallets").query(Integer.class).single()).as("looking keeps nothing").isZero();
 
 		var first = visit(mira, INDIA);
 		assertThat(summary(first)).isEqualTo("10 Hearts, day 1, best 1");
 		assertThat(first.get("returned").asBoolean()).as("the very first day is no return").isFalse();
+		assertThat(first.get("waiting").isNull()).isTrue();
 		pass(Duration.ofMinutes(20));
 		assertThat(visit(mira, INDIA)).isEqualTo(first);
 		assertThat(mira.get("/v1/hearts").ok().body()).isEqualTo(first);
 	}
 
 	@Test
-	void everySeventhDayEarnsThirtyMoreAndTheFirstWeekItsAchievement() {
+	void everySeventhDayBringsThirtyMoreAndTheFirstWeekWaitsToBeCollected() {
 		at("2027-03-01T08:00", INDIA);
 		var mira = person("mira");
 		var balances = new ArrayList<Integer>();
@@ -111,10 +117,12 @@ class HeartsTest extends ApiTest {
 			var now = visitAt(mira, "2027-03-%02dT21:30".formatted(day), INDIA);
 			assertThat(now.get("streak").asInt()).isEqualTo(day);
 			assertThat(now.get("earnedToday").asInt()).isEqualTo(day % 7 == 0 ? 40 : 10);
-			assertThat(reached(now, "week")).isEqualTo(day >= 7);
+			assertThat(progress(now, "week")).isEqualTo(Math.min(day, 7));
+			assertThat(reached(now, "week")).isFalse();
 			balances.add(now.get("balance").asInt());
 		}
-		assertThat(balances).containsExactly(10, 20, 30, 40, 50, 60, 120, 130, 140, 150, 160, 170, 180, 220, 230);
+		assertThat(balances).containsExactly(10, 20, 30, 40, 50, 60, 100, 110, 120, 130, 140, 150, 160, 200, 210);
+		assertThat(collect(mira, "week").ok().body().get("balance").asInt()).isEqualTo(230);
 	}
 
 	@Test
@@ -124,6 +132,10 @@ class HeartsTest extends ApiTest {
 		for (var day = 1; day <= 3; day++) {
 			visitAt(mira, "2027-03-0%dT08:00".formatted(day), INDIA);
 		}
+		at("2027-03-05T00:09", INDIA);
+		var missed = again(mira).get("/v1/hearts?zone=Asia/Kolkata").ok().body();
+		assertThat(summary(missed)).as("said before anything is collected").isEqualTo("30 Hearts, day 0, best 3");
+		assertThat(missed.at("/waiting/day").asInt()).isEqualTo(1);
 		var back = visitAt(mira, "2027-03-05T00:10", INDIA);
 		assertThat(summary(back)).isEqualTo("40 Hearts, day 1, best 3");
 		assertThat(back.get("returned").asBoolean()).isTrue();
@@ -204,6 +216,50 @@ class HeartsTest extends ApiTest {
 	}
 
 	@Test
+	void whatWaitsIsToldByTheClockOfWhereThePhoneIs() {
+		at("2027-03-01T21:00", INDIA);
+		var mira = person("mira");
+		visit(mira, INDIA);
+		pass(Duration.ofMinutes(10));
+		assertThat(mira.get("/v1/hearts").ok().body().get("waiting").isNull()).isTrue();
+		// On Christmas Island it is the 2nd already. Looking changes nothing, however often.
+		var there = mira.get("/v1/hearts?zone=Pacific/Kiritimati").ok().body();
+		assertThat(there.at("/waiting/day").asInt()).isEqualTo(2);
+		assertThat(summary(there)).isEqualTo("10 Hearts, day 1, best 1");
+		assertThat(mira.get("/v1/hearts").ok().body().get("waiting").isNull()).isTrue();
+		mira.get("/v1/hearts?zone=" + "x".repeat(900)).ok();
+		assertThat(mira.get("/v1/hearts?zone=Mars/Olympus").ok().body().get("waiting").isNull()).as("the zone from before").isTrue();
+		// The seventh day says what it brings before it is collected.
+		for (var day = 2; day <= 6; day++) {
+			visitAt(mira, "2027-03-0%dT21:00".formatted(day), INDIA);
+		}
+		at("2027-03-07T08:00", INDIA);
+		var seventh = again(mira).get("/v1/hearts?zone=Asia/Kolkata").ok().body();
+		assertThat(seventh.at("/waiting/day").asInt() + " " + seventh.at("/waiting/hearts").asInt()).isEqualTo("7 40");
+		assertThat(seventh.get("waiting").has("date")).isFalse();
+		assertThat(visit(mira, INDIA).get("earnedToday").asInt()).isEqualTo(40);
+	}
+
+	@Test
+	void anAchievementIsCollectedOnceAndOnlyWhenItIsReached() throws Exception {
+		var mira = person("mira");
+		var pairId = pair(mira, person("kai"));
+		collect(mira, "hello").refused(409, "NOT_REACHED");
+		collect(mira, "richest").refused(422, "INVALID_INPUT");
+		mira.post("/v1/hearts/collect", Map.of()).refused(422, "INVALID_INPUT");
+		mira.share(pairId, "AWAKE").ok();
+		try (var phones = Executors.newFixedThreadPool(8)) {
+			var taps = new ArrayList<Callable<Integer>>();
+			for (var i = 0; i < 12; i++) {
+				taps.add(() -> collect(mira, "hello").ok().body().get("balance").asInt());
+			}
+			for (var answer : phones.invokeAll(taps)) {
+				assertThat(answer.get()).isEqualTo(10);
+			}
+		}
+	}
+
+	@Test
 	void twoPhonesAtOnceEarnOneDay() throws Exception {
 		at("2027-03-01T09:00", INDIA);
 		var mira = person("mira");
@@ -233,8 +289,11 @@ class HeartsTest extends ApiTest {
 		mira.share(pairId, "BUSY").ok();
 		var now = mira.get("/v1/hearts").ok().body();
 		assertThat(progress(now, "close")).isEqualTo(2);
-		assertThat(reached(now, "hello")).isTrue();
-		assertThat(summary(now)).isEqualTo("20 Hearts, day 1, best 1");
+		assertThat(reached(now, "hello")).as("its Hearts wait").isFalse();
+		assertThat(summary(now)).isEqualTo("10 Hearts, day 1, best 1");
+		assertThat(summary(collect(mira, "hello").ok().body())).isEqualTo("20 Hearts, day 1, best 1");
+		assertThat(summary(collect(mira, "hello").ok().body())).as("once").isEqualTo("20 Hearts, day 1, best 1");
+		assertThat(reached(mira.get("/v1/hearts").ok().body(), "hello")).isTrue();
 		assertThat(summary(kai.get("/v1/hearts").ok().body())).as("nobody earns for what a partner does")
 				.isEqualTo("0 Hearts, day 0, best 0");
 
@@ -265,11 +324,15 @@ class HeartsTest extends ApiTest {
 			mira.share(pairId, "SLEEPING").ok();
 			var now = mira.get("/v1/hearts").ok().body();
 			assertThat(progress(now, "hugs")).isEqualTo(Math.min(day, 3));
-			assertThat(reached(now, "hugs")).isEqualTo(day >= 3);
+			if (day < 3) {
+				collect(mira, "hugs").refused(409, "NOT_REACHED");
+			} else {
+				collect(mira, "hugs").ok();
+			}
 			assertThat(progress(now, "nights")).isEqualTo(Math.min(day, 5));
-			assertThat(reached(now, "nights")).isEqualTo(day >= 5);
+			assertThat(collect(mira, "nights").status()).isEqualTo(day < 5 ? 409 : 200);
 		}
-		assertThat(mira.get("/v1/hearts").ok().body().get("balance").asInt()).isEqualTo(10 + 15 + 15);
+		assertThat(mira.get("/v1/hearts").ok().body().get("balance").asInt()).isEqualTo(15 + 15);
 		assertThat(db.sql("select hugs * 100 + nights from wallets").query(Integer.class).single())
 				.as("no more is kept than the goal needs").isEqualTo(305);
 	}
@@ -287,6 +350,7 @@ class HeartsTest extends ApiTest {
 		get("/v1/hearts/history", widget).refused(403, "FORBIDDEN");
 		post("/v1/hearts/check-in", widget, Map.of("zone", INDIA)).refused(403, "FORBIDDEN");
 		post("/v1/hearts/unlock", widget, Map.of("item", "bunny", "price", 200)).refused(403, "FORBIDDEN");
+		post("/v1/hearts/collect", widget, Map.of("achievement", "hello")).refused(403, "FORBIDDEN");
 		get("/v1/hearts", null).refused(401, "SESSION_EXPIRED");
 	}
 
@@ -304,7 +368,7 @@ class HeartsTest extends ApiTest {
 			}
 			assertThat(progress(mira.get("/v1/hearts").ok().body(), "close")).isEqualTo(Math.min(30, day * 8));
 		}
-		assertThat(reached(mira.get("/v1/hearts").ok().body(), "close")).isTrue();
+		assertThat(reached(collect(mira, "close").ok().body(), "close")).isTrue();
 	}
 
 	private Reply unlock(Person person, String item, int price) {
@@ -427,6 +491,7 @@ class HeartsTest extends ApiTest {
 		var pairId = pair(mira, kai);
 		visit(mira, INDIA);
 		mira.share(pairId, "AWAKE").ok();
+		collect(mira, "hello").ok();
 		assertThat(db.sql("select counted_kinds::text from wallets").query(String.class).single()).isEqualTo("{AWAKE}");
 		kai.delete("/v1/pair?pairId=" + pairId).ok();
 		assertThat(db.sql("select counted_kinds::text from wallets").query(String.class).single())
@@ -461,6 +526,7 @@ class HeartsTest extends ApiTest {
 		var pairId = pair(mira, person("kai"));
 		visit(mira, INDIA);
 		mira.share(pairId, "AWAKE").ok();
+		collect(mira, "hello").ok();
 		var page = mira.get("/v1/hearts/history").ok().body();
 		assertThat(page.get("next").isNull()).isTrue();
 		assertThat(page.get("entries")).hasSize(2);

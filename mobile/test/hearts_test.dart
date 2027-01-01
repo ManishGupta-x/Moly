@@ -17,34 +17,48 @@ void main() {
     expect(container.read(heartsOnProvider), isFalse);
   });
 
-  test('the sample is the fifth day with 250 Hearts, and its history adds up', () {
-    final (_, now) = wallet();
-    expect((now().balance, now().streak, now().dayOfWeek, now().earnedToday), (250, 5, 5, 10));
-    expect(now().reachedCount, 2);
+  test('the fifth day waits in the sample, and nothing is booked until it is collected', () {
+    final (hearts, now) = wallet();
+    expect((now().balance, now().streak, now().today, now().dayOfWeek, now().earnedToday), (240, 4, 5, 5, 0));
+    expect((now().waiting!.day, now().waiting!.hearts, now().readyCount), (5, 10, 1));
+    expect(hearts.collectDay(), 10);
+    expect((now().balance, now().streak, now().today, now().dayOfWeek, now().earnedToday), (250, 5, 5, 5, 10));
+    expect((now().waiting, now().readyCount), (null, 0));
+    expect(now().collectedCount, 2);
     expect([for (final goal in now().goals) goal.progress], [1, 3, 5, 3, 12]);
   });
 
-  test('only the first visit of a day earns something', () {
+  test('a day is collected once', () {
     final (hearts, now) = wallet();
+    hearts.collectDay();
     final before = now();
-    hearts
-      ..visitAgainIn(0)
-      ..visitAgainIn(0);
+    expect(hearts.collectDay(), 0);
+    hearts.comeBackIn(0);
+    expect(hearts.collectDay(), 0);
     expect(now().entries, before.entries);
     expect(now().streak, 5);
   });
 
   test('day 7 brings 30 more and its achievement once, day 8 begins the next week, day 14 only brings the 30', () {
     final (hearts, now) = wallet();
-    hearts.visitAgainIn(1);
-    expect((now().streak, now().balance), (6, 260));
-    hearts.visitAgainIn(1);
-    expect((now().streak, now().dayOfWeek, now().earnedToday, now().balance), (7, 7, 40, 260 + 10 + 30 + 20));
-    expect(now().goals.singleWhere((goal) => goal.achievement == Achievement.week).reached, isTrue);
-    hearts.visitAgainIn(1);
+    int next() => (hearts..comeBackIn(1)).collectDay();
+    Goal week() => now().goals.singleWhere((goal) => goal.achievement == Achievement.week);
+    hearts.collectDay();
+    expect(next(), 10);
+    expect((now().streak, now().balance, week().ready), (6, 260, false));
+    expect(hearts.collect(Achievement.week), 0);
+    hearts.comeBackIn(1);
+    expect((now().waiting!.day, now().waiting!.hearts), (7, 40));
+    expect(hearts.collectDay(), 40);
+    expect((now().streak, now().dayOfWeek, now().earnedToday, now().balance), (7, 7, 40, 300));
+    expect((week().ready, week().collected, now().readyCount), (true, false, 1));
+    expect(hearts.collect(Achievement.week), 20);
+    expect(hearts.collect(Achievement.week), 0);
+    expect((week().ready, week().collected, now().readyCount), (false, true, 0));
+    next();
     expect((now().streak, now().dayOfWeek, now().balance), (8, 1, 330));
     for (var i = 0; i < 6; i++) {
-      hearts.visitAgainIn(1);
+      next();
     }
     expect((now().streak, now().dayOfWeek, now().balance), (14, 7, 330 + 60 + 30));
     expect(now().entries.where((e) => e.about == Achievement.week), hasLength(1));
@@ -53,14 +67,29 @@ void main() {
   test('a missed day starts the streak again and takes nothing away', () {
     final (hearts, now) = wallet();
     hearts
+      ..collectDay()
       ..unlock(ShopItem.bow)
-      ..visitAgainIn(2);
+      ..comeBackIn(2);
+    expect((now().streak, now().today, now().balance), (0, 1, 200));
+    hearts.collectDay();
     expect((now().streak, now().best, now().returned), (1, 5, true));
     expect(now().balance, 250 - 50 + 10);
     expect(now().owned, {ShopItem.bow});
-    expect(now().reachedCount, 2);
-    hearts.visitAgainIn(1);
+    expect(now().collectedCount, 2);
+    hearts
+      ..comeBackIn(1)
+      ..collectDay();
     expect((now().streak, now().returned), (2, false));
+  });
+
+  test('looking without collecting is a missed day too', () {
+    final (hearts, now) = wallet();
+    hearts
+      ..collectDay()
+      ..comeBackIn(1);
+    expect((now().streak, now().today), (5, 6));
+    hearts.comeBackIn(1);
+    expect((now().streak, now().today, now().balance), (0, 1, 250));
   });
 
   test('a day counts by the calendar, also when it has 23 or 25 hours', () {
@@ -72,13 +101,14 @@ void main() {
       (DateTime(2027, 5, 1, 23, 59), DateTime(2027, 5, 3, 0, 1), 1),
       (DateTime(2027, 5, 1, 0, 1), DateTime(2027, 5, 1, 23, 59), 5),
     ]) {
-      final there = SampleHearts(now: next.difference(DateTime.now()), lastVisit: last, streak: 5, best: 5).visited();
+      final there = SampleHearts(now: next.difference(DateTime.now()), lastVisit: last, run: 5, best: 5).collectedDay();
       expect(there.streak, streak, reason: '$last → $next');
     }
   });
 
   test('a price is taken once, and never more than there is', () {
     final (hearts, now) = wallet();
+    hearts.collectDay();
     expect(hearts.unlock(ShopItem.bunny), isTrue);
     expect(hearts.unlock(ShopItem.bunny), isFalse);
     expect(now().balance, 50);
@@ -108,6 +138,7 @@ void main() {
 
   test('an ad earns 5, then there is a pause of half an hour, and three are enough for a day', () async {
     final (hearts, now) = wallet();
+    hearts.collectDay();
     final both = [hearts.watched(confirms: Duration.zero), hearts.watched(confirms: Duration.zero)];
     expect(now().ad, AdState.verifying);
     expect(now().balance, 250, reason: 'nothing is booked before it is confirmed');
@@ -122,13 +153,14 @@ void main() {
     expect(at(Duration.zero).ad, AdState.ready);
 
     expect(now().copyWith(adsToday: 3, nextAd: () => null).ad, AdState.dayFull);
-    hearts.visitAgainIn(1);
+    hearts.comeBackIn(1);
     expect((now().adsToday, now().ad), (0, AdState.ready));
   });
 
   test('a payment that has to wait books nothing, and a refund leaves what was unlocked', () {
     final (hearts, now) = wallet();
     hearts
+      ..collectDay()
       ..slowDownPayments()
       ..buy(HeartPack.pouch);
     expect((now().balance, now().pending), (250, HeartPack.pouch));

@@ -7,7 +7,11 @@ import '../../core/state/hearts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../shared/components/moly_page.dart';
+import 'collecting.dart';
 import 'hearts_parts.dart';
+
+/// What the week still holds, for someone who is on its [day].
+String streakHope(Strings s, int day, int weekly) => day == 7 ? s.streakWhole(weekly) : s.streakMore(7 - day, weekly);
 
 /// How many days in a row somebody came by. It is their own: the partner never sees it, and a missed day costs nothing.
 class StreakScreen extends ConsumerWidget {
@@ -20,6 +24,7 @@ class StreakScreen extends ConsumerWidget {
   Widget _page(BuildContext context, Hearts hearts) {
     final s = Strings.of(context);
     final day = hearts.dayOfWeek;
+    final waiting = hearts.waiting;
     final quiet = context.text.bodySmall!;
     return HeartsPage(
       s.streakTitle,
@@ -29,14 +34,14 @@ class StreakScreen extends ConsumerWidget {
         Semantics(
           header: true,
           child: Text(
-            hearts.returned ? s.streakBack : s.streakInARow(hearts.streak),
+            hearts.returned || hearts.today == 1 && hearts.best > 1 ? s.streakBack : s.streakInARow(hearts.today),
             style: context.text.headlineMedium,
             textAlign: TextAlign.center,
           ),
         ),
         const SizedBox(height: 2),
-        Text(s.streakEarned(hearts.earnedToday), textAlign: TextAlign.center, style: quiet),
-        if (hearts.best > hearts.streak) Text(s.streakBest(hearts.best), textAlign: TextAlign.center, style: quiet),
+        if (waiting == null) Text(s.streakEarned(hearts.earnedToday), textAlign: TextAlign.center, style: quiet),
+        if (hearts.best > hearts.today) Text(s.streakBest(hearts.best), textAlign: TextAlign.center, style: quiet),
         const SizedBox(height: MolyTokens.spaceGutter),
         MolyPanel(
           child: Column(
@@ -52,7 +57,7 @@ class StreakScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              WeekTrack(day),
+              WeekTrack(day, open: waiting != null),
               const SizedBox(height: MolyTokens.spaceMd),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -61,7 +66,11 @@ class StreakScreen extends ConsumerWidget {
                   const HeartsPicture.gem(size: 19),
                   Flexible(
                     child: Text(
-                      day == 7 ? s.streakBonusDone(hearts.weekly) : s.streakBonus(hearts.weekly),
+                      day < 7
+                          ? s.streakBonus(hearts.weekly)
+                          : waiting == null
+                          ? s.streakBonusDone(hearts.weekly)
+                          : s.streakWhole(hearts.weekly),
                       style: context.text.labelMedium!.copyWith(
                         color: context.colors.primary,
                         fontWeight: FontWeight.w600,
@@ -69,6 +78,17 @@ class StreakScreen extends ConsumerWidget {
                     ),
                   ),
                 ],
+              ),
+              AnimatedSize(
+                duration: context.feedback * 2,
+                curve: Curves.easeInOutCubic,
+                alignment: Alignment.topCenter,
+                child: waiting == null
+                    ? const SizedBox(width: double.infinity)
+                    : Padding(
+                        padding: const EdgeInsets.only(top: MolyTokens.spaceMd),
+                        child: CollectButton.day(key: const ValueKey('collect-day'), hearts: waiting.hearts),
+                      ),
               ),
             ],
           ),
@@ -79,8 +99,9 @@ class StreakScreen extends ConsumerWidget {
             HeartsWay(
               'assets/hearts/trophy.webp',
               s.achievements,
-              s.achievementsDone(hearts.reachedCount, hearts.goals.length),
+              s.achievementsDone(hearts.collectedCount, hearts.goals.length),
               key: const ValueKey('to-achievements'),
+              ready: hearts.goals.where((goal) => goal.ready).length,
               onTap: () => context.push('/achievements'),
             ),
             HeartsWay(
@@ -125,15 +146,27 @@ class HeartsList extends StatelessWidget {
 
 /// A row that leads somewhere.
 class HeartsWay extends StatelessWidget {
-  const HeartsWay(this.picture, this.name, this.about, {required this.onTap, super.key});
+  const HeartsWay(this.picture, this.name, this.about, {required this.onTap, this.ready = 0, this.collect, super.key});
 
   final String picture;
   final String name;
   final String about;
   final VoidCallback onTap;
 
+  /// How many things can be collected there.
+  final int ready;
+
+  /// Takes the place of the arrow while something can be collected right here.
+  final Widget? collect;
+
   @override
-  Widget build(BuildContext context) => MergeSemantics(
+  Widget build(BuildContext context) {
+    final way = _way(context);
+    if (collect == null) return way;
+    return CollectRow(way: way, button: collect!);
+  }
+
+  Widget _way(BuildContext context) => MergeSemantics(
     child: Semantics(
       button: true,
       child: InkWell(
@@ -153,7 +186,8 @@ class HeartsWay extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: context.colors.primary),
+              if (ready > 0) ReadyBadge(ready),
+              if (collect == null) Icon(Icons.chevron_right_rounded, color: context.colors.primary),
             ],
           ),
         ),
@@ -162,11 +196,40 @@ class HeartsWay extends StatelessWidget {
   );
 }
 
+/// How many things wait to be collected, in a small circle.
+class ReadyBadge extends StatelessWidget {
+  const ReadyBadge(this.count, {super.key});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: Strings.of(context).collectReady(count),
+    excludeSemantics: true,
+    child: Container(
+      height: 26,
+      constraints: const BoxConstraints(minWidth: 26),
+      padding: const EdgeInsets.symmetric(horizontal: 7),
+      decoration: ShapeDecoration(color: context.moly.fill, shape: const StadiumBorder()),
+      child: Center(
+        widthFactor: 1,
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.2,
+          child: Text('$count', style: buttonFont(14).copyWith(color: context.colors.onPrimary)),
+        ),
+      ),
+    ),
+  );
+}
+
 /// Seven days side by side: done, still to come, and a present at the end.
 class WeekTrack extends StatelessWidget {
-  const WeekTrack(this.day, {super.key});
+  const WeekTrack(this.day, {this.open = false, super.key});
 
   final int day;
+
+  /// Today waits to be collected.
+  final bool open;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
@@ -182,7 +245,17 @@ class WeekTrack extends StatelessWidget {
                   children: [
                     SizedBox.square(
                       dimension: size + 4,
-                      child: Center(child: _sign(context, i, size)),
+                      child: Center(
+                        child: AnimatedSwitcher(
+                          duration: context.feedback * 2,
+                          switchInCurve: Curves.easeOutBack,
+                          transitionBuilder: (child, now) => ScaleTransition(
+                            scale: now.drive(Tween(begin: 0.5, end: 1)),
+                            child: FadeTransition(opacity: now.drive(_within), child: child),
+                          ),
+                          child: KeyedSubtree(key: ValueKey(_done(i)), child: _sign(context, i, size)),
+                        ),
+                      ),
                     ),
                     FittedBox(
                       fit: BoxFit.scaleDown,
@@ -203,18 +276,29 @@ class WeekTrack extends StatelessWidget {
     ),
   );
 
+  /// The curve of the check mark goes a little beyond its end, which no opacity can.
+  static final _within = Animatable<double>.fromCallback((now) => now.clamp(0.0, 1.0));
+
+  bool _done(int i) => open ? i < day : i <= day;
+
   Widget _sign(BuildContext context, int i, double size) {
-    final done = i <= day;
+    final done = _done(i);
+    final now = open && i == day;
     final check = Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: done ? context.moly.fill : context.moly.heart.withValues(alpha: 0.12),
+        color: done ? context.moly.fill : context.moly.heart.withValues(alpha: now ? 0.2 : 0.12),
+        border: now ? Border.all(color: context.moly.heart, width: 2) : null,
       ),
       child: done
           ? Icon(Icons.check_rounded, size: size * 0.62, color: context.colors.onPrimary)
-          : Icon(Icons.favorite_rounded, size: size * 0.44, color: context.moly.heart.withValues(alpha: 0.4)),
+          : Icon(
+              Icons.favorite_rounded,
+              size: size * (now ? 0.5 : 0.44),
+              color: context.moly.heart.withValues(alpha: now ? 1 : 0.4),
+            ),
     );
     if (i < 7) return check;
     return Stack(

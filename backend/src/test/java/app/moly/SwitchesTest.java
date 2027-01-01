@@ -39,6 +39,7 @@ class SwitchesTest extends ApiTest {
 		mira.get("/v1/hearts/history").refused(404, "NOT_FOUND");
 		mira.post("/v1/hearts/check-in", Map.of("zone", "Asia/Kolkata")).refused(404, "NOT_FOUND");
 		mira.post("/v1/hearts/unlock", Map.of("item", "bunny", "price", 200)).refused(404, "NOT_FOUND");
+		mira.post("/v1/hearts/collect", Map.of("achievement", "hello")).refused(404, "NOT_FOUND");
 		mira.share(pairId, "AWAKE").ok();
 		mira.send(pairId, "HUG").ok();
 		assertThat(db.sql("select count(*) from wallets").query(Integer.class).single()).isZero();

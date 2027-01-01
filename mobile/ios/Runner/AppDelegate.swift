@@ -26,5 +26,6 @@ import UIKit
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     WidgetChannel.register(with: engineBridge.applicationRegistrar.messenger())
+    SoundChannel.register(with: engineBridge.applicationRegistrar.messenger())
   }
 }

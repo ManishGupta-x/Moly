@@ -38,6 +38,7 @@ flutter:
     - assets/hearts/
     - assets/images/
     - assets/legal/
+    - assets/sounds/
     - assets/widgets/
   fonts:
     - family: Baloo 2

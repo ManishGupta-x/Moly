@@ -12,6 +12,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../shared/components/moly_page.dart';
 import '../../shared/components/moments.dart';
+import 'collecting.dart';
 import 'hearts_parts.dart';
 
 /// One thing up close: what it costs and what is left then. Once it is someone's own, it can be worn.
@@ -41,7 +42,9 @@ class ItemScreen extends ConsumerWidget {
 
   Future<void> _unlock(BuildContext context, WidgetRef ref) async {
     if (needsWallet(context, ref)) return;
+    final party = Party.from(context, ref);
     if (!await _try(context, () => ref.read(wardrobeProvider).unlock(item)) || !context.mounted) return;
+    party.begin(null, big: true);
     unawaited(
       showFade<bool>(context, (_) => _Unlocked(item)).then((wear) async {
         if (wear == true && context.mounted) await _wear(context, ref);
@@ -142,9 +145,16 @@ class ItemScreen extends ConsumerWidget {
             : line(s.unlockAfter, hearts.balance - price, strong: true),
         const SizedBox(height: MolyTokens.spaceGutter),
       ],
-      if (missing > 0)
-        _FreeWays(hearts!)
-      else
+      if (missing > 0) ...[
+        MolyButton(
+          s.heartsBuy,
+          key: const ValueKey('buy-hearts'),
+          icon: const Icon(Icons.favorite_rounded, size: 21),
+          onPressed: () async => unawaited(context.push('/hearts')),
+        ),
+        const SizedBox(height: MolyTokens.spaceMd),
+        _FreeWays(hearts!),
+      ] else
         MolyButton(
           s.unlockFor(price),
           key: const ValueKey('unlock'),
@@ -177,7 +187,7 @@ class TintedButton extends StatelessWidget {
   );
 }
 
-/// What gives Hearts without paying, for someone who hasn't enough. Buying some is never offered here.
+/// What gives Hearts without paying, for someone who hasn't enough.
 class _FreeWays extends ConsumerWidget {
   const _FreeWays(this.hearts);
 
@@ -188,7 +198,13 @@ class _FreeWays extends ConsumerWidget {
     final s = Strings.of(context);
     final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final ways = [
-      ('visit', '/streak', const HeartsPicture('assets/hearts/flame.webp', size: 42), s.reasonVisit, hearts.daily),
+      (
+        'visit',
+        '/streak',
+        const HeartsPicture('assets/hearts/flame.webp', size: 42),
+        s.reasonVisit,
+        hearts.waiting?.hearts ?? hearts.daily,
+      ),
       (
         'achievements',
         '/achievements',

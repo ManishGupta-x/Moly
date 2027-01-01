@@ -18,6 +18,7 @@ import 'package:moly/core/character_art.dart';
 import 'package:moly/core/legal.dart';
 import 'package:moly/core/localization/strings.dart';
 import 'package:moly/core/model/models.dart';
+import 'package:moly/core/platform/sounds.dart';
 import 'package:moly/core/platform/widget_bridge.dart';
 import 'package:moly/core/routing/router.dart';
 import 'package:moly/core/network/api_client.dart';
@@ -34,6 +35,7 @@ import 'package:moly/core/theme/app_theme.dart';
 import 'package:moly/core/theme/tokens.g.dart';
 import 'package:moly/features/auth/progress_track.dart';
 import 'package:moly/features/guide/guide_steps.dart';
+import 'package:moly/features/hearts/daily_greeting.dart';
 import 'package:moly/features/pairing/two_places.dart';
 import 'package:moly/features/partner/partner_screen.dart';
 import 'package:moly/features/settings/settings_screen.dart';
@@ -241,6 +243,33 @@ class _Wallet extends WalletController {
   @override
   Future<void> refresh() async {}
 
+  /// Null stands for today.
+  final collected = <Achievement?>[];
+
+  @override
+  Future<int> collectDay() async => _bring(null, state!.waiting?.hearts ?? 0);
+
+  @override
+  Future<int> collect(Achievement achievement) async => _bring(achievement, achievement.reward);
+
+  Future<int> _bring(Achievement? what, int worth) async {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    if (fails case final failure?) throw failure;
+    collected.add(what);
+    final hearts = state!;
+    final waiting = what == null ? null : hearts.waiting;
+    state = RealHearts.fromJson(
+      heartsJson(
+        balance: hearts.balance + worth,
+        streak: what == null ? hearts.today : hearts.streak,
+        earnedToday: worth,
+        waiting: waiting == null ? null : {'day': waiting.day, 'hearts': waiting.hearts},
+        hugs: what == Achievement.hugs ? 1 : hearts.goals[1].progress,
+      ),
+    );
+    return worth;
+  }
+
   @override
   Future<void> unlock(ShopItem item) async {
     if (fails case final failure?) throw failure;
@@ -255,7 +284,22 @@ class _Wallet extends WalletController {
   }
 }
 
+/// Only writes down what would have been heard.
+class _Ears extends Sounds {
+  _Ears();
+
+  final heard = <MolySound>[];
+  bool prepared = false;
+
+  @override
+  Future<void> prepare() async => prepared = true;
+
+  @override
+  Future<void> play(MolySound sound) async => heard.add(sound);
+}
+
 late ProviderContainer _container;
+late _Ears _ears;
 
 /// Lets a page with a legal text read its file, which needs real time.
 Future<void> reading(WidgetTester tester) async {
@@ -426,8 +470,11 @@ void main() {
     Access access = const Access(),
     bool hearts = false,
     RealHearts? real,
+    bool waiting = false,
+    bool greets = false,
+    Map<String, String> stored = const {},
   }) async {
-    FlutterSecureStorage.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({...stored});
     rootBundle.clear(); // a file read by an earlier test would never arrive in this one
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size ?? (text == 1 ? const Size(393, 852) : const Size(320, 568));
@@ -451,8 +498,12 @@ void main() {
               : HeartsMode.off,
         ),
         if (real != null) walletProvider.overrideWith(() => _Wallet(real)),
+        greetsProvider.overrideWithValue(greets),
+        soundsProvider.overrideWithValue(_ears = _Ears()),
       ],
     );
+    // Most tests begin after today was collected.
+    if (hearts && !waiting) container.read(sampleHeartsProvider.notifier).collectDay();
     addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const MolyApp()));
     await tester.pump(const Duration(milliseconds: 600));
@@ -704,8 +755,9 @@ void main() {
             ..unlock(ShopItem.bow)
             ..wear(ShopItem.bow),
         ),
-        ('/streak', (c) => c.visitAgainIn(4)),
-        ('/streak', (c) => c.visitAgainIn(1)),
+        ('/streak', (c) => c.comeBackIn(4)),
+        ('/streak', (c) => c.comeBackIn(1)),
+        ('/home', (c) => c.comeBackIn(1)),
         ('/hearts', (c) => c.runOutOfAds()),
         (
           '/hearts',
@@ -750,7 +802,7 @@ void main() {
       await tap(find.byKey(const ValueKey('try-states')));
       expect(tester.takeException(), isNull);
       await tap(find.text('Come back tomorrow'));
-      expect(now().streak, 6);
+      expect((now().streak, now().waiting!.day), (5, 6));
       await close(tester);
     });
 
@@ -799,18 +851,22 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('too few never lead to a purchase, only to what is free', (tester) async {
+    testWidgets('too few lead to what is free, and to the packs without buying one', (tester) async {
       await open(tester, there, '/shop', hearts: true);
       wallet().spendAll();
       final tap = tapper(tester);
       await tap(find.byKey(const ValueKey('item-moon')));
       expect(find.text('Still needed'), findsOneWidget);
       expect(find.text('230'), findsOneWidget);
-      expect(find.byType(FilledButton), findsNothing);
       expect(find.textContaining(r'$'), findsNothing);
       for (final way in const ['visit', 'achievements', 'ad']) {
         expect(find.byKey(ValueKey('way-$way')), findsOneWidget);
       }
+      await tap(find.byKey(const ValueKey('buy-hearts')));
+      expect(_place(_container.read(routerProvider)), '/hearts');
+      expect(now().balance, 20);
+      _container.read(routerProvider).pop();
+      await tester.pumpAndSettle();
       await tap(find.text('Maybe later'));
       expect(find.text('Pick a new look'), findsOneWidget);
       await close(tester);
@@ -937,19 +993,37 @@ void main() {
         bool returned = false,
         int? best,
         Set<String> owned = const {},
+        Json? waiting,
+        int hugs = 1,
       }) => RealHearts.fromJson(
-        heartsJson(balance: balance, streak: streak, best: best, returned: returned, owned: owned),
+        heartsJson(
+          balance: balance,
+          streak: streak,
+          best: best,
+          returned: returned,
+          owned: owned,
+          waiting: waiting,
+          hugs: hugs,
+        ),
       );
 
-      for (final (name, state, path) in [
-        ('home', there, '/home'),
-        ('shop', there, '/shop'),
-        ('an extra', there, '/shop-item?id=bow'),
-        ('an avatar, too few', there, '/shop-item?id=moon'),
-        ('streak', there, '/streak'),
-        ('achievements', there, '/achievements'),
-        ('get Hearts', there, '/hearts'),
-        ('collection', there, '/collection'),
+      /// Day [day] waits, and so do the hugs.
+      RealHearts waits(int day) =>
+          told(streak: day - 1, waiting: {'day': day, 'hearts': day % 7 == 0 ? 40 : 10}, hugs: 3);
+
+      for (final (name, path, hearts) in [
+        ('home', '/home', told()),
+        ('home, something waits', '/home', waits(1)),
+        ('shop', '/shop', told()),
+        ('an extra', '/shop-item?id=bow', told()),
+        ('an avatar, too few', '/shop-item?id=bunny', told()),
+        ('streak', '/streak', told()),
+        ('streak, something waits', '/streak', waits(7)),
+        ('achievements', '/achievements', told()),
+        ('achievements, something waits', '/achievements', waits(6)),
+        ('get Hearts', '/hearts', told()),
+        ('get Hearts, something waits', '/hearts', waits(6)),
+        ('collection', '/collection', told()),
       ]) {
         testWidgets('$name: readable, tappable, labelled, and fits everywhere', (tester) async {
           final semantics = tester.ensureSemantics();
@@ -959,7 +1033,7 @@ void main() {
             (Size(320, 568), 1.0),
             (Size(320, 568), 2.0),
           ]) {
-            await open(tester, state, path, size: size, text: text, real: told());
+            await open(tester, there, path, size: size, text: text, real: hearts);
             expect(tester.takeException(), isNull, reason: '$size, $text');
             if (size.width == 393) {
               await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
@@ -971,11 +1045,199 @@ void main() {
         });
       }
 
-      testWidgets('there is nothing to buy or to watch yet, and what isn’t drawn says so', (tester) async {
+      testWidgets('today is collected where it stands on Home, and can be heard', (tester) async {
+        await open(tester, there, '/home', real: waits(6), lively: false);
+        final shop = _container.read(walletProvider.notifier) as _Wallet;
+        final tap = tapper(tester);
+        await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -260));
+        await tester.pumpAndSettle();
+        expect(find.text('5-day streak'), findsOneWidget);
+        expect(find.text('+10 Hearts'), findsOneWidget);
+        expect(_ears.heard, isEmpty);
+        expect(_ears.prepared, isTrue);
+        await tap(find.byKey(const ValueKey('collect-day')), settle: false);
+        expect(_ears.heard, isEmpty, reason: 'the server hasn’t said yes yet');
+        await tester.pump(const Duration(milliseconds: 30));
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(_ears.heard, [MolySound.collect]);
+        expect(find.text('+10'), findsOneWidget, reason: 'flies up from the button');
+        await tester.pumpAndSettle();
+        expect(find.text('+10'), findsNothing);
+        expect(shop.collected, [null]);
+        expect(find.text('6-day streak'), findsOneWidget);
+        expect(find.text('+10 Hearts today'), findsOneWidget);
+        expect(find.byKey(const ValueKey('collect-day')), findsNothing);
+        await close(tester);
+      });
+
+      testWidgets('an achievement waits to be collected, and the ways there say so', (tester) async {
+        final router = await open(tester, there, '/hearts', real: waits(6));
+        final shop = _container.read(walletProvider.notifier) as _Wallet;
+        final tap = tapper(tester);
+        expect(find.text('Collect'), findsOneWidget);
+        expect(
+          find.descendant(of: find.byKey(const ValueKey('to-achievements')), matching: find.text('1')),
+          findsOneWidget,
+        );
+        await tap(find.byKey(const ValueKey('to-achievements')));
+        await tap(find.byKey(const ValueKey('collect-hugs')));
+        expect(shop.collected, [Achievement.hugs]);
+        expect(_ears.heard, [MolySound.celebrate]);
+        expect(find.byKey(const ValueKey('collect-hugs')), findsNothing);
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(find.text('75 Hearts'), findsOneWidget);
+        expect(find.byKey(const ValueKey('collect-day')), findsOneWidget, reason: 'today still waits');
+        await close(tester);
+      });
+
+      testWidgets('what couldn’t be collected is said, without a sound', (tester) async {
+        await open(tester, there, '/streak', real: waits(6));
+        final shop = _container.read(walletProvider.notifier) as _Wallet;
+        shop.fails = const ApiFailure(ApiFailure.offline);
+        await tapper(tester)(find.text('Collect 10 Hearts'));
+        expect(find.textContaining('You seem to be offline'), findsOneWidget);
+        expect(find.text('Collect 10 Hearts'), findsOneWidget);
+        expect(_ears.heard, isEmpty);
+        await tester.pump(const Duration(seconds: 6));
+        await close(tester);
+      });
+
+      testWidgets('nothing is heard once the sounds are off', (tester) async {
+        final router = await open(tester, there, '/settings', real: waits(6));
+        final tap = tapper(tester);
+        await tap(find.byKey(const ValueKey('sounds')));
+        expect(Appearance.fromJson(_container.read(appearanceProvider).toJson()).sounds, isFalse);
+        expect(const Appearance().toJson().containsKey('sounds'), isFalse);
+        router.go('/streak');
+        await tester.pumpAndSettle();
+        await tap(find.text('Collect 10 Hearts'));
+        expect((_container.read(walletProvider.notifier) as _Wallet).collected, [null]);
+        expect(_ears.heard, isEmpty);
+        await close(tester);
+      });
+
+      group('the greeting of the day', () {
+        final greeting = find.byKey(const ValueKey('daily-close'));
+        Future<void> wait(WidgetTester tester) async {
+          for (var i = 0; i < 5; i++) {
+            await tester.pump(const Duration(milliseconds: 300));
+          }
+        }
+
+        testWidgets('comes up on Home, is collected with one tap and leaves by itself', (tester) async {
+          await open(tester, there, null, real: waits(7), greets: true);
+          expect(greeting, findsNothing, reason: 'Home comes first');
+          await wait(tester);
+          expect(greeting, findsOneWidget);
+          expect(find.text('7 days in a row!'), findsOneWidget);
+          expect(find.text('A whole week! 30 extra Hearts for you'), findsOneWidget);
+          await tester.tap(find.text('Collect 40 Hearts'));
+          await wait(tester);
+          expect(_ears.heard, [MolySound.celebrate]);
+          expect((_container.read(walletProvider.notifier) as _Wallet).collected, [null]);
+          expect(find.text('Collect 40 Hearts'), findsNothing);
+          await tester.pump(const Duration(seconds: 3));
+          await tester.pumpAndSettle();
+          expect(greeting, findsNothing);
+          await close(tester);
+        });
+
+        testWidgets('comes once a day, also when it is only closed, and the day can still be collected', (
+          tester,
+        ) async {
+          final router = await open(tester, there, null, real: waits(6), greets: true);
+          await wait(tester);
+          expect(find.text('One more day to 30 extra Hearts'), findsOneWidget);
+          await tester.tap(greeting);
+          await tester.pumpAndSettle();
+          router.go('/shop');
+          await tester.pumpAndSettle();
+          router.go('/home');
+          await wait(tester);
+          expect(greeting, findsNothing);
+          expect(_ears.heard, isEmpty);
+          router.go('/hearts');
+          await tester.pumpAndSettle();
+          expect(find.byKey(const ValueKey('collect-day')), findsOneWidget);
+          final kept = (await _container.read(vaultProvider).greeted)!;
+          await close(tester);
+          // The next start of the app on the same day, and the one on the day after.
+          await open(tester, there, null, real: waits(6), greets: true, stored: {'greeted': kept});
+          await wait(tester);
+          expect(greeting, findsNothing);
+          await close(tester);
+          await open(tester, there, null, real: waits(7), greets: true, stored: {'greeted': kept});
+          await wait(tester);
+          expect(greeting, findsOneWidget);
+          await close(tester);
+        });
+
+        testWidgets('waits for Home, and for a connection', (tester) async {
+          final router = await open(tester, there, '/shop', real: waits(6), greets: true);
+          await wait(tester);
+          expect(greeting, findsNothing);
+          unawaited(router.push('/settings'));
+          await wait(tester);
+          expect(greeting, findsNothing);
+          router.go('/home');
+          await wait(tester);
+          await wait(tester);
+          expect(greeting, findsOneWidget);
+          await close(tester);
+          await open(tester, paired(pair(), offline: true), null, real: waits(6), greets: true);
+          await wait(tester);
+          expect(greeting, findsNothing);
+          await close(tester);
+        });
+
+        testWidgets('never comes when today is collected, or for somebody who hides the streak', (tester) async {
+          await open(tester, there, null, real: told(), greets: true);
+          await wait(tester);
+          expect(greeting, findsNothing);
+          await close(tester);
+          final router = await open(tester, there, '/settings', real: waits(6), greets: true);
+          await tapper(tester)(find.byKey(const ValueKey('streak')));
+          router.go('/home');
+          await wait(tester);
+          await wait(tester);
+          expect(greeting, findsNothing);
+          expect(find.byKey(const ValueKey('streak-row')), findsNothing);
+          expect(
+            find.bySemanticsLabel(RegExp('2 to collect')),
+            findsOneWidget,
+            reason: 'the balance still tells that something waits',
+          );
+          await close(tester);
+        });
+
+        testWidgets('fits a small phone with large text, and welcomes someone back', (tester) async {
+          await open(
+            tester,
+            there,
+            null,
+            text: 2,
+            real: told(streak: 0, best: 9, waiting: {'day': 1, 'hearts': 10}),
+            greets: true,
+          );
+          await wait(tester);
+          expect(find.text('Welcome back'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await close(tester);
+        });
+      });
+
+      testWidgets('packs can be seen but not bought yet, and what isn’t drawn says so', (tester) async {
         final router = await open(tester, there, '/hearts', real: told());
         expect(find.text('60 Hearts'), findsOneWidget);
         expect(find.textContaining(r'$'), findsNothing);
         expect(find.textContaining('ad'), findsNothing);
+        expect(find.text('Buy Hearts'), findsOneWidget);
+        expect(find.text('Soon'), findsNWidgets(3));
+        await tapper(tester)(find.byKey(const ValueKey('pack-trio')));
+        expect(find.text('Heart packs open soon'), findsOneWidget);
+        expect(find.text('60 Hearts'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 6));
         expect(find.byKey(const ValueKey('try-states')), findsNothing);
         router.go('/shop');
         await tester.pumpAndSettle();
@@ -990,6 +1252,7 @@ void main() {
         router.go('/shop-item?id=bunny');
         await tester.pumpAndSettle();
         expect(find.text('140'), findsOneWidget);
+        expect(find.byKey(const ValueKey('buy-hearts')), findsOneWidget);
         expect(find.byKey(const ValueKey('way-visit')), findsOneWidget);
         expect(find.byKey(const ValueKey('way-ad')), findsNothing);
         await close(tester);

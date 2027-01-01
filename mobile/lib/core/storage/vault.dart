@@ -51,6 +51,10 @@ class Vault {
   Future<Json?> get cachedHearts => _json('hearts');
   Future<void> cacheHearts(Json? hearts) => _write('hearts', hearts);
 
+  /// The last day that greeted someone with their streak. It does so once.
+  Future<String?> get greeted => _storage.read(key: 'greeted');
+  Future<void> saveGreeted(String day) => _storage.write(key: 'greeted', value: day);
+
   /// A disconnection asked for while offline. It is repeated until the server has it.
   Future<String?> get pendingDisconnect => _storage.read(key: 'disconnect');
   Future<void> savePendingDisconnect(String? pairId) => _storage.write(key: 'disconnect', value: pairId);

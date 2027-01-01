@@ -1712,6 +1712,38 @@ class StringsZh extends Strings {
   String get streakShow => 'My streak on Home';
 
   @override
+  String streakMore(int days, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days more days to $count extra Hearts',
+      one: 'One more day to $count extra Hearts',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String streakWhole(int count) {
+    return 'A whole week! $count extra Hearts for you';
+  }
+
+  @override
+  String get collect => 'Collect';
+
+  @override
+  String collectHearts(int count) {
+    return 'Collect $count Hearts';
+  }
+
+  @override
+  String collectReady(int count) {
+    return '$count to collect';
+  }
+
+  @override
+  String get sounds => 'Sounds';
+
+  @override
   String get heartsExplore => 'Explore';
 
   @override
@@ -1926,7 +1958,13 @@ class StringsZh extends Strings {
   String get historyEarlier => 'Earlier';
 
   @override
-  String get packs => 'Heart packs';
+  String get heartsBuy => 'Buy Hearts';
+
+  @override
+  String get soon => 'Soon';
+
+  @override
+  String get packsSoon => 'Heart packs open soon';
 
   @override
   String get packsOnce => 'One-time purchases. Hearts never expire.';

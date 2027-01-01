@@ -8,6 +8,7 @@ import '../../core/localization/strings.dart';
 import '../../core/state/hearts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import 'collecting.dart';
 import 'hearts_parts.dart';
 import 'streak_screen.dart';
 
@@ -29,7 +30,7 @@ class AchievementsScreen extends ConsumerWidget {
         Semantics(
           header: true,
           child: Text(
-            s.achievementsDone(hearts.reachedCount, hearts.goals.length),
+            s.achievementsDone(hearts.collectedCount, hearts.goals.length),
             style: context.text.headlineMedium,
             textAlign: TextAlign.center,
           ),
@@ -54,8 +55,8 @@ class _Goal extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final achievement = goal.achievement;
-    final done = goal.reached;
-    return MergeSemantics(
+    final done = goal.collected;
+    final row = MergeSemantics(
       child: Semantics(
         button: true,
         child: InkWell(
@@ -74,18 +75,30 @@ class _Goal extends StatelessWidget {
                         achievement.label(s),
                         style: context.text.labelLarge!.copyWith(fontSize: 16, fontWeight: FontWeight.w600),
                       ),
-                      Text(achievement.body(s, goal.goal), style: context.text.bodySmall),
-                      if (!done) ...[const SizedBox(height: 7), _Bar(goal.progress, goal.goal)],
+                      goal.ready
+                          ? Padding(
+                              padding: const EdgeInsets.only(top: 3),
+                              child: HeartCount(goal.reward, size: 15, signed: true),
+                            )
+                          : Text(achievement.body(s, goal.goal), style: context.text.bodySmall),
+                      if (!done && !goal.ready) ...[const SizedBox(height: 7), _Bar(goal.progress, goal.goal)],
                     ],
                   ),
                 ),
-                const SizedBox(width: 12),
-                done ? const _Reached() : HeartCount(goal.reward, size: 15, signed: true),
+                if (!goal.ready) ...[
+                  const SizedBox(width: 12),
+                  done ? const _Reached() : HeartCount(goal.reward, size: 15, signed: true),
+                ],
               ],
             ),
           ),
         ),
       ),
+    );
+    if (!goal.ready) return row;
+    return CollectRow(
+      way: row,
+      button: CollectButton.goal(achievement, key: ValueKey('collect-${achievement.name}')),
     );
   }
 }
@@ -143,7 +156,7 @@ class _Bar extends StatelessWidget {
   );
 }
 
-/// One of them up close. A reached one says when.
+/// One of them up close. Once it is collected it says when.
 class _Detail extends StatelessWidget {
   const _Detail(this.goal);
 
@@ -171,17 +184,20 @@ class _Detail extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                !goal.reached
+                !goal.collected
                     ? achievement.body(s, goal.goal)
-                    : s.achievedOn(DateFormat.yMMMMd(s.localeName).format(goal.reachedAt!)),
+                    : s.achievedOn(DateFormat.yMMMMd(s.localeName).format(goal.collectedAt!)),
                 textAlign: TextAlign.center,
                 style: context.text.bodySmall,
               ),
-              if (!goal.reached && achievement == Achievement.close)
+              if (!goal.collected && achievement == Achievement.close)
                 Text(s.achieveCloseNote, textAlign: TextAlign.center, style: context.text.bodySmall),
-              if (!goal.reached) ...[const SizedBox(height: 14), _Bar(goal.progress, goal.goal)],
+              if (!goal.collected) ...[const SizedBox(height: 14), _Bar(goal.progress, goal.goal)],
               const SizedBox(height: 14),
-              Center(child: HeartsTag(child: HeartCount(goal.reward, signed: true))),
+              if (goal.ready)
+                CollectButton.goal(achievement, hearts: goal.reward, onCollected: (_) => Navigator.pop(context))
+              else
+                Center(child: HeartsTag(child: HeartCount(goal.reward, signed: true))),
               const SizedBox(height: 12),
               TextButton(onPressed: () => Navigator.pop(context), child: Text(s.done)),
             ],

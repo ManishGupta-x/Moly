@@ -17,6 +17,10 @@ class RealHearts extends Hearts {
       streak = json['streak'] as int,
       best = json['best'] as int,
       returned = json['returned'] as bool,
+      waiting = switch (json['waiting']) {
+        final Json waiting => Waiting(waiting['day'] as int, waiting['hearts'] as int),
+        _ => null,
+      },
       earnedToday = json['earnedToday'] as int,
       daily = json['daily'] as int,
       weekly = json['weekly'] as int,
@@ -29,7 +33,7 @@ class RealHearts extends Hearts {
               goal: goal['goal'] as int,
               reward: goal['reward'] as int,
               progress: goal['progress'] as int,
-              reachedAt: DateTime.tryParse(goal['reachedAt'] as String? ?? '')?.toLocal(),
+              collectedAt: DateTime.tryParse(goal['reachedAt'] as String? ?? '')?.toLocal(),
             ),
       ],
       _avatars = {
@@ -45,6 +49,8 @@ class RealHearts extends Hearts {
   final int best;
   @override
   final bool returned;
+  @override
+  final Waiting? waiting;
   @override
   final int earnedToday;
   @override
@@ -67,7 +73,7 @@ class RealHearts extends Hearts {
   int? price(ShopItem item) => _avatars[item]?.$1;
 }
 
-/// Comes by once whenever Moly is opened, and keeps the last answer for when there is no connection.
+/// Looks whenever Moly is opened, and keeps the last answer for when there is no connection. Nothing is collected by itself.
 class WalletController extends Notifier<RealHearts?> {
   int _asked = 0;
   RealHearts? _last;
@@ -81,7 +87,7 @@ class WalletController extends Notifier<RealHearts?> {
       if (phase != Phase.loading) _last = null;
       return null;
     }
-    final lifecycle = AppLifecycleListener(onResume: _visit, onPause: () => _midnight?.cancel());
+    final lifecycle = AppLifecycleListener(onResume: _look, onPause: () => _midnight?.cancel());
     ref.onDispose(() {
       lifecycle.dispose();
       _midnight?.cancel();
@@ -90,42 +96,59 @@ class WalletController extends Notifier<RealHearts?> {
     ref.listen(molyProvider.select((state) => state.pair?.revision), (before, _) {
       if (before != null && (state?.toReach ?? 0) > 0) unawaited(refresh());
     });
-    // A quiet push can start the app behind a dark screen. That is no visit.
-    WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed ? _visit() : unawaited(_remember());
+    // A quiet push can start the app behind a dark screen, where nobody looks.
+    WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed ? _look() : unawaited(_remember());
     return _last;
   }
 
-  void _visit() {
+  void _look() {
     // Someone may still be here when the next day begins.
     final now = DateTime.now();
     _midnight?.cancel();
-    _midnight = Timer(DateTime(now.year, now.month, now.day + 1, 0, 0, 2).difference(now), _visit);
-    unawaited(
-      _ask(() async {
-        final zone = await ref.read(widgetBridgeProvider).timeZone;
-        return ref.read(apiProvider).call('POST', '/hearts/check-in', body: {'zone': zone ?? 'UTC'});
-      }),
-    );
+    _midnight = Timer(DateTime(now.year, now.month, now.day + 1, 0, 0, 2).difference(now), _look);
+    unawaited(refresh());
+  }
+
+  /// The server needs it to tell which day it is here.
+  Future<String> get _zone async => await ref.read(widgetBridgeProvider).timeZone ?? 'UTC';
+
+  /// Today's visit. The server counts it once, whatever is sent how often.
+  Future<int> collectDay() => _change('/hearts/check-in', (zone) => {'zone': zone});
+
+  Future<int> collect(Achievement achievement) => _change('/hearts/collect', (_) => {'achievement': achievement.name});
+
+  /// Sends something that changes the wallet, and says by how much it did.
+  Future<int> _change(String path, Json Function(String zone) body) async {
+    final before = state?.balance ?? 0;
+    final zone = await _zone;
+    final Json json;
+    try {
+      json = await ref.read(apiProvider).call('POST', path, query: {'zone': zone}, body: body(zone));
+    } on ApiFailure catch (failure) {
+      // What is on screen was wrong, so what is true comes before the message.
+      if (const ['PRICE_CHANGED', 'TOO_FEW_HEARTS', 'NOT_REACHED', 'NOT_FOUND'].contains(failure.code) && ref.mounted) {
+        await refresh();
+      }
+      // For this app "not found" is about an invitation.
+      if (failure.code == 'NOT_FOUND') throw const ApiFailure('HEARTS_OFF');
+      rethrow;
+    }
+    _asked++; // newer than any answer that is still on its way
+    final now = RealHearts.fromJson(json);
+    if (!ref.mounted) return 0;
+    state = _last = now;
+    await ref.read(vaultProvider).cacheHearts(json);
+    return now.balance - before;
   }
 
   /// Safe to repeat after a lost answer: the server never takes a price twice.
-  Future<void> unlock(ShopItem item) async {
-    try {
-      final json = await ref
-          .read(apiProvider)
-          .call('POST', '/hearts/unlock', body: {'item': item.name, 'price': state?.price(item)});
-      _asked++; // newer than any answer that is still on its way
-      if (!ref.mounted) return;
-      state = _last = RealHearts.fromJson(json);
-      await ref.read(vaultProvider).cacheHearts(json);
-    } on ApiFailure catch (failure) {
-      // What is on screen was wrong, so what is true comes before the message.
-      if (const ['PRICE_CHANGED', 'TOO_FEW_HEARTS'].contains(failure.code) && ref.mounted) await refresh();
-      rethrow;
-    }
+  Future<void> unlock(ShopItem item) {
+    final price = state?.price(item);
+    return _change('/hearts/unlock', (_) => {'item': item.name, 'price': price});
   }
 
-  Future<void> refresh() => _ask(() => ref.read(apiProvider).call('GET', '/hearts'));
+  Future<void> refresh() =>
+      _ask(() async => ref.read(apiProvider).call('GET', '/hearts', query: {'zone': await _zone}));
 
   Future<void> _ask(Future<Json> Function() question) async {
     final asked = ++_asked;

@@ -26,7 +26,7 @@ class HistoryScreen extends ConsumerWidget {
     final s = Strings.of(context);
     if (ref.watch(heartsModeProvider) == HeartsMode.sample) {
       final hearts = ref.watch(sampleHeartsProvider);
-      return HeartsPage(s.heartsHistory, children: [_list(hearts.entries, hearts.today)]);
+      return HeartsPage(s.heartsHistory, children: [_list(hearts.entries, hearts.clock)]);
     }
     final history = ref.watch(historyProvider);
     return HeartsPage(

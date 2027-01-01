@@ -468,11 +468,55 @@
       "post" : {
         "tags" : [ "hearts-controller" ],
         "operationId" : "unlock",
+        "parameters" : [ {
+          "name" : "zone",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/Unlock"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HeartsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/hearts/collect" : {
+      "post" : {
+        "tags" : [ "hearts-controller" ],
+        "operationId" : "collect",
+        "parameters" : [ {
+          "name" : "zone",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Collect"
               }
             }
           },
@@ -791,6 +835,14 @@
       "get" : {
         "tags" : [ "hearts-controller" ],
         "operationId" : "view_1",
+        "parameters" : [ {
+          "name" : "zone",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -1319,6 +1371,9 @@
           "returned" : {
             "type" : "boolean"
           },
+          "waiting" : {
+            "$ref" : "#/components/schemas/Waiting"
+          },
           "earnedToday" : {
             "type" : "integer",
             "format" : "int32"
@@ -1383,6 +1438,30 @@
             "format" : "date-time"
           }
         }
+      },
+      "Waiting" : {
+        "type" : "object",
+        "properties" : {
+          "day" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "hearts" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "Collect" : {
+        "type" : "object",
+        "properties" : {
+          "achievement" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "achievement" ]
       },
       "CheckIn" : {
         "type" : "object",

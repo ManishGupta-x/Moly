@@ -221,48 +221,50 @@ class _MolyTopBarState extends State<MolyTopBar> {
   late final bool _arrow = widget.canGoBack && (ModalRoute.of(context)?.canPop ?? false);
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 18 - 2), // the round buttons are smaller than what can be tapped
-    child: SizedBox(
-      height: 50,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          if (widget.title case final title?)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 100), // as wide as what stands at its ends
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Semantics(header: true, child: Text(title, style: context.text.labelLarge)),
-              ),
-            )
-          else if (!_arrow)
-            const MolyWordmark(),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget build(BuildContext context) {
+    final first = _arrow
+        ? RoundButton(
+            Icons.arrow_back_ios_new_rounded,
+            size: 20,
+            tooltip: Strings.of(context).back,
+            onPressed: () => context.canPop() ? context.pop() : null,
+          )
+        : widget.leading ?? const SizedBox.shrink();
+    final last = [
+      ?widget.trailing,
+      if (widget.showSettings)
+        RoundButton(
+          Icons.settings_outlined,
+          tooltip: Strings.of(context).settings,
+          onPressed: () => context.push('/settings'),
+        ),
+    ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18 - 2), // the round buttons are smaller than what can be tapped
+      child: SizedBox(
+        height: 50,
+        child: switch (widget.title) {
+          // In the middle, as long as it doesn't touch what stands beside it. Then it moves aside, or becomes smaller.
+          final title? => NavigationToolbar(
+            middleSpacing: 12,
+            leading: Center(widthFactor: 1, child: first),
+            middle: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Semantics(header: true, child: Text(title, style: context.text.labelLarge)),
+            ),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: last),
+          ),
+          null => Stack(
+            alignment: Alignment.center,
             children: [
-              if (_arrow)
-                RoundButton(
-                  Icons.arrow_back_ios_new_rounded,
-                  size: 20,
-                  tooltip: Strings.of(context).back,
-                  onPressed: () => context.canPop() ? context.pop() : null,
-                )
-              else
-                widget.leading ?? const SizedBox.shrink(),
-              ?widget.trailing,
-              if (widget.showSettings)
-                RoundButton(
-                  Icons.settings_outlined,
-                  tooltip: Strings.of(context).settings,
-                  onPressed: () => context.push('/settings'),
-                ),
+              if (!_arrow) const MolyWordmark(),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [first, ...last]),
             ],
           ),
-        ],
+        },
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// For a text button right under words: both start at the same edge.

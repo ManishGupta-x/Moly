@@ -3140,6 +3140,42 @@ abstract class Strings {
   /// **'My streak on Home'**
   String get streakShow;
 
+  /// No description provided for @streakMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, one{One more day to {count} extra Hearts} other{{days} more days to {count} extra Hearts}}'**
+  String streakMore(int days, int count);
+
+  /// No description provided for @streakWhole.
+  ///
+  /// In en, this message translates to:
+  /// **'A whole week! {count} extra Hearts for you'**
+  String streakWhole(int count);
+
+  /// No description provided for @collect.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect'**
+  String get collect;
+
+  /// No description provided for @collectHearts.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect {count} Hearts'**
+  String collectHearts(int count);
+
+  /// No description provided for @collectReady.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} to collect'**
+  String collectReady(int count);
+
+  /// No description provided for @sounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Sounds'**
+  String get sounds;
+
   /// No description provided for @heartsExplore.
   ///
   /// In en, this message translates to:
@@ -3518,11 +3554,23 @@ abstract class Strings {
   /// **'Earlier'**
   String get historyEarlier;
 
-  /// No description provided for @packs.
+  /// No description provided for @heartsBuy.
   ///
   /// In en, this message translates to:
-  /// **'Heart packs'**
-  String get packs;
+  /// **'Buy Hearts'**
+  String get heartsBuy;
+
+  /// No description provided for @soon.
+  ///
+  /// In en, this message translates to:
+  /// **'Soon'**
+  String get soon;
+
+  /// No description provided for @packsSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart packs open soon'**
+  String get packsSoon;
 
   /// No description provided for @packsOnce.
   ///

@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D54 · Hearts are collected by hand, with a sound (2027-01-01).** Asked for by the owner. Replaces two things in D51 and D52: nothing is booked any more just because Moly was opened, and "Buy Hearts" may be seen. Still off everywhere.
+- *Something waits until it is tapped.* Today's visit, and every achievement that was reached. `GET /v1/hearts` says what waits, `POST /v1/hearts/check-in` collects the day, `POST /v1/hearts/collect` an achievement. An achievement waits forever. A day that isn't collected is a missed one.
+- *The streak comes up once a day,* on Home, when today still waits. It never covers another page, closes with a tap, and leaves by itself once the day is collected. Whoever closes it finds the day on Home, on the streak page and behind the balance, which has a small dot as long as something waits.
+- *Kind, also when it is fun.* No reminder from outside the app, no countdown, and no word about what was lost: someone who comes back reads "Welcome back". "My streak on Home" switches the greeting off too, and "Sounds" the sounds.
+- *Two sounds of our own,* made out of sine waves by `design-system/scripts/make_sounds.py`, so nobody else has rights to them. They are played by a few lines of native code instead of another package: as system sounds on the iPhone and with a sound pool on Android, so they mix with music, and a silent phone stays silent. Nothing is heard before the server has said yes.
+- *Buy Hearts* stands on the page "Get Hearts" and on everything that costs more than someone has, above the free ways. Until the stores know the packs they say "Soon", without a price, because only a store knows that.
+
 **D53 · Avatars to unlock and wear: Berry Bunny and Cocoa Bear (2027-01-01).** The third of five steps (D51). Still off everywhere.
 - *An avatar is worn over a character.* It is one more choice in a look, `avatar`, and only there while it is worn. Taken off, the character is as it was. An app that doesn't know an avatar draws the character below it, and looks without one keep their pictures on every widget.
 - *Skin and hair stay one's own.* All 16 poses of an avatar have the same two layers as the other characters, also in the shop, where people see themselves in it. Clothes come with the avatar, so the character page hides the outfits, and the plans page shows them without it.

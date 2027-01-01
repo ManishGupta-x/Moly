@@ -4,6 +4,7 @@ import app.moly.MolyProperties;
 import app.moly.billing.Catalog;
 import app.moly.common.ApiException;
 import app.moly.common.Sql;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -45,33 +46,55 @@ public class Hearts {
 		this.on = properties.hearts();
 	}
 
-	/** Safe to repeat: a day earns once, however often and from however many phones someone comes by. */
+	/** Collects what the day has for someone. Safe to repeat: a day earns once, from however many phones. */
 	@Transactional
 	HeartsView checkIn(UUID userId, String zoneName) {
 		requireOn();
 		var wallet = lock(userId);
 		var now = clock.instant();
 		var zone = zone(zoneName, wallet.zone());
-		var day = LocalDate.ofInstant(now, zone);
-		// The date only ever moves on. So nobody gains days by moving their clock or their zone back and forth.
-		if (wallet.lastDay() == null || day.isAfter(wallet.lastDay())) {
-			var streak = goesOn(wallet, day, now, zone) ? wallet.streak() + 1 : 1;
+		var next = next(wallet, now, zone);
+		if (next != null) {
 			db.sql("""
 					update wallets set streak = :streak, best = greatest(best, :streak), zone = :zone, last_day = :day, last_at = :now
-					where user_id = :user""").param("streak", streak).param("zone", zone.getId()).param("day", day)
+					where user_id = :user""").param("streak", next.day()).param("zone", zone.getId()).param("day", next.date())
 					.param("now", Sql.ts(now)).param("user", userId).update();
-			book(userId, worth.daily(), Reason.VISIT, day.toString(), now);
-			if (streak % 7 == 0) {
-				book(userId, worth.weekly(), Reason.WEEK, day.toString(), now);
+			book(userId, worth.daily(), Reason.VISIT, next.date().toString(), now);
+			if (next.hearts() > worth.daily()) {
+				book(userId, worth.weekly(), Reason.WEEK, next.date().toString(), now);
 			}
-			reward(userId, now);
 		}
-		return read(userId);
+		return read(userId, zoneName);
 	}
 
-	private static boolean goesOn(Wallet wallet, LocalDate day, Instant now, ZoneId zone) {
-		return wallet.lastDay() != null && (day.equals(wallet.lastDay().plusDays(1))
+	/**
+	 * What collecting would bring right now, or null if the day has already been collected. The date only ever moves on. So
+	 * nobody gains days by moving their clock or their zone back and forth.
+	 */
+	private Waiting next(Wallet wallet, Instant now, ZoneId zone) {
+		var date = LocalDate.ofInstant(now, zone);
+		if (wallet.lastDay() != null && !date.isAfter(wallet.lastDay())) {
+			return null;
+		}
+		var goesOn = wallet.lastDay() != null && (date.equals(wallet.lastDay().plusDays(1))
 				|| !zone.getId().equals(wallet.zone()) && Duration.between(wallet.lastAt(), now).compareTo(FLIGHT) < 0);
+		var day = goesOn ? wallet.streak() + 1 : 1;
+		return new Waiting(date, day, worth.daily() + (day % 7 == 0 ? worth.weekly() : 0));
+	}
+
+	/** Collects an achievement whose goal has been reached. Safe to repeat. */
+	@Transactional
+	HeartsView collect(UUID userId, String id, String zoneName) {
+		requireOn();
+		var achievement = worth.achievements().get(id);
+		if (achievement == null) {
+			throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_INPUT", "There is no such achievement");
+		}
+		if (lock(userId).progress(id) < achievement.goal()) {
+			throw new ApiException(HttpStatus.CONFLICT, "NOT_REACHED", "This hasn't been reached yet");
+		}
+		book(userId, achievement.reward(), Reason.ACHIEVEMENT, id, clock.instant());
+		return read(userId, zoneName);
 	}
 
 	/**
@@ -79,7 +102,7 @@ public class Hearts {
 	 * nobody pays anything else without having seen it.
 	 */
 	@Transactional
-	HeartsView unlock(UUID userId, String item, int price) {
+	HeartsView unlock(UUID userId, String item, int price, String zoneName) {
 		requireOn();
 		var asked = worth.avatars().get(item);
 		if (asked == null) {
@@ -95,7 +118,7 @@ public class Hearts {
 			}
 			book(userId, -price, Reason.UNLOCK, item, clock.instant());
 		}
-		return read(userId);
+		return read(userId, zoneName);
 	}
 
 	/** What was unlocked stays someone's own, also while Hearts are switched off. */
@@ -104,10 +127,11 @@ public class Hearts {
 				.params(userId, item).query(Integer.class).single() > 0;
 	}
 
+	/** @param zoneName where the phone is. Without it, where the last day was collected */
 	@Transactional(readOnly = true)
-	HeartsView view(UUID userId) {
+	HeartsView view(UUID userId, String zoneName) {
 		requireOn();
-		return read(userId);
+		return read(userId, zoneName);
 	}
 
 	/** The newest first. {@code before} is the {@code next} of the page before this one. */
@@ -166,21 +190,10 @@ public class Hearts {
 				where user_id = :user""".formatted(column)).param("goal", goal(achievement)).param("night", night ? 1 : 0)
 				.param("nights", goal("nights")).param("day", day).param("today", today).param("kind", kind).param("user", userId)
 				.update();
-		reward(userId, now);
 	}
 
 	private int goal(String achievement) {
 		return worth.achievements().get(achievement).goal();
-	}
-
-	/** Books every achievement whose goal has been reached and that wasn't booked before. */
-	private void reward(UUID userId, Instant now) {
-		var wallet = lock(userId);
-		worth.achievements().forEach((id, achievement) -> {
-			if (wallet.progress(id) >= achievement.goal()) {
-				book(userId, achievement.reward(), Reason.ACHIEVEMENT, id, now);
-			}
-		});
 	}
 
 	/** The entry and the balance, or neither. The database refuses a second entry for the same thing. */
@@ -194,9 +207,11 @@ public class Hearts {
 		}
 	}
 
-	private HeartsView read(UUID userId) {
+	private HeartsView read(UUID userId, String zoneName) {
 		var wallet = db.sql("select * from wallets where user_id = ?").param(userId).query(Hearts::wallet).optional()
 				.orElse(Wallet.EMPTY);
+		var waiting = next(wallet, clock.instant(), zoneName == null ? ZoneId.of(wallet.zone()) : zone(zoneName, wallet.zone()));
+		var streak = waiting != null && waiting.day() == 1 ? 0 : wallet.streak();
 		var earned = wallet.lastDay() == null ? 0 : db.sql("""
 				select coalesce(sum(amount), 0) from heart_entries where user_id = ? and reason in ('VISIT', 'WEEK') and about = ?""")
 				.params(userId, wallet.lastDay().toString()).query(Integer.class).single();
@@ -210,7 +225,7 @@ public class Hearts {
 		var achievements = worth.achievements().entrySet().stream().map(e -> new Progress(e.getKey(), e.getValue().goal(),
 				e.getValue().reward(), Math.min(wallet.progress(e.getKey()), e.getValue().goal()),
 				reached.stream().filter(r -> r.id().equals(e.getKey())).map(Reached::at).findFirst().orElse(null))).toList();
-		return new HeartsView(wallet.balance(), wallet.streak(), wallet.best(), visits > 1, earned, worth.daily(), worth.weekly(),
+		return new HeartsView(wallet.balance(), streak, wallet.best(), streak == 1 && visits > 1, waiting, earned, worth.daily(), worth.weekly(),
 				achievements, avatars);
 	}
 
@@ -270,19 +285,27 @@ public class Hearts {
 	}
 
 	/**
-	 * @param streak      days in a row, up to the last visit
-	 * @param returned    the streak began again with the last visit
-	 * @param earnedToday what the last visit earned, with the bonus for a whole week
+	 * @param streak      days in a row, up to the last one that was collected. 0 once a day was missed
+	 * @param returned    the streak began again with the last day
+	 * @param waiting     what today has to collect. Null once it is collected
+	 * @param earnedToday what the last day earned, with the bonus for a whole week
 	 */
-	record HeartsView(int balance, int streak, int best, boolean returned, int earnedToday, int daily, int weekly,
+	record HeartsView(int balance, int streak, int best, boolean returned, Waiting waiting, int earnedToday, int daily, int weekly,
 			List<Progress> achievements, List<Item> avatars) {
+	}
+
+	/**
+	 * @param day    which one in a row it will be
+	 * @param hearts what it brings, with the bonus for a whole week
+	 */
+	record Waiting(@JsonIgnore LocalDate date, int day, int hearts) {
 	}
 
 	/** Something to unlock, or already unlocked. */
 	record Item(String id, int price, boolean owned) {
 	}
 
-	/** @param reachedAt null while it hasn't been */
+	/** @param reachedAt when it was collected. Null before, also while it waits with its goal reached */
 	record Progress(String id, int goal, int reward, int progress, Instant reachedAt) {
 	}
 

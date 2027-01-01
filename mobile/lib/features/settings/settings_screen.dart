@@ -96,6 +96,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             onChanged: (shown) =>
                 ref.read(appearanceProvider.notifier).save(ref.read(appearanceProvider).copyWith(streak: shown)),
           ),
+          SwitchListTile(
+            key: const ValueKey('sounds'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(s.sounds, style: context.text.labelLarge),
+            value: ref.watch(appearanceProvider.select((look) => look.sounds)),
+            onChanged: (on) =>
+                ref.read(appearanceProvider.notifier).save(ref.read(appearanceProvider).copyWith(sounds: on)),
+          ),
           const SizedBox(height: MolyTokens.spaceSm),
         ],
         MolyButton.soft(s.plans, onPressed: () => context.push('/plans')),

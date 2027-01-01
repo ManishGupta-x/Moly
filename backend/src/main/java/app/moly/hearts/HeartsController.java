@@ -31,11 +31,11 @@ class HeartsController {
 	}
 
 	@GetMapping
-	HeartsView view(@AuthenticationPrincipal Caller caller) {
-		return hearts.view(caller.userId());
+	HeartsView view(@AuthenticationPrincipal Caller caller, @RequestParam(required = false) String zone) {
+		return hearts.view(caller.userId(), zone);
 	}
 
-	/** The app calls this when it comes to the front, never from a push or a widget. */
+	/** Somebody collects what today has for them. Never called by an app on its own. */
 	@PostMapping("/check-in")
 	HeartsView checkIn(@AuthenticationPrincipal Caller caller, @Valid @RequestBody CheckIn body) {
 		limiter.hit("check-in", caller.userId(), 30, Duration.ofMinutes(1));
@@ -43,14 +43,25 @@ class HeartsController {
 	}
 
 	@PostMapping("/unlock")
-	HeartsView unlock(@AuthenticationPrincipal Caller caller, @Valid @RequestBody Unlock body) {
+	HeartsView unlock(@AuthenticationPrincipal Caller caller, @RequestParam(required = false) String zone,
+			@Valid @RequestBody Unlock body) {
 		limiter.hit("unlock", caller.userId(), 30, Duration.ofMinutes(1));
-		return hearts.unlock(caller.userId(), body.item(), body.price());
+		return hearts.unlock(caller.userId(), body.item(), body.price(), zone);
+	}
+
+	@PostMapping("/collect")
+	HeartsView collect(@AuthenticationPrincipal Caller caller, @RequestParam(required = false) String zone,
+			@Valid @RequestBody Collect body) {
+		limiter.hit("collect", caller.userId(), 30, Duration.ofMinutes(1));
+		return hearts.collect(caller.userId(), body.achievement(), zone);
 	}
 
 	@GetMapping("/history")
 	HistoryView history(@AuthenticationPrincipal Caller caller, @RequestParam(required = false) Long before) {
 		return hearts.history(caller.userId(), before);
+	}
+
+	record Collect(@NotBlank @Size(max = 20) String achievement) {
 	}
 
 	/** @param price what the app showed for it */

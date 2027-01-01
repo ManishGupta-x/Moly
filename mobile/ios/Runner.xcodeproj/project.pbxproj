@@ -20,6 +20,7 @@
 		A1B2C3D4E5F6000000000A04 /* PracticePush.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000A03 /* PracticePush.swift */; };
 		A1B2C3D4E5F6000000000A02 /* Push.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000A01 /* Push.swift */; };
 		A1B2C3D4E5F600000000000F /* WidgetChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000002 /* WidgetChannel.swift */; };
+		A1B2C3D4E5F600000000100F /* SoundChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600000000100E /* SoundChannel.swift */; };
 		A1B2C3D4E5F6000000000010 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000004 /* PrivacyInfo.xcprivacy */; };
 		A1B2C3D4E5F6000000000011 /* WidgetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000001 /* WidgetStore.swift */; };
 		A1B2C3D4E5F6000000000012 /* MolyWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000005 /* MolyWidget.swift */; };
@@ -99,6 +100,7 @@
 		A1B2C3D4E5F6000000000A03 /* PracticePush.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticePush.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6000000000A01 /* Push.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Push.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6000000000002 /* WidgetChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetChannel.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F600000000100E /* SoundChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundChannel.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6000000000003 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		A1B2C3D4E5F6000000000005 /* MolyWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MolyWidget.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6000000000006 /* MolyTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MolyTokens.swift; sourceTree = "<group>"; };
@@ -201,6 +203,7 @@
 				A1B2C3D4E5F6000000000A03 /* PracticePush.swift */,
 				A1B2C3D4E5F6000000000A01 /* Push.swift */,
 				A1B2C3D4E5F6000000000002 /* WidgetChannel.swift */,
+				A1B2C3D4E5F600000000100E /* SoundChannel.swift */,
 				A1B2C3D4E5F6000000000003 /* Runner.entitlements */,
 			);
 			path = Runner;
@@ -438,6 +441,7 @@
 				A1B2C3D4E5F6000000000A04 /* PracticePush.swift in Sources */,
 				A1B2C3D4E5F6000000000A02 /* Push.swift in Sources */,
 				A1B2C3D4E5F600000000000F /* WidgetChannel.swift in Sources */,
+				A1B2C3D4E5F600000000100F /* SoundChannel.swift in Sources */,
 				A1B2C3D4E5F600000000000E /* WidgetStore.swift in Sources */,
 				A1B2C3D4E5F6000000000032 /* WidgetCard.swift in Sources */,
 				A1B2C3D4E5F6000000000034 /* MolyTokens.swift in Sources */,

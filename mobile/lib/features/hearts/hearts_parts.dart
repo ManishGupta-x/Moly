@@ -180,10 +180,12 @@ class BalancePill extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final balance = ref.watch(heartsProvider.select((hearts) => hearts?.balance));
     if (balance == null) return const SizedBox.shrink();
+    final ready = ref.watch(heartsProvider.select((hearts) => hearts?.readyCount ?? 0));
     final screen = MediaQuery.sizeOf(context).width;
+    final s = Strings.of(context);
     return Semantics(
       button: true,
-      label: Strings.of(context).heartsBalanceSpoken(balance),
+      label: '${s.heartsBalanceSpoken(balance)}${ready > 0 ? '. ${s.collectReady(ready)}' : ''}',
       excludeSemantics: true,
       onTap: () => context.push('/hearts'),
       child: GestureDetector(
@@ -199,13 +201,13 @@ class BalancePill extends ConsumerWidget {
               fit: BoxFit.scaleDown,
               child: Container(
                 height: 44,
-                padding: const EdgeInsetsDirectional.only(start: 11, end: 12),
+                padding: const EdgeInsetsDirectional.only(start: 11, end: 9),
                 decoration: ShapeDecoration(
                   color: context.colors.secondary.withValues(alpha: 0.86),
                   shape: const StadiumBorder(),
                 ),
                 child: Row(
-                  spacing: 5,
+                  spacing: 6,
                   children: [
                     PopsWith(value: balance, child: const HeartsPicture.gem(size: 22)),
                     CountingHearts(
@@ -217,7 +219,7 @@ class BalancePill extends ConsumerWidget {
                         ).copyWith(color: context.colors.onSurface, fontFeatures: const [FontFeature.tabularFigures()]),
                       ),
                     ),
-                    Icon(Icons.add_rounded, size: 17, color: context.colors.primary),
+                    SoftPlus(dot: ready > 0),
                   ],
                 ),
               ),
@@ -227,6 +229,55 @@ class BalancePill extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// A plus as round as everything else here, in the color of the large buttons. The [dot] says that something waits.
+class SoftPlus extends StatelessWidget {
+  const SoftPlus({this.dot = false, this.size = 23, super.key});
+
+  final bool dot;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: CustomPaint(
+      painter: _Plus(context.moly.fill, context.colors.onPrimary, dot ? context.colors.secondary : null),
+    ),
+  );
+}
+
+class _Plus extends CustomPainter {
+  const _Plus(this.ground, this.sign, this.around);
+
+  final Color ground;
+  final Color sign;
+
+  /// What the dot stands out from. Null without one.
+  final Color? around;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final middle = size.center(Offset.zero);
+    canvas.drawCircle(middle, size.width / 2, Paint()..color = ground);
+    final line = Paint()
+      ..color = sign
+      ..strokeWidth = size.width * 0.15
+      ..strokeCap = StrokeCap.round;
+    final arm = size.width * 0.2;
+    canvas
+      ..drawLine(middle - Offset(arm, 0), middle + Offset(arm, 0), line)
+      ..drawLine(middle - Offset(0, arm), middle + Offset(0, arm), line);
+    if (around case final around?) {
+      final corner = Offset(size.width * 0.94, size.width * 0.06);
+      canvas
+        ..drawCircle(corner, size.width * 0.27, Paint()..color = around)
+        ..drawCircle(corner, size.width * 0.18, Paint()..color = ground);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Plus old) => old.ground != ground || old.sign != sign || old.around != around;
 }
 
 /// A large picture with a few sparkles around it. It floats a little, unless someone asked for less motion.
