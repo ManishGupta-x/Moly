@@ -161,7 +161,13 @@ class StringsId extends Strings {
   String get pairCodeLabel => 'Kode undangan';
 
   @override
+  String get pairCodeTitle => 'Enter your code';
+
+  @override
   String get pairCodeJoin => 'Gabung';
+
+  @override
+  String get pairPlace => 'Your person';
 
   @override
   String get disconnectPending =>
@@ -175,6 +181,12 @@ class StringsId extends Strings {
 
   @override
   String get inviteBody => 'Bagikan kode ini. Berlaku sekali, selama 15 menit.';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get copied => 'Copied';
 
   @override
   String inviteCodeSpoken(String code) {
@@ -804,7 +816,20 @@ class StringsId extends Strings {
   String get replaceYes => 'Ganti';
 
   @override
+  String endTitle(String moment) {
+    return 'End “$moment”?';
+  }
+
+  @override
+  String endBody(String name) {
+    return '$name won’t see it any more.';
+  }
+
+  @override
   String get endedNote => 'Momen berakhir';
+
+  @override
+  String get gestureHide => 'Hide';
 
   @override
   String endMovedNote(String time) {
@@ -862,6 +887,15 @@ class StringsId extends Strings {
   String widgetNumber(String design, String size) {
     return '$design · $size';
   }
+
+  @override
+  String get widgetUpdate => 'Update widget';
+
+  @override
+  String get widgetWhich => 'Which widget?';
+
+  @override
+  String get widgetAll => 'All of them';
 
   @override
   String get widgetApplied => 'Tersimpan. Widgetmu sedang digambar ulang.';
@@ -1601,6 +1635,428 @@ class StringsId extends Strings {
 
   @override
   String get save => 'Simpan';
+
+  @override
+  String get tabShop => 'Shop';
+
+  @override
+  String heartsNumber(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count Hearts', one: '1 Heart');
+    return '$_temp0';
+  }
+
+  @override
+  String heartsBalanceSpoken(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count Hearts', one: '1 Heart');
+    return '$_temp0. Get more';
+  }
+
+  @override
+  String get heartsYours => 'Your balance';
+
+  @override
+  String get heartsGet => 'Get Hearts';
+
+  @override
+  String get heartsHistory => 'History';
+
+  @override
+  String get heartsSample => 'Sample only. No real ads or payments.';
+
+  @override
+  String get streakTitle => 'Daily streak';
+
+  @override
+  String streakDays(int days) {
+    return '$days-day streak';
+  }
+
+  @override
+  String streakInARow(int days) {
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '$days days in a row!', one: 'Day one!');
+    return '$_temp0';
+  }
+
+  @override
+  String get streakBack => 'Welcome back';
+
+  @override
+  String streakToday(int count) {
+    return '+$count Hearts today';
+  }
+
+  @override
+  String streakEarned(int count) {
+    return 'You earned $count Hearts today.';
+  }
+
+  @override
+  String streakBest(int days) {
+    return 'Your best: $days days';
+  }
+
+  @override
+  String get streakWeek => 'Your week';
+
+  @override
+  String streakDay(int day) {
+    return 'Day $day of 7';
+  }
+
+  @override
+  String streakBonus(int count) {
+    return '$count bonus Hearts on day 7';
+  }
+
+  @override
+  String streakBonusDone(int count) {
+    return '$count bonus Hearts are yours';
+  }
+
+  @override
+  String get streakNow => 'Today';
+
+  @override
+  String heartsPlus(int count) {
+    return '+$count Hearts';
+  }
+
+  @override
+  String get streakShow => 'My streak on Home';
+
+  @override
+  String streakMore(int days, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days more days to $count extra Hearts',
+      one: 'One more day to $count extra Hearts',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String streakWhole(int count) {
+    return 'A whole week! $count extra Hearts for you';
+  }
+
+  @override
+  String get collect => 'Collect';
+
+  @override
+  String collectHearts(int count) {
+    return 'Collect $count Hearts';
+  }
+
+  @override
+  String collectReady(int count) {
+    return '$count to collect';
+  }
+
+  @override
+  String get sounds => 'Sounds';
+
+  @override
+  String get heartsExplore => 'Explore';
+
+  @override
+  String get shopAbout => 'Avatars and extras';
+
+  @override
+  String get achievements => 'Achievements';
+
+  @override
+  String achievementsDone(int done, int all) {
+    return '$done of $all unlocked';
+  }
+
+  @override
+  String get achievementsBody => 'Small moments worth celebrating.';
+
+  @override
+  String achievedOn(String date) {
+    return 'Earned on $date';
+  }
+
+  @override
+  String get achieveHello => 'First hello';
+
+  @override
+  String get achieveHelloBody => 'Share your first moment.';
+
+  @override
+  String get achieveHugs => 'Warm wishes';
+
+  @override
+  String achieveHugsBody(int count) {
+    return 'Send a hug on $count days.';
+  }
+
+  @override
+  String get achieveWeek => 'One sweet week';
+
+  @override
+  String achieveWeekBody(int count) {
+    return 'Come by $count days in a row.';
+  }
+
+  @override
+  String get achieveNights => 'Night owl';
+
+  @override
+  String achieveNightsBody(int count) {
+    return 'Say good night on $count days.';
+  }
+
+  @override
+  String get achieveClose => 'Close at heart';
+
+  @override
+  String achieveCloseBody(int count) {
+    return 'Share $count moments.';
+  }
+
+  @override
+  String get achieveCloseNote => 'Each kind counts once a day.';
+
+  @override
+  String get shopAvatars => 'Avatars';
+
+  @override
+  String get shopExtras => 'Extras';
+
+  @override
+  String get shopHearts => 'Hearts';
+
+  @override
+  String get shopPickLook => 'Pick a new look';
+
+  @override
+  String get shopFinishing => 'Finishing touches';
+
+  @override
+  String get collection => 'My collection';
+
+  @override
+  String get collectionEmpty => 'What you unlock waits here.';
+
+  @override
+  String get toShop => 'To the shop';
+
+  @override
+  String get itemAvatar => 'Avatar';
+
+  @override
+  String get itemExtra => 'Extra';
+
+  @override
+  String get itemBunny => 'Berry Bunny';
+
+  @override
+  String get itemMoon => 'Moonbeam';
+
+  @override
+  String get itemCocoa => 'Cocoa Bear';
+
+  @override
+  String get itemTulip => 'Tulip Days';
+
+  @override
+  String get itemBow => 'Sweetheart';
+
+  @override
+  String get itemEarmuffs => 'Starry Fluff';
+
+  @override
+  String get itemOwned => 'Yours';
+
+  @override
+  String get itemWorn => 'Wearing';
+
+  @override
+  String get itemWear => 'Wear it';
+
+  @override
+  String get itemTakeOff => 'Take it off';
+
+  @override
+  String itemHood(String name) {
+    return 'Doesn’t go with $name';
+  }
+
+  @override
+  String get unlockAfter => 'After unlocking';
+
+  @override
+  String get unlockMissing => 'Still needed';
+
+  @override
+  String unlockFor(int count) {
+    return 'Unlock for $count Hearts';
+  }
+
+  @override
+  String get unlockLater => 'Maybe later';
+
+  @override
+  String get unlockFree => 'Free ways to earn';
+
+  @override
+  String get unlocked => 'Unlocked!';
+
+  @override
+  String unlockedLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count Hearts left', one: '1 Heart left');
+    return '$_temp0';
+  }
+
+  @override
+  String get unlockedLater => 'Later';
+
+  @override
+  String get wornSample => 'Sample only: you look the same on Home';
+
+  @override
+  String get heartsSignIn => 'Hearts belong to an account. Sign in first.';
+
+  @override
+  String get adTitle => 'Watch an ad';
+
+  @override
+  String adRule(int minutes, int count) {
+    return 'Every $minutes min · Up to $count a day';
+  }
+
+  @override
+  String adWatch(int count) {
+    return 'Watch ad for $count Hearts';
+  }
+
+  @override
+  String adIn(int minutes) {
+    return 'Available in $minutes min';
+  }
+
+  @override
+  String get adFull => 'See you tomorrow';
+
+  @override
+  String get adNone => 'No ad right now';
+
+  @override
+  String get adChecking => 'On its way…';
+
+  @override
+  String get adSkipped => 'Closed early. No Hearts this time';
+
+  @override
+  String get adSample => 'A pretend ad';
+
+  @override
+  String get adClose => 'Close ad';
+
+  @override
+  String get shopSoon => 'Opens soon';
+
+  @override
+  String get historyEmpty => 'Your first Hearts will stand here.';
+
+  @override
+  String get historyEarlier => 'Earlier';
+
+  @override
+  String get heartsBuy => 'Buy Hearts';
+
+  @override
+  String get soon => 'Soon';
+
+  @override
+  String get packsSoon => 'Heart packs open soon';
+
+  @override
+  String get adSoon => 'Ads for Hearts open soon';
+
+  @override
+  String get packsOnce => 'One-time purchases. Hearts never expire.';
+
+  @override
+  String packSure(String price) {
+    return 'A pretend purchase. $price is a sample price, and nobody pays.';
+  }
+
+  @override
+  String get packBuy => 'Pretend to buy';
+
+  @override
+  String get packWaits => 'Waiting for the payment';
+
+  @override
+  String get errorPrice => 'The price has just changed. Have another look.';
+
+  @override
+  String get errorHearts => 'You don’t have enough Hearts for that.';
+
+  @override
+  String get offlineShort => 'You’re offline';
+
+  @override
+  String get reasonVisit => 'Daily visit';
+
+  @override
+  String get reasonWeek => 'A whole week';
+
+  @override
+  String get reasonPack => 'Heart pack';
+
+  @override
+  String get reasonRefund => 'Refund';
+
+  @override
+  String get reasonSample => 'Sample Hearts';
+
+  @override
+  String get refundBelow => 'A refund took back Hearts you had already spent.';
+
+  @override
+  String deleteHearts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Your $count Hearts and everything you unlocked go with it.',
+      one: 'Your 1 Heart and everything you unlocked go with it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sampleTry => 'Try states';
+
+  @override
+  String get sampleNextDay => 'Come back tomorrow';
+
+  @override
+  String get sampleMissDay => 'Miss a day';
+
+  @override
+  String get sampleSkipPause => 'Skip the 30 minutes';
+
+  @override
+  String get sampleNoAds => 'No ad available: on or off';
+
+  @override
+  String get sampleSlow => 'Payment has to wait: on or off';
+
+  @override
+  String get sampleSettle => 'The payment arrives';
+
+  @override
+  String get sampleRefund => 'Refund the last pack';
+
+  @override
+  String get sampleSpend => 'Spend almost everything';
+
+  @override
+  String get sampleReset => 'Start over';
 
   @override
   String get errorLimit => 'Satu momen paling lama 24 jam.';

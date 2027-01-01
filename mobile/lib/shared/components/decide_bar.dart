@@ -13,6 +13,7 @@ class DecideBar extends StatelessWidget {
     required this.label,
     required this.onKeep,
     this.onCancel,
+    this.other,
     this.plan,
     this.hint,
     this.keepKey = const ValueKey('apply'),
@@ -25,6 +26,9 @@ class DecideBar extends StatelessWidget {
 
   /// Null where nothing has been changed that could be taken back.
   final VoidCallback? onCancel;
+
+  /// Something else that can be done with it: what it is called, and how.
+  final (String, Future<void> Function())? other;
 
   /// The plan that it belongs to, when it can't be kept without. Then the plans are offered instead.
   final PlanLevel? plan;
@@ -44,6 +48,14 @@ class DecideBar extends StatelessWidget {
           if (onCancel case final onCancel?)
             Expanded(
               child: TextButton(key: const ValueKey('cancel'), onPressed: onCancel, child: Text(s.cancel)),
+            ),
+          if (other case (final label, final onTap)? when plan == null)
+            Expanded(
+              child: TextButton(
+                key: const ValueKey('other'),
+                onPressed: onTap,
+                child: Text(label, textAlign: TextAlign.center),
+              ),
             ),
           Expanded(
             child: switch (plan) {

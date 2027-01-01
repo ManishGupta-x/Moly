@@ -120,16 +120,24 @@ class _Card extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (more)
-          _Small(
+          SmallButton(
             key: const ValueKey('extend'),
             label: s.addMinutes(15),
             onPressed: () => attempt(context, ref, () => moly.extend(status, const Duration(minutes: 15))),
             child: Text('+${durationShort(s, 15)}'),
           ),
-        _Small(
+        SmallButton(
           key: const ValueKey('end-now'),
           label: s.endNow,
-          onPressed: () => attempt(context, ref, moly.clearStatus, done: s.endedNote),
+          onPressed: () async {
+            final yes = await ask(
+              context,
+              title: s.endTitle(statusText(s, status)),
+              body: s.endBody(pair.partner.nickname),
+              yes: s.endNow,
+            );
+            if (yes && context.mounted) await attempt(context, ref, moly.clearStatus, done: s.endedNote);
+          },
           child: const Icon(Icons.close_rounded, size: 20),
         ),
       ],
@@ -182,19 +190,22 @@ class _Card extends ConsumerWidget {
 }
 
 /// Small and soft to look at, and still easy to hit.
-class _Small extends StatefulWidget {
-  const _Small({required this.label, required this.onPressed, required this.child, super.key});
+class SmallButton extends StatefulWidget {
+  const SmallButton({required this.label, required this.onPressed, required this.child, this.color, super.key});
 
   /// Read aloud, and shown while it is held.
   final String label;
   final Future<void> Function() onPressed;
   final Widget child;
 
+  /// Where the colour of the theme can't be read.
+  final Color? color;
+
   @override
-  State<_Small> createState() => _SmallState();
+  State<SmallButton> createState() => _SmallButtonState();
 }
 
-class _SmallState extends State<_Small> {
+class _SmallButtonState extends State<SmallButton> {
   bool _busy = false;
 
   @override
@@ -210,8 +221,8 @@ class _SmallState extends State<_Small> {
       child: TextButton(
         style: TextButton.styleFrom(
           textStyle: buttonFont(14),
-          foregroundColor: context.colors.primary,
-          backgroundColor: context.colors.primary.withValues(alpha: 0.09),
+          foregroundColor: widget.color ?? context.colors.primary,
+          backgroundColor: (widget.color ?? context.colors.primary).withValues(alpha: 0.09),
           shape: const StadiumBorder(),
           padding: EdgeInsets.symmetric(horizontal: widget.child is Icon ? 0 : 12),
           minimumSize: const Size.square(36),

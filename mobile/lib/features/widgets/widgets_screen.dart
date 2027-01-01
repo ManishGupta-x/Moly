@@ -20,8 +20,10 @@ import '../../shared/components/room_header.dart';
 import '../../shared/components/sections.dart';
 import '../../shared/components/sliding_choice.dart';
 import '../../shared/components/soft_room.dart';
+import '../../shared/components/together.dart';
 import '../../shared/components/widget_picture.dart';
 import '../guide/guide_steps.dart';
+import '../shell/tab_top_bar.dart';
 
 /// Choose a design, see it with your own partner, then add it or change one that is already placed.
 class WidgetsScreen extends ConsumerStatefulWidget {
@@ -116,6 +118,31 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
     }
   }
 
+  /// Gives the look on this page to a widget that is on the home screen already.
+  Future<void> _update(List<PlacedWidget> placed) async {
+    final s = Strings.of(context);
+    if (ref.read(molyProvider).previewing) return showNeedsPartner(context);
+    var chosen = placed;
+    if (placed.length > 1) {
+      final id = await pickOne(
+        context,
+        title: s.widgetWhich,
+        options: {
+          for (final widget in placed)
+            widget.id: s.widgetNumber(designName(s, widget.look.design), _sizeName(s, widget.size)),
+          -1: s.widgetAll,
+        },
+      );
+      if (id == null) return;
+      if (id != -1) chosen = [...placed.where((widget) => widget.id == id)];
+    }
+    for (final widget in chosen) {
+      await _bridge.setLook(widget.id, _look);
+    }
+    ref.invalidate(placedWidgetsProvider);
+    if (mounted) showNote(context, s.widgetApplied, kind: NoteKind.done, lift: _lift);
+  }
+
   /// The steps stand at the end of the page, and the button that leads to them doesn't.
   void _showManual() {
     setState(() => _manual = true);
@@ -169,6 +196,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
             key: const PageStorageKey('widgets'),
             slivers: [
               RoomHeader(
+                bar: const TabTopBar(),
                 builder: (context, _) => InRoom(
                   room: room,
                   child: AnimatedSwitcher(
@@ -328,6 +356,12 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                                 subtitle: Text(s.widgetDaysBody, style: small),
                                 value: _look.showDays,
                                 onChanged: (on) => _change(_look.copyWith(showDays: on)),
+                              )
+                            else if ((pair?.canCount ?? false) && !ref.watch(molyProvider).previewing)
+                              AddRow(
+                                s.anniversaryAdd,
+                                key: const ValueKey('add-anniversary'),
+                                onTap: () => changeAnniversary(context, ref),
                               ),
                             SwitchListTile(
                               title: Text(s.widgetCalm, style: context.text.labelLarge),
@@ -390,13 +424,14 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
           if (!_iPhone)
             BottomBar(
               bar: DecideBar(
-                key: ValueKey((_editing != null, locked)),
-                label: _editing == null ? s.widgetAdd : s.apply,
+                key: ValueKey((_editing != null, locked, placed.isNotEmpty)),
+                label: _editing == null ? s.widgetAdd : s.widgetUpdate,
                 keepKey: const ValueKey('add-widget'),
                 hint: locked ? s.includedIn(planName(s, needed.name)) : null,
                 plan: locked ? needed : null,
                 onKeep: _save,
                 onCancel: _editing == null ? null : () => _edit(null),
+                other: _editing != null || placed.isEmpty ? null : (s.widgetUpdate, () => _update(placed)),
               ),
             ),
         ],

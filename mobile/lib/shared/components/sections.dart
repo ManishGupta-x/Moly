@@ -223,9 +223,14 @@ class BottomBar extends StatelessWidget {
   /// How high a bar with one row is. A page leaves this free below its last line, and messages stand this much higher.
   static const room = 74.0;
 
+  /// How much higher it is with a hint.
+  static const hint = 26.0;
+
   @override
   Widget build(BuildContext context) {
-    final below = MediaQuery.paddingOf(context).bottom;
+    final edge = MediaQuery.paddingOf(context).bottom;
+    // Above the tabs, which keep the distance themselves, there is more room below than the phone's own.
+    final below = edge > MediaQuery.viewPaddingOf(context).bottom ? edge : edge + awayFromButtons(context);
     final ground = context.colors.surface;
     return Positioned.fill(
       child: Stack(

@@ -101,6 +101,9 @@ class WidgetStore(private val context: Context) {
         get() = prefs.getBoolean("hidden", false)
         set(value) = prefs.edit(commit = true) { putBoolean("hidden", value) }
 
+    /** The partner's gesture that was put away in Moly. The server still sends it until it runs out. */
+    fun putAway(gesture: String) = prefs.edit(commit = true) { putString("putAway", gesture) }
+
     val display: Display
         get() = prefs.getString("display", null)?.let { runCatching { Display.parse(it) }.getOrNull() } ?: Display.DEFAULT
 
@@ -180,6 +183,9 @@ class WidgetStore(private val context: Context) {
         putString("token", seal(token))
     }
 
+    /** Whether there is somebody to ask about. */
+    val signedIn: Boolean get() = prefs.contains("token")
+
     fun access(): Access? {
         val baseUrl = prefs.getString("baseUrl", null) ?: return null
         val token = prefs.getString("token", null)?.let { runCatching { open(it) }.getOrNull() } ?: return null
@@ -205,7 +211,7 @@ class WidgetStore(private val context: Context) {
             savedAt = savedAt,
             serverAhead = Duration.between(savedAt, Instant.parse(root.getString("serverTime"))),
             togetherSince = if (root.isNull("togetherSince")) null else LocalDate.parse(root.getString("togetherSince")),
-            reaction = status(root.optJSONObject("reaction")),
+            reaction = status(root.optJSONObject("reaction")?.takeIf { !it.has("id") || it.getString("id") != prefs.getString("putAway", null) }),
             canSend = root.optBoolean("canSend"),
         )
     }

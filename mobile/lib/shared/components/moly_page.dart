@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/strings.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/swipe_back.dart';
 import '../../core/theme/tokens.g.dart';
 import 'sections.dart';
 
@@ -15,14 +16,23 @@ class MolyPage extends StatelessWidget {
   const MolyPage({
     required this.children,
     this.title,
+    this.heading,
+    this.trailing,
     this.actions = const [],
     this.bar,
     this.canGoBack = true,
     this.showSettings = false,
+    this.onBack,
     super.key,
   });
 
   final String? title;
+
+  /// A short name in the middle of the top bar, instead of a large [title].
+  final String? heading;
+
+  /// Stands at the right end of the top bar.
+  final Widget? trailing;
   final List<Widget> children;
   final List<Widget> actions;
 
@@ -31,21 +41,41 @@ class MolyPage extends StatelessWidget {
   final bool canGoBack;
   final bool showSettings;
 
+  /// Where the arrow leads, and a swipe. Without it, to the page before.
+  final VoidCallback? onBack;
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Stack(
-      children: [
-        _page(context),
-        BottomBar(bar: bar),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final page = Scaffold(
+      body: Stack(
+        children: [
+          _page(context),
+          BottomBar(bar: bar),
+        ],
+      ),
+    );
+    return onBack == null ? page : SwipeBack.to(onBack!, child: page);
+  }
 
   Widget _page(BuildContext context) => SafeArea(
     bottom: false, // words may pass behind the tabs and the phone's own bar
     child: Column(
       children: [
-        MolyTopBar(canGoBack: canGoBack, showSettings: showSettings),
+        MolyTopBar(
+          canGoBack: canGoBack && onBack == null,
+          showSettings: showSettings,
+          title: heading,
+          trailing: trailing,
+          leading: switch (onBack) {
+            null => null,
+            final back => RoundButton(
+              Icons.arrow_back_ios_new_rounded,
+              size: 19,
+              tooltip: Strings.of(context).back,
+              onPressed: back,
+            ),
+          },
+        ),
         Expanded(
           child: LayoutBuilder(
             builder: (context, box) => SingleChildScrollView(
@@ -136,9 +166,12 @@ class MolyWordmark extends StatelessWidget {
   );
 }
 
+/// How high everything in a top bar is.
+const barHeight = 40.0;
+
 /// A small round button that stays readable on a picture.
 class RoundButton extends StatelessWidget {
-  const RoundButton(this.icon, {required this.tooltip, required this.onPressed, this.size = 24, super.key});
+  const RoundButton(this.icon, {required this.tooltip, required this.onPressed, this.size = 22, super.key});
 
   final IconData icon;
   final double size;
@@ -153,21 +186,45 @@ class RoundButton extends StatelessWidget {
     style: IconButton.styleFrom(
       foregroundColor: context.colors.onSurface,
       backgroundColor: context.colors.secondary.withValues(alpha: 0.78),
-      fixedSize: const Size.square(44),
+      fixedSize: const Size.square(barHeight),
     ),
     icon: Icon(icon),
   );
 }
 
+class SettingsButton extends StatelessWidget {
+  const SettingsButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => RoundButton(
+    Icons.settings_outlined,
+    tooltip: Strings.of(context).settings,
+    onPressed: () => context.push('/settings'),
+  );
+}
+
 /// The name in the middle on main pages, a back arrow elsewhere, settings when wanted.
 class MolyTopBar extends StatefulWidget {
-  const MolyTopBar({this.canGoBack = true, this.showSettings = false, this.leading, super.key});
+  const MolyTopBar({
+    this.canGoBack = true,
+    this.showSettings = false,
+    this.leading,
+    this.title,
+    this.trailing,
+    super.key,
+  });
 
   final bool canGoBack;
   final bool showSettings;
 
   /// Stands on the left where there is no arrow.
   final Widget? leading;
+
+  /// The name of the page, in the middle.
+  final String? title;
+
+  /// Stands on the right, before the settings.
+  final Widget? trailing;
 
   @override
   State<MolyTopBar> createState() => _MolyTopBarState();
@@ -178,38 +235,43 @@ class _MolyTopBarState extends State<MolyTopBar> {
   late final bool _arrow = widget.canGoBack && (ModalRoute.of(context)?.canPop ?? false);
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 18 - 2), // the round buttons are smaller than what can be tapped
-    child: SizedBox(
-      height: 50,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          if (!_arrow) const MolyWordmark(),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget build(BuildContext context) {
+    final first = _arrow
+        ? RoundButton(
+            Icons.arrow_back_ios_new_rounded,
+            size: 19,
+            tooltip: Strings.of(context).back,
+            onPressed: () => context.canPop() ? context.pop() : null,
+          )
+        : widget.leading ?? const SizedBox.shrink();
+    final last = [?widget.trailing, if (widget.showSettings) const SettingsButton()];
+    return Padding(
+      // What can be tapped is larger than a round button. What is seen of it ends where the cards below do.
+      padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceGutter - (MolyTokens.minTapSize - barHeight) / 2),
+      child: SizedBox(
+        height: 50,
+        child: switch (widget.title) {
+          // In the middle, as long as it doesn't touch what stands beside it. Then it moves aside, or becomes smaller.
+          final title? => NavigationToolbar(
+            middleSpacing: 12,
+            leading: Center(widthFactor: 1, child: first),
+            middle: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Semantics(header: true, child: Text(title, style: context.text.labelLarge)),
+            ),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: last),
+          ),
+          null => Stack(
+            alignment: Alignment.center,
             children: [
-              if (_arrow)
-                RoundButton(
-                  Icons.arrow_back_ios_new_rounded,
-                  size: 20,
-                  tooltip: Strings.of(context).back,
-                  onPressed: () => context.canPop() ? context.pop() : null,
-                )
-              else
-                widget.leading ?? const SizedBox.shrink(),
-              if (widget.showSettings)
-                RoundButton(
-                  Icons.settings_outlined,
-                  tooltip: Strings.of(context).settings,
-                  onPressed: () => context.push('/settings'),
-                ),
+              if (!_arrow) const MolyWordmark(),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [first, ...last]),
             ],
           ),
-        ],
+        },
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// For a text button right under words: both start at the same edge.
@@ -327,9 +389,14 @@ enum NoteKind { done, info, problem }
 
 /// A short message on a small card above the bottom edge. It only fades, takes no space and closes by itself or with a tap.
 ///
-/// [low] where there are no tabs to stay clear of. [lift] where something else floats above them.
-void showNote(BuildContext context, String text, {NoteKind kind = NoteKind.info, bool low = false, double lift = 0}) =>
-    showNoteIn(Overlay.of(context, rootOverlay: true), text, kind: kind, low: low, lift: lift);
+/// On a tab it always stands right above the bar with the tabs, and elsewhere where a button would end. [low] where
+/// there is no such button. [lift] where something else floats there.
+void showNote(BuildContext context, String text, {NoteKind kind = NoteKind.info, bool low = false, double lift = 0}) {
+  // A page that passes behind the tabs is told how high they are. Everywhere else this is the phone's own edge.
+  final under = MediaQuery.paddingOf(context).bottom;
+  final tabs = under > MediaQuery.viewPaddingOf(context).bottom ? under : null;
+  showNoteIn(Overlay.of(context, rootOverlay: true), text, kind: kind, low: low, lift: lift, tabs: tabs);
+}
 
 /// Takes the message away when what it covers is needed.
 void hideNote() {
@@ -338,7 +405,14 @@ void hideNote() {
 }
 
 /// For messages that outlive the page they come from.
-void showNoteIn(OverlayState overlay, String text, {NoteKind kind = NoteKind.info, bool low = false, double lift = 0}) {
+void showNoteIn(
+  OverlayState overlay,
+  String text, {
+  NoteKind kind = NoteKind.info,
+  bool low = false,
+  double lift = 0,
+  double? tabs,
+}) {
   hideNote();
   late final OverlayEntry entry;
   entry = OverlayEntry(
@@ -347,6 +421,7 @@ void showNoteIn(OverlayState overlay, String text, {NoteKind kind = NoteKind.inf
       kind: kind,
       low: low,
       lift: lift,
+      tabs: tabs,
       onDone: () {
         if (_note != entry) return;
         entry.remove();
@@ -359,12 +434,22 @@ void showNoteIn(OverlayState overlay, String text, {NoteKind kind = NoteKind.inf
 }
 
 class _Note extends StatefulWidget {
-  const _Note(this.text, {required this.kind, required this.low, required this.lift, required this.onDone});
+  const _Note(
+    this.text, {
+    required this.kind,
+    required this.low,
+    required this.lift,
+    required this.tabs,
+    required this.onDone,
+  });
 
   final String text;
   final NoteKind kind;
   final bool low;
   final double lift;
+
+  /// How much of the lower edge the tabs take. Null without them.
+  final double? tabs;
   final VoidCallback onDone;
 
   @override
@@ -399,14 +484,18 @@ class _NoteState extends State<_Note> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
+  double _bottom(BuildContext context) {
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final edge = MediaQuery.viewPaddingOf(context).bottom;
+    if (widget.tabs case final tabs?) return max(keyboard, tabs + widget.lift) + 4;
+    return widget.low ? max(keyboard + 4, edge) : max(keyboard, edge + 72 + widget.lift) + 24;
+  }
+
   @override
   Widget build(BuildContext context) => Positioned(
     left: MolyTokens.spaceGutter,
     right: MolyTokens.spaceGutter,
-    bottom: widget.low
-        ? max(MediaQuery.viewInsetsOf(context).bottom + 4, MediaQuery.viewPaddingOf(context).bottom)
-        : max(MediaQuery.viewInsetsOf(context).bottom, MediaQuery.viewPaddingOf(context).bottom + 72 + widget.lift) +
-              24,
+    bottom: _bottom(context),
     child: FadeTransition(
       opacity: _soft,
       child: ScaleTransition(

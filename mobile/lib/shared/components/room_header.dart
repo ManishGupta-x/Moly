@@ -4,18 +4,10 @@ import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
-import 'moly_page.dart';
-import 'needs_partner.dart';
 
 /// The room at the top of a tab. It fades into the page below, and pulled down it grows instead of leaving a gap.
 class RoomHeader extends StatelessWidget {
-  const RoomHeader({
-    required this.builder,
-    this.bar = const MolyTopBar(canGoBack: false, showSettings: true, leading: ConnectButton()),
-    this.stays = false,
-    this.edge,
-    super.key,
-  });
+  const RoomHeader({required this.builder, required this.bar, this.stays = false, this.edge, super.key});
 
   final Widget bar;
 
@@ -86,7 +78,7 @@ class ClockFade extends StatelessWidget {
     left: 0,
     right: 0,
     top: 0,
-    height: MediaQuery.paddingOf(context).top + 24,
+    height: MediaQuery.paddingOf(context).top + 4, // the bar below the clock keeps its own colors
     child: IgnorePointer(child: DecoratedBox(decoration: _fade(context, 0.9, from: 0.45))),
   );
 }

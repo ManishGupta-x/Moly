@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.compose
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
+import java.util.TimeZone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -40,12 +41,17 @@ class WidgetChannel(private val context: Context, messenger: BinaryMessenger) {
                             store.clear(forgetToken = true)
                             redrawWidgets(context)
                         }
+                        "putAway" -> {
+                            store.putAway(call.argument<String>("gesture")!!)
+                            redrawWidgets(context)
+                        }
                         "isHidden" -> store.hidden
                         "setHidden" -> {
                             store.hidden = call.argument<Boolean>("hidden")!!
                             redrawWidgets(context)
                         }
                         "artDirectory" -> store.artDirectory.path
+                        "timeZone" -> TimeZone.getDefault().id
                         "place" -> place(call.argument<String>("size") == "medium", WidgetLook.of { call.argument<Any>(it) })
                         "placed" -> placedWidgets(context).map { (id, wide) ->
                             store.look(id).toMap() + mapOf("id" to id, "size" to if (wide) "medium" else "small")

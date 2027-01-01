@@ -24,6 +24,8 @@ moly:
   mail-from: ${MOLY_MAIL_FROM:hello@moly.localhost}
   # On once every running server knows them. Switch it off before going back to an older one.
   new-moments: ${MOLY_NEW_MOMENTS:false}
+  # On once the privacy policy says what is kept for them. See "Switches" in docs/deployment/README.md.
+  hearts: ${MOLY_HEARTS:false}
   # off, or sandbox for a shop without money. Production refuses to start with the sandbox.
   billing: ${MOLY_BILLING:off}
 

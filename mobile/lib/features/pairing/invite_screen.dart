@@ -12,9 +12,11 @@ import '../../core/network/api_client.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
-import '../../shared/components/moments.dart';
-import '../../shared/components/moly_character.dart';
+import '../../shared/components/live_time.dart';
 import '../../shared/components/moly_page.dart';
+import '../../shared/components/moments.dart';
+import '../auth/code_boxes.dart';
+import 'two_places.dart';
 
 /// One invite from waiting to mutual confirmation. The server's state decides what is shown.
 class InviteScreen extends ConsumerStatefulWidget {
@@ -108,54 +110,37 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
     return invite.partner == null ? _waiting(s) : _confirm(s, invite, invite.partner!);
   }
 
+  Look get _mine => ref.watch(molyProvider).profile!.look;
+
   Widget _waiting(Strings s) {
     final code = widget.code;
     return MolyPage(
-      title: s.inviteTitle,
       canGoBack: false,
       actions: [
         if (code != null)
           MolyButton(
             s.inviteShare,
+            icon: const Icon(Icons.ios_share_rounded, size: 20),
             onPressed: () => SharePlus.instance.share(ShareParams(text: s.inviteShareText(code))),
           ),
-        MolyButton.soft(s.inviteCancel, onPressed: _close),
+        TextButton(onPressed: _close, child: Text(s.inviteCancel)),
       ],
       children: [
-        Text(s.inviteBody),
-        const SizedBox(height: MolyTokens.spaceLg),
-        if (code != null)
-          Semantics(
-            label: s.inviteCodeSpoken(code.split('').join(' ')),
-            button: true,
-            excludeSemantics: true,
-            child: GestureDetector(
-              onTap: () => Clipboard.setData(ClipboardData(text: code)),
-              child: MolyPanel(
-                child: FittedBox(
-                  child: Text(
-                    '${code.substring(0, 4)} ${code.substring(4)}',
-                    key: const ValueKey('code-shown'),
-                    style: context.text.headlineMedium!.copyWith(fontSize: 40, height: 1.2, letterSpacing: 4),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        const SizedBox(height: MolyTokens.spaceLg),
-        Center(
-          child: SizedBox(
-            width: heroWidth(context) * 0.7,
-            child: MolyCharacter(look: ref.watch(molyProvider).profile!.look, pose: Pose.missingYou, beat: 0),
-          ),
+        const SizedBox(height: MolyTokens.spaceXl),
+        Semantics(
+          label: s.inviteWaiting,
+          excludeSemantics: true,
+          child: TwoPlaces(mine: _mine, waiting: true),
         ),
-        Text(s.inviteWaiting, textAlign: TextAlign.center),
+        const SizedBox(height: MolyTokens.spaceXl),
+        PairTitle(s.inviteTitle, body: code == null ? s.inviteWaiting : s.inviteBody),
+        const SizedBox(height: MolyTokens.spaceLg),
+        if (code != null) _Code(code, ends: _invite!.expiresAt),
       ],
     );
   }
 
   Widget _confirm(Strings s, Invite invite, Person partner) => MolyPage(
-    title: s.confirmTitle(partner.nickname),
     canGoBack: false,
     actions: [
       if (invite.youConfirmed)
@@ -163,6 +148,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
       else
         MolyButton(
           s.confirmYes,
+          icon: const Icon(Icons.favorite_rounded, size: 20),
           onPressed: () => _attempt((invite) async {
             final next = await _moly.confirmInvite(invite.id);
             if (mounted) _show(next);
@@ -171,64 +157,122 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
       MolyButton.soft(s.confirmNo, onPressed: _close),
     ],
     children: [
-      const SizedBox(height: MolyTokens.spaceMd),
-      Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        spacing: MolyTokens.spaceMd,
-        children: [
-          _Portrait(partner.look, partner.nickname),
-          const MomentIcon('missing', size: 36),
-          _Portrait(ref.watch(molyProvider).profile!.look, s.you),
-        ],
-      ),
+      const SizedBox(height: MolyTokens.spaceXl),
+      TwoPlaces(mine: _mine, partner: partner, waiting: true, agreed: invite.youConfirmed),
       const SizedBox(height: MolyTokens.spaceLg),
-      Text(s.confirmBody),
-      const SizedBox(height: MolyTokens.spaceMd),
-      _Promise(Icons.location_off_outlined, s.confirmNoLocation),
+      PairTitle(s.confirmTitle(partner.nickname)),
       const SizedBox(height: MolyTokens.spaceSm),
-      _Promise(Icons.link_off_rounded, s.confirmAnytime),
+      // What the yes is about. It stays readable, also for someone in a hurry.
+      Text(s.confirmBody, textAlign: TextAlign.center, style: context.text.bodySmall),
+      const SizedBox(height: MolyTokens.spaceLg),
+      _Promises({Icons.location_off_rounded: s.confirmNoLocation, Icons.link_off_rounded: s.confirmAnytime}),
     ],
   );
 }
 
-class _Portrait extends StatelessWidget {
-  const _Portrait(this.look, this.name);
+/// The code in large letters, how long it still works, and a way to copy it.
+class _Code extends StatefulWidget {
+  const _Code(this.code, {required this.ends});
 
-  final Look look;
-  final String name;
+  final String code;
+  final DateTime ends;
 
   @override
-  Widget build(BuildContext context) => Flexible(
-    child: Column(
-      spacing: MolyTokens.spaceSm,
-      children: [
-        MolyAvatar(look: look),
-        Text(
-          name,
-          style: context.text.labelLarge,
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ],
-    ),
-  );
+  State<_Code> createState() => _CodeState();
 }
 
-class _Promise extends StatelessWidget {
-  const _Promise(this.icon, this.text);
+class _CodeState extends State<_Code> {
+  /// Runs while the button says that it is done. A message would cover the button that shares.
+  Timer? _copied;
 
-  final IconData icon;
-  final String text;
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: widget.code));
+    if (!mounted) return;
+    _copied?.cancel();
+    setState(() => _copied = Timer(const Duration(seconds: 2), () => setState(() => _copied = null)));
+  }
 
   @override
-  Widget build(BuildContext context) => MolyPanel(
-    child: Row(
-      spacing: MolyTokens.spaceMd,
+  void dispose() {
+    _copied?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final (code, done) = (widget.code, _copied != null);
+    return Column(
       children: [
-        Icon(icon, color: context.colors.primary),
-        Expanded(child: Text(text)),
+        Semantics(
+          label: s.inviteCodeSpoken(code.split('').join(' ')),
+          excludeSemantics: true,
+          child: GestureDetector(
+            onTap: _copy,
+            child: CodeRow(code, key: const ValueKey('code-shown'), invite: true),
+          ),
+        ),
+        const SizedBox(height: MolyTokens.spaceXs),
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: MolyTokens.spaceSm,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 5,
+              children: [
+                Icon(Icons.schedule_rounded, size: 17, color: context.colors.onSurface.withValues(alpha: 0.7)),
+                LiveLabel.left(widget.ends, style: context.text.bodySmall),
+              ],
+            ),
+            TextButton.icon(
+              key: const ValueKey('copy'),
+              onPressed: _copy,
+              icon: AnimatedSwitcher(
+                duration: context.feedback,
+                transitionBuilder: (sign, scale) => ScaleTransition(scale: scale, child: sign),
+                child: Icon(done ? Icons.check_rounded : Icons.copy_rounded, key: ValueKey(done), size: 17),
+              ),
+              label: Semantics(liveRegion: done, child: Text(done ? s.copied : s.copy)),
+            ),
+          ],
+        ),
       ],
-    ),
-  );
+    );
+  }
+}
+
+/// What Moly never does, side by side. Below each other where letters are large.
+class _Promises extends StatelessWidget {
+  const _Promises(this.all);
+
+  final Map<IconData, String> all;
+
+  @override
+  Widget build(BuildContext context) {
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final cards = [
+      for (final MapEntry(key: sign, value: text) in all.entries)
+        MolyPanel(
+          padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceSm, vertical: MolyTokens.spaceMd),
+          child: Column(
+            spacing: MolyTokens.spaceSm,
+            children: [
+              Icon(sign, color: context.colors.primary),
+              Text(text, textAlign: TextAlign.center, style: context.text.labelMedium),
+            ],
+          ),
+        ),
+    ];
+    return large
+        ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: MolyTokens.spaceSm, children: cards)
+        : IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [for (final card in cards) Expanded(child: card)],
+            ),
+          );
+  }
 }

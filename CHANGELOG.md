@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0, unreleased
+## 1.0, unreleased
 
 - Six more moments: in a meeting, studying, deep focus, on my way, taking a break, need a hug
 - Timers: see what is left, add 15 minutes, change the end, end now
@@ -29,12 +29,20 @@
 - "Busy" and everything else with an end asks "For how long?" and says until when. Busy starts with one hour instead of two
 - Moonlight, the purple widget, has more room for its words, and the cat moved closer
 - Sharing a moment: how long and the button float together, always in reach, and nothing has to be scrolled
+- Finding each other has new pages: the two of you side by side, with a free place that fills when your person comes, the code in boxes with the time it still works, and a button to copy it
+- An invite code is always written in capitals, joins with its last letter, and can be pasted together with the message it came in
 - Signing in: a pasted code fills all six boxes, also in place of a wrong one. A tap on the boxes offers to paste
 - iPhone: quiet pushes can refresh the widget and the open app, once the server sends them
 - A swipe to the right goes back, from anywhere on a page, and the page follows the finger. On Android the phone's own swipe from an edge does the same
 - Android: pulling the home page brings out the hearts, like on an iPhone
 - Android: the widgets on your home screen are shown as pictures, and a tap changes one
-- Android: "Add widget" and "Apply" float above the tabs, always in reach
+- Android: "Add widget" and "Update widget" float above the tabs, always in reach. One gives the look on the page to a new widget, the other to one that is there, or to all of them
+- Android: the widget hears of a new moment within about two minutes while the phone is in use, and when it is picked up. It used to take half an hour or more
+- Android with three buttons at the lower edge: the tabs and everything that floats keep clear of them
+- The cross on a moment asks before it ends
+- A hug or kiss that arrived can be put away with a cross, in the app and on the widgets of this phone
+- The widgets page offers to add the anniversary while there is none
+- Personalize: a free look no longer asks for a plan because of a theme that was tried before it
 - One more moment: travelling
 - One more moment: playing a game, with a controller for the drawing and in the hands of whoever plays
 - Moments of your own: "New" below all moments, or in the shortcuts. A name, and one of Moly's drawings or any emoji. They can be pinned to Home, and your partner sees them in the app and on the widget

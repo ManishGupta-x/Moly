@@ -218,6 +218,11 @@ class Look {
   late final String key = (choices.keys.toList()..sort()).map((k) => choices[k]).join('-');
 
   Look with_(String option, String value) => Look({...choices, option: value});
+  Look without(String option) => Look({...choices}..remove(option));
+
+  /// What is worn over the character, like `bunny`. Null for most people. The character below keeps all its choices, and is
+  /// what an app shows that doesn't know the avatar.
+  String? get avatar => choices['avatar'];
 
   @override
   bool operator ==(Object other) => other is Look && other.key == key;
@@ -380,8 +385,8 @@ class Pair {
   final bool canCount;
   final Json raw;
 
-  /// The same pair with everything that has expired by [now] (server time) taken out.
-  Pair at(DateTime now) => Pair(
+  /// The same pair with everything that has expired by [now] (server time) taken out, and the gesture that was put away.
+  Pair at(DateTime now, {String? putAway}) => Pair(
     id: id,
     revision: revision,
     serverTime: serverTime,
@@ -389,7 +394,7 @@ class Pair {
     partner: partner.at(now),
     myStatusVersion: myStatusVersion,
     paused: paused,
-    gesture: gesture != null && gesture!.expiresAt.isAfter(now) ? gesture : null,
+    gesture: gesture != null && gesture!.expiresAt.isAfter(now) && gesture!.id != putAway ? gesture : null,
     raw: raw,
     kinds: kinds,
     takesOwn: takesOwn,

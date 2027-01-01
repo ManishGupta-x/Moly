@@ -105,14 +105,27 @@ class Style {
   String roomAt(Brightness phone, DateTime time) =>
       followDay && (time.hour < 6 || time.hour >= 19) ? 'midnight' : room ?? theme(phone);
 
-  /// The lowest plan that includes all of this.
-  PlanLevel get level => [
-    Catalog.themes[light]!,
-    Catalog.themes[dark]!,
-    Catalog.rooms[room] ?? PlanLevel.fond,
-    Catalog.frames[frame]!,
-    accent == null ? PlanLevel.fond : Catalog.customAccent,
+  /// The lowest plan that includes everything that differs from [saved]. What somebody already has may stay as it is.
+  PlanLevel needs([Style saved = const Style()]) => [
+    PlanLevel.fond,
+    if (light != saved.light) Catalog.themes[light]!,
+    if (dark != saved.dark) Catalog.themes[dark]!,
+    if (room != saved.room) Catalog.rooms[room] ?? PlanLevel.fond,
+    if (frame != saved.frame) Catalog.frames[frame]!,
+    if (accent != saved.accent && accent != null) Catalog.customAccent,
   ].reduce((a, b) => a.index > b.index ? a : b);
+
+  /// There is one theme for the light and one for the dark. The one that nobody sees right now goes back to what [saved]
+  /// has, when it belongs to a bigger plan than [level]: it was only looked at on the way, and a free look would still ask
+  /// for that plan.
+  Style settled(Style saved, PlanLevel level, Brightness phone) {
+    bool locked(String theme) => Catalog.themes[theme]!.index > level.index;
+    final night = resolve(phone) == Brightness.dark;
+    return copyWith(
+      light: night && locked(light) ? saved.light : null,
+      dark: !night && locked(dark) ? saved.dark : null,
+    );
+  }
 
   /// What is shown on [level]. The choice itself is kept, so it comes back together with the plan.
   Style within(PlanLevel level) {
@@ -158,6 +171,8 @@ class Appearance {
     this.reply,
     this.presets = const [],
     this.schedule = const {},
+    this.streak = true,
+    this.sounds = true,
   });
 
   Appearance.fromJson(Json json)
@@ -168,6 +183,8 @@ class Appearance {
         for (final MapEntry(:key, :value) in (json['minutes'] as Json? ?? const {}).entries)
           if (Moment.byId(key) case final kind? when value is int) kind: value.clamp(5, 1440),
       },
+      streak = json['streak'] as bool? ?? true,
+      sounds = json['sounds'] as bool? ?? true,
       reply = GestureKind.values.where((k) => k.wire == json['reply']).firstOrNull,
       presets = [for (final preset in json['presets'] as List<dynamic>? ?? const []) Preset.fromJson(preset as Json)],
       schedule = {
@@ -221,6 +238,12 @@ class Appearance {
   /// Minute of the day → name of the preset that starts then.
   final Map<int, String> schedule;
 
+  /// Whether the daily streak shows on Home, and asks to be collected. Nobody has to look at one.
+  final bool streak;
+
+  /// Whether collecting Hearts can be heard.
+  final bool sounds;
+
   Duration usual(Moment kind) => minutes[kind] == null ? kind.usual : Duration(minutes: minutes[kind]!);
 
   Json toJson() => {
@@ -232,6 +255,8 @@ class Appearance {
     'reply': reply?.wire,
     'presets': [for (final preset in presets) preset.toJson()],
     'schedule': {for (final MapEntry(:key, :value) in schedule.entries) '$key': value},
+    if (!streak) 'streak': false,
+    if (!sounds) 'sounds': false,
   };
 
   Appearance copyWith({
@@ -242,6 +267,8 @@ class Appearance {
     GestureKind? Function()? reply,
     List<Preset>? presets,
     Map<int, String>? schedule,
+    bool? streak,
+    bool? sounds,
   }) => Appearance(
     style: style ?? this.style,
     favorites: favorites ?? this.favorites,
@@ -250,6 +277,8 @@ class Appearance {
     reply: reply == null ? this.reply : reply(),
     presets: presets ?? this.presets,
     schedule: schedule ?? this.schedule,
+    streak: streak ?? this.streak,
+    sounds: sounds ?? this.sounds,
   );
 
   /// The look for [time]: the last one that was due, also since yesterday, or the chosen one without a timetable.

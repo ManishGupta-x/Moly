@@ -25,6 +25,7 @@ import '../../shared/components/sections.dart';
 import '../../shared/components/sliding_choice.dart';
 import '../../shared/components/widget_picture.dart';
 import 'shortcuts.dart';
+import '../shell/tab_top_bar.dart';
 
 enum _Show { home, postcard, widget }
 
@@ -57,7 +58,11 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
     setState(() => _draft = '${draft.toJson()}' == '${_saved.toJson()}' ? null : draft);
   }
 
-  void _style(Style style) => _edit(_now.copyWith(style: style));
+  void _style(Style style) => _edit(
+    _now.copyWith(
+      style: style.settled(_saved.style, ref.read(accessProvider).level, MediaQuery.platformBrightnessOf(context)),
+    ),
+  );
 
   final _shortcuts = GlobalKey();
 
@@ -112,7 +117,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
   Future<void> _reset() async {
     final s = Strings.of(context);
     if (!await ask(context, title: s.resetTitle, body: s.resetBody, yes: s.reset)) return;
-    await _looks.save(Appearance(presets: _saved.presets, own: _saved.own));
+    await _looks.save(Appearance(presets: _saved.presets, own: _saved.own, streak: _saved.streak));
     if (mounted) setState(() => _draft = null);
   }
 
@@ -159,7 +164,9 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
 
   Future<void> _addTime() async {
     final s = Strings.of(context);
-    if (_saved.presets.isEmpty) return showNote(context, s.scheduleNeedsPreset);
+    if (_saved.presets.isEmpty) {
+      return showNote(context, s.scheduleNeedsPreset, lift: _draft == null ? 0 : BottomBar.room);
+    }
     final time = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 20, minute: 0));
     if (time == null || !mounted) return;
     final name = await pickOne(
@@ -187,7 +194,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
     final palette = molyPalettes[theme]!;
     PlanLevel? lock(PlanLevel needed) => needed.index > access.level.index ? needed : null;
     // A look from an earlier plan may stay as it is. Only a new choice needs the plan.
-    final blocked = style != saved.style ? lock(style.level) : null;
+    final blocked = lock(style.needs(saved.style));
     final limit = Catalog.presets[access.level]!;
     final small = context.text.labelSmall!.copyWith(fontWeight: FontWeight.w400);
 
@@ -198,6 +205,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
             key: const PageStorageKey('personalize'),
             slivers: [
               RoomHeader(
+                bar: const TabTopBar(),
                 builder: (context, pull) => _Preview(show: _show, style: style, pair: pair, closeness: pull),
               ),
               SliverToBoxAdapter(

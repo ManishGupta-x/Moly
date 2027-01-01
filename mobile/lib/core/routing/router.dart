@@ -6,6 +6,13 @@ import '../../features/auth/name_screen.dart';
 import '../../features/auth/sign_in_screen.dart';
 import '../../features/character/character_screen.dart';
 import '../../features/guide/guide_screen.dart';
+import '../../features/hearts/achievements_screen.dart';
+import '../../features/hearts/collection_screen.dart';
+import '../../features/hearts/hearts_screen.dart';
+import '../../features/hearts/history_screen.dart';
+import '../../features/hearts/item_screen.dart';
+import '../../features/hearts/shop_screen.dart';
+import '../../features/hearts/streak_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/legal/legal_screen.dart';
 import '../../features/moments/moments_screen.dart';
@@ -25,6 +32,7 @@ import '../../features/widgets/widgets_screen.dart';
 import '../legal.dart';
 import '../model/models.dart';
 import '../state/guide.dart';
+import '../state/hearts.dart';
 import '../state/intro.dart';
 import '../state/moly_controller.dart';
 
@@ -40,6 +48,15 @@ const _allowed = {
   Phase.unpaired: ['/pair', '/invite', '/plans', '/character', '/settings', '/delete-account', ..._legal],
   Phase.exploring: [..._tabs, '/guide', ..._moments, '/plans', '/character', '/settings', '/delete-account', ..._legal],
   Phase.paired: [..._tabs, '/guide', ..._moments, '/plans', '/character', '/settings', '/delete-account', ..._legal],
+};
+
+/// What Hearts add to it. A guest may look at everything, but has no wallet.
+const _shop = ['/shop', '/shop-item', '/hearts'];
+const _wallet = ['/streak', '/achievements', '/heart-history', '/collection'];
+const _withHearts = {
+  Phase.guest: _shop,
+  Phase.exploring: [..._shop, ..._wallet],
+  Phase.paired: [..._shop, ..._wallet],
 };
 
 /// Keeps an address that arrives before the first screen exists. Android does that when someone taps the widget and
@@ -83,6 +100,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   // Someone who tapped the widget wants to see their partner, not the opening.
   var direct = wanted != null;
   final root = GlobalKey<NavigatorState>();
+  final hearts = ref.read(heartsOnProvider);
   late final GoRouter router;
   router = GoRouter(
     navigatorKey: root,
@@ -106,7 +124,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       if (justPaired) return here == '/together' ? null : '/together';
       if (fresh) return const ['/character', '/plans'].contains(here) ? null : '/character';
-      final allowed = _allowed[phase]!;
+      final allowed = [..._allowed[phase]!, if (hearts) ...?_withHearts[phase]];
       if (guideDue && here == '/home' && allowed.contains('/guide')) return '/guide'; // once, for someone new
       if (allowed.contains(here)) return null;
       final next = allowed.contains(wanted) ? wanted! : allowed.first;
@@ -153,6 +171,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [GoRoute(path: '/widgets', builder: (_, _) => const WidgetsScreen())],
           ),
+          if (hearts)
+            StatefulShellBranch(
+              routes: [GoRoute(path: '/shop', builder: (_, _) => const ShopScreen())],
+            ),
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -175,6 +197,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/plans',
         builder: (_, state) => PlansScreen(plan: state.uri.queryParameters['plan']),
       ),
+      if (hearts) ...[
+        GoRoute(
+          path: '/shop-item',
+          builder: (_, state) =>
+              ItemScreen(ShopItem.values.asNameMap()[state.uri.queryParameters['id']] ?? ShopItem.values.first),
+        ),
+        GoRoute(path: '/hearts', builder: (_, _) => const HeartsScreen()),
+        GoRoute(path: '/heart-history', builder: (_, _) => const HistoryScreen()),
+        GoRoute(path: '/streak', builder: (_, _) => const StreakScreen()),
+        GoRoute(path: '/achievements', builder: (_, _) => const AchievementsScreen()),
+        GoRoute(path: '/collection', builder: (_, _) => const CollectionScreen()),
+      ],
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/delete-account', builder: (_, _) => const DeleteAccountScreen()),
       for (final text in LegalText.values) GoRoute(path: text.path, builder: (_, _) => LegalScreen(text)),

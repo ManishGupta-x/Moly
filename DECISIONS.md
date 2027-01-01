@@ -2,6 +2,53 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D55 · One bar for every tab, and the shop on one page (2027-01-01).** Asked for by the owner. Only where there are Hearts.
+- *What someone has stands on the right of every tab,* the settings on the left. Both are 40 high and end where the cards below them do. Without Hearts the settings stay on the right, as before.
+- *The shop is one long page.* Avatars, Extras and Hearts are places on it: a tap scrolls there, and the choice follows when the page is scrolled by hand. The ways to more Hearts are the same part there and on "Get Hearts".
+- *Watching an ad can be seen again, and says "Soon",* like the packs, until there is a contract with somebody who shows ads.
+- *A short message stands right above the bar with the tabs,* 12 away from it, on every tab and phone. The page tells how high the bar is, so no screen has to guess.
+- *"Save 20%" hops every few seconds* with a light passing over it, until the year is chosen. It keeps still where the phone asks for less motion.
+
+**D54 · Hearts are collected by hand, with a sound (2027-01-01).** Asked for by the owner. Replaces two things in D51 and D52: nothing is booked any more just because Moly was opened, and "Buy Hearts" may be seen. Still off everywhere.
+- *Something waits until it is tapped.* Today's visit, and every achievement that was reached. `GET /v1/hearts` says what waits, `POST /v1/hearts/check-in` collects the day, `POST /v1/hearts/collect` an achievement. An achievement waits forever. A day that isn't collected is a missed one.
+- *The streak comes up once a day,* on Home, when today still waits. It never covers another page, closes with a tap, and leaves by itself once the day is collected. Whoever closes it finds the day on Home, on the streak page and behind the balance, which has a small dot as long as something waits.
+- *Kind, also when it is fun.* No reminder from outside the app, no countdown, and no word about what was lost: someone who comes back reads "Welcome back". "My streak on Home" switches the greeting off too, and "Sounds" the sounds.
+- *Three sounds of our own:* one for an ordinary day, one for a whole week and for unlocking, and one only for achievements. They are made out of sine waves by `design-system/scripts/make_sounds.py`, so nobody else has rights to them. They are played by a few lines of native code instead of another package: as system sounds on the iPhone and with a sound pool on Android, so they mix with music, and a silent phone stays silent. Nothing is heard before the server has said yes.
+- *Buy Hearts* stands on the page "Get Hearts" and on everything that costs more than someone has, above the free ways. Until the stores know the packs they say "Soon", without a price, because only a store knows that.
+
+**D53 · Avatars to unlock and wear: Berry Bunny and Cocoa Bear (2027-01-01).** The third of five steps (D51). Still off everywhere.
+- *An avatar is worn over a character.* It is one more choice in a look, `avatar`, and only there while it is worn. Taken off, the character is as it was. An app that doesn't know an avatar draws the character below it, and looks without one keep their pictures on every widget.
+- *Skin and hair stay one's own.* All 16 poses of an avatar have the same two layers as the other characters, also in the shop, where people see themselves in it. Clothes come with the avatar, so the character page hides the outfits, and the plans page shows them without it.
+- *The entry that takes the Hearts is what says that it is owned.* There is no second list that could disagree. It is paid once, by the price that was shown, and never below zero.
+- *The server refuses an avatar that isn't owned*, the partner's too: seeing it is not owning it. What was unlocked stays someone's own when two people separate, and while Hearts are switched off.
+- *Only what is drawn in every pose can be unlocked.* Moonbeam, Tulip Days, the bow and the earmuffs say "Opens soon".
+- *A widget shows the partner as before until Moly is opened once.* Its pictures are drawn by the app, as for every other change of a look.
+- The pictures are made by `design-system/scripts/cut_avatars.py`. It finds skin and hair by color and by their dark outlines.
+
+**D52 · The real wallet: coming by, the streak and achievements (2027-01-01).** The second of five steps (D51). Still off everywhere: on the server with `MOLY_HEARTS`, in the app with `--dart-define=MOLY_HEARTS=server`. Unlocking, packs and ads don't exist yet, and the app says so or leaves them out.
+- *The server decides the day, the amount and the balance.* The app only says "I'm here" and in which time zone. The date can only move on, so a clock or a zone that is moved back and forth gains nothing worth having. Whoever flies across the date line keeps the streak.
+- *Nothing counts twice.* One row per person is locked while it changes, every plus is an entry that the database accepts once, and entries are only ever added to. The balance is their sum, which the tests check after every case.
+- *A visit is Moly in front of somebody.* Not a widget, not a push, also when a push starts the app behind a dark screen.
+- *A kind of moment counts once a day*, and a hug too. So "Send a hug on 3 days", or people would flood each other for Hearts.
+- *Little is kept.* Three numbers per person, which stop at the goal of their achievement. Which kinds counted today is forgotten a day later, and at once when two people separate. While the switch is off nothing is kept at all.
+- *Before it is switched on for real people:* the README and Plan.md say "no streaks", and the privacy policy has to name the wallet: balance and history until the account is erased, the time zone and the day of the last visit, and how many moments, good nights and hugs count towards an achievement.
+
+**D51 · Hearts, first as pages with made-up data (2027-01-01).** Asked for by the owner, with designs: Hearts to earn by coming by, for achievements, for an ad now and then or for money, and a shop for avatars and extras. This is the first of five steps.
+- *Off by default.* Only a build with `--dart-define=MOLY_HEARTS=sample` has them. Without it there is no tab, no page and no streak, and what Moly promises (no streaks, no ads) stays true. Those texts have to change before Hearts go out.
+- *Made up.* The wallet lives in the app's memory and begins again with every start. No server, no ad, no payment. Wearing an avatar changes nothing on Home: that needs its other 15 poses.
+- *Kind.* The streak is private, can be hidden in the settings, and a missed day takes nothing away. Too few Hearts leads to the free ways, never to a purchase. Nothing is random and nothing runs out.
+- *Extras*, not "skins": Moly already calls the color of someone's face that.
+- *Plans and Hearts never sell the same thing.* Plans open themes, rooms, postcards, fabrics and widget designs. Hearts open avatars and extras.
+
+**D50 · The version rises with every push (2027-01-01).** Asked for by the owner, so that a phone shows which build it has (Settings, at the end). `1.0.7`: the last number is also the build number, for Android, the iPhone and their widgets. Before a push: `dart run tool/raise_version.dart` in `mobile/`. Apple allows only whole numbers between the dots, so it isn't one long decimal.
+
+**D49 · Android's widget asks often while the phone is in use (2026-12-31).** The owner tried it on a real phone and waited for news in vain: half an hour, and often an hour, is not what a widget of two people is for.
+- *An alarm that doesn't wake the phone,* like the one in D16, one minute after the last. While the phone sleeps it waits and costs nothing. When somebody picks the phone up it is overdue and comes at once, and that is when somebody looks.
+- *Measured* on the Android 16 emulator with Moly closed: news after 62 and 110 seconds with the home screen in front, and 25 seconds after picking up a phone that had slept for a minute.
+- *Android wants a window* for such alarms. Ten minutes are the rule, but for one that is due sooner it accepts three quarters of the time until then. With ten it came minutes late.
+- *Only when there is news* the widget is painted again. The refresh of every half hour stays as a net below it.
+- *Push is still the better way* (D10): within seconds, and without asking. It needs a Firebase project. *Revisit* then, or when many couples ask one small server.
+
 **D48 · Moments of one's own, and playing a game (2026-12-31).** Asked for by the owner: a name that people choose, with a picture or an emoji, that can be put on Home.
 - *Shared like any other moment.* The kind is `OWN`, and it alone comes with `title` and `sign`. The server keeps both only while the moment lasts, in the same row, so nothing of it stays behind. V13 lets the database store it, behind the same switch as the other new moments (D23). An older app shows it as "Sharing a moment".
 - *The list stays on the phone,* like the shortcuts, twenty at most. The partner only gets what is shared.

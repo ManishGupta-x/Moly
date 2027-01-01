@@ -31,7 +31,7 @@ extension WidgetStore {
             Snapshot.Status(kind: $0.kind, createdAt: here($0.createdAt), expiresAt: $0.expiresAt - ahead, title: $0.title, sign: $0.sign)
         }.flatMap { $0.expiresAt > date ? $0 : nil }
         let news = status?.createdAt ?? .distantPast
-        let gesture = snapshot.reaction.map {
+        let gesture = snapshot.reaction.flatMap { $0.id != nil && $0.id == putAway ? nil : $0 }.map {
             Snapshot.Reaction(kind: $0.kind, createdAt: here($0.createdAt), expiresAt: min($0.expiresAt - ahead, here($0.createdAt) + Self.gestureLasts))
         }.flatMap { $0.expiresAt > date && $0.createdAt > news && Words.gestures[$0.kind] != nil ? $0 : nil }
         return Card(

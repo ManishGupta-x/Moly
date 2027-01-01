@@ -5,6 +5,7 @@ import app.moly.auth.TokenStore;
 import app.moly.billing.Plans;
 import app.moly.common.ApiException;
 import app.moly.common.Sql;
+import app.moly.hearts.Hearts;
 import app.moly.pair.PairStore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.Valid;
@@ -41,16 +42,18 @@ class ProfileController {
 	private final PairStore pairs;
 	private final Clock clock;
 	private final Plans plans;
+	private final Hearts hearts;
 	private final Manifest manifest;
 
-	ProfileController(JdbcClient db, JsonMapper json, TokenStore tokens, PairStore pairs, Clock clock, Plans plans)
-			throws IOException {
+	ProfileController(JdbcClient db, JsonMapper json, TokenStore tokens, PairStore pairs, Clock clock, Plans plans,
+			Hearts hearts) throws IOException {
 		this.db = db;
 		this.json = json;
 		this.tokens = tokens;
 		this.pairs = pairs;
 		this.clock = clock;
 		this.plans = plans;
+		this.hearts = hearts;
 		try (var in = new ClassPathResource("character-manifest.json").getInputStream()) {
 			this.manifest = json.readValue(in, Manifest.class);
 		}
@@ -76,6 +79,10 @@ class ProfileController {
 		// Whoever still has an outfit from an earlier plan may change everything else around it.
 		if (needed != null && needed.compareTo(plans.level(caller.userId())) > 0 && !wears(caller.userId(), look)) {
 			throw new ApiException(HttpStatus.FORBIDDEN, "PLAN_REQUIRED", "This outfit belongs to a bigger plan");
+		}
+		var avatar = look.choices().get("avatar"); // only there while one is worn
+		if (avatar != null && !hearts.owns(caller.userId(), avatar)) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "NOT_UNLOCKED", "This avatar hasn't been unlocked");
 		}
 		db.sql("update users set nickname = ? where id = ?").params(body.nickname().strip(), caller.userId()).update();
 		db.sql("""

@@ -31,6 +31,7 @@ struct Snapshot: Codable {
         let kind: String
         let createdAt: Date
         let expiresAt: Date
+        var id: String?
     }
 
     let pairId: String
@@ -183,6 +184,12 @@ struct WidgetStore {
     var hidden: Bool {
         get { defaults.bool(forKey: "hidden") }
         nonmutating set { defaults.set(newValue, forKey: "hidden") }
+    }
+
+    /// The partner's gesture that was put away in Moly. The server still sends it until it runs out.
+    var putAway: String? {
+        get { defaults.string(forKey: "putAway") }
+        nonmutating set { defaults.set(newValue, forKey: "putAway") }
     }
 
     /// Chosen in the app. Every widget has it until its owner picks something else under Edit Widget.

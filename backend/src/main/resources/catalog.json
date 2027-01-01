@@ -11,6 +11,18 @@
   "presets": { "fond": 1, "smitten": 5, "devoted": 20 },
   "customAccent": "devoted",
   "schedule": { "level": "devoted", "looks": 4 },
+  "hearts": {
+    "daily": 10,
+    "weekly": 30,
+    "achievements": {
+      "hello": { "goal": 1, "reward": 10 },
+      "hugs": { "goal": 3, "reward": 15 },
+      "week": { "goal": 7, "reward": 20 },
+      "nights": { "goal": 5, "reward": 15 },
+      "close": { "goal": 30, "reward": 40 }
+    },
+    "avatars": { "bunny": 200, "cocoa": 150 }
+  },
   "themes": {
     "blush": "fond", "lavender": "fond", "sage": "fond", "midnight": "fond",
     "picnic": "smitten", "cafe": "smitten", "rose": "smitten", "starglow": "smitten",

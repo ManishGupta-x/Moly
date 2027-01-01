@@ -7,10 +7,21 @@ import '../../core/theme/app_theme.dart';
 import '../../shared/components/code_field.dart';
 import 'entry_page.dart';
 
-/// Six boxes for the six digits. Behind them is one ordinary field that nobody sees, so that pasting, the code offered
-/// by the phone and screen readers work as everywhere.
+/// Six boxes for the six digits, or eight for the letters of an invite. Behind them is one ordinary field that nobody sees,
+/// so that pasting, the code offered by the phone and screen readers work as everywhere.
 class CodeBoxes extends StatefulWidget {
-  const CodeBoxes({required this.controller, required this.label, required this.onChanged, this.error, super.key});
+  const CodeBoxes({required this.controller, required this.label, required this.onChanged, this.error, super.key})
+    : invite = false;
+
+  const CodeBoxes.invite({
+    required this.controller,
+    required this.label,
+    required this.onChanged,
+    this.error,
+    super.key,
+  }) : invite = true;
+
+  final bool invite;
 
   final TextEditingController controller;
   final String label;
@@ -68,25 +79,19 @@ class _CodeBoxesState extends State<CodeBoxes> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      EntryLabel(widget.label),
+      if (!widget.invite) EntryLabel(widget.label),
       Stack(
         children: [
           ExcludeSemantics(
             child: ListenableBuilder(
               listenable: Listenable.merge([widget.controller, _focus]),
-              builder: (context, _) {
-                final code = widget.controller.text;
-                return Row(
-                  textDirection: TextDirection.ltr, // as numbers are written everywhere
-                  spacing: 9,
-                  children: [
-                    for (var i = 0; i < CodeBoxes.count; i++)
-                      Expanded(
-                        child: _box(i < code.length ? code[i] : null, here: _focus.hasFocus && i == code.length),
-                      ),
-                  ],
-                );
-              },
+              builder: (context, _) => CodeRow(
+                widget.controller.text,
+                invite: widget.invite,
+                here: _focus.hasFocus,
+                caret: _caret,
+                wrong: widget.error != null,
+              ),
             ),
           ),
           Positioned.fill(
@@ -104,13 +109,18 @@ class _CodeBoxesState extends State<CodeBoxes> {
                   showCursor: false,
                   style: const TextStyle(color: Colors.transparent),
                   magnifierConfiguration: TextMagnifierConfiguration.disabled,
-                  keyboardType: TextInputType.number,
-                  autofillHints: const [AutofillHints.oneTimeCode],
-                  inputFormatters: [
-                    const PastedCode(CodeBoxes.count),
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(CodeBoxes.count),
-                  ],
+                  keyboardType: widget.invite ? TextInputType.text : TextInputType.number,
+                  // Without suggestions Android takes it for a password, and offers no capitals.
+                  textCapitalization: widget.invite ? TextCapitalization.characters : TextCapitalization.none,
+                  autocorrect: false,
+                  autofillHints: widget.invite ? null : const [AutofillHints.oneTimeCode],
+                  inputFormatters: widget.invite
+                      ? const [InviteCode()]
+                      : [
+                          const PastedCode(CodeBoxes.count),
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(CodeBoxes.count),
+                        ],
                   onTap: _offerPaste,
                   onTapAlwaysCalled: true,
                   onChanged: widget.onChanged,
@@ -131,38 +141,77 @@ class _CodeBoxesState extends State<CodeBoxes> {
         ),
     ],
   );
+}
 
-  Widget _box(String? digit, {required bool here}) {
-    final line = widget.error != null
+/// A code in boxes, to be typed or to be read.
+class CodeRow extends StatelessWidget {
+  const CodeRow(this.code, {this.invite = false, this.here = false, this.caret = true, this.wrong = false, super.key});
+
+  final String code;
+
+  /// Eight letters in two halves, in the colours of the theme. Otherwise six digits on the way in.
+  final bool invite;
+
+  /// Somebody is typing. The next box is marked.
+  final bool here;
+
+  /// The mark blinks.
+  final bool caret;
+  final bool wrong;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    textDirection: TextDirection.ltr, // as numbers are written everywhere
+    spacing: invite ? 5 : 9,
+    children: [
+      for (var i = 0; i < (invite ? InviteCode.length : CodeBoxes.count); i++) ...[
+        if (invite && i == InviteCode.length ~/ 2) const SizedBox(width: 4),
+        Expanded(child: _box(context, i < code.length ? code[i] : null, here: here && i == code.length)),
+      ],
+    ],
+  );
+
+  Widget _box(BuildContext context, String? letter, {required bool here}) {
+    final line = wrong
         ? context.colors.error
         : here
         ? context.moly.fill
+        : invite
+        ? context.moly.fill.withValues(alpha: 0.22)
         : EntryColors.edge;
     return AnimatedContainer(
       duration: context.feedback,
-      height: 60,
+      height: invite ? 56 : 60,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: line, width: here || widget.error != null ? 1.6 : 1),
+        color: invite ? context.colors.secondary : Colors.white,
+        borderRadius: BorderRadius.circular(invite ? 12 : 15),
+        border: Border.all(color: line, width: here || wrong ? 1.6 : 1),
       ),
-      child: digit == null
+      child: letter == null
           ? here
-                ? Container(width: 2, height: 24, color: context.moly.fill.withValues(alpha: _caret ? 1 : 0))
+                ? Container(width: 2, height: 24, color: context.moly.fill.withValues(alpha: caret ? 1 : 0))
                 : null
           : TweenAnimationBuilder(
-              key: ValueKey(digit),
+              key: ValueKey(letter),
               tween: Tween<double>(begin: 0.6, end: 1),
               duration: context.feedback,
               curve: Curves.easeOutBack,
               builder: (context, size, child) => Transform.scale(scale: size, child: child),
               child: MediaQuery.withClampedTextScaling(
                 maxScaleFactor: 1.2, // the boxes keep their size
-                child: Text(
-                  digit,
-                  style: phoneFont(
-                    const TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w600, color: EntryColors.ink),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    letter,
+                    style: phoneFont(
+                      TextStyle(
+                        fontSize: 26,
+                        height: 1.2,
+                        fontWeight: invite ? FontWeight.w700 : FontWeight.w600,
+                        color: invite ? context.colors.onSecondary : EntryColors.ink,
+                      ),
+                    ),
                   ),
                 ),
               ),

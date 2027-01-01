@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'swipe_back.dart';
@@ -40,6 +41,9 @@ class MolyStyle extends ThemeExtension<MolyStyle> {
     final color = HSLColor.fromColor(palette.primary);
     return palette.dark ? palette.primary : color.withLightness(min(1, color.lightness + 0.14)).toColor();
   }
+
+  /// Darker than [heart], for a thin sign on a pale ground. Rosy themes have it from the owner's drawing.
+  Color get berry => fill == _roseFill ? _berry : fill;
 
   @override
   MolyStyle copyWith({
@@ -147,6 +151,8 @@ const _roseBottom = Color(0xFFF2005E);
 
 /// Deep enough for small words on it.
 const _roseFill = Color(0xFFE20050);
+
+const _berry = Color(0xFFC02756);
 
 /// Blush's red, for words and lines on a light ground.
 const _raspberry = Color(0xFFB40038);
@@ -428,6 +434,20 @@ class MolyScrolling extends MaterialScrollBehavior {
   @override
   Widget buildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details) => child;
 }
+
+/// What the phone itself draws at the edges of a page: its signs and buttons, readable, and nothing behind them. By itself
+/// Android lays a veil below its three buttons, which would cover the edge of what floats there.
+SystemUiOverlayStyle phoneEdges({required bool dark}) =>
+    (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+      systemNavigationBarContrastEnforced: false,
+    );
+
+/// How far something that floats stays away from the phone's own buttons: Android's three, or two. The thin line for
+/// swiping, on Android and on the iPhone, needs less room than this and asks for no distance.
+double awayFromButtons(BuildContext context) => MediaQuery.viewPaddingOf(context).bottom >= 40 ? 12 : 0;
 
 /// Every page, back and all, uses [PageFade]. A swipe goes back too, see [SwipeBack].
 class FadePages extends PageTransitionsBuilder {

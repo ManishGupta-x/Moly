@@ -263,7 +263,7 @@ class WidgetPicture extends ConsumerWidget {
   static const _feet = 960 / 1024;
 
   String? _until(BuildContext context) => partner.status?.kind?.hasEnd ?? false
-      ? Strings.of(context).until(clockTime(context, partner.status!.expiresAt))
+      ? Strings.of(context).until(clockTime(context, partner.status!.expiresAt, short: true))
       : null;
 
   Widget _beside(BuildContext context, Color ink, String? together) {

@@ -1,7 +1,7 @@
 name: moly
 description: Little moments of love, for two.
 publish_to: 'none'
-version: 0.2.0+2
+version: 1.0.5+5
 
 environment:
   sdk: ^3.14.4
@@ -33,8 +33,12 @@ flutter:
     - assets/characters/manifest.json
     - assets/characters/bun/
     - assets/characters/kit/
+    - assets/characters/bunny/
+    - assets/characters/cocoa/
+    - assets/hearts/
     - assets/images/
     - assets/legal/
+    - assets/sounds/
     - assets/widgets/
   fonts:
     - family: Baloo 2

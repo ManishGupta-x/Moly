@@ -10,6 +10,7 @@ import 'core/state/guide.dart';
 import 'core/state/intro.dart';
 import 'core/state/language.dart';
 import 'core/storage/vault.dart';
+import 'features/hearts/daily_greeting.dart';
 import 'shared/components/liveliness.dart';
 
 Future<void> main() async {
@@ -29,6 +30,7 @@ Future<void> main() async {
         languageProvider.overrideWith(() => LanguageChoice(language)),
         introProvider.overrideWith(() => Intro(plays: moves)),
         livelyProvider.overrideWithValue(moves),
+        greetsProvider.overrideWithValue(true),
       ],
       child: const MolyApp(),
     ),

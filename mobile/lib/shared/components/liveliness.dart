@@ -70,9 +70,32 @@ class Detail {
       Pose.gaming: [Detail(Doing.play, 0.504, 0.655, 0.105)],
       Pose.needHug: [Detail(Doing.reach, 0.257, 0.60, 0.10), Detail(Doing.reach, 0.707, 0.593, 0.10)],
     },
+    'bunny': {
+      Pose.awake: [Detail(Doing.wave, 0.302, 0.515, 0.075)],
+      Pose.onMyWay: [Detail(Doing.wave, 0.27, 0.50, 0.075)],
+      Pose.inMeeting: [Detail(Doing.wave, 0.276, 0.535, 0.07)],
+      Pose.heartHug: [Detail(Doing.beat, 0.492, 0.62, 0.15)],
+      Pose.missingYou: [Detail(Doing.beat, 0.494, 0.615, 0.17)],
+      Pose.freeForCall: [Detail(Doing.ring, 0.65, 0.497, 0.08)],
+      Pose.studying: [Detail(Doing.write, 0.41, 0.60, 0.06)],
+      Pose.gaming: [Detail(Doing.play, 0.494, 0.617, 0.105)],
+      Pose.needHug: [Detail(Doing.reach, 0.334, 0.60, 0.10), Detail(Doing.reach, 0.661, 0.60, 0.10)],
+    },
+    'cocoa': {
+      Pose.awake: [Detail(Doing.wave, 0.726, 0.483, 0.07)],
+      Pose.onMyWay: [Detail(Doing.wave, 0.267, 0.466, 0.075)],
+      Pose.inMeeting: [Detail(Doing.wave, 0.274, 0.517, 0.07)],
+      Pose.heartHug: [Detail(Doing.beat, 0.508, 0.622, 0.15)],
+      Pose.missingYou: [Detail(Doing.beat, 0.513, 0.61, 0.15)],
+      Pose.freeForCall: [Detail(Doing.ring, 0.689, 0.455, 0.08)],
+      Pose.studying: [Detail(Doing.write, 0.415, 0.582, 0.06)],
+      Pose.gaming: [Detail(Doing.play, 0.522, 0.622, 0.105)],
+      Pose.needHug: [Detail(Doing.reach, 0.30, 0.582, 0.10), Detail(Doing.reach, 0.717, 0.582, 0.10)],
+    },
   };
 
-  static List<Detail> of(Look look, Pose pose) => _drawn[look.choices['base']]?[pose] ?? const [];
+  static List<Detail> of(Look look, Pose pose) =>
+      (_drawn[look.avatar] ?? _drawn[look.choices['base']])?[pose] ?? const [];
 
   /// Something that lasts [long] seconds, begins and ends softly, and comes back [every] so many seconds.
   static double _now(double time, {required double every, required double long}) {

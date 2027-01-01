@@ -42,7 +42,7 @@ class CoupleScene extends ConsumerWidget {
   /// Small, in the middle above the two heads, next to what they say. It fades while they move closer together.
   final Widget? above;
 
-  /// Puts both in this outfit, to show it. Null for what they wear.
+  /// Puts both in this outfit, to show it, and takes off an avatar that would cover it. Null for what they wear.
   final String? outfit;
   final VoidCallback? onPartner;
   final VoidCallback? onMe;
@@ -161,7 +161,7 @@ class CoupleScene extends ConsumerWidget {
             behavior: HitTestBehavior.opaque,
             onTap: partner ? onPartner : onMe,
             child: MolyCharacter(
-              look: outfit == null ? person.look : person.look.with_('outfitColor', outfit!),
+              look: outfit == null ? person.look : person.look.without('avatar').with_('outfitColor', outfit!),
               pose: Pose.of(person.status),
               beat: partner ? 0 : 1,
             ),

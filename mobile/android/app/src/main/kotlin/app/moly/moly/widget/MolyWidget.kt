@@ -21,6 +21,7 @@ import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
 import app.moly.moly.MainActivity
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -85,10 +86,13 @@ suspend fun redrawWidgets(context: Context) {
  */
 private fun redrawInTime(context: Context) {
     val alarms = context.getSystemService(AlarmManager::class.java)
-    fun redraw(code: Int, at: Instant?) {
-        val redraw = PendingIntent.getBroadcast(context, code, Intent(context, WidgetEvents::class.java), PendingIntent.FLAG_IMMUTABLE)
-        // Ten minutes is the shortest window Android accepts without the exact-alarm permission.
-        if (at == null) alarms.cancel(redraw) else alarms.setWindow(AlarmManager.RTC, at.plusSeconds(1).toEpochMilli(), 10 * 60_000L, redraw)
+    fun redraw(code: Int, at: Instant?, action: String? = null, window: Duration = Duration.ofMinutes(10)) {
+        val redraw = PendingIntent.getBroadcast(
+            context, code, Intent(context, WidgetEvents::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE,
+        )
+        // Without the exact-alarm permission Android wants a window. Ten minutes are enough for all alarms, and for one that
+        // is due soon three quarters of the time until then.
+        if (at == null) alarms.cancel(redraw) else alarms.setWindow(AlarmManager.RTC, at.plusSeconds(1).toEpochMilli(), window.toMillis(), redraw)
     }
     val store = WidgetStore(context)
     val snapshot = store.snapshot()
@@ -105,9 +109,14 @@ private fun redrawInTime(context: Context) {
     )
     // "now" becomes "1m ago". Has its own alarm, so that waiting for it never holds back an end.
     redraw(2, (gesture ?: status)?.createdAt?.plus(A_MINUTE)?.takeIf { it > now })
+    // Asks the server again. While the phone sleeps this waits, costs nothing, and comes as soon as somebody picks it up.
+    redraw(
+        3, now.plus(WidgetEvents.AGAIN).takeIf { store.signedIn && placedWidgets(context).isNotEmpty() }, WidgetEvents.REFRESH,
+        window = WidgetEvents.AGAIN.multipliedBy(3).dividedBy(4),
+    )
 }
 
-/** Something ended, the app was updated, or the home screen placed a widget that the app had offered. */
+/** Something ended, it is time to ask for news, the app was updated, or the home screen placed a widget that the app had offered. */
 class WidgetEvents : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val store = WidgetStore(context)
@@ -116,10 +125,12 @@ class WidgetEvents : BroadcastReceiver() {
             store.setLook(placed, WidgetLook.of { intent.extras?.get(it) })
         }
         store.settleLooks(placedWidgets(context).map { it.first })
+        val refresh = intent.action == REFRESH
+        if (refresh) redrawInTime(context) // the next one first, whatever becomes of this one
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                redrawWidgets(context)
+                if (!refresh || RefreshWorker.fetchNews(context)) redrawWidgets(context)
             } finally {
                 pending.finish()
             }
@@ -128,6 +139,10 @@ class WidgetEvents : BroadcastReceiver() {
 
     companion object {
         private const val PLACED = "app.moly.moly.WIDGET_PLACED"
+        const val REFRESH = "app.moly.moly.REFRESH"
+
+        /** How soon the server is asked again. Android adds up to three quarters of it. */
+        val AGAIN: Duration = Duration.ofMinutes(1)
 
         /** Reports back which widget the home screen made, so it gets the look that was chosen for it. */
         fun placed(context: Context, look: WidgetLook): PendingIntent {

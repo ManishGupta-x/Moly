@@ -4,7 +4,8 @@
     "base": ["bun", "kit"],
     "skin": ["porcelain", "peach", "honey", "caramel", "chestnut", "cocoa"],
     "hairColor": ["espresso", "ink", "chestnut", "honey", "rose"],
-    "outfitColor": ["pink", "charcoal", "sage", "cream", "berry", "picnic", "cafe", "rose", "starglow", "cherry", "ocean", "autumn", "winter"]
+    "outfitColor": ["pink", "charcoal", "sage", "cream", "berry", "picnic", "cafe", "rose", "starglow", "cherry", "ocean", "autumn", "winter"],
+    "avatar": ["bunny", "cocoa"]
   },
   "defaults": { "base": "bun", "skin": "peach", "hairColor": "espresso", "outfitColor": "pink" },
   "tints": {

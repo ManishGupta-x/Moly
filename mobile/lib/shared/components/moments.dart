@@ -178,14 +178,15 @@ String? gestureSays(Strings s, GestureKind? kind) => switch (kind) {
 String statusText(Strings s, Status? status) =>
     status == null ? s.statusNone : status.kind?.label(s) ?? s.statusUnknown;
 
-/// `10:42 AM` today, `tomorrow 10:42 AM`, `Tue 10:42 AM` otherwise, in the viewer's own time zone.
-String clockTime(BuildContext context, DateTime time) {
+/// `10:42 AM` today, `tomorrow 10:42 AM`, `Tue 10:42 AM` otherwise, in the viewer's own time zone. With [short] tomorrow is
+/// a day of the week too, as on the widgets.
+String clockTime(BuildContext context, DateTime time, {bool short = false}) {
   final locale = Localizations.localeOf(context).toLanguageTag();
   final local = time.toLocal();
   final format = MediaQuery.alwaysUse24HourFormatOf(context) ? DateFormat.Hm(locale) : DateFormat.jm(locale);
   final now = DateTime.now();
   if (DateUtils.isSameDay(local, now)) return format.format(local);
-  if (DateUtils.isSameDay(local, DateTime(now.year, now.month, now.day + 1))) {
+  if (!short && DateUtils.isSameDay(local, DateTime(now.year, now.month, now.day + 1))) {
     return Strings.of(context).tomorrowAt(format.format(local));
   }
   return '${DateFormat.E(locale).format(local)} ${format.format(local)}';
@@ -256,6 +257,8 @@ String failureText(Strings s, ApiFailure failure, {bool sharing = false}) => swi
   'CODE_INVALID' => s.errorCode,
   'TOO_MANY_REQUESTS' => s.errorTooMany,
   'MAIL_UNAVAILABLE' => s.errorMail,
+  'PRICE_CHANGED' => s.errorPrice,
+  'TOO_FEW_HEARTS' => s.errorHearts,
   'INVITE_CLOSED' || 'NOT_FOUND' => s.errorInviteClosed,
   'OWN_INVITE' => s.errorOwnInvite,
   'ALREADY_PAIRED' => s.errorAlreadyPaired,

@@ -26,11 +26,13 @@
 | Colours, spacing, type | [theme.json](../../theme.json) ► `design-system/scripts/generate.mjs` ► Dart, Kotlin, Swift, Android XML |
 | Moments, looks, widget designs, and which plan includes them | [contracts/catalog.json](../../contracts/catalog.json) ► the same generator |
 | Character options | [contracts/character-manifest.json](../../contracts/character-manifest.json), used by app and server |
-| Character pictures | `assets/source/` ► `design-system/scripts/build_art.py` ► `mobile/assets/` |
+| Character pictures | `assets/source/` ► `design-system/scripts/build_art.py` ► `mobile/assets/`. Avatars: `assets/source/avatars/` ► `cut_avatars.py`, which only needs Chrome |
 | Words | `mobile/lib/core/localization/app_en.arb`. Widgets: `strings.xml`, `Localizable.strings` |
 | Widgets | [../widgets/README.md](../widgets/README.md) |
 
 **Timers use the server's clock.** The end of a moment is an absolute time. The app shows what is left by comparing with the server's time from its last answer, so a phone with a wrong clock still counts right. Changing an end sends the version it was based on, and a second phone that was faster wins with `STATUS_CHANGED` instead of being overwritten.
+
+**Hearts belong to one person.** `hearts/Hearts` keeps a wallet and an entry for every plus. `PairService` tells it about a shared moment or a hug inside the same transaction, so what fails or is repeated never counts. What something is worth stands in the catalog, next to the plans.
 
 **Plans belong to a person and cover the pair.** `billing/Plans` looks at both people's purchases on every question, so separating ends the shared part at once and nothing has to be cleaned up. A purchase is unique per shop and reference: sending one twice does nothing, and a second account can't claim it.
 

@@ -1,4 +1,5 @@
-import 'package:flutter/services.dart';
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,10 +9,12 @@ import '../../core/network/api_client.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../shared/components/code_field.dart';
 import '../../shared/components/keep_look.dart';
 import '../../shared/components/moments.dart';
-import '../../shared/components/moly_character.dart';
 import '../../shared/components/moly_page.dart';
+import '../auth/code_boxes.dart';
+import 'two_places.dart';
 
 /// Create an invite, or enter the code from one.
 class PairScreen extends ConsumerStatefulWidget {
@@ -24,6 +27,7 @@ class PairScreen extends ConsumerStatefulWidget {
 class _PairScreenState extends ConsumerState<PairScreen> {
   final _code = TextEditingController();
   bool _entering = false;
+  bool _joining = false;
   String? _error;
 
   MolyController get _moly => ref.read(molyProvider.notifier);
@@ -59,77 +63,89 @@ class _PairScreenState extends ConsumerState<PairScreen> {
     }
   }
 
+  /// With the eighth letter, or with the button after something went wrong.
   Future<void> _join() async {
+    if (_joining || _code.text.length < InviteCode.length) return;
+    _joining = true;
     setState(() => _error = null);
     try {
       await _moly.claimInvite(_code.text);
       if (mounted) context.go('/invite');
     } on ApiFailure catch (failure) {
       if (mounted) setState(() => _error = failureText(Strings.of(context), failure));
+    } finally {
+      _joining = false;
     }
   }
+
+  void _enter(bool entering) => setState(() {
+    _entering = entering;
+    _error = null;
+    _code.clear();
+  });
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final state = ref.watch(molyProvider);
-    return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              const MolyTopBar(canGoBack: false, showSettings: true),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceGutter),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: MolyTokens.spaceMd,
-                  children: [
-                    Semantics(header: true, child: Text(s.pairTitle, style: context.text.headlineMedium)),
-                    Text(s.pairBody),
-                    const KeepLook(),
-                    if (state.disconnectPending) MolyPanel(child: Text(s.disconnectPending)),
-                    if (state.profile != null)
-                      Center(
-                        child: SizedBox(
-                          width: heroWidth(context) * 0.8,
-                          child: MolyCharacter(look: state.profile!.look, beat: 0),
-                        ),
-                      ),
-                    if (_entering) ...[
-                      TextField(
-                        key: const ValueKey('invite-code'),
-                        controller: _code,
-                        autofocus: true,
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        textCapitalization: TextCapitalization.characters,
-                        textAlign: TextAlign.center,
-                        style: context.text.headlineMedium,
-                        inputFormatters: [LengthLimitingTextInputFormatter(12)],
-                        onSubmitted: (_) => _join(),
-                        decoration: InputDecoration(labelText: s.pairCodeLabel, errorText: _error),
-                      ),
-                      MolyButton(s.pairCodeJoin, onPressed: _join),
-                      MolyButton.soft(s.cancel, onPressed: () async => setState(() => _entering = false)),
-                    ] else ...[
-                      MolyButton(s.pairCreate, onPressed: _create),
-                      MolyButton.soft(s.pairHaveCode, onPressed: () async => setState(() => _entering = true)),
-                      // Not while an ended pairing still has to reach the server.
-                      if (state.profile != null && !state.disconnectPending)
-                        MolyButton(
-                          s.explore,
-                          icon: const MomentIcon('awake', size: 26),
-                          onPressed: () async => _moly.explore(),
-                        ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
+    return PopScope(
+      canPop: !_entering,
+      onPopInvokedWithResult: (popped, _) => popped ? null : _enter(false),
+      child: PageSteps(step: _entering, child: _entering ? _enterCode(s, state) : _choose(s, state)),
+    );
+  }
+
+  Widget _choose(Strings s, MolyState state) => MolyPage(
+    canGoBack: false,
+    showSettings: true,
+    actions: [
+      MolyButton(s.pairCreate, onPressed: _create),
+      MolyButton.soft(s.pairHaveCode, onPressed: () async => _enter(true)),
+      // Not while an ended pairing still has to reach the server.
+      if (state.profile != null && !state.disconnectPending)
+        TextButton(onPressed: _moly.explore, child: Text(s.explore)),
+    ],
+    children: [
+      const SizedBox(height: MolyTokens.spaceXl),
+      if (state.profile case final me?) TwoPlaces(mine: me.look),
+      const SizedBox(height: MolyTokens.spaceXl),
+      PairTitle(s.pairTitle, body: s.pairBody),
+      const SizedBox(height: MolyTokens.spaceMd),
+      const KeepLook(),
+      if (state.disconnectPending) MolyPanel(child: Text(s.disconnectPending)),
+    ],
+  );
+
+  Widget _enterCode(Strings s, MolyState state) {
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
+    return MolyPage(
+      onBack: () => _enter(false),
+      children: [
+        SizedBox(height: typing ? MolyTokens.spaceXs : MolyTokens.spaceXl),
+        if (state.profile case final me?) TwoPlaces(mine: me.look, small: typing),
+        SizedBox(height: typing ? MolyTokens.spaceMd : MolyTokens.spaceXl),
+        PairTitle(s.pairCodeTitle),
+        const SizedBox(height: MolyTokens.spaceLg),
+        CodeBoxes.invite(
+          key: const ValueKey('invite-code'),
+          controller: _code,
+          label: s.pairCodeLabel,
+          error: _error,
+          onChanged: (code) {
+            if (code.length == InviteCode.length) {
+              unawaited(_join());
+            } else if (_error != null) {
+              setState(() => _error = null);
+            }
+          },
         ),
-      ),
+        const SizedBox(height: MolyTokens.spaceLg),
+        ValueListenableBuilder(
+          valueListenable: _code,
+          builder: (context, code, _) =>
+              MolyButton(s.pairCodeJoin, onPressed: code.text.length < InviteCode.length ? null : _join),
+        ),
+      ],
     );
   }
 }

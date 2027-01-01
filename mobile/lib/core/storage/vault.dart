@@ -47,6 +47,14 @@ class Vault {
   Future<Json?> get cachedAccess => _json('access-level');
   Future<void> cacheAccess(Json? access) => _write('access-level', access);
 
+  /// The last answer about the wallet, to look at without a connection.
+  Future<Json?> get cachedHearts => _json('hearts');
+  Future<void> cacheHearts(Json? hearts) => _write('hearts', hearts);
+
+  /// The last day that greeted someone with their streak. It does so once.
+  Future<String?> get greeted => _storage.read(key: 'greeted');
+  Future<void> saveGreeted(String day) => _storage.write(key: 'greeted', value: day);
+
   /// A disconnection asked for while offline. It is repeated until the server has it.
   Future<String?> get pendingDisconnect => _storage.read(key: 'disconnect');
   Future<void> savePendingDisconnect(String? pairId) => _storage.write(key: 'disconnect', value: pairId);
@@ -62,9 +70,13 @@ class Vault {
   Future<String?> get language => _storage.read(key: 'language');
   Future<void> saveLanguage(String? language) => _storage.write(key: 'language', value: language);
 
+  /// The partner's gesture that somebody doesn't want to see any more on this phone.
+  Future<String?> get putAway => _storage.read(key: 'put-away');
+  Future<void> savePutAway(String gesture) => _storage.write(key: 'put-away', value: gesture);
+
   /// Forgets the account. A pending disconnection survives, so that it is finished after the next sign-in.
   Future<void> clear() async {
-    for (final key in ['access', 'refresh', 'pair', 'profile', 'access-level', 'agreement']) {
+    for (final key in ['access', 'refresh', 'pair', 'profile', 'access-level', 'agreement', 'put-away', 'hearts']) {
       await _storage.delete(key: key);
     }
   }

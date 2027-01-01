@@ -90,6 +90,7 @@ Looks and purchases stay in the database and are there again after the next upda
 | Switch in `.env` | Default | Turn it on when |
 |---|---|---|
 | `MOLY_NEW_MOMENTS` | off | Both people of every couple have an app that knows the new moments |
+| `MOLY_HEARTS` | off | The README and the privacy policy say what is kept for them (D52), and every phone has an app that knows them. Switching it off again hides them and keeps every balance |
 | `MOLY_BILLING` | off, and not passed on by `compose.yaml` | A real shop is built and prices are approved. `sandbox` is refused in production |
 
 ## Backups

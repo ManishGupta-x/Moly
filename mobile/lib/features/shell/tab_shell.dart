@@ -5,11 +5,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/strings.dart';
+import '../../core/state/hearts.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
+import '../hearts/daily_greeting.dart';
 import 'tab_sign.dart';
 
-/// The three places of a paired or curious person.
+/// The places of a paired or curious person: three, and the shop where there are Hearts.
 class TabShell extends ConsumerWidget {
   const TabShell(this.tabs, {super.key});
 
@@ -19,6 +21,15 @@ class TabShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
     final previewing = ref.watch(molyProvider.select((state) => state.previewing));
+    // The shop closes again when a server turns out to have no Hearts. Its place among the tabs stays.
+    final hearts = ref.watch(heartsOnProvider);
+    final shop = hearts && (ref.watch(heartsProvider.select((known) => known != null)) || previewing);
+    final shown = [
+      (0, TabSign.home, s.tabHome),
+      (1, TabSign.widgets, s.tabWidgets),
+      if (shop) (2, TabSign.shop, s.tabShop),
+      (hearts ? 3 : 2, TabSign.personalize, s.tabPersonalize),
+    ];
     final here = tabs.currentIndex;
     return PopScope(
       canPop: here == 0 && !previewing,
@@ -28,11 +39,11 @@ class TabShell extends ConsumerWidget {
       },
       child: Scaffold(
         extendBody: true, // pages pass behind the floating bar
-        body: tabs,
+        body: DailyGreeting(atHome: here == 0, child: tabs),
         bottomNavigationBar: SlidingTabs(
-          here: here,
-          onChoose: (tab) => tabs.goBranch(tab, initialLocation: tab == here),
-          tabs: [(TabSign.home, s.tabHome), (TabSign.widgets, s.tabWidgets), (TabSign.personalize, s.tabPersonalize)],
+          here: max(0, shown.indexWhere((tab) => tab.$1 == here)),
+          onChoose: (tab) => tabs.goBranch(shown[tab].$1, initialLocation: shown[tab].$1 == here),
+          tabs: [for (final (_, sign, name) in shown) (sign, name)],
         ),
       ),
     );
@@ -83,7 +94,10 @@ class _SlidingTabsState extends State<SlidingTabs> {
         : _dragging
         ? const Duration(milliseconds: 90)
         : const Duration(milliseconds: 380);
-    final below = max(12.0, MediaQuery.viewPaddingOf(context).bottom - 6);
+    final edge = MediaQuery.viewPaddingOf(context).bottom;
+    final away = awayFromButtons(context);
+    // The thin line for swiping may come a little closer.
+    final below = away > 0 ? edge + away : max(12.0, edge - 6);
     return DecoratedBox(
       // Words that pass behind the bar fade out instead of showing below it.
       decoration: BoxDecoration(
@@ -200,10 +214,18 @@ class _Tab extends StatelessWidget {
                   child: TabPicture(sign, chosen: now, color: color),
                 ),
                 const SizedBox(height: 2),
-                FittedBox(
-                  child: Text(
-                    label,
-                    style: context.text.labelSmall!.copyWith(color: color, fontSize: 11.5, fontWeight: FontWeight.w600),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 5), // from the edge of the highlight
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      style: context.text.labelSmall!.copyWith(
+                        color: color,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
               ],

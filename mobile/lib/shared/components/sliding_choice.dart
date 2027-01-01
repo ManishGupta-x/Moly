@@ -1,7 +1,12 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import 'liveliness.dart';
 
 /// One of two to four short things, side by side. The highlight slides to the chosen one, like in the tabs.
 class SlidingChoice<T extends Enum> extends StatelessWidget {
@@ -123,30 +128,99 @@ class SlidingChoice<T extends Enum> extends StatelessWidget {
   }
 }
 
-/// Turns its colors around on the highlight, so that it can be read on both.
-class _Badge extends StatelessWidget {
+/// Turns its colors around on the highlight, so that it can be read on both. Until its option is chosen it hops now and
+/// then while a light passes over it. Being chosen is worth one more hop, and after that it rests.
+class _Badge extends ConsumerStatefulWidget {
   const _Badge(this.words, {required this.on});
 
   final String words;
   final bool on;
 
   @override
+  ConsumerState<_Badge> createState() => _BadgeState();
+}
+
+class _BadgeState extends ConsumerState<_Badge> with SingleTickerProviderStateMixin {
+  /// When the hop begins and ends. The rest of the time nothing moves.
+  static const _from = 0.2, _to = 0.48;
+
+  late final _time = AnimationController(vsync: this, duration: const Duration(milliseconds: 3600));
+
+  @override
+  void didUpdateWidget(_Badge old) {
+    super.didUpdateWidget(old);
+    if (widget.on == old.on) return;
+    _time.value = _from;
+    if (widget.on && !MediaQuery.disableAnimationsOf(context)) unawaited(_time.animateTo(_to));
+  }
+
+  @override
+  void dispose() {
+    _time.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final (back, front) = (context.moly.fill, context.colors.onPrimary);
-    return AnimatedContainer(
-      duration: context.feedback,
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: ShapeDecoration(color: on ? front : back, shape: const StadiumBorder()),
-      child: Text(
-        words,
-        maxLines: 1,
-        style: context.text.labelSmall!.copyWith(
-          fontSize: 11,
-          height: 15 / 11,
-          fontWeight: FontWeight.w700,
-          color: on ? back : front,
+    final still = MediaQuery.disableAnimationsOf(context);
+    if (ref.watch(livelyProvider) && !still && !widget.on && !_time.isAnimating) _time.repeat();
+    if (still && _time.isAnimating) _time.reset();
+    return AnimatedBuilder(
+      animation: _time,
+      builder: (context, pill) {
+        final hop = ((_time.value - _from) / (_to - _from)).clamp(0.0, 1.0);
+        return Transform.rotate(
+          angle: 0.1 * sin(4 * pi * hop) * (1 - hop),
+          child: Transform.scale(
+            scale: 1 + 0.12 * sin(pi * hop),
+            alignment: AlignmentDirectional.centerStart, // away from the word in front of it
+            child: CustomPaint(
+              foregroundPainter: _Light(hop, widget.on ? back.withValues(alpha: 0.3) : front.withValues(alpha: 0.5)),
+              child: pill,
+            ),
+          ),
+        );
+      },
+      child: AnimatedContainer(
+        duration: context.feedback,
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        decoration: ShapeDecoration(color: widget.on ? front : back, shape: const StadiumBorder()),
+        child: Text(
+          widget.words,
+          maxLines: 1,
+          style: context.text.labelSmall!.copyWith(
+            fontSize: 11,
+            height: 15 / 11,
+            fontWeight: FontWeight.w700,
+            color: widget.on ? back : front,
+          ),
         ),
       ),
     );
   }
+}
+
+/// A slanted light that passes over a pill, from one end to the other.
+class _Light extends CustomPainter {
+  const _Light(this.at, this.color);
+
+  /// From 0 to 1. It can't be seen at either.
+  final double at;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (at <= 0 || at >= 1) return;
+    final width = size.height * 1.3;
+    final band = Rect.fromLTWH((size.width + 2 * width) * at - width, 0, width, size.height);
+    final none = color.withValues(alpha: 0);
+    canvas
+      ..clipRRect(RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(size.height / 2)))
+      ..skew(-0.35, 0)
+      ..drawRect(band, Paint()..shader = LinearGradient(colors: [none, color, none]).createShader(band));
+  }
+
+  @override
+  bool shouldRepaint(_Light old) => old.at != at || old.color != color;
 }

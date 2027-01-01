@@ -8,7 +8,7 @@ Neither Android nor iOS lets an app redraw a home-screen widget whenever it want
 | Both | After this phone disconnects or logs out, the partner's name and picture are deleted from it at once | How soon the *other* phone notices (its next refresh) |
 | Both | An older answer never replaces a newer one | Taking an ended moment off the screen at the exact minute |
 | Both | The age next to a moment keeps counting while Moly isn't running, or the widget says at what time it was shared | The age can be up to a minute behind |
-| Android | A redraw is requested right after the open app receives a change | Background refresh about every 30 to 60 minutes: it is requested every 30, and Android may hold a lone job for up to 31 more. Doze, battery saver and some manufacturers delay it, and a force-stopped app gets none |
+| Android | A redraw is requested right after the open app receives a change | While the phone is in use it asks every one to two minutes, and right away when it is picked up after a while (D49). While the phone sleeps it doesn't ask. Below that is a refresh requested every 30 minutes, which Android may hold for up to 31 more. Battery saver and some manufacturers delay both, and a force-stopped app gets none |
 | iOS | The timeline contains the end of the moment, so no refresh is needed to remove it | Reloads come from a daily budget, typically 40 to 70 for a widget people look at often |
 
 Moments that people plan around (a meeting, free for a call, …) always print their end, so a late redraw still can't suggest that they go on.
@@ -65,7 +65,7 @@ RefreshWorker / TimelineProvider ──GET /v1/widget/snapshot with the widget's
 
 **iPhone, built on 2026-12-30:** the app tells the server its addresses (`PUT /v1/me/device`, with a `widgetToken` from iOS 26 on). A push says only "there is news". `Push.swift` then fetches the snapshot and redraws every widget, or tells the open app. Nothing is shown and nobody is asked for permission (D31). `PracticePush.swift` exists only in simulators.
 
-**Still missing:** a sender on the server, and a paid Apple Developer account for its key. There is no Firebase account for Android either. The backend queues a hint for each change and marks it `PUSH_NOT_CONFIGURED`. Until then the app asks every 20 seconds while it is open, and widgets refresh about every 30 to 60 minutes. Push would make updates faster but not instant: normal-priority messages wait during Doze, and high priority is reserved for visible notifications, which Moly doesn't send for moments.
+**Still missing:** a sender on the server, and a paid Apple Developer account for its key. There is no Firebase account for Android either. The backend queues a hint for each change and marks it `PUSH_NOT_CONFIGURED`. Until then the app asks every 20 seconds while it is open, Android's widgets every one to two minutes while the phone is in use, and the iPhone's about every 30 to 60 minutes. Push would make updates faster but not instant: normal-priority messages wait during Doze, and high priority is reserved for visible notifications, which Moly doesn't send for moments.
 
 What Apple offers, read on 2026-12-30:
 

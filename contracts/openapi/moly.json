@@ -252,34 +252,6 @@
         }
       }
     },
-    "/v1/purchases" : {
-      "post" : {
-        "tags" : [ "plan-controller" ],
-        "operationId" : "purchase",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/Receipt"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PlanView"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/widget/gesture" : {
       "post" : {
         "tags" : [ "pair-controller" ],
@@ -309,6 +281,34 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/WidgetSnapshot"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/purchases" : {
+      "post" : {
+        "tags" : [ "plan-controller" ],
+        "operationId" : "purchase",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Receipt"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanView"
                 }
               }
             }
@@ -457,6 +457,106 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Invite"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/hearts/unlock" : {
+      "post" : {
+        "tags" : [ "hearts-controller" ],
+        "operationId" : "unlock",
+        "parameters" : [ {
+          "name" : "zone",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Unlock"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HeartsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/hearts/collect" : {
+      "post" : {
+        "tags" : [ "hearts-controller" ],
+        "operationId" : "collect",
+        "parameters" : [ {
+          "name" : "zone",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Collect"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HeartsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/hearts/check-in" : {
+      "post" : {
+        "tags" : [ "hearts-controller" ],
+        "operationId" : "checkIn",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CheckIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HeartsView"
                 }
               }
             }
@@ -730,6 +830,59 @@
           }
         }
       }
+    },
+    "/v1/hearts" : {
+      "get" : {
+        "tags" : [ "hearts-controller" ],
+        "operationId" : "view_1",
+        "parameters" : [ {
+          "name" : "zone",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HeartsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/hearts/history" : {
+      "get" : {
+        "tags" : [ "hearts-controller" ],
+        "operationId" : "history",
+        "parameters" : [ {
+          "name" : "before",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HistoryView"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components" : {
@@ -989,6 +1142,50 @@
           }
         }
       },
+      "WidgetGesture" : {
+        "type" : "object",
+        "properties" : {
+          "pairId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "MISS_YOU_TOO", "HUG", "KISS", "HI", "FREE_NOW", "BUSY_NOW" ]
+          }
+        },
+        "required" : [ "kind", "pairId" ]
+      },
+      "WidgetSnapshot" : {
+        "type" : "object",
+        "properties" : {
+          "pairId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "revision" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "serverTime" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "togetherSince" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "partner" : {
+            "$ref" : "#/components/schemas/Partner"
+          },
+          "reaction" : {
+            "$ref" : "#/components/schemas/Reaction"
+          },
+          "canSend" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "Receipt" : {
         "type" : "object",
         "properties" : {
@@ -1141,6 +1338,142 @@
         },
         "required" : [ "code" ]
       },
+      "Unlock" : {
+        "type" : "object",
+        "properties" : {
+          "item" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          },
+          "price" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "item", "price" ]
+      },
+      "HeartsView" : {
+        "type" : "object",
+        "properties" : {
+          "balance" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "streak" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "best" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "returned" : {
+            "type" : "boolean"
+          },
+          "waiting" : {
+            "$ref" : "#/components/schemas/Waiting"
+          },
+          "earnedToday" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "daily" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weekly" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "achievements" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Progress"
+            }
+          },
+          "avatars" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Item"
+            }
+          }
+        }
+      },
+      "Item" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "price" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "owned" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "Progress" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "goal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reward" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "progress" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reachedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "Waiting" : {
+        "type" : "object",
+        "properties" : {
+          "day" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "hearts" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "Collect" : {
+        "type" : "object",
+        "properties" : {
+          "achievement" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "achievement" ]
+      },
+      "CheckIn" : {
+        "type" : "object",
+        "properties" : {
+          "zone" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "zone" ]
+      },
       "VerifyRequest" : {
         "type" : "object",
         "properties" : {
@@ -1237,47 +1570,42 @@
         },
         "required" : [ "expectedVersion", "pairId" ]
       },
-      "WidgetGesture" : {
+      "Entry" : {
         "type" : "object",
         "properties" : {
-          "pairId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "kind" : {
-            "type" : "string",
-            "enum" : [ "MISS_YOU_TOO", "HUG", "KISS", "HI", "FREE_NOW", "BUSY_NOW" ]
-          }
-        },
-        "required" : [ "kind", "pairId" ]
-      },
-      "WidgetSnapshot" : {
-        "type" : "object",
-        "properties" : {
-          "pairId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "revision" : {
+          "id" : {
             "type" : "integer",
             "format" : "int64"
           },
-          "serverTime" : {
+          "amount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "VISIT", "WEEK", "ACHIEVEMENT", "UNLOCK" ]
+          },
+          "about" : {
+            "type" : "string"
+          },
+          "at" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "HistoryView" : {
+        "type" : "object",
+        "properties" : {
+          "entries" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Entry"
+            }
           },
-          "togetherSince" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "partner" : {
-            "$ref" : "#/components/schemas/Partner"
-          },
-          "reaction" : {
-            "$ref" : "#/components/schemas/Reaction"
-          },
-          "canSend" : {
-            "type" : "boolean"
+          "next" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },

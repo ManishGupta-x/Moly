@@ -33,6 +33,7 @@ services:
       MOLY_MAIL_HOST: mail
       MOLY_API_DOCS: "true"
       MOLY_NEW_MOMENTS: "true"
+      MOLY_HEARTS: "true"
       MOLY_BILLING: sandbox # a shop without money, never in production
     ports: ["127.0.0.1:8080:8080"]
 

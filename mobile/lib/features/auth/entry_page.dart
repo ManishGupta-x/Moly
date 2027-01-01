@@ -105,10 +105,7 @@ class EntryPage extends StatelessWidget {
         phoneFont(TextStyle(fontSize: size, height: height / size, fontWeight: weight, color: color));
 
     return AnnotatedRegion(
-      value: SystemUiOverlayStyle.dark.copyWith(
-        statusBarColor: Colors.transparent,
-        systemNavigationBarColor: Colors.transparent,
-      ),
+      value: phoneEdges(dark: false),
       child: Theme(
         data: theme.copyWith(
           colorScheme: theme.colorScheme.copyWith(onSurface: _ink),

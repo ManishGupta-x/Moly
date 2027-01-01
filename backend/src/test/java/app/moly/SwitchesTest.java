@@ -9,8 +9,8 @@ import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.test.context.TestPropertySource;
 
-/** The server as it is delivered: new moments and the shop are off until someone decides otherwise. */
-@TestPropertySource(properties = { "moly.new-moments=false", "moly.billing=off" })
+/** The server as it is delivered: new moments, the shop and Hearts are off until someone decides otherwise. */
+@TestPropertySource(properties = { "moly.new-moments=false", "moly.billing=off", "moly.hearts=false" })
 class SwitchesTest extends ApiTest {
 
 	@Test
@@ -29,6 +29,29 @@ class SwitchesTest extends ApiTest {
 		assertThat(plan.get("billing").asString()).isEqualTo("OFF");
 		assertThat(plan.get("prices")).isEmpty();
 		assertThat(plan.get("level").asString()).isEqualTo("fond");
+	}
+
+	@Test
+	void withoutHeartsNothingIsCountedOrKept() {
+		var mira = person("mira");
+		var pairId = pair(mira, person("kai"));
+		mira.get("/v1/hearts").refused(404, "NOT_FOUND");
+		mira.get("/v1/hearts/history").refused(404, "NOT_FOUND");
+		mira.post("/v1/hearts/check-in", Map.of("zone", "Asia/Kolkata")).refused(404, "NOT_FOUND");
+		mira.post("/v1/hearts/unlock", Map.of("item", "bunny", "price", 200)).refused(404, "NOT_FOUND");
+		mira.post("/v1/hearts/collect", Map.of("achievement", "hello")).refused(404, "NOT_FOUND");
+		mira.share(pairId, "AWAKE").ok();
+		mira.send(pairId, "HUG").ok();
+		assertThat(db.sql("select count(*) from wallets").query(Integer.class).single()).isZero();
+	}
+
+	@Test
+	void whatSomeoneUnlockedStaysTheirsWhileHeartsAreOff() {
+		var mira = person("mira");
+		mira.saveCharacter("mira", Map.of("avatar", "cocoa")).refused(403, "NOT_UNLOCKED");
+		db.sql("""
+				insert into heart_entries (user_id, amount, reason, about, created_at) select id, -150, 'UNLOCK', 'cocoa', now() from users""").update();
+		mira.saveCharacter("mira", Map.of("avatar", "cocoa")).ok();
 	}
 
 	@Test

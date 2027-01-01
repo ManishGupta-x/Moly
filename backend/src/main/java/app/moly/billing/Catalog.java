@@ -11,7 +11,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** The same contracts/catalog.json the apps draw their locks from. */
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record Catalog(Map<String, Offer> offers, Map<String, Level> outfits) {
+public record Catalog(Map<String, Offer> offers, Map<String, Level> outfits, Hearts hearts) {
 
 	/** What a plan unlocks. Each level includes the ones before it. */
 	public enum Level {
@@ -25,6 +25,18 @@ public record Catalog(Map<String, Offer> offers, Map<String, Level> outfits) {
 
 	/** @param period {@code month}, {@code year} or {@code lifetime} */
 	public record Offer(String plan, Level level, String period) {
+	}
+
+	/**
+	 * What coming by is worth, each seventh day in a row, and every achievement.
+	 *
+	 * @param avatars what can be unlocked, and its price. Each is a choice for {@code avatar} in character-manifest.json
+	 */
+	public record Hearts(int daily, int weekly, Map<String, Achievement> achievements, Map<String, Integer> avatars) {
+	}
+
+	/** @param reward what it earns, once */
+	public record Achievement(int goal, int reward) {
 	}
 
 	@Configuration

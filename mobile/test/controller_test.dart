@@ -15,6 +15,51 @@ import 'package:moly/core/storage/vault.dart';
 import 'fakes.dart';
 
 void main() {
+  test('an avatar goes over whatever the server has, also when another phone changed it', () async {
+    var stored = <String, String>{...look, 'hairColor': 'rose', 'outfitColor': 'picnic'};
+    final saved = <Json>[];
+    final server = FakeServer()
+      ..routes['GET /me'] = ((_) => (200, {...profileJson, 'nickname': 'Robin', 'look': stored}))
+      // The pair shows what is worn. An outfit whose plan has ended isn't, but it is still there.
+      ..routes['GET /pair'] = ((_) {
+        final pair = pairJson(revision: 1 + saved.length);
+        return (
+          200,
+          {
+            ...pair,
+            'me': {
+              ...pair['me'] as Json,
+              'look': {...stored, 'outfitColor': 'pink'},
+            },
+          },
+        );
+      })
+      ..routes['PUT /me/character'] = ((request) {
+        saved.add(request.data as Json);
+        stored = ((request.data as Json)['look'] as Map).cast();
+        return (200, {...profileJson, 'look': stored});
+      });
+    final (container, _) = await phone(server);
+    final moly = container.read(molyProvider.notifier);
+    stored = {...stored, 'skin': 'cocoa'}; // on another phone
+    await moly.dress('bunny');
+    expect(saved.single['nickname'], 'Robin');
+    expect(saved.single['look'], {
+      ...look,
+      'hairColor': 'rose',
+      'outfitColor': 'picnic',
+      'skin': 'cocoa',
+      'avatar': 'bunny',
+    });
+    expect(container.read(molyProvider).profile!.look.avatar, 'bunny');
+    await moly.dress(null);
+    expect(saved.last['look'], {...look, 'hairColor': 'rose', 'outfitColor': 'picnic', 'skin': 'cocoa'});
+
+    server.routes['PUT /me/character'] = (_) => (403, {'code': 'NOT_UNLOCKED'});
+    await expectLater(moly.dress('cocoa'), throwsA(isA<ApiFailure>()));
+    expect(container.read(molyProvider).profile!.look.avatar, isNull);
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
   late FakeServer server;
   setUp(() => server = FakeServer());
@@ -399,6 +444,30 @@ void main() {
       }).favorites,
       [StatusKind.awake],
       reason: 'deleted elsewhere',
+    );
+  });
+
+  test('a hug that was put away stays away, also after a new start, and the next one is shown', () async {
+    Json hug(String id) => {...statusJson('HUG'), 'id': id};
+    server.routes['GET /pair'] = (_) => (200, pairJson(reaction: hug('g1')));
+    final (phone1, widget) = await phone(server);
+    final moly = phone1.read(molyProvider.notifier);
+    await moly.putAway(phone1.read(molyProvider).pair!.gesture!);
+    expect(phone1.read(molyProvider).pair!.gesture, isNull);
+    expect(widget.changes, contains(('put away', 'g1')));
+    server.routes['GET /pair'] = (_) => (200, pairJson(revision: 2, reaction: hug('g1')));
+    await moly.refresh();
+    expect(phone1.read(molyProvider).pair!.gesture, isNull, reason: 'the server still sends it');
+    expect(await phone1.read(vaultProvider).putAway, 'g1');
+    final (phone2, _) = await phone(server, stored: {'put-away': 'g1'});
+    expect(phone2.read(molyProvider).pair!.gesture, isNull);
+    server.routes['GET /pair'] = (_) => (200, pairJson(revision: 3, reaction: hug('g2')));
+    await phone2.read(molyProvider.notifier).refresh();
+    expect(phone2.read(molyProvider).pair!.gesture!.id, 'g2');
+    expect(
+      server.requests.where((r) => r.method != 'GET' && r.path.contains('pair')),
+      isEmpty,
+      reason: 'nobody is told',
     );
   });
 

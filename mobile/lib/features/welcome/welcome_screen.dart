@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,10 +29,7 @@ class WelcomeScreen extends ConsumerWidget {
         style.copyWith(minimumSize: const WidgetStatePropertyAll(Size(MolyTokens.minTapSize, 54)));
 
     return AnnotatedRegion(
-      value: SystemUiOverlayStyle.dark.copyWith(
-        statusBarColor: Colors.transparent,
-        systemNavigationBarColor: Colors.transparent,
-      ),
+      value: phoneEdges(dark: false),
       child: Scaffold(
         backgroundColor: Colors.white,
         body: DecoratedBox(

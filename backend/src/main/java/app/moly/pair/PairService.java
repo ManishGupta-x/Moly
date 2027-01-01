@@ -4,6 +4,7 @@ import app.moly.common.ApiException;
 import app.moly.common.Audit;
 import app.moly.common.Crypto;
 import app.moly.common.Sql;
+import app.moly.hearts.Hearts;
 import app.moly.pair.Moments.InteractionKind;
 import app.moly.pair.Moments.Own;
 import app.moly.pair.Moments.StatusKind;
@@ -31,13 +32,15 @@ public class PairService {
 	private final Crypto crypto;
 	private final Audit audit;
 	private final Clock clock;
+	private final Hearts hearts;
 
-	PairService(JdbcClient db, PairStore pairs, Crypto crypto, Audit audit, Clock clock) {
+	PairService(JdbcClient db, PairStore pairs, Crypto crypto, Audit audit, Clock clock, Hearts hearts) {
 		this.db = db;
 		this.pairs = pairs;
 		this.crypto = crypto;
 		this.audit = audit;
 		this.clock = clock;
+		this.hearts = hearts;
 	}
 
 	/** {@code pairId} is what the client believes. A write meant for an earlier pairing must not land in a later one. */
@@ -70,6 +73,7 @@ public class PairService {
 					  version = s.version + 1""")
 					.params(m.coupleId(), write.userId(), kind.name(), own == null ? null : own.title().strip(),
 							own == null ? null : own.sign(), Sql.ts(now), Sql.ts(now.plus(life))).update();
+			hearts.shared(write.userId(), kind.name());
 		});
 	}
 
@@ -122,6 +126,9 @@ public class PairService {
 			db.sql("insert into interactions (id, couple_id, actor_id, kind, created_at, expires_at) values (?, ?, ?, ?, ?, ?)")
 					.params(UUID.randomUUID(), m.coupleId(), write.userId(), kind.name(), Sql.ts(now),
 							Sql.ts(now.plus(kind.life))).update();
+			if (kind == InteractionKind.HUG) {
+				hearts.hugged(write.userId());
+			}
 		});
 	}
 
@@ -178,6 +185,7 @@ public class PairService {
 		for (var table : new String[] { "current_status", "interactions", "events" }) {
 			db.sql("delete from " + table + " where couple_id = ?").param(m.coupleId()).update();
 		}
+		hearts.separated(m.coupleId());
 		audit.record(userId, "DISCONNECTED");
 	}
 

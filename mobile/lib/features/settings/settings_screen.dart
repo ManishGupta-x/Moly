@@ -7,6 +7,7 @@ import '../../core/legal.dart';
 import '../../core/localization/strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/state/appearance.dart';
+import '../../core/state/hearts.dart';
 import '../../core/state/language.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
@@ -86,6 +87,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           MolyButton.soft(s.widgetsTitle, onPressed: () async => context.go('/widgets')),
           const SizedBox(height: MolyTokens.spaceSm),
         ],
+        if (pair != null && ref.watch(heartsProvider.select((hearts) => hearts != null))) ...[
+          SwitchListTile(
+            key: const ValueKey('streak'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(s.streakShow, style: context.text.labelLarge),
+            value: ref.watch(appearanceProvider.select((look) => look.streak)),
+            onChanged: (shown) =>
+                ref.read(appearanceProvider.notifier).save(ref.read(appearanceProvider).copyWith(streak: shown)),
+          ),
+          SwitchListTile(
+            key: const ValueKey('sounds'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(s.sounds, style: context.text.labelLarge),
+            value: ref.watch(appearanceProvider.select((look) => look.sounds)),
+            onChanged: (on) =>
+                ref.read(appearanceProvider.notifier).save(ref.read(appearanceProvider).copyWith(sounds: on)),
+          ),
+          const SizedBox(height: MolyTokens.spaceSm),
+        ],
         MolyButton.soft(s.plans, onPressed: () => context.push('/plans')),
         const SizedBox(height: MolyTokens.spaceSm),
         Text(s.settingsAccessibility, style: context.text.bodySmall),
@@ -142,7 +162,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         const Center(child: MolyWordmark(size: 22)),
         const SizedBox(height: MolyTokens.spaceXs),
         Text(
-          s.settingsVersion('$appVersion ($appBuild)'),
+          s.settingsVersion(appVersion),
           key: const ValueKey('version'),
           textAlign: TextAlign.center,
           style: context.text.bodySmall,

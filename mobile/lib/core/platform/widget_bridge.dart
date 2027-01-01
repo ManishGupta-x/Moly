@@ -112,6 +112,9 @@ class WidgetBridge {
   /// that isn't possible, like on Android so far.
   Future<Json?> get addresses async => (await _invoke<Map<dynamic, dynamic>>('addresses'))?.cast<String, dynamic>();
 
+  /// Where the phone is, like `Asia/Kolkata`. It decides when a day begins. Null where nobody can tell.
+  Future<String?> get timeZone => _invoke<String>('timeZone');
+
   /// Calls [onNews] when a push arrives while the app is open. When it isn't, the widget's side handles it alone.
   void listen({required void Function() onNews, required void Function() onAddresses}) =>
       _channel.setMethodCallHandler((call) async {
@@ -121,6 +124,9 @@ class WidgetBridge {
 
   /// Removes the partner from every widget and ends its background access.
   Future<void> clear() => _inOrder(() => _invoke<void>('clear'));
+
+  /// This gesture isn't shown any more, also when the widget fetches it again.
+  Future<void> putAway(String gesture) => _inOrder(() => _invoke<void>('putAway', {'gesture': gesture}));
 
   Future<bool> get hidden async => await _invoke<bool>('isHidden') ?? false;
   Future<void> setHidden(bool hidden) => _invoke('setHidden', {'hidden': hidden});

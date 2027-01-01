@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -77,10 +76,13 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
     final plan => plan,
   };
 
+  /// Above the bar, which has a line over its button here.
+  void _say(String text, [NoteKind kind = NoteKind.info]) => showNote(context, text, kind: kind, lift: BottomBar.hint);
+
   Future<void> _buy(Offer offer) async {
     final s = Strings.of(context);
     if (ref.read(molyProvider).phase == Phase.guest) {
-      showNote(context, s.planNeedsAccount);
+      _say(s.planNeedsAccount);
       return connect(context, ref, next: '/plans');
     }
     final shop = ref.read(accessProvider.notifier);
@@ -89,15 +91,15 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
       // One plan covers both, and the partner may have bought it a moment ago. Nobody pays twice for that.
       access = await shop.check();
     } on ApiFailure catch (failure) {
-      if (mounted) showNote(context, failureText(s, failure), kind: NoteKind.problem);
+      if (mounted) _say(failureText(s, failure), NoteKind.problem);
       return;
     }
     if (!mounted) return;
     if (_covered(access, offer)) {
-      return showNote(context, access.source == 'PARTNER' ? s.planThroughPartner : s.planRestored, kind: NoteKind.done);
+      return _say(access.source == 'PARTNER' ? s.planThroughPartner : s.planRestored, NoteKind.done);
     }
     // Only the test shop exists so far. Google Play and the App Store take its place once they are approved.
-    if (access.billing != 'SANDBOX') return showNote(context, s.planOff);
+    if (access.billing != 'SANDBOX') return _say(s.planOff);
     final running = access.source == 'OWN' && access.until != null && offer.period == 'lifetime';
     final sure = await ask(
       context,
@@ -110,7 +112,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
     try {
       await shop.verify('SANDBOX', '${offer.id}:${ApiClient.newKey()}');
     } on ApiFailure catch (failure) {
-      if (mounted) showNote(context, failureText(s, failure), kind: NoteKind.problem);
+      if (mounted) _say(failureText(s, failure), NoteKind.problem);
     }
   }
 
@@ -119,7 +121,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
     if (!mounted) return;
     final s = Strings.of(context);
     final own = ref.read(accessProvider).source == 'OWN';
-    showNote(context, own ? s.planRestored : s.planNothing, kind: own ? NoteKind.done : NoteKind.info);
+    _say(own ? s.planRestored : s.planNothing, own ? NoteKind.done : NoteKind.info);
   }
 
   @override
@@ -134,10 +136,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
           : molyTheme(palette),
       child: Builder(
         builder: (context) => AnnotatedRegion(
-          value: (context.moly.palette.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
-            statusBarColor: Colors.transparent,
-            systemNavigationBarColor: Colors.transparent,
-          ),
+          value: phoneEdges(dark: context.moly.palette.dark),
           child: MolyBackdrop(child: _page(context, tried)),
         ),
       ),
@@ -342,8 +341,9 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
     return access.level != PlanLevel.fond && access.level.index >= offer.level.index && !lifetime;
   }
 
+  /// An avatar would cover the outfit.
   static Look _dressed(Look look, String? outfit) =>
-      Catalog.outfits.containsKey(outfit) ? look.with_('outfitColor', outfit!) : look;
+      Catalog.outfits.containsKey(outfit) ? look.without('avatar').with_('outfitColor', outfit!) : look;
 
   String? _price(Strings s, Access access, Offer? offer) {
     if (offer == null) return s.planFree;

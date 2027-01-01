@@ -213,6 +213,7 @@ class PairTest extends ApiTest {
 		assertThat(get("/v1/widget/snapshot", theirs).ok().body().at("/reaction/kind").asString()).isEqualTo("HUG");
 		assertThat(mira.get("/v1/pair").body().at("/partner/status").isNull()).isTrue(); // a hug is not a moment
 
+		pass(Duration.ofSeconds(1));
 		call(HttpMethod.POST, "/v1/widget/gesture", widget, Map.of("pairId", pairId, "kind", "HI"), newKey()).ok();
 		assertThat(mira.get("/v1/pair").body().at("/reaction/kind").asString()).isEqualTo("HI");
 		call(HttpMethod.POST, "/v1/widget/gesture", widget, Map.of("pairId", pairId, "kind", "KISS"), newKey())
