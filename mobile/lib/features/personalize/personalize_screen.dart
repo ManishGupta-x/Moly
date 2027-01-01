@@ -25,6 +25,7 @@ import '../../shared/components/sections.dart';
 import '../../shared/components/sliding_choice.dart';
 import '../../shared/components/widget_picture.dart';
 import 'shortcuts.dart';
+import '../shell/tab_top_bar.dart';
 
 enum _Show { home, postcard, widget }
 
@@ -202,6 +203,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
             key: const PageStorageKey('personalize'),
             slivers: [
               RoomHeader(
+                bar: const TabTopBar(),
                 builder: (context, pull) => _Preview(show: _show, style: style, pair: pair, closeness: pull),
               ),
               SliverToBoxAdapter(

@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,13 +10,16 @@ import '../../core/localization/strings.dart';
 import '../../core/state/hearts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../shared/components/moly_page.dart';
 import '../../shared/components/needs_partner.dart';
 import '../../shared/components/sliding_choice.dart';
+import 'heart_ways.dart';
 import 'hearts_parts.dart';
 
 enum _Shelf { avatars, extras, hearts }
 
-/// Avatars and extras to unlock with Hearts. Everything can be looked at, also without having enough.
+/// Avatars, extras and ways to more Hearts, all on one long page. The choice at the top stays, scrolls to what was
+/// tapped, and follows when the page is scrolled by hand.
 class ShopScreen extends ConsumerStatefulWidget {
   const ShopScreen({super.key});
 
@@ -21,21 +28,66 @@ class ShopScreen extends ConsumerStatefulWidget {
 }
 
 class _ShopScreenState extends ConsumerState<ShopScreen> {
-  _Shelf _shelf = _Shelf.avatars;
+  final _scroll = ScrollController();
+  final _places = {for (final shelf in _Shelf.values) shelf: GlobalKey()};
+  var _shelf = _Shelf.avatars;
 
-  void _choose(_Shelf shelf) {
-    // A page of its own. Coming back, the shelf from before is still there.
-    if (shelf == _Shelf.hearts) {
-      context.push('/hearts');
-    } else {
-      setState(() => _shelf = shelf);
-    }
+  /// What was tapped stays chosen until somebody scrolls by hand. The last shelves may not reach the top.
+  bool _tapped = false;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _to(_Shelf shelf) async {
+    setState(() {
+      _shelf = shelf;
+      _tapped = true;
+    });
+    final still = MediaQuery.disableAnimationsOf(context);
+    final to = _offset(shelf).clamp(0.0, _scroll.position.maxScrollExtent);
+    if (still) return _scroll.jumpTo(to);
+    await _scroll.animateTo(to, duration: const Duration(milliseconds: 520), curve: Curves.easeInOutCubic);
+  }
+
+  /// How far to scroll until it stands at the top.
+  double _offset(_Shelf shelf) {
+    if (shelf == _Shelf.avatars) return 0;
+    final box = _places[shelf]!.currentContext!.findRenderObject()!;
+    return RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
+  }
+
+  bool _scrolled(ScrollNotification scroll) {
+    if (scroll is ScrollStartNotification && scroll.dragDetails != null) _tapped = false;
+    if (scroll is! ScrollUpdateNotification || _tapped || scroll.metrics.axis != Axis.vertical) return false;
+    final now = scroll.metrics;
+    // A shelf counts as soon as it has the upper third. The last one also when there is nothing below it.
+    final seen = now.maxScrollExtent > 0 && now.pixels >= now.maxScrollExtent - 1
+        ? _Shelf.values.last
+        : _Shelf.values.lastWhere(
+            (shelf) => _offset(shelf) <= now.pixels + now.viewportDimension / 3,
+            orElse: () => _Shelf.avatars,
+          );
+    if (seen != _shelf) setState(() => _shelf = seen);
+    return false;
   }
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final avatars = _shelf == _Shelf.avatars;
+    Widget cards(ItemKind kind) => CardGrid(
+      children: [
+        for (final item in ShopItem.of(kind))
+          ItemCard.of(
+            item,
+            s: s,
+            key: ValueKey('item-${item.name}'),
+            onTap: () => context.push('/shop-item?id=${item.name}'),
+          ),
+      ],
+    );
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -64,78 +116,82 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
                 ),
               ),
             ),
-            Expanded(
-              child: SingleChildScrollView(
-                key: const PageStorageKey('shop'),
-                padding: EdgeInsets.fromLTRB(
-                  MolyTokens.spaceGutter,
-                  MolyTokens.spaceSm,
-                  MolyTokens.spaceGutter,
-                  MediaQuery.paddingOf(context).bottom + MolyTokens.spaceMd,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(MolyTokens.spaceGutter, MolyTokens.spaceSm, MolyTokens.spaceGutter, 0),
+              child: Center(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: SlidingChoice(
+                    name: 'shelf',
+                    options: {_Shelf.avatars: s.shopAvatars, _Shelf.extras: s.shopExtras, _Shelf.hearts: s.shopHearts},
+                    selected: _shelf,
+                    onChoose: (shelf) => unawaited(_to(shelf)),
+                  ),
                 ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 480),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SlidingChoice(
-                          name: 'shelf',
-                          options: {
-                            _Shelf.avatars: s.shopAvatars,
-                            _Shelf.extras: s.shopExtras,
-                            _Shelf.hearts: s.shopHearts,
-                          },
-                          selected: _shelf,
-                          onChoose: _choose,
-                        ),
-                        const SizedBox(height: MolyTokens.spaceSm),
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Semantics(
-                              header: true,
-                              child: Text(avatars ? s.shopPickLook : s.shopFinishing, style: context.text.titleMedium),
-                            ),
-                            if (ref.watch(hasWalletProvider))
-                              TextButton(
-                                key: const ValueKey('collection'),
-                                style: TextButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                                  textStyle: buttonFont(15),
-                                ),
-                                onPressed: () => context.push('/collection'),
-                                child: Text(s.collection),
-                              )
-                            else
-                              const SizedBox(height: 52),
-                          ],
-                        ),
-                        AnimatedSwitcher(
-                          duration: context.feedback * 1.5,
-                          layoutBuilder: (now, before) =>
-                              Stack(alignment: Alignment.topCenter, children: [...before, ?now]),
+              ),
+            ),
+            Expanded(
+              child: FadesAtTop(
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: _scrolled,
+                  child: LayoutBuilder(
+                    builder: (context, view) => SingleChildScrollView(
+                      key: const PageStorageKey('shop'),
+                      controller: _scroll,
+                      padding: EdgeInsets.fromLTRB(
+                        MolyTokens.spaceGutter,
+                        FadesAtTop.height,
+                        MolyTokens.spaceGutter,
+                        MediaQuery.paddingOf(context).bottom + MolyTokens.spaceMd,
+                      ),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 480),
                           child: Column(
-                            key: ValueKey(_shelf),
-                            spacing: 12,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              CardGrid(
+                              Wrap(
+                                key: _places[_Shelf.avatars],
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  for (final item in ShopItem.of(avatars ? ItemKind.avatar : ItemKind.extra))
-                                    ItemCard.of(
-                                      item,
-                                      s: s,
-                                      key: ValueKey('item-${item.name}'),
-                                      onTap: () => context.push('/shop-item?id=${item.name}'),
-                                    ),
+                                  Semantics(header: true, child: Text(s.shopPickLook, style: context.text.titleMedium)),
+                                  if (ref.watch(hasWalletProvider))
+                                    TextButton(
+                                      key: const ValueKey('collection'),
+                                      style: TextButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                                        textStyle: buttonFont(15),
+                                      ),
+                                      onPressed: () => context.push('/collection'),
+                                      child: Text(s.collection),
+                                    )
+                                  else
+                                    const SizedBox(height: 52),
                                 ],
                               ),
-                              if (!avatars) _ToAvatars(onTap: () => _choose(_Shelf.avatars)),
+                              cards(ItemKind.avatar),
+                              MolyHeading(s.shopFinishing, key: _places[_Shelf.extras]),
+                              cards(ItemKind.extra),
+                              ConstrainedBox(
+                                key: _places[_Shelf.hearts],
+                                // High enough to reach the top, so that nothing of the shelf above is left in view.
+                                constraints: BoxConstraints(
+                                  minHeight: max(
+                                    0,
+                                    view.maxHeight - MediaQuery.paddingOf(context).bottom - MolyTokens.spaceMd,
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [MolyHeading(s.heartsGet), const HeartWays()],
+                                ),
+                              ),
                             ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -148,55 +204,23 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
   }
 }
 
-/// Extras need somebody who wears them.
-class _ToAvatars extends StatelessWidget {
-  const _ToAvatars({required this.onTap});
+/// What is scrolled away under something that stays fades out there, instead of being cut off.
+class FadesAtTop extends StatelessWidget {
+  const FadesAtTop({required this.child, super.key});
 
-  final VoidCallback onTap;
+  static const height = 14.0;
+
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final shape = BorderRadius.circular(MolyTokens.radiusPanel);
-    return Material(
-      color: context.colors.secondary,
-      borderRadius: shape,
-      child: InkWell(
-        borderRadius: shape,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(MolyTokens.spaceMd),
-          child: Row(
-            spacing: MolyTokens.spaceMd,
-            children: [
-              const Expanded(
-                child: AspectRatio(
-                  aspectRatio: 1,
-                  child: Image(image: AssetImage('assets/hearts/tulip.webp'), excludeFromSemantics: true),
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: MolyTokens.spaceSm,
-                  children: [
-                    Text(s.shopMakeYours, style: context.text.titleMedium),
-                    Row(
-                      spacing: 4,
-                      children: [
-                        Flexible(
-                          child: Text(s.shopViewAvatars, style: buttonFont(15).copyWith(color: context.colors.primary)),
-                        ),
-                        Icon(Icons.arrow_forward_rounded, size: 18, color: context.colors.primary),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ShaderMask(
+    blendMode: BlendMode.dstIn,
+    shaderCallback: (box) => LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      stops: [0, height / box.height],
+      colors: const [Colors.transparent, Colors.black],
+    ).createShader(box),
+    child: child,
+  );
 }

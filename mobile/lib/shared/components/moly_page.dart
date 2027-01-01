@@ -70,7 +70,7 @@ class MolyPage extends StatelessWidget {
             null => null,
             final back => RoundButton(
               Icons.arrow_back_ios_new_rounded,
-              size: 20,
+              size: 19,
               tooltip: Strings.of(context).back,
               onPressed: back,
             ),
@@ -166,9 +166,12 @@ class MolyWordmark extends StatelessWidget {
   );
 }
 
+/// How high everything in a top bar is.
+const barHeight = 40.0;
+
 /// A small round button that stays readable on a picture.
 class RoundButton extends StatelessWidget {
-  const RoundButton(this.icon, {required this.tooltip, required this.onPressed, this.size = 24, super.key});
+  const RoundButton(this.icon, {required this.tooltip, required this.onPressed, this.size = 22, super.key});
 
   final IconData icon;
   final double size;
@@ -183,9 +186,20 @@ class RoundButton extends StatelessWidget {
     style: IconButton.styleFrom(
       foregroundColor: context.colors.onSurface,
       backgroundColor: context.colors.secondary.withValues(alpha: 0.78),
-      fixedSize: const Size.square(44),
+      fixedSize: const Size.square(barHeight),
     ),
     icon: Icon(icon),
+  );
+}
+
+class SettingsButton extends StatelessWidget {
+  const SettingsButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => RoundButton(
+    Icons.settings_outlined,
+    tooltip: Strings.of(context).settings,
+    onPressed: () => context.push('/settings'),
   );
 }
 
@@ -225,22 +239,15 @@ class _MolyTopBarState extends State<MolyTopBar> {
     final first = _arrow
         ? RoundButton(
             Icons.arrow_back_ios_new_rounded,
-            size: 20,
+            size: 19,
             tooltip: Strings.of(context).back,
             onPressed: () => context.canPop() ? context.pop() : null,
           )
         : widget.leading ?? const SizedBox.shrink();
-    final last = [
-      ?widget.trailing,
-      if (widget.showSettings)
-        RoundButton(
-          Icons.settings_outlined,
-          tooltip: Strings.of(context).settings,
-          onPressed: () => context.push('/settings'),
-        ),
-    ];
+    final last = [?widget.trailing, if (widget.showSettings) const SettingsButton()];
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18 - 2), // the round buttons are smaller than what can be tapped
+      // What can be tapped is larger than a round button. What is seen of it ends where the cards below do.
+      padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceGutter - (MolyTokens.minTapSize - barHeight) / 2),
       child: SizedBox(
         height: 50,
         child: switch (widget.title) {

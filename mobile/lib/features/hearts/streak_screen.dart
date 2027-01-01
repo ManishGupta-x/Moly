@@ -146,15 +146,31 @@ class HeartsList extends StatelessWidget {
 
 /// A row that leads somewhere.
 class HeartsWay extends StatelessWidget {
-  const HeartsWay(this.picture, this.name, this.about, {required this.onTap, this.ready = 0, this.collect, super.key});
+  const HeartsWay(
+    this.picture,
+    this.name,
+    this.about, {
+    required this.onTap,
+    this.ready = 0,
+    this.collect,
+    this.sign,
+    this.tag,
+    super.key,
+  });
 
-  final String picture;
+  final String? picture;
+
+  /// In the place of the [picture].
+  final Widget? sign;
   final String name;
   final String about;
   final VoidCallback onTap;
 
   /// How many things can be collected there.
   final int ready;
+
+  /// Takes the place of the arrow where nothing leads anywhere yet.
+  final Widget? tag;
 
   /// Takes the place of the arrow while something can be collected right here.
   final Widget? collect;
@@ -172,10 +188,10 @@ class HeartsWay extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(MolyTokens.spaceMd, 12, 10, 12),
+          padding: EdgeInsetsDirectional.fromSTEB(MolyTokens.spaceMd, 12, tag == null ? 10 : MolyTokens.spaceMd, 12),
           child: Row(
             children: [
-              HeartsPicture(picture, size: 44),
+              SizedBox.square(dimension: 44, child: Center(child: sign ?? HeartsPicture(picture!, size: 44))),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -187,7 +203,8 @@ class HeartsWay extends StatelessWidget {
                 ),
               ),
               if (ready > 0) ReadyBadge(ready),
-              if (collect == null) Icon(Icons.chevron_right_rounded, color: context.colors.primary),
+              ?tag,
+              if (collect == null && tag == null) Icon(Icons.chevron_right_rounded, color: context.colors.primary),
             ],
           ),
         ),

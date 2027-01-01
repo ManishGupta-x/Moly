@@ -213,16 +213,22 @@ class _FreeWays extends ConsumerWidget {
         s.achievements,
         hearts.toReach,
       ),
-      if (ref.watch(heartsModeProvider) == HeartsMode.sample)
-        ('ad', '/hearts', const AdSign(size: 40), s.adTitle, SampleHearts.perAd),
+      // Nothing to earn as long as none can be watched. Then it says "Soon".
+      (
+        'ad',
+        '/hearts',
+        const AdSign(size: 40),
+        s.adTitle,
+        ref.watch(heartsModeProvider) == HeartsMode.sample ? SampleHearts.perAd : null,
+      ),
     ];
-    Widget way((String, String, Widget, String, int) one) {
+    Widget way((String, String, Widget, String, int?) one) {
       final (id, path, picture, name, earns) = one;
       final words = [
         Text(name, textAlign: large ? TextAlign.start : TextAlign.center, style: context.text.labelSmall),
-        if (earns > 0)
+        if (earns != 0)
           Text(
-            heartsText(earns, signed: true),
+            earns == null ? s.soon : heartsText(earns, signed: true),
             style: context.text.labelMedium!.copyWith(color: context.colors.primary, fontWeight: FontWeight.w700),
           ),
       ];

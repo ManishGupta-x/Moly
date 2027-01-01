@@ -1016,6 +1016,9 @@ void main() {
         ('home', '/home', told()),
         ('home, something waits', '/home', waits(1)),
         ('shop', '/shop', told()),
+        ('shop, something waits', '/shop', waits(6)),
+        ('widgets', '/widgets', waits(6)),
+        ('personalize', '/personalize', waits(6)),
         ('an extra', '/shop-item?id=bow', told()),
         ('an avatar, too few', '/shop-item?id=bunny', told()),
         ('streak', '/streak', told()),
@@ -1248,9 +1251,12 @@ void main() {
         final router = await open(tester, there, '/hearts', real: told());
         expect(find.text('60 Hearts'), findsOneWidget);
         expect(find.textContaining(r'$'), findsNothing);
-        expect(find.textContaining('ad'), findsNothing);
+        expect(find.byKey(const ValueKey('watch')), findsNothing);
         expect(find.text('Buy Hearts'), findsOneWidget);
-        expect(find.text('Soon'), findsNWidgets(3));
+        expect(find.text('Soon'), findsNWidgets(4));
+        await tapper(tester)(find.byKey(const ValueKey('ad-soon')));
+        expect(find.text('Ads for Hearts open soon'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 6));
         await tapper(tester)(find.byKey(const ValueKey('pack-trio')));
         expect(find.text('Heart packs open soon'), findsOneWidget);
         expect(find.text('60 Hearts'), findsOneWidget);
@@ -1258,7 +1264,7 @@ void main() {
         expect(find.byKey(const ValueKey('try-states')), findsNothing);
         router.go('/shop');
         await tester.pumpAndSettle();
-        expect(find.text('Opens soon'), findsNWidgets(2));
+        expect(find.text('Opens soon'), findsNWidgets(4));
         expect(find.text('200'), findsOneWidget);
         for (final later in const ['bow', 'moon']) {
           router.go('/shop-item?id=$later');
@@ -1271,7 +1277,67 @@ void main() {
         expect(find.text('140'), findsOneWidget);
         expect(find.byKey(const ValueKey('buy-hearts')), findsOneWidget);
         expect(find.byKey(const ValueKey('way-visit')), findsOneWidget);
-        expect(find.byKey(const ValueKey('way-ad')), findsNothing);
+        expect(find.descendant(of: find.byKey(const ValueKey('way-ad')), matching: find.text('Soon')), findsOneWidget);
+        await close(tester);
+      });
+
+      testWidgets(
+        'what someone has stands at the same place on every tab, as high as the settings and flush with the cards',
+        (tester) async {
+          final router = await open(tester, there, '/home', real: told());
+          // The capsule itself. What can be tapped is larger.
+          final capsule = find.descendant(
+            of: find.byKey(const ValueKey('balance')).hitTestable(),
+            matching: find.byWidgetPredicate((widget) => widget is Container && widget.decoration is ShapeDecoration),
+          );
+          final places = <Rect>{};
+          for (final tab in const ['/home', '/widgets', '/shop', '/personalize']) {
+            router.go(tab);
+            await tester.pumpAndSettle();
+            final pill = tester.getRect(capsule);
+            expect((pill.right, pill.height), (393.0 - 20, 40.0), reason: tab);
+            places.add(pill);
+            if (tab == '/shop') continue;
+            final settings = tester.getRect(find.byTooltip('Settings').hitTestable());
+            expect(settings.center.dy, pill.center.dy, reason: tab);
+            expect(settings.center.dx - 40 / 2, 20, reason: tab);
+          }
+          expect(places, hasLength(1));
+          await tester.tap(find.byTooltip('Settings').hitTestable());
+          await tester.pumpAndSettle();
+          expect(_place(router), '/settings');
+          await close(tester);
+        },
+      );
+
+      testWidgets('the shop is one page: a tap scrolls there, and the choice follows a finger', (tester) async {
+        await open(tester, there, '/shop', real: told());
+        bool isChosen(String shelf) =>
+            tester.getSemantics(find.byKey(ValueKey('shelf-$shelf'))).flagsCollection.isSelected.toBoolOrNull() ??
+            false;
+        String chosen() => const ['avatars', 'extras', 'hearts'].where(isChosen).single;
+        final semantics = tester.ensureSemantics();
+        await tester.pump();
+        final under = tester.getRect(find.byKey(const ValueKey('shelf-extras'))).bottom;
+        expect(chosen(), 'avatars');
+        await tester.tap(find.text('Extras'));
+        await tester.pumpAndSettle();
+        expect(chosen(), 'extras');
+        expect(tester.getRect(find.text('Finishing touches')).top, inInclusiveRange(under, under + 50));
+        await tester.tap(find.byKey(const ValueKey('shelf-hearts')));
+        await tester.pumpAndSettle();
+        expect(chosen(), 'hearts');
+        expect(tester.getRect(find.text('Get Hearts')).top, inInclusiveRange(under, under + 50));
+        final list = find.byKey(const PageStorageKey('shop'));
+        await tester.drag(list, const Offset(0, 420));
+        await tester.pumpAndSettle();
+        expect(chosen(), 'extras');
+        await tester.drag(list, const Offset(0, 900));
+        await tester.pumpAndSettle();
+        expect(chosen(), 'avatars');
+        await tapper(tester)(find.byKey(const ValueKey('to-streak')));
+        expect(_place(_container.read(routerProvider)), '/streak');
+        semantics.dispose();
         await close(tester);
       });
 

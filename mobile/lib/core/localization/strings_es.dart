@@ -1848,12 +1848,6 @@ class StringsEs extends Strings {
   String get shopFinishing => 'Finishing touches';
 
   @override
-  String get shopMakeYours => 'Make it yours';
-
-  @override
-  String get shopViewAvatars => 'View avatars';
-
-  @override
   String get collection => 'My collection';
 
   @override
@@ -1991,6 +1985,9 @@ class StringsEs extends Strings {
 
   @override
   String get packsSoon => 'Heart packs open soon';
+
+  @override
+  String get adSoon => 'Ads for Hearts open soon';
 
   @override
   String get packsOnce => 'One-time purchases. Hearts never expire.';

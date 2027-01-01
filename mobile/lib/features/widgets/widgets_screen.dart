@@ -23,6 +23,7 @@ import '../../shared/components/soft_room.dart';
 import '../../shared/components/together.dart';
 import '../../shared/components/widget_picture.dart';
 import '../guide/guide_steps.dart';
+import '../shell/tab_top_bar.dart';
 
 /// Choose a design, see it with your own partner, then add it or change one that is already placed.
 class WidgetsScreen extends ConsumerStatefulWidget {
@@ -195,6 +196,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
             key: const PageStorageKey('widgets'),
             slivers: [
               RoomHeader(
+                bar: const TabTopBar(),
                 builder: (context, _) => InRoom(
                   room: room,
                   child: AnimatedSwitcher(

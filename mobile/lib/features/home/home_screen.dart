@@ -23,8 +23,8 @@ import '../../shared/components/room_header.dart';
 import '../../shared/components/soft_room.dart';
 import '../../shared/components/together.dart';
 import '../../shared/components/widget_picture.dart';
-import '../hearts/hearts_parts.dart';
 import '../hearts/streak_row.dart';
+import '../shell/tab_top_bar.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -50,15 +50,7 @@ class HomeScreen extends ConsumerWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         RoomHeader(
-          bar: MolyTopBar(
-            canGoBack: false,
-            showSettings: true,
-            leading: state.phase == Phase.paired && ref.watch(hasWalletProvider)
-                ? const BalancePill()
-                : counts
-                ? null
-                : const ConnectButton(),
-          ),
+          bar: const TabTopBar(),
           edge: counts && pair.togetherSince == null ? const AddAnniversary() : null,
           builder: (context, pull) => CoupleScene(
             pair: pair,

@@ -194,14 +194,16 @@ class BalancePill extends ConsumerWidget {
         onTap: () => context.push('/hearts'),
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.3, // the bar keeps its height
-          child: ConstrainedBox(
+          child: Container(
+            // As far from the edge as a round button, whose tap area is larger than it looks.
+            padding: const EdgeInsetsDirectional.only(end: (MolyTokens.minTapSize - barHeight) / 2),
             // The name Moly stands in the middle of the same bar.
-            constraints: BoxConstraints(minHeight: MolyTokens.minTapSize, maxWidth: max(64, screen / 2 - 76)),
+            constraints: BoxConstraints(minHeight: MolyTokens.minTapSize, maxWidth: max(68, screen / 2 - 72)),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Container(
-                height: 44,
-                padding: const EdgeInsetsDirectional.only(start: 10, end: 8.5),
+                height: barHeight,
+                padding: const EdgeInsetsDirectional.only(start: 9.5, end: 7.5),
                 decoration: ShapeDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
@@ -215,14 +217,14 @@ class BalancePill extends ConsumerWidget {
                 ),
                 child: Row(
                   children: [
-                    PopsWith(value: balance, child: const HeartsPicture.gem(size: 22)),
-                    const SizedBox(width: 5.5),
+                    PopsWith(value: balance, child: const HeartsPicture.gem(size: 19)),
+                    const SizedBox(width: 5),
                     CountingHearts(
                       balance,
                       builder: (context, shown) => Text(
                         heartsText(shown),
                         style: context.text.labelLarge!.copyWith(
-                          fontSize: 18.5,
+                          fontSize: 17,
                           height: 1.2,
                           fontWeight: FontWeight.w800,
                           letterSpacing: context.text.labelLarge!.letterSpacing! - 0.6,
@@ -230,7 +232,7 @@ class BalancePill extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 9),
                     SoftPlus(dot: ready > 0),
                   ],
                 ),
@@ -245,7 +247,7 @@ class BalancePill extends ConsumerWidget {
 
 /// A plus on a pale round button. The [dot] says that something waits. It sits in a bite out of the button's edge.
 class SoftPlus extends StatelessWidget {
-  const SoftPlus({this.dot = false, this.size = 28, super.key});
+  const SoftPlus({this.dot = false, this.size = 25, super.key});
 
   final bool dot;
   final double size;
@@ -421,6 +423,16 @@ class HeartsTag extends StatelessWidget {
       shape: const StadiumBorder(),
     ),
     child: Align(widthFactor: 1, heightFactor: 1, child: child),
+  );
+}
+
+/// For what can be seen already, and not used yet.
+class SoonTag extends StatelessWidget {
+  const SoonTag({super.key});
+
+  @override
+  Widget build(BuildContext context) => HeartsTag(
+    child: Text(Strings.of(context).soon, style: buttonFont(15).copyWith(color: context.colors.primary)),
   );
 }
 

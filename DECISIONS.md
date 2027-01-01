@@ -2,6 +2,11 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D55 · One bar for every tab, and the shop on one page (2027-01-01).** Asked for by the owner. Only where there are Hearts.
+- *What someone has stands on the right of every tab,* the settings on the left. Both are 40 high and end where the cards below them do. Without Hearts the settings stay on the right, as before.
+- *The shop is one long page.* Avatars, Extras and Hearts are places on it: a tap scrolls there, and the choice follows when the page is scrolled by hand. The ways to more Hearts are the same part there and on "Get Hearts".
+- *Watching an ad can be seen again, and says "Soon",* like the packs, until there is a contract with somebody who shows ads.
+
 **D54 · Hearts are collected by hand, with a sound (2027-01-01).** Asked for by the owner. Replaces two things in D51 and D52: nothing is booked any more just because Moly was opened, and "Buy Hearts" may be seen. Still off everywhere.
 - *Something waits until it is tapped.* Today's visit, and every achievement that was reached. `GET /v1/hearts` says what waits, `POST /v1/hearts/check-in` collects the day, `POST /v1/hearts/collect` an achievement. An achievement waits forever. A day that isn't collected is a missed one.
 - *The streak comes up once a day,* on Home, when today still waits. It never covers another page, closes with a tap, and leaves by itself once the day is collected. Whoever closes it finds the day on Home, on the streak page and behind the balance, which has a small dot as long as something waits.

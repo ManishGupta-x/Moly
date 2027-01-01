@@ -3308,18 +3308,6 @@ abstract class Strings {
   /// **'Finishing touches'**
   String get shopFinishing;
 
-  /// No description provided for @shopMakeYours.
-  ///
-  /// In en, this message translates to:
-  /// **'Make it yours'**
-  String get shopMakeYours;
-
-  /// No description provided for @shopViewAvatars.
-  ///
-  /// In en, this message translates to:
-  /// **'View avatars'**
-  String get shopViewAvatars;
-
   /// No description provided for @collection.
   ///
   /// In en, this message translates to:
@@ -3571,6 +3559,12 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Heart packs open soon'**
   String get packsSoon;
+
+  /// No description provided for @adSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Ads for Hearts open soon'**
+  String get adSoon;
 
   /// No description provided for @packsOnce.
   ///
