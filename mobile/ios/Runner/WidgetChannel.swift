@@ -24,6 +24,8 @@ enum WidgetChannel {
                 store.hidden = arguments["hidden"] as? Bool ?? false
             case "artDirectory":
                 return result(store.artDirectory.path)
+            case "timeZone":
+                return result(TimeZone.current.identifier)
             case "addresses":
                 return result(Push.addresses())
             case "look":

@@ -20,6 +20,15 @@ class TabShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
     final previewing = ref.watch(molyProvider.select((state) => state.previewing));
+    // The shop closes again when a server turns out to have no Hearts. Its place among the tabs stays.
+    final hearts = ref.watch(heartsOnProvider);
+    final shop = hearts && (ref.watch(heartsProvider.select((known) => known != null)) || previewing);
+    final shown = [
+      (0, TabSign.home, s.tabHome),
+      (1, TabSign.widgets, s.tabWidgets),
+      if (shop) (2, TabSign.shop, s.tabShop),
+      (hearts ? 3 : 2, TabSign.personalize, s.tabPersonalize),
+    ];
     final here = tabs.currentIndex;
     return PopScope(
       canPop: here == 0 && !previewing,
@@ -31,14 +40,9 @@ class TabShell extends ConsumerWidget {
         extendBody: true, // pages pass behind the floating bar
         body: tabs,
         bottomNavigationBar: SlidingTabs(
-          here: here,
-          onChoose: (tab) => tabs.goBranch(tab, initialLocation: tab == here),
-          tabs: [
-            (TabSign.home, s.tabHome),
-            (TabSign.widgets, s.tabWidgets),
-            if (ref.watch(heartsOnProvider)) (TabSign.shop, s.tabShop),
-            (TabSign.personalize, s.tabPersonalize),
-          ],
+          here: max(0, shown.indexWhere((tab) => tab.$1 == here)),
+          onChoose: (tab) => tabs.goBranch(shown[tab].$1, initialLocation: shown[tab].$1 == here),
+          tabs: [for (final (_, sign, name) in shown) (sign, name)],
         ),
       ),
     );

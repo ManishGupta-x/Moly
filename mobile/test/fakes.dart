@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:moly/core/model/models.dart';
 import 'package:moly/core/network/api_client.dart';
 import 'package:moly/core/platform/widget_bridge.dart';
+import 'package:moly/core/state/hearts.dart';
 import 'package:moly/core/state/moly_controller.dart';
 import 'package:moly/core/storage/vault.dart';
 
@@ -64,6 +65,12 @@ class FakeWidget extends WidgetBridge {
     news = onNews;
     moved = onAddresses;
   }
+
+  /// Null is a phone that can't tell.
+  String? zone = 'Asia/Kolkata';
+
+  @override
+  Future<String?> get timeZone async => zone;
 
   @override
   Future<void> clear() async {
@@ -157,6 +164,7 @@ Future<(ProviderContainer, FakeWidget)> phone(
   Map<String, String> stored = const {},
   Future<void> Function()? wait,
   bool signedIn = true,
+  bool hearts = false,
 }) async {
   FlutterSecureStorage.setMockInitialValues({if (signedIn) 'access': 'a', if (signedIn) 'refresh': 'r', ...stored});
   server.routes.putIfAbsent(
@@ -174,10 +182,12 @@ Future<(ProviderContainer, FakeWidget)> phone(
     overrides: [
       apiProvider.overrideWith((ref) => ApiClient(ref.watch(vaultProvider), dio: Dio()..httpClientAdapter = server)),
       widgetBridgeProvider.overrideWithValue(widget),
+      if (hearts) heartsModeProvider.overrideWithValue(HeartsMode.server),
     ],
   );
   addTearDown(container.dispose);
   container.listen(molyProvider, (_, _) {});
+  if (hearts) container.listen(heartsProvider, (_, _) {});
   if (wait != null) {
     await wait();
   } else {
@@ -201,3 +211,29 @@ Future<(ProviderContainer, FakeWidget)> phone(
 }
 
 Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 60));
+
+/// What the real server answers, see HeartsTest.java.
+Json heartsJson({
+  int balance = 20,
+  int streak = 1,
+  int? best,
+  bool returned = false,
+  int earnedToday = 10,
+  int nights = 1,
+  int moments = 1,
+}) => {
+  'balance': balance,
+  'streak': streak,
+  'best': best ?? streak,
+  'returned': returned,
+  'earnedToday': earnedToday,
+  'daily': 10,
+  'weekly': 30,
+  'achievements': [
+    {'id': 'hello', 'goal': 1, 'reward': 10, 'progress': 1, 'reachedAt': '2027-01-01T07:01:01.288481Z'},
+    {'id': 'hugs', 'goal': 3, 'reward': 15, 'progress': 1, 'reachedAt': null},
+    {'id': 'week', 'goal': 7, 'reward': 20, 'progress': streak.clamp(0, 7), 'reachedAt': null},
+    {'id': 'nights', 'goal': 5, 'reward': 15, 'progress': nights, 'reachedAt': null},
+    {'id': 'close', 'goal': 30, 'reward': 40, 'progress': moments, 'reachedAt': null},
+  ],
+};

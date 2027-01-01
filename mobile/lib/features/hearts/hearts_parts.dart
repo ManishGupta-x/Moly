@@ -36,7 +36,8 @@ extension AchievementWords on Achievement {
     Achievement.close => s.achieveClose,
   };
 
-  String body(Strings s) => switch (this) {
+  /// What to do for it. The [goal] is the server's.
+  String body(Strings s, int goal) => switch (this) {
     Achievement.hello => s.achieveHelloBody,
     Achievement.hugs => s.achieveHugsBody(goal),
     Achievement.week => s.achieveWeekBody(goal),
@@ -62,11 +63,7 @@ String heartsText(int count, {bool signed = false}) =>
         : ''}${count.abs()}';
 
 /// Whoever looks around without an account has no wallet.
-final hasWalletProvider = Provider(
-  (ref) =>
-      ref.watch(heartsOnProvider) &&
-      ref.watch(molyProvider.select((s) => s.phase == Phase.paired || s.phase == Phase.exploring)),
-);
+final hasWalletProvider = Provider((ref) => ref.watch(heartsProvider.select((hearts) => hearts != null)));
 
 /// Without a connection nothing can be earned, spent or bought. The server has to say yes to each of them.
 final heartsOfflineProvider = Provider((ref) => ref.watch(molyProvider.select((s) => s.offline)));
@@ -180,8 +177,8 @@ class BalancePill extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(hasWalletProvider)) return const SizedBox.shrink();
-    final balance = ref.watch(heartsProvider.select((hearts) => hearts.balance));
+    final balance = ref.watch(heartsProvider.select((hearts) => hearts?.balance));
+    if (balance == null) return const SizedBox.shrink();
     final screen = MediaQuery.sizeOf(context).width;
     return Semantics(
       button: true,
@@ -342,7 +339,9 @@ class ItemTag extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
     final (owned, worn) = ref.watch(
-      heartsProvider.select((hearts) => (hearts.owned.contains(item), hearts.worn.containsValue(item))),
+      heartsProvider.select(
+        (hearts) => (hearts?.owned.contains(item) ?? false, hearts?.worn.containsValue(item) ?? false),
+      ),
     );
     return owned ? OwnTag(worn ? s.itemWorn : s.itemOwned, strong: worn) : HeartsTag(child: HeartCount(item.price));
   }
@@ -477,12 +476,78 @@ class CardGrid extends StatelessWidget {
   }
 }
 
+/// Stands where a button was, and isn't one.
+class Said extends StatelessWidget {
+  const Said(this.icon, this.words, {super.key});
+
+  /// Null while something is on its way.
+  final IconData? icon;
+  final String words;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = context.colors.onSurface.withValues(alpha: 0.86);
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd, vertical: MolyTokens.spaceSm),
+        decoration: ShapeDecoration(
+          color: context.colors.onSurface.withValues(alpha: 0.07),
+          shape: const StadiumBorder(),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: MolyTokens.spaceSm,
+          children: [
+            icon == null
+                ? SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.5, color: color))
+                : Icon(icon, size: 19, color: color),
+            Flexible(
+              child: Text(
+                words,
+                textAlign: TextAlign.center,
+                style: buttonFont(16).copyWith(color: color),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Earning, spending and buying need an account. Says so and leads there. True when nothing can go on.
 bool needsWallet(BuildContext context, WidgetRef ref) {
   if (ref.read(hasWalletProvider)) return false;
   showNote(context, Strings.of(context).heartsSignIn);
   connect(context, ref);
   return true;
+}
+
+/// For what can't be shown without a wallet. It waits for the first answer, and says when there is no connection.
+class WithWallet extends ConsumerWidget {
+  const WithWallet(this.name, {required this.builder, super.key});
+
+  final String name;
+  final Widget Function(BuildContext context, WidgetRef ref, Hearts hearts) builder;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hearts = ref.watch(heartsProvider);
+    if (hearts != null) return builder(context, ref, hearts);
+    return HeartsPage(
+      name,
+      children: [
+        const SizedBox(height: 96),
+        Center(
+          child: ref.watch(heartsOfflineProvider)
+              ? Text(Strings.of(context).offlineShort, style: context.text.bodySmall)
+              : const CircularProgressIndicator(),
+        ),
+      ],
+    );
+  }
 }
 
 /// A page about Hearts: its name in the bar, and what someone has at the right.

@@ -8,7 +8,6 @@ import '../../core/localization/strings.dart';
 import '../../core/model/models.dart';
 import '../../core/platform/widget_bridge.dart';
 import '../../core/state/appearance.dart';
-import '../../core/state/hearts.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
@@ -54,7 +53,7 @@ class HomeScreen extends ConsumerWidget {
           bar: MolyTopBar(
             canGoBack: false,
             showSettings: true,
-            leading: state.phase == Phase.paired && ref.watch(heartsOnProvider)
+            leading: state.phase == Phase.paired && ref.watch(hasWalletProvider)
                 ? const BalancePill()
                 : counts
                 ? null

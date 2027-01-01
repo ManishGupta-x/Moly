@@ -1,0 +1,211 @@
+import 'dart:convert';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:moly/core/model/models.dart';
+import 'package:moly/core/network/api_client.dart';
+import 'package:moly/core/state/hearts.dart';
+import 'package:moly/core/state/moly_controller.dart';
+import 'package:moly/core/state/wallet.dart';
+import 'package:moly/core/storage/vault.dart';
+
+import 'fakes.dart';
+
+/// The real wallet: when the app asks the server for it, and what it shows when there is no answer.
+void main() {
+  final binding = TestWidgetsFlutterBinding.ensureInitialized();
+  void to(AppLifecycleState state) => binding.handleAppLifecycleStateChanged(state);
+  setUp(() => to(AppLifecycleState.resumed));
+  tearDown(() => to(AppLifecycleState.resumed));
+
+  const visit = 'POST /hearts/check-in', look = 'GET /hearts';
+
+  FakeServer server({Json? hearts, bool paired = true}) => FakeServer()
+    ..routes['GET /pair'] = ((_) => paired ? (200, pairJson()) : (404, {'code': 'NOT_PAIRED'}))
+    ..routes[visit] = ((_) => (200, hearts ?? heartsJson()))
+    ..routes[look] = ((_) => (200, hearts ?? heartsJson()));
+
+  test('opening Moly is a visit, with the time zone of the phone', () async {
+    final moly = server();
+    final (container, _) = await phone(moly, hearts: true);
+    expect(moly.to(visit), hasLength(1));
+    expect(moly.to(visit).single.data, {'zone': 'Asia/Kolkata'});
+    final hearts = container.read(heartsProvider)!;
+    expect((hearts.balance, hearts.streak, hearts.dayOfWeek, hearts.earnedToday), (20, 1, 1, 10));
+    expect(hearts.reachedCount, 1);
+    expect(hearts.toReach, 15 + 20 + 15 + 40);
+    expect(hearts.goals.first.reachedAt!.toUtc(), DateTime.utc(2027, 1, 1, 7, 1, 1, 288, 481));
+  });
+
+  test('coming back is a visit too, and a phone that can’t tell its zone still makes one', () async {
+    final moly = server();
+    final (_, widget) = await phone(moly, hearts: true);
+    widget.zone = null;
+    to(AppLifecycleState.inactive);
+    to(AppLifecycleState.hidden);
+    to(AppLifecycleState.paused);
+    await settle();
+    expect(moly.to(visit), hasLength(1));
+    to(AppLifecycleState.hidden);
+    to(AppLifecycleState.inactive);
+    to(AppLifecycleState.resumed);
+    await settle();
+    expect([for (final request in moly.to(visit)) (request.data as Json)['zone']], ['Asia/Kolkata', 'UTC']);
+  });
+
+  test('a push that starts the app behind a dark screen is no visit', () async {
+    to(AppLifecycleState.inactive);
+    to(AppLifecycleState.hidden);
+    final moly = server();
+    await phone(moly, hearts: true);
+    expect(moly.to(visit), isEmpty);
+    to(AppLifecycleState.inactive);
+    to(AppLifecycleState.resumed);
+    await settle();
+    expect(moly.to(visit), hasLength(1));
+  });
+
+  test('nobody needs a partner for it, but an account', () async {
+    final alone = server(paired: false);
+    final (container, _) = await phone(alone, hearts: true);
+    expect(container.read(molyProvider).phase, Phase.unpaired);
+    expect(container.read(heartsProvider)!.balance, 20);
+
+    final nobody = server();
+    final (guest, _) = await phone(nobody, hearts: true, signedIn: false);
+    await guest.read(molyProvider.notifier).enterPreview();
+    await settle();
+    expect(guest.read(molyProvider).phase, Phase.guest);
+    expect(guest.read(heartsProvider), isNull);
+    expect(nobody.requests, isEmpty);
+  });
+
+  test('a server without Hearts has none to show, and what was remembered goes too', () async {
+    final moly = server()..routes[visit] = ((_) => (404, {'code': 'NOT_FOUND'}));
+    final (container, _) = await phone(moly, hearts: true, stored: {'hearts': jsonEncode(heartsJson())});
+    expect(container.read(heartsProvider), isNull);
+    expect(await container.read(vaultProvider).cachedHearts, isNull);
+  });
+
+  test('a build without Hearts never asks', () async {
+    final moly = server();
+    final (container, _) = await phone(moly);
+    expect(container.read(heartsProvider), isNull);
+    expect(moly.requests.where((request) => request.path.startsWith('/hearts')), isEmpty);
+  });
+
+  test('without a connection the last answer stays, and nothing is earned', () async {
+    final moly = FakeServer();
+    final (container, _) = await phone(
+      moly,
+      hearts: true,
+      stored: {
+        'hearts': jsonEncode(heartsJson(balance: 70, streak: 6)),
+        'profile': jsonEncode(profileJson),
+        'pair': jsonEncode(pairJson()),
+      },
+    );
+    expect(container.read(molyProvider).offline, isTrue);
+    expect((container.read(heartsProvider)!.balance, container.read(heartsProvider)!.streak), (70, 6));
+    // Back online, the visit is made up for when Moly comes to the front again.
+    moly
+      ..routes['GET /pair'] = ((_) => (200, pairJson()))
+      ..routes[visit] = ((_) => (200, heartsJson(balance: 110, streak: 7, earnedToday: 40)));
+    to(AppLifecycleState.inactive);
+    to(AppLifecycleState.resumed);
+    await settle();
+    await settle();
+    expect(container.read(heartsProvider)!.balance, 110);
+    expect((await container.read(vaultProvider).cachedHearts)!['balance'], 110);
+  });
+
+  test('a trouble on the server takes nothing away', () async {
+    final moly = server();
+    final (container, _) = await phone(moly, hearts: true);
+    moly.routes[look] = (_) => (500, {'code': 'INTERNAL_ERROR'});
+    await container.read(walletProvider.notifier).refresh();
+    expect(container.read(heartsProvider)!.balance, 20);
+  });
+
+  test('what was shared may have reached something, so the app looks again', () async {
+    final moly = server();
+    final (container, _) = await phone(moly, hearts: true);
+    expect(moly.to(look), isEmpty);
+    moly
+      ..routes['PUT /pair/status'] = ((_) => (200, pairJson(revision: 2, mine: statusJson('SLEEPING'))))
+      ..routes[look] = ((_) => (200, heartsJson(balance: 35, nights: 5)));
+    await container.read(molyProvider.notifier).share(StatusKind.sleeping);
+    await settle();
+    expect(moly.to(look), hasLength(1));
+    expect(container.read(heartsProvider)!.balance, 35);
+  });
+
+  test('a late answer never replaces a newer one', () async {
+    final moly = server();
+    final (container, _) = await phone(moly, hearts: true);
+    final wallet = container.read(walletProvider.notifier);
+    var count = 0;
+    moly.routes[look] = (_) => (200, heartsJson(balance: 100 + ++count));
+    await Future.wait([wallet.refresh(), wallet.refresh(), wallet.refresh()]);
+    expect(container.read(heartsProvider)!.balance, 100 + count);
+  });
+
+  test('logging out forgets the wallet', () async {
+    final moly = server()..routes['POST /auth/logout'] = ((_) => (204, null));
+    final (container, _) = await phone(moly, hearts: true);
+    expect(await container.read(vaultProvider).cachedHearts, isNotNull);
+    await container.read(molyProvider.notifier).logOut();
+    await settle();
+    expect(container.read(heartsProvider), isNull);
+    expect(await container.read(vaultProvider).cachedHearts, isNull);
+  });
+
+  test('achievements that this app doesn’t know are left out', () {
+    final json = heartsJson();
+    (json['achievements'] as List).add({'id': 'later', 'goal': 1, 'reward': 1, 'progress': 1, 'reachedAt': null});
+    expect(RealHearts.fromJson(json).goals, hasLength(Achievement.values.length));
+  });
+
+  test('the history comes page by page, and a page that fails can be asked for again', () async {
+    Json entry(int id, String reason, String about, int amount) => {
+      'id': id,
+      'amount': amount,
+      'reason': reason,
+      'about': about,
+      'at': '2027-01-01T07:01:01.288481Z',
+    };
+    final moly = server();
+    moly.routes['GET /hearts/history'] = (request) => request.queryParameters['before'] == null
+        ? (
+            200,
+            {
+              'entries': [entry(3, 'ACHIEVEMENT', 'hello', 10), entry(2, 'WEEK', '2027-01-01', 30)],
+              'next': 2,
+            },
+          )
+        : null;
+    final (container, _) = await phone(moly, hearts: true);
+    container.listen(historyProvider, (_, _) {});
+    var history = await container.read(historyProvider.future);
+    expect(
+      [for (final e in history.entries) (e.reason, e.about, e.amount)],
+      [(Reason.achievement, Achievement.hello, 10), (Reason.week, null, 30)],
+    );
+    final more = container.read(historyProvider.notifier).more;
+    await expectLater(more(), throwsA(isA<ApiFailure>()));
+    expect(container.read(historyProvider).value!.entries, hasLength(2));
+
+    moly.routes['GET /hearts/history'] = (request) => (
+      200,
+      {
+        'entries': [entry(1, 'SOMETHING_NEW', 'x', 1)],
+        'next': null,
+      },
+    );
+    await more();
+    history = container.read(historyProvider).value!;
+    expect((history.entries.length, history.entries.last.reason, history.next), (3, Reason.other, null));
+    await more();
+    expect(moly.to('GET /hearts/history'), hasLength(3));
+  });
+}

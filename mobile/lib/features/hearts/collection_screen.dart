@@ -16,9 +16,10 @@ class CollectionScreen extends ConsumerWidget {
   const CollectionScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => WithWallet(Strings.of(context).collection, builder: _page);
+
+  Widget _page(BuildContext context, WidgetRef ref, Hearts hearts) {
     final s = Strings.of(context);
-    final hearts = ref.watch(heartsProvider);
     final look = ref.watch(molyProvider.select((state) => state.profile?.look));
     final self = hearts.worn[ItemKind.avatar] == null;
     return HeartsPage(
@@ -33,7 +34,7 @@ class CollectionScreen extends ConsumerWidget {
                 picture: MolyCharacter(look: look),
                 ground: Color.alphaBlend(context.moly.heart.withValues(alpha: 0.14), context.colors.secondary),
                 tag: OwnTag(self ? s.itemWorn : s.itemOwned, strong: self),
-                onTap: () => ref.read(heartsProvider.notifier).takeOff(ItemKind.avatar),
+                onTap: () => ref.read(sampleHeartsProvider.notifier).takeOff(ItemKind.avatar),
               ),
             for (final item in ShopItem.values)
               if (hearts.owned.contains(item))

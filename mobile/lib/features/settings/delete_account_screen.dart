@@ -68,11 +68,10 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
       ],
       children: [
         Text(s.deleteBody),
-        if (ref.watch(heartsOnProvider))
-          if (ref.watch(heartsProvider.select((hearts) => hearts.balance)) case final balance when balance > 0) ...[
-            const SizedBox(height: MolyTokens.spaceMd),
-            Text(s.deleteHearts(balance)),
-          ],
+        if (ref.watch(heartsProvider.select((hearts) => hearts?.balance)) case final balance? when balance > 0) ...[
+          const SizedBox(height: MolyTokens.spaceMd),
+          Text(s.deleteHearts(balance)),
+        ],
         if (_codeSent) ...[
           const SizedBox(height: MolyTokens.spaceLg),
           Text(s.deleteCodeSent),

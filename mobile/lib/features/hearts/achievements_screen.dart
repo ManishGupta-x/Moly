@@ -16,9 +16,11 @@ class AchievementsScreen extends ConsumerWidget {
   const AchievementsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) =>
+      WithWallet(Strings.of(context).achievements, builder: (context, _, hearts) => _page(context, hearts));
+
+  Widget _page(BuildContext context, Hearts hearts) {
     final s = Strings.of(context);
-    final hearts = ref.watch(heartsProvider);
     return HeartsPage(
       s.achievements,
       children: [
@@ -27,7 +29,7 @@ class AchievementsScreen extends ConsumerWidget {
         Semantics(
           header: true,
           child: Text(
-            s.achievementsDone(hearts.reachedCount, Achievement.values.length),
+            s.achievementsDone(hearts.reachedCount, hearts.goals.length),
             style: context.text.headlineMedium,
             textAlign: TextAlign.center,
           ),
@@ -36,15 +38,7 @@ class AchievementsScreen extends ConsumerWidget {
         Text(s.achievementsBody, textAlign: TextAlign.center, style: context.text.bodySmall),
         const SizedBox(height: MolyTokens.spaceGutter),
         HeartsList(
-          children: [
-            for (final achievement in Achievement.values)
-              _Goal(
-                achievement,
-                progress: hearts.progress(achievement),
-                reached: hearts.reached(achievement),
-                key: ValueKey('goal-${achievement.name}'),
-              ),
-          ],
+          children: [for (final goal in hearts.goals) _Goal(goal, key: ValueKey('goal-${goal.achievement.name}'))],
         ),
       ],
     );
@@ -52,21 +46,20 @@ class AchievementsScreen extends ConsumerWidget {
 }
 
 class _Goal extends StatelessWidget {
-  const _Goal(this.achievement, {required this.progress, required this.reached, super.key});
+  const _Goal(this.goal, {super.key});
 
-  final Achievement achievement;
-  final int progress;
-  final HeartEntry? reached;
+  final Goal goal;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final done = reached != null;
+    final achievement = goal.achievement;
+    final done = goal.reached;
     return MergeSemantics(
       child: Semantics(
         button: true,
         child: InkWell(
-          onTap: () => unawaited(showFade<void>(context, (_) => _Detail(achievement, progress, reached))),
+          onTap: () => unawaited(showFade<void>(context, (_) => _Detail(goal))),
           child: Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(MolyTokens.spaceMd, 12, MolyTokens.spaceMd, 12),
             child: Row(
@@ -81,13 +74,13 @@ class _Goal extends StatelessWidget {
                         achievement.label(s),
                         style: context.text.labelLarge!.copyWith(fontSize: 16, fontWeight: FontWeight.w600),
                       ),
-                      Text(achievement.body(s), style: context.text.bodySmall),
-                      if (!done) ...[const SizedBox(height: 7), _Bar(progress, achievement.goal)],
+                      Text(achievement.body(s, goal.goal), style: context.text.bodySmall),
+                      if (!done) ...[const SizedBox(height: 7), _Bar(goal.progress, goal.goal)],
                     ],
                   ),
                 ),
                 const SizedBox(width: 12),
-                done ? const _Reached() : HeartCount(achievement.reward, size: 15, signed: true),
+                done ? const _Reached() : HeartCount(goal.reward, size: 15, signed: true),
               ],
             ),
           ),
@@ -152,15 +145,14 @@ class _Bar extends StatelessWidget {
 
 /// One of them up close. A reached one says when.
 class _Detail extends StatelessWidget {
-  const _Detail(this.achievement, this.progress, this.reached);
+  const _Detail(this.goal);
 
-  final Achievement achievement;
-  final int progress;
-  final HeartEntry? reached;
+  final Goal goal;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final achievement = goal.achievement;
     return Dialog(
       insetPadding: const EdgeInsets.all(MolyTokens.spaceGutter),
       child: ConstrainedBox(
@@ -179,15 +171,17 @@ class _Detail extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                reached == null
-                    ? achievement.body(s)
-                    : s.achievedOn(DateFormat.yMMMMd(s.localeName).format(reached!.at)),
+                !goal.reached
+                    ? achievement.body(s, goal.goal)
+                    : s.achievedOn(DateFormat.yMMMMd(s.localeName).format(goal.reachedAt!)),
                 textAlign: TextAlign.center,
                 style: context.text.bodySmall,
               ),
-              if (reached == null) ...[const SizedBox(height: 14), _Bar(progress, achievement.goal)],
+              if (!goal.reached && achievement == Achievement.close)
+                Text(s.achieveCloseNote, textAlign: TextAlign.center, style: context.text.bodySmall),
+              if (!goal.reached) ...[const SizedBox(height: 14), _Bar(goal.progress, goal.goal)],
               const SizedBox(height: 14),
-              Center(child: HeartsTag(child: HeartCount(achievement.reward, signed: true))),
+              Center(child: HeartsTag(child: HeartCount(goal.reward, signed: true))),
               const SizedBox(height: 12),
               TextButton(onPressed: () => Navigator.pop(context), child: Text(s.done)),
             ],

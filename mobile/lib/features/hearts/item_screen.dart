@@ -19,13 +19,13 @@ class ItemScreen extends ConsumerWidget {
   final ShopItem item;
 
   void _wear(BuildContext context, WidgetRef ref) {
-    ref.read(heartsProvider.notifier).wear(item);
+    ref.read(sampleHeartsProvider.notifier).wear(item);
     showNote(context, Strings.of(context).wornSample, low: true);
   }
 
   Future<void> _unlock(BuildContext context, WidgetRef ref) async {
     if (needsWallet(context, ref)) return;
-    if (!ref.read(heartsProvider.notifier).unlock(item)) return;
+    if (!ref.read(sampleHeartsProvider.notifier).unlock(item)) return;
     unawaited(
       showFade<bool>(context, (_) => _Unlocked(item)).then((wear) {
         if (wear == true && context.mounted) _wear(context, ref);
@@ -73,9 +73,9 @@ class ItemScreen extends ConsumerWidget {
 
   List<Widget> _below(BuildContext context, WidgetRef ref, Strings s) {
     final hearts = ref.watch(heartsProvider);
-    final wallet = ref.watch(hasWalletProvider);
+    final sample = ref.watch(heartsModeProvider) == HeartsMode.sample;
     final offline = ref.watch(heartsOfflineProvider);
-    if (hearts.owned.contains(item)) {
+    if (hearts != null && hearts.owned.contains(item)) {
       final worn = hearts.worn.containsValue(item);
       final avatar = hearts.worn[ItemKind.avatar];
       final covered = item.kind == ItemKind.extra && (avatar?.hood ?? false);
@@ -86,7 +86,7 @@ class ItemScreen extends ConsumerWidget {
           TintedButton(
             s.itemTakeOff,
             key: const ValueKey('take-off'),
-            onPressed: () => ref.read(heartsProvider.notifier).takeOff(item.kind),
+            onPressed: () => ref.read(sampleHeartsProvider.notifier).takeOff(item.kind),
           )
         else
           MolyButton(
@@ -98,7 +98,7 @@ class ItemScreen extends ConsumerWidget {
         const SizedBox(height: 10),
       ];
     }
-    final missing = wallet ? hearts.missing(item) : 0;
+    final missing = hearts?.missing(item) ?? 0;
     Widget line(String label, int count, {bool strong = false}) => Row(
       spacing: MolyTokens.spaceSm,
       children: [
@@ -114,7 +114,7 @@ class ItemScreen extends ConsumerWidget {
       ],
     );
     return [
-      if (wallet) ...[
+      if (hearts != null) ...[
         line(s.heartsYours, hearts.balance),
         const SizedBox(height: 10),
         missing > 0
@@ -123,7 +123,9 @@ class ItemScreen extends ConsumerWidget {
         const SizedBox(height: MolyTokens.spaceGutter),
       ],
       if (missing > 0)
-        const _FreeWays()
+        _FreeWays(hearts!)
+      else if (!sample)
+        Said(Icons.schedule_rounded, s.shopSoon)
       else
         MolyButton(
           s.unlockFor(item.price),
@@ -156,24 +158,25 @@ class TintedButton extends StatelessWidget {
 
 /// What gives Hearts without paying, for someone who hasn't enough. Buying some is never offered here.
 class _FreeWays extends ConsumerWidget {
-  const _FreeWays();
+  const _FreeWays(this.hearts);
+
+  final Hearts hearts;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
-    final hearts = ref.watch(heartsProvider);
-    final goals = Achievement.values.where((a) => hearts.reached(a) == null).fold(0, (sum, a) => sum + a.reward);
     final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final ways = [
-      ('visit', '/streak', const HeartsPicture('assets/hearts/flame.webp', size: 42), s.reasonVisit, Hearts.daily),
+      ('visit', '/streak', const HeartsPicture('assets/hearts/flame.webp', size: 42), s.reasonVisit, hearts.daily),
       (
         'achievements',
         '/achievements',
         const HeartsPicture('assets/hearts/trophy.webp', size: 42),
         s.achievements,
-        goals,
+        hearts.toReach,
       ),
-      ('ad', '/hearts', const AdSign(size: 40), s.adTitle, Hearts.perAd),
+      if (ref.watch(heartsModeProvider) == HeartsMode.sample)
+        ('ad', '/hearts', const AdSign(size: 40), s.adTitle, SampleHearts.perAd),
     ];
     Widget way((String, String, Widget, String, int) one) {
       final (id, path, picture, name, earns) = one;
@@ -265,7 +268,7 @@ class _Unlocked extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
-    final hearts = ref.watch(heartsProvider);
+    final hearts = ref.watch(sampleHeartsProvider);
     final covered = item.kind == ItemKind.extra && (hearts.worn[ItemKind.avatar]?.hood ?? false);
     final size = min(heroWidth(context) * 0.62, 210.0);
     return Dialog(

@@ -3,9 +3,13 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/strings.dart';
+import '../../core/network/api_client.dart';
 import '../../core/state/hearts.dart';
+import '../../core/state/wallet.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../shared/components/moly_page.dart';
+import '../../shared/components/moments.dart';
 import 'hearts_parts.dart';
 import 'item_screen.dart';
 import 'streak_screen.dart';
@@ -15,14 +19,74 @@ class HistoryScreen extends ConsumerWidget {
   const HistoryScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) =>
+      WithWallet(Strings.of(context).heartsHistory, builder: (context, ref, _) => _page(context, ref));
+
+  Widget _page(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
-    final hearts = ref.watch(heartsProvider);
+    if (ref.watch(heartsModeProvider) == HeartsMode.sample) {
+      final hearts = ref.watch(sampleHeartsProvider);
+      return HeartsPage(s.heartsHistory, children: [_list(hearts.entries, hearts.today)]);
+    }
+    final history = ref.watch(historyProvider);
     return HeartsPage(
       s.heartsHistory,
       children: [
-        HeartsList(children: [for (final entry in hearts.entries) _Line(entry, today: hearts.today)]),
+        if (history.value case final known?) ...[
+          if (known.entries.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 96),
+              child: Text(s.historyEmpty, textAlign: TextAlign.center, style: context.text.bodySmall),
+            )
+          else
+            _list(known.entries, DateTime.now()),
+          if (known.next != null) _Earlier(ref.read(historyProvider.notifier).more),
+        ] else if (history.hasError) ...[
+          const SizedBox(height: 96),
+          Text(
+            failureText(s, switch (history.error) {
+              final ApiFailure failure => failure,
+              _ => const ApiFailure('INTERNAL_ERROR'),
+            }),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: MolyTokens.spaceMd),
+          MolyButton.soft(s.retry, onPressed: () async => ref.invalidate(historyProvider)),
+        ] else
+          const Padding(
+            padding: EdgeInsets.only(top: 96),
+            child: Center(child: CircularProgressIndicator()),
+          ),
       ],
+    );
+  }
+
+  Widget _list(List<HeartEntry> entries, DateTime today) =>
+      HeartsList(children: [for (final entry in entries) _Line(entry, today: today)]);
+}
+
+/// Fetches the page before. It stays where it is when that fails.
+class _Earlier extends StatelessWidget {
+  const _Earlier(this.onMore);
+
+  final Future<void> Function() onMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: MolyTokens.spaceMd),
+      child: MolyButton.soft(
+        s.historyEarlier,
+        key: const ValueKey('earlier'),
+        onPressed: () async {
+          try {
+            await onMore();
+          } on ApiFailure catch (failure) {
+            if (context.mounted) showNote(context, failureText(s, failure), kind: NoteKind.problem, low: true);
+          }
+        },
+      ),
     );
   }
 }
@@ -43,7 +107,8 @@ class _Line extends StatelessWidget {
       (Reason.visit, _) => (picture('assets/hearts/flame.webp'), s.reasonVisit),
       (Reason.week, _) => (picture('assets/hearts/gift.webp'), s.reasonWeek),
       (Reason.ad, _) => (const AdSign(size: 38), s.adTitle),
-      _ => (picture('assets/hearts/heart.webp'), s.reasonSample),
+      (Reason.sample, _) => (picture('assets/hearts/heart.webp'), s.reasonSample),
+      _ => (picture('assets/hearts/heart.webp'), s.shopHearts),
     };
   }
 

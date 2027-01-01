@@ -14,9 +14,11 @@ class StreakScreen extends ConsumerWidget {
   const StreakScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) =>
+      WithWallet(Strings.of(context).streakTitle, builder: (context, _, hearts) => _page(context, hearts));
+
+  Widget _page(BuildContext context, Hearts hearts) {
     final s = Strings.of(context);
-    final hearts = ref.watch(heartsProvider);
     final day = hearts.dayOfWeek;
     final quiet = context.text.bodySmall!;
     return HeartsPage(
@@ -59,7 +61,7 @@ class StreakScreen extends ConsumerWidget {
                   const HeartsPicture.gem(size: 19),
                   Flexible(
                     child: Text(
-                      day == 7 ? s.streakBonusDone(Hearts.weekly) : s.streakBonus(Hearts.weekly),
+                      day == 7 ? s.streakBonusDone(hearts.weekly) : s.streakBonus(hearts.weekly),
                       style: context.text.labelMedium!.copyWith(
                         color: context.colors.primary,
                         fontWeight: FontWeight.w600,
@@ -74,14 +76,14 @@ class StreakScreen extends ConsumerWidget {
         MolyHeading(s.heartsExplore),
         HeartsList(
           children: [
-            _Way(
+            HeartsWay(
               'assets/hearts/trophy.webp',
               s.achievements,
-              s.achievementsDone(hearts.reachedCount, Achievement.values.length),
+              s.achievementsDone(hearts.reachedCount, hearts.goals.length),
               key: const ValueKey('to-achievements'),
               onTap: () => context.push('/achievements'),
             ),
-            _Way(
+            HeartsWay(
               'assets/hearts/bow.webp',
               s.tabShop,
               s.shopAbout,
@@ -121,8 +123,9 @@ class HeartsList extends StatelessWidget {
   );
 }
 
-class _Way extends StatelessWidget {
-  const _Way(this.picture, this.name, this.about, {required this.onTap, super.key});
+/// A row that leads somewhere.
+class HeartsWay extends StatelessWidget {
+  const HeartsWay(this.picture, this.name, this.about, {required this.onTap, super.key});
 
   final String picture;
   final String name;

@@ -32,6 +32,8 @@
 
 **Timers use the server's clock.** The end of a moment is an absolute time. The app shows what is left by comparing with the server's time from its last answer, so a phone with a wrong clock still counts right. Changing an end sends the version it was based on, and a second phone that was faster wins with `STATUS_CHANGED` instead of being overwritten.
 
+**Hearts belong to one person.** `hearts/Hearts` keeps a wallet and an entry for every plus. `PairService` tells it about a shared moment or a hug inside the same transaction, so what fails or is repeated never counts. What something is worth stands in the catalog, next to the plans.
+
 **Plans belong to a person and cover the pair.** `billing/Plans` looks at both people's purchases on every question, so separating ends the shared part at once and nothing has to be cleaned up. A purchase is unique per shop and reference: sending one twice does nothing, and a second account can't claim it.
 
 ## Security

@@ -28,6 +28,7 @@ import 'package:moly/core/state/hearts.dart';
 import 'package:moly/core/state/intro.dart';
 import 'package:moly/core/state/language.dart';
 import 'package:moly/core/state/moly_controller.dart';
+import 'package:moly/core/state/wallet.dart';
 import 'package:moly/core/storage/vault.dart';
 import 'package:moly/core/theme/app_theme.dart';
 import 'package:moly/core/theme/tokens.g.dart';
@@ -201,6 +202,18 @@ class _NoShop extends AccessController {
   Future<void> verify(String store, String receipt) async => bought.add(receipt.split(':').first);
 }
 
+/// A wallet that the server told of, without asking one.
+class _Wallet extends WalletController {
+  _Wallet(this.fixed);
+
+  final RealHearts fixed;
+
+  @override
+  RealHearts? build() => fixed;
+
+  void lose() => state = null;
+}
+
 late ProviderContainer _container;
 
 /// Lets a page with a legal text read its file, which needs real time.
@@ -371,6 +384,7 @@ void main() {
     bool lively = false,
     Access access = const Access(),
     bool hearts = false,
+    RealHearts? real,
   }) async {
     FlutterSecureStorage.setMockInitialValues({});
     rootBundle.clear(); // a file read by an earlier test would never arrive in this one
@@ -388,7 +402,14 @@ void main() {
         guideProvider.overrideWith(() => Guide(guideDue)),
         livelyProvider.overrideWithValue(lively),
         widgetBridgeProvider.overrideWithValue(widgets ?? FakeWidget()),
-        heartsOnProvider.overrideWithValue(hearts),
+        heartsModeProvider.overrideWithValue(
+          real != null
+              ? HeartsMode.server
+              : hearts
+              ? HeartsMode.sample
+              : HeartsMode.off,
+        ),
+        if (real != null) walletProvider.overrideWith(() => _Wallet(real)),
       ],
     );
     addTearDown(container.dispose);
@@ -577,8 +598,8 @@ void main() {
       profile: me,
       pair: pair(theirs: statusJson('AWAKE')),
     );
-    HeartsController wallet() => _container.read(heartsProvider.notifier);
-    Hearts now() => _container.read(heartsProvider);
+    SampleHeartsController wallet() => _container.read(sampleHeartsProvider.notifier);
+    SampleHearts now() => _container.read(sampleHeartsProvider);
 
     testWidgets('stay out of sight until a build switches them on', (tester) async {
       final router = await open(tester, there, null);
@@ -634,7 +655,7 @@ void main() {
     }
 
     testWidgets('fit in every state on a small phone with large text', (tester) async {
-      for (final (path, change) in <(String, void Function(HeartsController))>[
+      for (final (path, change) in <(String, void Function(SampleHeartsController))>[
         ('/shop-item?id=moon', (c) => c.spendAll()),
         (
           '/shop-item?id=bow',
@@ -866,6 +887,88 @@ void main() {
       await open(tester, there, '/delete-account');
       expect(find.textContaining('Hearts'), findsNothing);
       await close(tester);
+    });
+
+    group('from the real wallet', () {
+      RealHearts told({int balance = 60, int streak = 6, bool returned = false, int? best}) =>
+          RealHearts.fromJson(heartsJson(balance: balance, streak: streak, best: best, returned: returned));
+
+      for (final (name, state, path) in [
+        ('home', there, '/home'),
+        ('shop', there, '/shop'),
+        ('an extra', there, '/shop-item?id=bow'),
+        ('an avatar, too few', there, '/shop-item?id=moon'),
+        ('streak', there, '/streak'),
+        ('achievements', there, '/achievements'),
+        ('get Hearts', there, '/hearts'),
+        ('collection', there, '/collection'),
+      ]) {
+        testWidgets('$name: readable, tappable, labelled, and fits everywhere', (tester) async {
+          final semantics = tester.ensureSemantics();
+          for (final (size, text) in const [
+            (Size(393, 852), 1.0),
+            (Size(740, 340), 1.0),
+            (Size(320, 568), 1.0),
+            (Size(320, 568), 2.0),
+          ]) {
+            await open(tester, state, path, size: size, text: text, real: told());
+            expect(tester.takeException(), isNull, reason: '$size, $text');
+            if (size.width == 393) {
+              await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+              await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+            }
+            await close(tester);
+          }
+          semantics.dispose();
+        });
+      }
+
+      testWidgets('there is nothing to buy, to watch or to unlock yet', (tester) async {
+        final router = await open(tester, there, '/hearts', real: told());
+        expect(find.text('60 Hearts'), findsOneWidget);
+        expect(find.textContaining(r'$'), findsNothing);
+        expect(find.textContaining('ad'), findsNothing);
+        expect(find.byKey(const ValueKey('try-states')), findsNothing);
+        router.go('/shop-item?id=bow');
+        await tester.pumpAndSettle();
+        expect(find.text('Opens soon'), findsOneWidget);
+        expect(find.byKey(const ValueKey('unlock')), findsNothing);
+        router.go('/shop-item?id=moon');
+        await tester.pumpAndSettle();
+        expect(find.text('190'), findsOneWidget);
+        expect(find.byKey(const ValueKey('way-visit')), findsOneWidget);
+        expect(find.byKey(const ValueKey('way-ad')), findsNothing);
+        await close(tester);
+      });
+
+      testWidgets('the pages say what the server said', (tester) async {
+        final router = await open(tester, there, '/streak', real: told(streak: 1, best: 9, returned: true));
+        expect(find.text('Welcome back'), findsOneWidget);
+        expect(find.text('Your best: 9 days'), findsOneWidget);
+        expect(find.text('Day 1 of 7'), findsOneWidget);
+        router.go('/achievements');
+        await tester.pumpAndSettle();
+        expect(find.text('1 of 5 unlocked'), findsOneWidget);
+        expect(find.text('Send a hug on 3 days.'), findsOneWidget);
+        await close(tester);
+      });
+
+      testWidgets('the shop closes when the server turns out to have none', (tester) async {
+        await open(tester, there, '/home', real: told());
+        List<String> tabs() => [
+          for (final (_, name) in tester.widget<SlidingTabs>(find.byType(SlidingTabs)).tabs) name,
+        ];
+        expect(tabs(), ['Home', 'Widgets', 'Shop', 'Personalize']);
+        (_container.read(walletProvider.notifier) as _Wallet).lose();
+        await tester.pumpAndSettle();
+        expect(tabs(), ['Home', 'Widgets', 'Personalize']);
+        expect(find.byKey(const ValueKey('streak-row')), findsNothing);
+        await tester.tap(find.text('Personalize').last);
+        await tester.pumpAndSettle();
+        expect(_place(_container.read(routerProvider)), '/personalize');
+        expect(tester.widget<SlidingTabs>(find.byType(SlidingTabs)).here, 2);
+        await close(tester);
+      });
     });
 
     test('prices and quiet words can be read in every theme', () {

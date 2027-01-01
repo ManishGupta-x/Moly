@@ -87,7 +87,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           MolyButton.soft(s.widgetsTitle, onPressed: () async => context.go('/widgets')),
           const SizedBox(height: MolyTokens.spaceSm),
         ],
-        if (pair != null && !guest && ref.watch(heartsOnProvider)) ...[
+        if (pair != null && ref.watch(heartsProvider.select((hearts) => hearts != null))) ...[
           SwitchListTile(
             key: const ValueKey('streak'),
             contentPadding: EdgeInsets.zero,

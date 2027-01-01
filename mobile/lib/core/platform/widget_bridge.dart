@@ -112,6 +112,9 @@ class WidgetBridge {
   /// that isn't possible, like on Android so far.
   Future<Json?> get addresses async => (await _invoke<Map<dynamic, dynamic>>('addresses'))?.cast<String, dynamic>();
 
+  /// Where the phone is, like `Asia/Kolkata`. It decides when a day begins. Null where nobody can tell.
+  Future<String?> get timeZone => _invoke<String>('timeZone');
+
   /// Calls [onNews] when a push arrives while the app is open. When it isn't, the widget's side handles it alone.
   void listen({required void Function() onNews, required void Function() onAddresses}) =>
       _channel.setMethodCallHandler((call) async {

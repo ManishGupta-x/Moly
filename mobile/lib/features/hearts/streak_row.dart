@@ -15,11 +15,12 @@ class StreakRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(hasWalletProvider) || !ref.watch(appearanceProvider.select((look) => look.streak))) {
+    final hearts = ref.watch(heartsProvider);
+    // Nobody who came by has a streak of none: then the server hasn't said yet.
+    if (hearts == null || hearts.streak == 0 || !ref.watch(appearanceProvider.select((look) => look.streak))) {
       return const SizedBox.shrink();
     }
     final s = Strings.of(context);
-    final hearts = ref.watch(heartsProvider);
     // The words come first where there isn't room for both.
     final roomy = MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1) >= 350;
     final shape = BorderRadius.circular(MolyTokens.radiusPanel);

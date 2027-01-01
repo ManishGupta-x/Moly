@@ -3,9 +3,40 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Hearts are off unless a build asks for them: `--dart-define=MOLY_HEARTS=true`. Everything in this file is made up and
-/// gone when the app closes. No server knows about it, no ad plays and nobody pays. See D51.
-final heartsOnProvider = Provider((_) => const bool.fromEnvironment('MOLY_HEARTS'));
+import 'moly_controller.dart';
+import 'wallet.dart';
+
+/// Where the Hearts come from. A build decides it: `--dart-define=MOLY_HEARTS=server`, or `sample`. See D51 and D52.
+enum HeartsMode {
+  /// Nothing of them can be seen.
+  off,
+
+  /// Made up, and gone when the app closes. Also shows what doesn't exist yet: unlocking, ads and packs.
+  sample,
+
+  /// The real wallet, as far as the server has switched it on.
+  server,
+}
+
+final heartsModeProvider = Provider(
+  (_) => HeartsMode.values.asNameMap()[const String.fromEnvironment('MOLY_HEARTS')] ?? HeartsMode.off,
+);
+
+final heartsOnProvider = Provider((ref) => ref.watch(heartsModeProvider) != HeartsMode.off);
+
+/// Whoever has an account has a wallet, also without a partner.
+const walletPhases = {Phase.unpaired, Phase.exploring, Phase.paired};
+
+/// What someone has and has reached. Null without an account, while the server hasn't said anything, and when it has no
+/// Hearts.
+final heartsProvider = Provider<Hearts?>((ref) {
+  if (!walletPhases.contains(ref.watch(molyProvider.select((state) => state.phase)))) return null;
+  return switch (ref.watch(heartsModeProvider)) {
+    HeartsMode.off => null,
+    HeartsMode.sample => ref.watch(sampleHeartsProvider),
+    HeartsMode.server => ref.watch(walletProvider),
+  };
+});
 
 enum ItemKind { avatar, extra }
 
@@ -62,7 +93,7 @@ enum HeartPack {
   final String price;
 }
 
-enum Reason { visit, week, achievement, ad, pack, unlock, refund, sample }
+enum Reason { visit, week, achievement, ad, pack, unlock, refund, sample, other }
 
 /// One line of the history. [about] is what it was for, where there is more than one.
 @immutable
@@ -75,11 +106,65 @@ class HeartEntry {
   final Enum? about;
 }
 
+/// One achievement, and how far someone is.
+@immutable
+class Goal {
+  const Goal(this.achievement, {required this.goal, required this.reward, required this.progress, this.reachedAt});
+
+  final Achievement achievement;
+  final int goal;
+  final int reward;
+  final int progress;
+
+  /// Null while it hasn't been.
+  final DateTime? reachedAt;
+
+  bool get reached => reachedAt != null;
+}
+
+/// What the pages show, whoever keeps it.
+@immutable
+abstract class Hearts {
+  const Hearts();
+
+  int get balance;
+
+  /// Days in a row.
+  int get streak;
+  int get best;
+
+  /// The streak began again with this visit.
+  bool get returned;
+
+  /// What today's visit earned, its bonus included.
+  int get earnedToday;
+
+  /// What a visit is worth, and every seventh one in a row on top.
+  int get daily;
+  int get weekly;
+  List<Goal> get goals;
+
+  Set<ShopItem> get owned => const {};
+
+  /// At most one of each kind.
+  Map<ItemKind, ShopItem> get worn => const {};
+
+  /// 1 to 7. The next seven days begin again at 1, the streak itself goes on.
+  int get dayOfWeek => streak == 0 ? 0 : (streak - 1) % 7 + 1;
+
+  int get reachedCount => goals.where((goal) => goal.reached).length;
+
+  /// What the achievements still hold.
+  int get toReach => goals.where((goal) => !goal.reached).fold(0, (sum, goal) => sum + goal.reward);
+
+  int missing(ShopItem item) => max(0, item.price - balance);
+}
+
 enum AdState { ready, waiting, dayFull, none, verifying }
 
 @immutable
-class Hearts {
-  const Hearts({
+class SampleHearts extends Hearts {
+  const SampleHearts({
     required this.now,
     required this.lastVisit,
     this.streak = 0,
@@ -97,23 +182,24 @@ class Hearts {
     this.pending,
   });
 
-  static const daily = 10, weekly = 30, perAd = 5, mostAds = 3;
+  static const perVisit = 10, perWeek = 30, perAd = 5, mostAds = 3;
   static const adPause = Duration(minutes: 30);
 
   /// How far this made-up clock is ahead of the real one.
   final Duration now;
   final DateTime lastVisit;
+  @override
   final int streak;
+  @override
   final int best;
-
-  /// The streak began again with this visit.
+  @override
   final bool returned;
 
   /// The newest first.
   final List<HeartEntry> entries;
+  @override
   final Set<ShopItem> owned;
-
-  /// At most one of each kind.
+  @override
   final Map<ItemKind, ShopItem> worn;
   final Map<Achievement, int> counts;
   final int adsToday;
@@ -127,25 +213,30 @@ class Hearts {
 
   DateTime get today => DateTime.now().add(now);
 
+  @override
+  int get daily => perVisit;
+  @override
+  int get weekly => perWeek;
+
+  @override
   int get balance => entries.fold(0, (sum, entry) => sum + entry.amount);
 
-  /// What today's visit earned, its bonus included.
+  @override
   int get earnedToday => entries
       .where((e) => const [Reason.visit, Reason.week].contains(e.reason) && _sameDay(e.at, lastVisit))
       .fold(0, (sum, entry) => sum + entry.amount);
 
-  /// 1 to 7. The next seven days begin again at 1, the streak itself goes on.
-  int get dayOfWeek => streak == 0 ? 0 : (streak - 1) % 7 + 1;
-
-  int progress(Achievement achievement) =>
-      min(achievement.goal, achievement == Achievement.week ? best : counts[achievement] ?? 0);
-
-  HeartEntry? reached(Achievement achievement) =>
-      entries.where((e) => e.reason == Reason.achievement && e.about == achievement).firstOrNull;
-
-  int get reachedCount => Achievement.values.where((a) => reached(a) != null).length;
-
-  int missing(ShopItem item) => max(0, item.price - balance);
+  @override
+  List<Goal> get goals => [
+    for (final achievement in Achievement.values)
+      Goal(
+        achievement,
+        goal: achievement.goal,
+        reward: achievement.reward,
+        progress: min(achievement.goal, achievement == Achievement.week ? best : counts[achievement] ?? 0),
+        reachedAt: entries.where((e) => e.reason == Reason.achievement && e.about == achievement).firstOrNull?.at,
+      ),
+  ];
 
   AdState get ad => verifying
       ? AdState.verifying
@@ -157,7 +248,7 @@ class Hearts {
       ? AdState.none
       : AdState.ready;
 
-  Hearts copyWith({
+  SampleHearts copyWith({
     Duration? now,
     DateTime? lastVisit,
     int? streak,
@@ -173,7 +264,7 @@ class Hearts {
     bool? noAds,
     bool? slowPayments,
     HeartPack? Function()? pending,
-  }) => Hearts(
+  }) => SampleHearts(
     now: now ?? this.now,
     lastVisit: lastVisit ?? this.lastVisit,
     streak: streak ?? this.streak,
@@ -191,11 +282,11 @@ class Hearts {
     pending: pending == null ? this.pending : pending(),
   );
 
-  Hearts _book(int amount, Reason reason, [Enum? about]) =>
+  SampleHearts _book(int amount, Reason reason, [Enum? about]) =>
       copyWith(entries: [HeartEntry(amount, reason, today, about), ...entries]);
 
   /// The first visit of a day. Any other one changes nothing.
-  Hearts visited() {
+  SampleHearts visited() {
     final gone = _dayNumber(today) - _dayNumber(lastVisit);
     if (gone <= 0) return this;
     final going = gone == 1 ? streak + 1 : 1;
@@ -206,16 +297,16 @@ class Hearts {
       returned: gone > 1,
       adsToday: 0,
       nextAd: () => null,
-    )._book(daily, Reason.visit);
-    if (going % 7 == 0) next = next._book(weekly, Reason.week);
+    )._book(perVisit, Reason.visit);
+    if (going % 7 == 0) next = next._book(perWeek, Reason.week);
     return next._rewarded();
   }
 
-  Hearts _rewarded() {
+  SampleHearts _rewarded() {
     var next = this;
-    for (final achievement in Achievement.values) {
-      if (next.reached(achievement) == null && next.progress(achievement) == achievement.goal) {
-        next = next._book(achievement.reward, Reason.achievement, achievement);
+    for (final goal in goals) {
+      if (!goal.reached && goal.progress == goal.goal) {
+        next = next._book(goal.reward, Reason.achievement, goal.achievement);
       }
     }
     return next;
@@ -226,33 +317,33 @@ int _dayNumber(DateTime time) => DateTime.utc(time.year, time.month, time.day).m
 bool _sameDay(DateTime a, DateTime b) => _dayNumber(a) == _dayNumber(b);
 
 /// The sample wallet: the fifth day in a row, with 250 Hearts, as in the design.
-Hearts sampleHearts() {
+SampleHearts sampleHearts() {
   final now = DateTime.now();
   // Never before midnight, or it would count as another day.
   final early = DateTime(now.year, now.month, now.day, 0, 1);
   DateTime ago(int days) => DateTime(now.year, now.month, now.day - days, 9, 12);
-  return Hearts(
+  return SampleHearts(
     now: Duration.zero,
     lastVisit: early,
     streak: 5,
     best: 5,
     counts: const {Achievement.hello: 1, Achievement.hugs: 3, Achievement.nights: 3, Achievement.close: 12},
     entries: [
-      HeartEntry(Hearts.daily, Reason.visit, early),
-      HeartEntry(Hearts.daily, Reason.visit, ago(1)),
+      HeartEntry(SampleHearts.perVisit, Reason.visit, early),
+      HeartEntry(SampleHearts.perVisit, Reason.visit, ago(1)),
       HeartEntry(Achievement.hugs.reward, Reason.achievement, ago(2), Achievement.hugs),
-      HeartEntry(Hearts.daily, Reason.visit, ago(2)),
-      HeartEntry(Hearts.daily, Reason.visit, ago(3)),
+      HeartEntry(SampleHearts.perVisit, Reason.visit, ago(2)),
+      HeartEntry(SampleHearts.perVisit, Reason.visit, ago(3)),
       HeartEntry(Achievement.hello.reward, Reason.achievement, ago(4), Achievement.hello),
-      HeartEntry(Hearts.daily, Reason.visit, ago(4)),
+      HeartEntry(SampleHearts.perVisit, Reason.visit, ago(4)),
       HeartEntry(175, Reason.sample, ago(4)),
     ],
   );
 }
 
-class HeartsController extends Notifier<Hearts> {
+class SampleHeartsController extends Notifier<SampleHearts> {
   @override
-  Hearts build() => sampleHearts();
+  SampleHearts build() => sampleHearts();
 
   /// Takes the price once, whatever is tapped how often. False when it isn't possible.
   bool unlock(ShopItem item) {
@@ -276,8 +367,8 @@ class HeartsController extends Notifier<Hearts> {
     await Future<void>.delayed(confirms);
     if (!ref.mounted || !state.verifying) return;
     state = state
-        ._book(Hearts.perAd, Reason.ad)
-        .copyWith(verifying: false, adsToday: state.adsToday + 1, nextAd: () => state.today.add(Hearts.adPause));
+        ._book(SampleHearts.perAd, Reason.ad)
+        .copyWith(verifying: false, adsToday: state.adsToday + 1, nextAd: () => state.today.add(SampleHearts.adPause));
   }
 
   void buy(HeartPack pack) {
@@ -316,4 +407,4 @@ class HeartsController extends Notifier<Hearts> {
   void startOver() => state = sampleHearts();
 }
 
-final heartsProvider = NotifierProvider<HeartsController, Hearts>(HeartsController.new);
+final sampleHeartsProvider = NotifierProvider<SampleHeartsController, SampleHearts>(SampleHeartsController.new);

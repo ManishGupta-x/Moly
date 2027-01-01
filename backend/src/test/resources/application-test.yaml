@@ -2,6 +2,7 @@ moly:
   secret: test-only-secret-test-only-secret-test
   outbox-interval: PT24H
   new-moments: true
+  hearts: true
   billing: sandbox
 spring.datasource.password: replaced-by-testcontainers
 springdoc.api-docs.enabled: true

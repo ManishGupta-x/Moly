@@ -9,8 +9,8 @@ import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.test.context.TestPropertySource;
 
-/** The server as it is delivered: new moments and the shop are off until someone decides otherwise. */
-@TestPropertySource(properties = { "moly.new-moments=false", "moly.billing=off" })
+/** The server as it is delivered: new moments, the shop and Hearts are off until someone decides otherwise. */
+@TestPropertySource(properties = { "moly.new-moments=false", "moly.billing=off", "moly.hearts=false" })
 class SwitchesTest extends ApiTest {
 
 	@Test
@@ -29,6 +29,18 @@ class SwitchesTest extends ApiTest {
 		assertThat(plan.get("billing").asString()).isEqualTo("OFF");
 		assertThat(plan.get("prices")).isEmpty();
 		assertThat(plan.get("level").asString()).isEqualTo("fond");
+	}
+
+	@Test
+	void withoutHeartsNothingIsCountedOrKept() {
+		var mira = person("mira");
+		var pairId = pair(mira, person("kai"));
+		mira.get("/v1/hearts").refused(404, "NOT_FOUND");
+		mira.get("/v1/hearts/history").refused(404, "NOT_FOUND");
+		mira.post("/v1/hearts/check-in", Map.of("zone", "Asia/Kolkata")).refused(404, "NOT_FOUND");
+		mira.share(pairId, "AWAKE").ok();
+		mira.send(pairId, "HUG").ok();
+		assertThat(db.sql("select count(*) from wallets").query(Integer.class).single()).isZero();
 	}
 
 	@Test

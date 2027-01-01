@@ -20,7 +20,7 @@ class HeartsScreen extends ConsumerWidget {
 
   Future<void> _watch(BuildContext context, WidgetRef ref) async {
     if (needsWallet(context, ref)) return;
-    final hearts = ref.read(heartsProvider.notifier);
+    final hearts = ref.read(sampleHeartsProvider.notifier);
     final seen = await showSampleAd(context);
     if (seen) return hearts.watched();
     if (context.mounted) showNote(context, Strings.of(context).adSkipped, low: true);
@@ -31,8 +31,8 @@ class HeartsScreen extends ConsumerWidget {
     final s = Strings.of(context);
     final sure = await ask(context, title: s.heartsNumber(pack.hearts), body: s.packSure(pack.price), yes: s.packBuy);
     if (!sure) return;
-    ref.read(heartsProvider.notifier).buy(pack);
-    if (!context.mounted || ref.read(heartsProvider).pending != null) return;
+    ref.read(sampleHeartsProvider.notifier).buy(pack);
+    if (!context.mounted || ref.read(sampleHeartsProvider).pending != null) return;
     showNote(context, s.heartsPlus(pack.hearts), kind: NoteKind.done, low: true);
   }
 
@@ -40,12 +40,9 @@ class HeartsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
     final hearts = ref.watch(heartsProvider);
-    final wallet = ref.watch(hasWalletProvider);
-    final offline = ref.watch(heartsOfflineProvider);
-    final quiet = context.text.labelSmall!.copyWith(fontWeight: FontWeight.w400);
     return HeartsPage(
       s.heartsGet,
-      trailing: wallet
+      trailing: hearts != null
           ? RoundButton(
               Icons.history_rounded,
               key: const ValueKey('history'),
@@ -55,13 +52,10 @@ class HeartsScreen extends ConsumerWidget {
           : const SizedBox.shrink(),
       children: [
         Center(
-          child: PopsWith(
-            value: wallet ? hearts.balance : 0,
-            child: const Treasure('assets/hearts/heart.webp', size: 104),
-          ),
+          child: PopsWith(value: hearts?.balance ?? 0, child: const Treasure('assets/hearts/heart.webp', size: 104)),
         ),
         const SizedBox(height: MolyTokens.spaceSm),
-        if (wallet) ...[
+        if (hearts != null) ...[
           CountingHearts(
             hearts.balance,
             builder: (context, shown) => Text(
@@ -79,52 +73,94 @@ class HeartsScreen extends ConsumerWidget {
         ] else
           Text(s.heartsSignIn, textAlign: TextAlign.center),
         const SizedBox(height: MolyTokens.spaceGutter),
-        MolyPanel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 14,
-            children: [
-              Row(
-                spacing: 14,
-                children: [
-                  const AdSign(size: 46),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(s.adTitle, style: context.text.labelLarge!.copyWith(fontWeight: FontWeight.w600)),
-                        Text(s.adRule(Hearts.adPause.inMinutes, Hearts.mostAds), style: context.text.bodySmall),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              AdButton(offline: offline, onWatch: () => _watch(context, ref)),
-            ],
-          ),
-        ),
-        MolyHeading(s.packs),
-        HeartsList(
-          children: [
-            for (final pack in HeartPack.values)
-              _Pack(
-                pack,
-                waits: hearts.pending == pack,
-                onTap: hearts.pending != null
-                    ? null
-                    : offline
-                    ? () => showNote(context, s.errorOffline, kind: NoteKind.problem, low: true)
-                    : () => _buy(context, ref, pack),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Text(s.packsOnce, textAlign: TextAlign.center, style: quiet),
-        const SizedBox(height: 2),
-        Text(s.heartsSample, textAlign: TextAlign.center, style: quiet),
-        if (wallet) const Center(child: TryStates()),
+        if (ref.watch(heartsModeProvider) == HeartsMode.sample)
+          ..._sample(context, ref)
+        else
+          _earning(context, ref, hearts),
       ],
     );
+  }
+
+  /// What the real wallet has so far: coming by, and achievements.
+  Widget _earning(BuildContext context, WidgetRef ref, Hearts? hearts) {
+    final s = Strings.of(context);
+    void to(String path) => needsWallet(context, ref) ? null : context.push(path);
+    return HeartsList(
+      children: [
+        HeartsWay(
+          'assets/hearts/flame.webp',
+          s.reasonVisit,
+          hearts == null ? s.streakTitle : s.heartsPlus(hearts.daily),
+          key: const ValueKey('to-streak'),
+          onTap: () => to('/streak'),
+        ),
+        HeartsWay(
+          'assets/hearts/trophy.webp',
+          s.achievements,
+          hearts == null ? s.achievementsBody : s.achievementsDone(hearts.reachedCount, hearts.goals.length),
+          key: const ValueKey('to-achievements'),
+          onTap: () => to('/achievements'),
+        ),
+      ],
+    );
+  }
+
+  /// Ads and packs. They come last, and until then only exist as samples.
+  List<Widget> _sample(BuildContext context, WidgetRef ref) {
+    final s = Strings.of(context);
+    final wallet = ref.watch(hasWalletProvider);
+    final hearts = ref.watch(sampleHeartsProvider);
+    final offline = ref.watch(heartsOfflineProvider);
+    final quiet = context.text.labelSmall!.copyWith(fontWeight: FontWeight.w400);
+    return [
+      MolyPanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 14,
+          children: [
+            Row(
+              spacing: 14,
+              children: [
+                const AdSign(size: 46),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(s.adTitle, style: context.text.labelLarge!.copyWith(fontWeight: FontWeight.w600)),
+                      Text(
+                        s.adRule(SampleHearts.adPause.inMinutes, SampleHearts.mostAds),
+                        style: context.text.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            AdButton(offline: offline, onWatch: () => _watch(context, ref)),
+          ],
+        ),
+      ),
+      MolyHeading(s.packs),
+      HeartsList(
+        children: [
+          for (final pack in HeartPack.values)
+            _Pack(
+              pack,
+              waits: hearts.pending == pack,
+              onTap: hearts.pending != null
+                  ? null
+                  : offline
+                  ? () => showNote(context, s.errorOffline, kind: NoteKind.problem, low: true)
+                  : () => _buy(context, ref, pack),
+            ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      Text(s.packsOnce, textAlign: TextAlign.center, style: quiet),
+      const SizedBox(height: 2),
+      Text(s.heartsSample, textAlign: TextAlign.center, style: quiet),
+      if (wallet) const Center(child: TryStates()),
+    ];
   }
 }
 
@@ -151,24 +187,24 @@ class _AdButtonState extends ConsumerState<AdButton> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final hearts = ref.watch(heartsProvider);
+    final hearts = ref.watch(sampleHeartsProvider);
     _timer?.cancel();
     final state = hearts.ad;
     var left = 0;
     if (state == AdState.waiting) {
       final wait = hearts.nextAd!.difference(hearts.today);
-      left = (wait.inSeconds / 60).ceil().clamp(1, Hearts.adPause.inMinutes);
+      left = (wait.inSeconds / 60).ceil().clamp(1, SampleHearts.adPause.inMinutes);
       // Until the number changes, or the next ad is there.
       _timer = Timer(wait - Duration(minutes: left - 1) + const Duration(milliseconds: 50), () {
         if (mounted) setState(() {});
       });
     }
-    Widget said(IconData? icon, String words) => _Said(icon, words, key: ValueKey(words));
+    Widget said(IconData? icon, String words) => Said(icon, words, key: ValueKey(words));
     final Widget now = widget.offline
         ? said(Icons.cloud_off_rounded, s.offlineShort)
         : switch (state) {
             AdState.ready => MolyButton(
-              s.adWatch(Hearts.perAd),
+              s.adWatch(SampleHearts.perAd),
               key: const ValueKey('watch'),
               onPressed: widget.onWatch,
             ),
@@ -181,47 +217,6 @@ class _AdButtonState extends ConsumerState<AdButton> {
       duration: context.feedback,
       layoutBuilder: (now, before) => Stack(fit: StackFit.passthrough, children: [...before, ?now]),
       child: now,
-    );
-  }
-}
-
-/// Stands where a button was, and isn't one.
-class _Said extends StatelessWidget {
-  const _Said(this.icon, this.words, {super.key});
-
-  /// Null while something is on its way.
-  final IconData? icon;
-  final String words;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = context.colors.onSurface.withValues(alpha: 0.86);
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 52),
-        padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceMd, vertical: MolyTokens.spaceSm),
-        decoration: ShapeDecoration(
-          color: context.colors.onSurface.withValues(alpha: 0.07),
-          shape: const StadiumBorder(),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          spacing: MolyTokens.spaceSm,
-          children: [
-            icon == null
-                ? SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.5, color: color))
-                : Icon(icon, size: 19, color: color),
-            Flexible(
-              child: Text(
-                words,
-                textAlign: TextAlign.center,
-                style: buttonFont(16).copyWith(color: color),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -296,7 +291,7 @@ class TryStates extends ConsumerWidget {
       label: Text(s.sampleTry),
       style: TextButton.styleFrom(textStyle: buttonFont(15)),
       onPressed: () async {
-        final hearts = ref.read(heartsProvider.notifier);
+        final hearts = ref.read(sampleHeartsProvider.notifier);
         final chosen = await pickOne<String>(
           context,
           title: s.sampleTry,

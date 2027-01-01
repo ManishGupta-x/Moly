@@ -3197,7 +3197,7 @@ abstract class Strings {
   /// No description provided for @achieveHugsBody.
   ///
   /// In en, this message translates to:
-  /// **'Send {count} hugs.'**
+  /// **'Send a hug on {count} days.'**
   String achieveHugsBody(int count);
 
   /// No description provided for @achieveWeek.
@@ -3221,7 +3221,7 @@ abstract class Strings {
   /// No description provided for @achieveNightsBody.
   ///
   /// In en, this message translates to:
-  /// **'Say good night {count} times.'**
+  /// **'Say good night on {count} days.'**
   String achieveNightsBody(int count);
 
   /// No description provided for @achieveClose.
@@ -3235,6 +3235,12 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Share {count} moments.'**
   String achieveCloseBody(int count);
+
+  /// No description provided for @achieveCloseNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Each kind counts once a day.'**
+  String get achieveCloseNote;
 
   /// No description provided for @shopAvatars.
   ///
@@ -3493,6 +3499,24 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Close ad'**
   String get adClose;
+
+  /// No description provided for @shopSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens soon'**
+  String get shopSoon;
+
+  /// No description provided for @historyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first Hearts will stand here.'**
+  String get historyEmpty;
+
+  /// No description provided for @historyEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier'**
+  String get historyEarlier;
 
   /// No description provided for @packs.
   ///

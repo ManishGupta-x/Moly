@@ -3,6 +3,7 @@
 | What | Command | Needs |
 |---|---|---|
 | Backend, against a real PostgreSQL | `cd backend && ./mvnw test` | Java 25, Docker. On this PC run it inside WSL |
+| The same without Docker, against a PostgreSQL 18 that is running | `MOLY_TEST_DB=running MOLY_DB_URL=jdbc:postgresql://127.0.0.1:55432/moly ./mvnw test` | Java 25, an empty database of the user `moly`. Its content is deleted |
 | Rewrite the API contract after a deliberate change | `./mvnw test -Dtest=OpenApiTest -Dcontracts.write=true` | same |
 | App: state rules, every screen at 200% text, tap targets, labels | `cd mobile && flutter test` | Flutter |
 | The same without the languages, while features are still being added | `flutter test --exclude-tags languages` | Flutter |
@@ -34,6 +35,6 @@ adb shell 'date @$(($(date +%s) + 2100))'
 adb shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler app.moly.moly <id>
 ```
 
-The pages about Hearts are off (D51). To see them, build with `--dart-define=MOLY_HEARTS=true`. Everything there is made up. *Get Hearts*, *Try states* shows what would take days: the seventh day, a missed one, no ad, a payment that waits, a refund.
+Hearts are off. To see the real wallet (D52), build with `--dart-define=MOLY_HEARTS=server`, and switch them on for the server with `MOLY_HEARTS=true`. `--dart-define=MOLY_HEARTS=sample` shows made-up ones (D51), with everything that doesn't exist yet. There *Get Hearts*, *Try states* shows what would take days: the seventh day, a missed one, no ad, a payment that waits, a refund.
 
 Results from devices belong in [device-runs.md](device-runs.md).

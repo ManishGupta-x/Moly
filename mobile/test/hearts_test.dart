@@ -2,17 +2,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moly/core/state/hearts.dart';
 
-/// The rules of the made-up wallet. The server will have to keep the same ones.
+/// The rules of the made-up wallet. The server has the same ones, see HeartsTest.java.
 void main() {
-  (HeartsController, Hearts Function()) wallet() {
+  (SampleHeartsController, SampleHearts Function()) wallet() {
     final container = ProviderContainer();
     addTearDown(container.dispose);
-    return (container.read(heartsProvider.notifier), () => container.read(heartsProvider));
+    return (container.read(sampleHeartsProvider.notifier), () => container.read(sampleHeartsProvider));
   }
 
   test('Hearts are off unless a build asks for them', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
+    expect(container.read(heartsModeProvider), HeartsMode.off);
     expect(container.read(heartsOnProvider), isFalse);
   });
 
@@ -20,7 +21,7 @@ void main() {
     final (_, now) = wallet();
     expect((now().balance, now().streak, now().dayOfWeek, now().earnedToday), (250, 5, 5, 10));
     expect(now().reachedCount, 2);
-    expect([for (final a in Achievement.values) now().progress(a)], [1, 3, 5, 3, 12]);
+    expect([for (final goal in now().goals) goal.progress], [1, 3, 5, 3, 12]);
   });
 
   test('only the first visit of a day earns something', () {
@@ -39,7 +40,7 @@ void main() {
     expect((now().streak, now().balance), (6, 260));
     hearts.visitAgainIn(1);
     expect((now().streak, now().dayOfWeek, now().earnedToday, now().balance), (7, 7, 40, 260 + 10 + 30 + 20));
-    expect(now().reached(Achievement.week), isNotNull);
+    expect(now().goals.singleWhere((goal) => goal.achievement == Achievement.week).reached, isTrue);
     hearts.visitAgainIn(1);
     expect((now().streak, now().dayOfWeek, now().balance), (8, 1, 330));
     for (var i = 0; i < 6; i++) {
@@ -71,7 +72,7 @@ void main() {
       (DateTime(2027, 5, 1, 23, 59), DateTime(2027, 5, 3, 0, 1), 1),
       (DateTime(2027, 5, 1, 0, 1), DateTime(2027, 5, 1, 23, 59), 5),
     ]) {
-      final there = Hearts(now: next.difference(DateTime.now()), lastVisit: last, streak: 5, best: 5).visited();
+      final there = SampleHearts(now: next.difference(DateTime.now()), lastVisit: last, streak: 5, best: 5).visited();
       expect(there.streak, streak, reason: '$last → $next');
     }
   });
@@ -116,7 +117,7 @@ void main() {
     expect(now().balance, 255);
 
     final ready = now().nextAd!;
-    Hearts at(Duration before) => now().copyWith(now: ready.subtract(before).difference(DateTime.now()));
+    SampleHearts at(Duration before) => now().copyWith(now: ready.subtract(before).difference(DateTime.now()));
     expect(at(const Duration(seconds: 1)).ad, AdState.waiting);
     expect(at(Duration.zero).ad, AdState.ready);
 
@@ -150,6 +151,6 @@ void main() {
   test('every item has a picture, and the first one can be had after five visits', () {
     expect({for (final item in ShopItem.values) item.picture}, hasLength(ShopItem.values.length));
     final cheapest = ShopItem.values.map((item) => item.price).reduce((a, b) => a < b ? a : b);
-    expect(cheapest, 5 * Hearts.daily);
+    expect(cheapest, 5 * SampleHearts.perVisit);
   });
 }

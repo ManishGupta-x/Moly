@@ -2,8 +2,16 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D52 · The real wallet: coming by, the streak and achievements (2027-01-01).** The second of five steps (D51). Still off everywhere: on the server with `MOLY_HEARTS`, in the app with `--dart-define=MOLY_HEARTS=server`. Unlocking, packs and ads don't exist yet, and the app says so or leaves them out.
+- *The server decides the day, the amount and the balance.* The app only says "I'm here" and in which time zone. The date can only move on, so a clock or a zone that is moved back and forth gains nothing worth having. Whoever flies across the date line keeps the streak.
+- *Nothing counts twice.* One row per person is locked while it changes, every plus is an entry that the database accepts once, and entries are only ever added to. The balance is their sum, which the tests check after every case.
+- *A visit is Moly in front of somebody.* Not a widget, not a push, also when a push starts the app behind a dark screen.
+- *A kind of moment counts once a day*, and a hug too. So "Send a hug on 3 days", or people would flood each other for Hearts.
+- *Little is kept.* Three numbers per person, which stop at the goal of their achievement. Which kinds counted today is forgotten a day later, and at once when two people separate. While the switch is off nothing is kept at all.
+- *Before it is switched on for real people:* the README and Plan.md say "no streaks", and the privacy policy has to name the wallet: balance and history until the account is erased, the time zone and the day of the last visit, and how many moments, good nights and hugs count towards an achievement.
+
 **D51 · Hearts, first as pages with made-up data (2027-01-01).** Asked for by the owner, with designs: Hearts to earn by coming by, for achievements, for an ad now and then or for money, and a shop for avatars and extras. This is the first of five steps.
-- *Off by default.* Only a build with `--dart-define=MOLY_HEARTS=true` has them. Without it there is no tab, no page and no streak, and what Moly promises (no streaks, no ads) stays true. Those texts have to change before Hearts go out.
+- *Off by default.* Only a build with `--dart-define=MOLY_HEARTS=sample` has them. Without it there is no tab, no page and no streak, and what Moly promises (no streaks, no ads) stays true. Those texts have to change before Hearts go out.
 - *Made up.* The wallet lives in the app's memory and begins again with every start. No server, no ad, no payment. Wearing an avatar changes nothing on Home: that needs its other 15 poses.
 - *Kind.* The streak is private, can be hidden in the settings, and a missed day takes nothing away. Too few Hearts leads to the free ways, never to a purchase. Nothing is random and nothing runs out.
 - *Extras*, not "skins": Moly already calls the color of someone's face that.

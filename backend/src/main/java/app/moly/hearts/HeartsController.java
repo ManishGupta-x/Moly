@@ -1,0 +1,52 @@
+package app.moly.hearts;
+
+import app.moly.auth.Caller;
+import app.moly.common.RateLimiter;
+import app.moly.hearts.Hearts.HeartsView;
+import app.moly.hearts.Hearts.HistoryView;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.time.Duration;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Everybody sees and fills only their own wallet. A widget's token can't get here. */
+@RestController
+@RequestMapping("/v1/hearts")
+class HeartsController {
+
+	private final Hearts hearts;
+	private final RateLimiter limiter;
+
+	HeartsController(Hearts hearts, RateLimiter limiter) {
+		this.hearts = hearts;
+		this.limiter = limiter;
+	}
+
+	@GetMapping
+	HeartsView view(@AuthenticationPrincipal Caller caller) {
+		return hearts.view(caller.userId());
+	}
+
+	/** The app calls this when it comes to the front, never from a push or a widget. */
+	@PostMapping("/check-in")
+	HeartsView checkIn(@AuthenticationPrincipal Caller caller, @Valid @RequestBody CheckIn body) {
+		limiter.hit("check-in", caller.userId(), 30, Duration.ofMinutes(1));
+		return hearts.checkIn(caller.userId(), body.zone());
+	}
+
+	@GetMapping("/history")
+	HistoryView history(@AuthenticationPrincipal Caller caller, @RequestParam(required = false) Long before) {
+		return hearts.history(caller.userId(), before);
+	}
+
+	/** @param zone the phone's time zone, like {@code Asia/Kolkata}. It decides when a day begins, the server's clock does the rest */
+	record CheckIn(@NotBlank @Size(max = 64) String zone) {
+	}
+}

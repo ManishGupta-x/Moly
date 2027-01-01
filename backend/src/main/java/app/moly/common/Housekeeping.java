@@ -2,6 +2,8 @@ package app.moly.common;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -40,6 +42,9 @@ class Housekeeping {
 				update current_status set kind = null, title = null, sign = null, created_at = null, expires_at = null,
 				  version = version + 1
 				where expires_at < ?""").param(Sql.ts(now)).update();
+		// Which kinds of moments counted on a day only matters until that day is over, wherever it is.
+		db.sql("update wallets set counted_kinds = '{}' where counted_day < ? and counted_kinds <> '{}'")
+				.param(LocalDate.ofInstant(now, ZoneOffset.UTC).minusDays(1)).update();
 		// A session whose tokens have all expired can never be used again.
 		db.sql("delete from sessions s where created_at < ? and not exists (select 1 from tokens t where t.session_id = s.id)")
 				.param(Sql.ts(now.minus(Duration.ofDays(1)))).update();

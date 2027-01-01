@@ -1764,7 +1764,7 @@ class StringsEn extends Strings {
 
   @override
   String achieveHugsBody(int count) {
-    return 'Send $count hugs.';
+    return 'Send a hug on $count days.';
   }
 
   @override
@@ -1780,7 +1780,7 @@ class StringsEn extends Strings {
 
   @override
   String achieveNightsBody(int count) {
-    return 'Say good night $count times.';
+    return 'Say good night on $count days.';
   }
 
   @override
@@ -1790,6 +1790,9 @@ class StringsEn extends Strings {
   String achieveCloseBody(int count) {
     return 'Share $count moments.';
   }
+
+  @override
+  String get achieveCloseNote => 'Each kind counts once a day.';
 
   @override
   String get shopAvatars => 'Avatars';
@@ -1932,6 +1935,15 @@ class StringsEn extends Strings {
 
   @override
   String get adClose => 'Close ad';
+
+  @override
+  String get shopSoon => 'Opens soon';
+
+  @override
+  String get historyEmpty => 'Your first Hearts will stand here.';
+
+  @override
+  String get historyEarlier => 'Earlier';
 
   @override
   String get packs => 'Heart packs';
