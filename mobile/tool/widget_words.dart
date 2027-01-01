@@ -23,6 +23,7 @@ const _kinds = [
 const _named = {
   'widget_description': 'widgetDescription',
   'widget_open': 'widgetOpen',
+  'notice_news': 'noticeNews',
   'send_hug': 'sendHug',
   'hug_sent': 'hugSent',
   'send_hi': 'sendHi',

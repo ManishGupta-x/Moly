@@ -29,6 +29,7 @@ import 'package:moly/core/state/hearts.dart';
 import 'package:moly/core/state/intro.dart';
 import 'package:moly/core/state/language.dart';
 import 'package:moly/core/state/moly_controller.dart';
+import 'package:moly/core/state/notices.dart';
 import 'package:moly/core/state/wallet.dart';
 import 'package:moly/core/storage/vault.dart';
 import 'package:moly/core/theme/app_theme.dart';
@@ -4609,5 +4610,178 @@ void main() {
       }
     }
     await close(tester);
+  });
+
+  group('notifications', () {
+    final there = paired(pair());
+    final question = find.byKey(const ValueKey('notices-yes'));
+    FakeWidget iPhone({String allowed = 'ask', bool on = false, bool detail = false}) =>
+        FakeWidget()..noticed = {'allowed': allowed, 'on': on, 'detail': detail};
+    Future<void> wait(WidgetTester tester) async {
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+    }
+
+    testWidgets('Moly asks once, and the phone only after a yes', (tester) async {
+      final widgets = iPhone();
+      await open(tester, there, null, widgets: widgets, greets: true);
+      expect(question, findsNothing, reason: 'Home comes first');
+      await wait(tester);
+      expect(question, findsOneWidget);
+      expect(find.text('Know when Juno thinks of you?'), findsOneWidget);
+      expect(widgets.phoneAsked, 0);
+      await tester.tap(question);
+      await tester.pumpAndSettle();
+      expect(question, findsNothing);
+      expect(widgets.phoneAsked, 1);
+      expect(_container.read(noticesProvider)!.active, isTrue);
+      expect(await _container.read(vaultProvider).askedForNotices, isTrue);
+      await close(tester);
+    });
+
+    testWidgets('a no is a no, also after the next start', (tester) async {
+      final widgets = iPhone();
+      await open(tester, there, null, widgets: widgets, greets: true);
+      await wait(tester);
+      await tester.tap(find.byKey(const ValueKey('notices-no')));
+      await tester.pumpAndSettle();
+      expect(widgets.phoneAsked, 0);
+      await close(tester);
+      await open(tester, there, null, widgets: widgets, greets: true, stored: {'asked-notices': 'yes'});
+      await wait(tester);
+      expect(question, findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('nobody is asked who has answered, has nobody yet, only looks around, or has an Android phone', (
+      tester,
+    ) async {
+      for (final (state, widgets) in [
+        (there, iPhone(allowed: 'yes', on: true)),
+        (there, iPhone(allowed: 'no')),
+        (there, FakeWidget()),
+        (
+          MolyState(
+            phase: Phase.guest,
+            profile: me,
+            pair: pair(theirs: statusJson('AWAKE')),
+          ),
+          iPhone(),
+        ),
+        (alone, iPhone()),
+      ]) {
+        await open(tester, state, null, widgets: widgets, greets: true);
+        await wait(tester);
+        expect(question, findsNothing);
+        await close(tester);
+      }
+    });
+
+    testWidgets('the question waits until Home is free', (tester) async {
+      final router = await open(tester, there, '/settings', widgets: iPhone(), greets: true);
+      await wait(tester);
+      expect(question, findsNothing);
+      router.go('/home');
+      await wait(tester);
+      expect(question, findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('can be switched in the settings, with a picture of what comes', (tester) async {
+      final widgets = iPhone();
+      await open(tester, there, '/settings', widgets: widgets);
+      final tap = tapper(tester);
+      final on = find.byKey(const ValueKey('notices')), detail = find.byKey(const ValueKey('notice-detail'));
+      bool value(Finder finder) => tester.widget<SwitchListTile>(finder).value;
+      expect(find.text('Something new for you 💗'), findsOneWidget);
+      expect(tester.widget<SwitchListTile>(detail).onChanged, isNull, reason: 'nothing to choose yet');
+      await tap(on);
+      await tester.pumpAndSettle();
+      expect((value(on), widgets.phoneAsked), (true, 1));
+      await tap(detail);
+      await tester.pumpAndSettle();
+      expect(value(detail), isTrue);
+      expect(find.text('I miss you'), findsOneWidget);
+      expect(find.text('Something new for you 💗'), findsNothing);
+      await tap(on);
+      await tester.pumpAndSettle();
+      expect((value(on), value(detail)), (false, false));
+      expect(widgets.changes.where((c) => c.$1 == 'notices').map((c) => c.$2), [
+        (true, false),
+        (true, true),
+        (false, true),
+      ]);
+      await close(tester);
+    });
+
+    testWidgets('a no to the phone can only be taken back in its settings', (tester) async {
+      final widgets = iPhone()..answers = 'no';
+      await open(tester, there, '/settings', widgets: widgets);
+      final tap = tapper(tester);
+      final on = find.byKey(const ValueKey('notices'));
+      await tap(on);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(on).value, isFalse);
+      expect(find.text('Off in your iPhone’s settings. Tap to change it.'), findsOneWidget);
+      expect(widgets.changes.any((c) => c.$1 == 'phone settings'), isFalse, reason: 'somebody has just said no');
+      await tap(on);
+      await tester.pumpAndSettle();
+      expect(widgets.changes.last.$1, 'phone settings');
+      // Somebody allows them there, and comes back.
+      widgets.noticed = {...widgets.noticed!, 'allowed': 'yes'};
+      for (final state in const [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(on).value, isTrue);
+      await close(tester);
+    });
+
+    testWidgets('no switch where there are none', (tester) async {
+      await open(tester, there, '/settings');
+      expect(find.text('Notifications'), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('readable, tappable, labelled, and fit everywhere', (tester) async {
+      final semantics = tester.ensureSemantics();
+      for (final (size, text) in const [
+        (Size(393, 852), 1.0),
+        (Size(740, 340), 1.0),
+        (Size(320, 568), 1.0),
+        (Size(320, 568), 2.0),
+      ]) {
+        for (final asks in [true, false]) {
+          await open(
+            tester,
+            paired(pair(name: 'Maximiliana-Alexandrine')),
+            asks ? null : '/settings',
+            widgets: asks ? iPhone() : iPhone(allowed: 'yes', on: true, detail: true),
+            size: size,
+            text: text,
+            greets: asks,
+          );
+          if (asks) {
+            await wait(tester);
+            expect(find.byKey(const ValueKey('notices-no')), findsOneWidget);
+          }
+          expect(tester.takeException(), isNull, reason: '$size, $text');
+          if (size.width == 393) {
+            await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+            await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+          }
+          await close(tester);
+        }
+      }
+      semantics.dispose();
+    });
   });
 }

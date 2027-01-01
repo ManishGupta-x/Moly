@@ -53,10 +53,11 @@ class OutboxWorker {
 		var jobs = db.sql("""
 				update outbox set next_attempt_at = ? where id in (
 				  select id from outbox where done_at is null and next_attempt_at <= ? order by id limit 20 for update skip locked)
-				returning id, recipient_id, revision, attempts, told""")
+				returning id, recipient_id, revision, attempts, told, alert_revision, alert_until""")
 				.params(Sql.ts(now.plus(CLAIM)), Sql.ts(now))
 				.query((rs, i) -> new Job(rs.getLong("id"), rs.getObject("recipient_id", UUID.class), rs.getLong("revision"),
-						rs.getInt("attempts"), List.of((String[]) rs.getArray("told").getArray())))
+						rs.getInt("attempts"), List.of((String[]) rs.getArray("told").getArray()),
+						rs.getLong("alert_revision"), Sql.instant(rs, "alert_until")))
 				.list();
 		for (var job : jobs) {
 			try {
@@ -76,14 +77,18 @@ class OutboxWorker {
 			if (!heard.add(phone.app().token())) {
 				continue; // signed in twice on the same phone
 			}
-			// The widget comes first. Once it has fetched the news, the app sees that and doesn't have it drawn again.
+			var notice = phone.alert() == null || !job.worthNotifying(clock.instant()) ? null : tell(job, phone.alert());
+			// The widget comes before the app. Once it has fetched the news, the app sees that and doesn't have it drawn again.
 			var widget = phone.widget() == null ? null : tell(job, phone.widget());
-			var app = tell(job, phone.app());
+			// A notification wakes Moly's own part for it, which fetches the news as well.
+			var app = notice != null && notice.settled() ? notice : tell(job, phone.app());
 			// The widget's own address also works after Moly was swiped away. With one, the app's is only a bonus.
-			var answer = widget == null || widget.outcome() == Outcome.GONE ? app : widget;
-			outcomes.add(answer.outcome());
-			if (answer.again() != null && (again == null || answer.again().isBefore(again))) {
-				again = answer.again();
+			var quiet = widget == null || widget.outcome() == Outcome.GONE ? app : widget;
+			for (var answer : notice == null ? List.of(quiet) : List.of(notice, quiet)) {
+				outcomes.add(answer.outcome());
+				if (answer.again() != null && (again == null || answer.again().isBefore(again))) {
+					again = answer.again();
+				}
 			}
 		}
 		if (again == null) {
@@ -95,7 +100,8 @@ class OutboxWorker {
 	}
 
 	private Answer tell(Job job, Line line) {
-		if (job.told().contains(line.name())) {
+		var name = job.nameOf(line);
+		if (job.told().contains(name)) {
 			return new Answer(Outcome.SENT, null);
 		}
 		var sender = senders.stream().filter(s -> s.reaches(line.address())).findFirst();
@@ -107,12 +113,12 @@ class OutboxWorker {
 		if (turn.isAfter(now)) {
 			return new Answer(Outcome.WAITS, turn);
 		}
-		return switch (sender.get().send(line.address(), line.token())) {
+		return switch (sender.get().send(line.address(), line.token(), line.kind() == Kind.ALERT ? job.alertUntil() : null)) {
 			case SENT -> {
 				db.sql("update devices set " + line.kind().spent + " = ? where id = ?")
 						.params(Sql.ts(line.spentAfter(now)), line.device()).update();
 				db.sql("update outbox set told = array_append(told, ?::text) where id = ? and revision = ?")
-						.params(line.name(), job.id(), job.revision()).update();
+						.params(name, job.id(), job.revision()).update();
 				yield new Answer(Outcome.SENT, null);
 			}
 			case INVALID_TOKEN -> {
@@ -134,7 +140,8 @@ class OutboxWorker {
 				.query((rs, i) -> {
 					var ios = rs.getString("platform").equals("IOS");
 					return new Phone(line(rs, Kind.APP, ios ? Address.IPHONE : Address.ANDROID, "encrypted_token"),
-							line(rs, Kind.WIDGET, Address.IPHONE_WIDGET, "encrypted_widget_token"));
+							line(rs, Kind.WIDGET, Address.IPHONE_WIDGET, "encrypted_widget_token"),
+							ios && rs.getBoolean("alerts") ? line(rs, Kind.ALERT, Address.IPHONE_ALERT, "encrypted_token") : null);
 				}).list();
 	}
 
@@ -158,9 +165,11 @@ class OutboxWorker {
 	/**
 	 * How often an address is told: a few times at once, then one every so often, and what comes in between waits and is
 	 * told together. Apple wants no more than two or three quiet pushes an hour for an app. For a widget it names no number.
+	 * Notifications have no such limit. Theirs is for the person who would hear ten of them in a minute.
 	 */
 	private enum Kind {
 		APP("app_spent_until", 3, Duration.ofMinutes(20), "delete from devices where id = ? and encrypted_token = ?"),
+		ALERT("alert_spent_until", 5, Duration.ofMinutes(1), "delete from devices where id = ? and encrypted_token = ?"),
 		WIDGET("widget_spent_until", 5, Duration.ofMinutes(10),
 				"update devices set encrypted_widget_token = null where id = ? and encrypted_widget_token = ?");
 
@@ -177,22 +186,36 @@ class OutboxWorker {
 		}
 	}
 
-	private record Job(long id, UUID recipientId, long revision, int attempts, List<String> told) {
+	/** @param alertRevision the newest part of it that is worth a notification, until {@code alertUntil} */
+	private record Job(long id, UUID recipientId, long revision, int attempts, List<String> told, long alertRevision, Instant alertUntil) {
+
+		boolean worthNotifying(Instant now) {
+			return alertUntil != null && alertUntil.isAfter(now);
+		}
+
+		/** Who knows it already. News that comes on top makes everybody hear it again, but nobody is notified twice. */
+		String nameOf(Line line) {
+			return line.device() + "/" + line.kind() + (line.kind() == Kind.ALERT ? "/" + alertRevision : "");
+		}
 	}
 
 	/** @param again when to ask again, or null if there is nothing more to do */
 	private record Answer(Outcome outcome, Instant again) {
+
+		/** The phone has been told, or nobody is there. */
+		boolean settled() {
+			return outcome == Outcome.SENT || outcome == Outcome.GONE;
+		}
 	}
 
-	/** @param widget only on an iPhone from iOS 26 on */
-	private record Phone(Line app, Line widget) {
+	/**
+	 * @param widget only on an iPhone from iOS 26 on
+	 * @param alert  only where somebody wants to see notifications
+	 */
+	private record Phone(Line app, Line widget, Line alert) {
 	}
 
 	private record Line(UUID device, Kind kind, Address address, byte[] sealed, String token, Instant spentUntil) {
-
-		String name() {
-			return device + "/" + kind;
-		}
 
 		Instant turn(Instant now) {
 			return from(now).minus(kind.every.multipliedBy(kind.atOnce - 1));

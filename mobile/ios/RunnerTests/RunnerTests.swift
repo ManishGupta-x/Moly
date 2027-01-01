@@ -2,6 +2,7 @@ import CoreText
 import Foundation
 import SwiftUI
 import Testing
+import UserNotifications
 
 @testable import Runner
 
@@ -61,6 +62,66 @@ import Testing
         #expect(store.card(at: store.savedAt + 1, look: WidgetLook()).gesture == nil)
         store.putAway = "another one"
         #expect(store.card(at: store.savedAt + 1, look: WidgetLook()).gesture?.kind == "HUG")
+    }
+
+    private var widgetWords: Bundle { Words.bundle }
+
+    @Test func aNotificationNamesNobodyUntilSomebodyWantsThat() {
+        defer { (store.noticeDetail, store.hidden) = (false, false) }
+        let plain = Notice.plain(widgetWords)
+        #expect(plain.title == nil && plain.picture == nil && plain.body == "Something new for you 💗")
+        store.save(snapshot(revision: 1, kind: "MISSING_YOU"), startedIn: store.epoch)
+        #expect(Notice(store, fresh: true, in: widgetWords) == plain)
+        store.noticeDetail = true
+        let told = Notice(store, fresh: true, in: widgetWords)
+        #expect(told.title == "Juno" && told.body == "I miss you")
+        #expect(Notice(store, fresh: false, in: widgetWords) == plain, "nothing old without a connection")
+        store.hidden = true
+        #expect(Notice(store, fresh: true, in: widgetWords) == plain, "hidden on this phone means everywhere")
+    }
+
+    @Test func aNotificationTellsTheLastThingThatWasMeantForMe() {
+        defer { store.noticeDetail = false }
+        store.noticeDetail = true
+        func told(_ kind: String?, _ gesture: String?, _ revision: Int) -> (String, String) {
+            store.save(snapshot(revision: revision, kind: kind, gesture: gesture), startedIn: store.epoch)
+            return (Notice(store, fresh: true, in: widgetWords).body, Notice.page(store))
+        }
+        #expect(told("LOVE_YOU", nil, 1) == ("I love you", "/home/partner"))
+        #expect(told("LOVE_YOU", "HUG", 2) == ("A hug for you!", "/home"), "the hug came later")
+        #expect(told("BUSY", "KISS", 3) == ("A kiss for you!", "/home"))
+        #expect(told("BUSY", nil, 4) == ("Something new for you 💗", "/home"), "that is no news of this kind")
+        #expect(told(nil, nil, 5) == ("Something new for you 💗", "/home"))
+        #expect(told("NEWER_THAN_THIS_APP", "ALSO_NEW", 6) == ("Something new for you 💗", "/home"))
+    }
+
+    @Test func aNotificationHasWordsAndTheSamePoseAsTheWidget() {
+        for (kind, pose) in Notice.moments {
+            #expect(pose == Words.poses[kind] ?? kind.lowercased())
+            #expect(widgetWords.localizedString(forKey: "say_" + kind.lowercased(), value: "?", table: nil) != "?")
+        }
+        #expect(Set(Notice.gestures.keys) == Set(Words.gestures.keys))
+        for (kind, pose) in Notice.gestures {
+            #expect(pose == Words.gestures[kind]?.pose)
+            #expect(widgetWords.localizedString(forKey: "say_" + kind.lowercased(), value: "?", table: nil) != "?")
+        }
+    }
+
+    @Test func aNotificationBringsThePartnerAlong() throws {
+        defer { store.noticeDetail = false }
+        store.noticeDetail = true
+        store.save(snapshot(revision: 1, kind: "NEED_HUG"), startedIn: store.epoch)
+        let folder = store.artDirectory.appendingPathComponent("kit-ink-pink-honey")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let png = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64)).pngData { $0.fill(CGRect(x: 0, y: 0, width: 64, height: 64)) }
+        try png.write(to: folder.appendingPathComponent("need_hug.png"))
+        let content = UNMutableNotificationContent()
+        Notice(store, fresh: true, in: widgetWords).write(into: content)
+        #expect(content.title == "Juno" && content.body == "I need a hug" && content.attachments.count == 1)
+        #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent("need_hug.png").path), "the widget still needs its own")
+        store.noticeDetail = false
+        Notice(store, fresh: true, in: widgetWords).write(into: content)
+        #expect(content.title.isEmpty && content.attachments.isEmpty)
     }
 
     @Test func anOlderRevisionNeverReplacesANewerOne() {

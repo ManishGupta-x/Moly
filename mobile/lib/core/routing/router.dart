@@ -68,6 +68,9 @@ class EarlyLink with WidgetsBindingObserver {
   /// Call first thing in `main`.
   static void listen() => WidgetsBinding.instance.addObserver(_listening = EarlyLink());
 
+  /// For what starts Moly without an address of its own.
+  static void expect(String path) => _listening?._path = path;
+
   /// The router listens for itself from here on.
   static String? take() {
     final link = _listening;

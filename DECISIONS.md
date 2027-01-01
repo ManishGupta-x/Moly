@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D58 · Notifications that can be seen, for who wants them (2027-01-02).** Asked for by the owner, for the iPhone first. Settles what D31 left open.
+- *Only what was meant for the partner:* "I miss you", "I need a hug", "Thinking of you", "I love you", "Free for a call?", "Not feeling well", and everything that is sent back. "I'm busy" and the other moments of a day stay quiet, and so does a goodbye. The plan's rule holds: a routine change never causes a visible alert.
+- *Two yeses.* Moly asks once, on Home, with a picture of what would come. Only after that the phone asks its own question, because it does so a single time. The settings have a switch, and lead to the phone's when that said no.
+- *"Something new for you" is all it says,* unless "Show what it says" is on. Then it names the partner, says their words and shows their face. Whoever hides the partner on this phone gets the first kind.
+- *Apple still learns nothing.* The server sends the same sentence every time. A small part of Moly on the phone asks the server what it is and writes the words. The widget gets the news on the way, which makes it far quicker too.
+- *Not a pile of them.* A new one takes the place of the last, five at once at most, then one a minute. One that isn't true any more isn't sent.
+- *A tap leads to what it was about:* a moment to the partner, a hug to Home, where it is shown.
+- *Android* has none yet. It needs Firebase, like its pushes.
+
 **D57 · The server tells iPhones about news (2027-01-02).** Asked for by the owner. The part that D31 left open, now that there is an Apple Developer account.
 - *Two addresses, the widget's first.* From iOS 26 on a widget has its own, which also works after Moly was swiped away. The app's comes second: by then the widget has fetched the news, so nothing is drawn twice. On an older iPhone there is only the app's.
 - *Not more than Apple wants.* The app is told up to three times at once, then every 20 minutes; the widget five times, then every 10. Apple names a number only for the app, "two or three an hour". What comes in between isn't lost: it waits and is told together.

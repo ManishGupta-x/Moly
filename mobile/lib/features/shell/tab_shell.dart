@@ -9,6 +9,7 @@ import '../../core/state/hearts.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../hearts/daily_greeting.dart';
+import '../home/notice_ask.dart';
 import 'tab_sign.dart';
 
 /// The places of a paired or curious person: three, and the shop where there are Hearts.
@@ -39,7 +40,10 @@ class TabShell extends ConsumerWidget {
       },
       child: Scaffold(
         extendBody: true, // pages pass behind the floating bar
-        body: DailyGreeting(atHome: here == 0, child: tabs),
+        body: NoticeAsk(
+          atHome: here == 0,
+          child: DailyGreeting(atHome: here == 0, child: tabs),
+        ),
         bottomNavigationBar: SlidingTabs(
           here: max(0, shown.indexWhere((tab) => tab.$1 == here)),
           onChoose: (tab) => tabs.goBranch(shown[tab].$1, initialLocation: shown[tab].$1 == here),

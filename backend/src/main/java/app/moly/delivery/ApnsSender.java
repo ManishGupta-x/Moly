@@ -23,8 +23,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * Quiet pushes through Apple. They say "there is news" and nothing else, show nothing, and need nobody's permission.
- * Apple promises no time: it holds some back, and drops some. The widget goes on asking by itself.
+ * Pushes through Apple. They say "there is news" and nothing else. The quiet ones show nothing and need nobody's
+ * permission, but Apple promises no time: it holds some back, and drops some. The widget goes on asking by itself.
+ * A notification comes at once. Its words are on the phone ({@code NoticeService.swift}), so Apple doesn't see them.
  */
 @Component
 class ApnsSender implements PushSender {
@@ -67,22 +68,24 @@ class ApnsSender implements PushSender {
 	}
 
 	@Override
-	public Result send(Address address, String token) {
+	public Result send(Address address, String token, Instant until) {
 		if (!TOKEN.matcher(token).matches()) {
 			return Result.INVALID_TOKEN; // such as the stand-in that a simulator has
 		}
-		var widget = address == Address.IPHONE_WIDGET;
 		var request = HttpRequest.newBuilder(apple.host().resolve("/3/device/" + token))
 				.version(HttpClient.Version.HTTP_2) // Apple speaks nothing else
 				.timeout(Duration.ofSeconds(5))
 				.header("authorization", "bearer " + pass())
-				.header("apns-expiration", String.valueOf(clock.instant().plus(WORTH_KNOWING).getEpochSecond()))
+				.header("apns-expiration", String.valueOf((until == null ? clock.instant().plus(WORTH_KNOWING) : until).getEpochSecond()))
 				.header("content-type", "application/json");
-		if (widget) {
-			request.header("apns-topic", apple.topic() + ".push-type.widgets").header("apns-push-type", "widgets")
+		switch (address) {
+			case IPHONE_WIDGET -> request.header("apns-topic", apple.topic() + ".push-type.widgets").header("apns-push-type", "widgets")
 					.POST(BodyPublishers.ofString("{\"aps\":{\"content-changed\":true}}"));
-		} else {
-			request.header("apns-topic", apple.topic()).header("apns-push-type", "background")
+			case IPHONE_ALERT -> request.header("apns-topic", apple.topic()).header("apns-push-type", "alert").header("apns-priority", "10")
+					.header("apns-collapse-id", "news") // the newest takes the place of the one before, so they never pile up
+					.POST(BodyPublishers.ofString("""
+							{"aps":{"alert":{"loc-key":"notice_news"},"sound":"default","mutable-content":1,"thread-id":"news"}}"""));
+			default -> request.header("apns-topic", apple.topic()).header("apns-push-type", "background")
 					.header("apns-priority", "5") // the only one that is allowed for a quiet push
 					.POST(BodyPublishers.ofString("{\"aps\":{\"content-available\":1}}"));
 		}

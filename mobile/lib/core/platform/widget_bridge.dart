@@ -112,6 +112,19 @@ class WidgetBridge {
   /// that isn't possible, like on Android so far.
   Future<Json?> get addresses async => (await _invoke<Map<dynamic, dynamic>>('addresses'))?.cast<String, dynamic>();
 
+  /// Whether this phone shows notifications, see Notices. Null where there are none, like on Android so far.
+  Future<Json?> get notices async => (await _invoke<Map<dynamic, dynamic>>('notices'))?.cast<String, dynamic>();
+
+  /// Brings up the phone's own question when they are switched on for the first time. Answers like [notices].
+  Future<Json?> setNotices({required bool on, required bool detail}) async =>
+      (await _invoke<Map<dynamic, dynamic>>('setNotices', {'on': on, 'detail': detail}))?.cast<String, dynamic>();
+
+  /// The page to begin with when Moly was closed and somebody tapped a notification. Null otherwise, and the second time.
+  Future<String?> get openedByNotice => _invoke<String>('openedByNotice');
+
+  /// The place in the phone's settings where a no can be taken back.
+  Future<void> openNoticeSettings() => _invoke('openNoticeSettings');
+
   /// Where the phone is, like `Asia/Kolkata`. It decides when a day begins. Null where nobody can tell.
   Future<String?> get timeZone => _invoke<String>('timeZone');
 

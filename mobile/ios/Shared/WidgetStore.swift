@@ -186,6 +186,18 @@ struct WidgetStore {
         nonmutating set { defaults.set(newValue, forKey: "hidden") }
     }
 
+    /// Whether this phone may show notifications. Off until somebody says yes.
+    var notices: Bool {
+        get { defaults.bool(forKey: "notices") }
+        nonmutating set { defaults.set(newValue, forKey: "notices") }
+    }
+
+    /// Whether they say what it is, and who sent it.
+    var noticeDetail: Bool {
+        get { defaults.bool(forKey: "noticeDetail") }
+        nonmutating set { defaults.set(newValue, forKey: "noticeDetail") }
+    }
+
     /// The partner's gesture that was put away in Moly. The server still sends it until it runs out.
     var putAway: String? {
         get { defaults.string(forKey: "putAway") }
@@ -276,16 +288,17 @@ struct WidgetStore {
         return (status, data)
     }
 
-    /// Best effort. Offline or refused, the widget keeps its last picture together with its time.
-    func refresh() async {
+    /// Best effort. Offline or refused, the widget keeps its last picture together with its time. Whether there was an answer.
+    @discardableResult func refresh() async -> Bool {
         let startedIn = epoch // before the token, so nothing forgotten in between can come back
-        guard let token, let (status, data) = await ask("GET", "/v1/widget/snapshot", token: token) else { return }
+        guard let token, let (status, data) = await ask("GET", "/v1/widget/snapshot", token: token) else { return false }
         switch status {
         case 200: save(data, startedIn: startedIn)
         case 404 where epoch == startedIn: clear(forgetToken: false) // no longer paired
         case 401: await refused(token)
         default: break
         }
+        return status == 200
     }
 
     /// From the button on the widget. What the button says afterwards is what really happened. After a lost answer it asks

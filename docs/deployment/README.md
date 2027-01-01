@@ -74,7 +74,7 @@ Builds contain the address, so do this before anyone outside the test gets the a
 
 ## Pushes to iPhones
 
-With a key from Apple the server tells an iPhone that there is news, and its widget fetches it. Without one everything works as before, only later (D57). It needs app version 1.0.5 or newer, from TestFlight or the App Store. A build that Xcode puts on a phone has another kind of address, and the server forgets it.
+With a key from Apple the server tells an iPhone that there is news, and its widget fetches it. Without one everything works as before, only later (D57). It needs app version 1.0.5 or newer, from TestFlight or the App Store, and 1.0.7 for notifications that can be seen (D58). A build that Xcode puts on a phone has another kind of address, and the server forgets it.
 
 **The owner of the Apple account** makes the key once, at [developer.apple.com/account](https://developer.apple.com/account):
 
@@ -113,7 +113,7 @@ To switch pushes off, empty both lines in `.env` **and** the key file (`sudo tru
 
 ## Going back
 
-The expansion adds ten database changes, V7 to V16. They only allow more, or add a table or a column, so the version before them runs on the same database. **Never go back by deleting people's data.**
+The expansion adds eleven database changes, V7 to V17. They only allow more, or add a table or a column, so the version before them runs on the same database. **Never go back by deleting people's data.**
 
 1. Set `MOLY_NEW_MOMENTS=false` in `.env` and run `deploy.sh` again. Nobody can share a new kind any more.
 2. Wait until the last shared one has ended, at most 24 hours. The version before doesn't know the new kinds and would fail on them.

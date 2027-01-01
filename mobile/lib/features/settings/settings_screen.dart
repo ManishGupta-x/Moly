@@ -14,6 +14,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../shared/components/moly_page.dart';
 import '../../shared/components/needs_partner.dart';
+import 'notice_settings.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -80,6 +81,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             },
           ),
         ],
+        if (pair != null && state.phase == Phase.paired) NoticeSettings(pair.partner),
         MolyHeading(s.settingsAppearance),
         if (pair != null) ...[
           MolyButton.soft(s.personalizeOpen, onPressed: () async => context.go('/personalize')),

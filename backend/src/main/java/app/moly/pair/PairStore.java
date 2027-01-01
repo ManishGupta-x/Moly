@@ -60,8 +60,8 @@ public class PairStore {
 		db.sql("insert into couples (id, created_at) values (?, ?)").params(id, Sql.ts(clock.instant())).update();
 		db.sql("insert into members (couple_id, user_id, slot) values (:c, :a, 'A'), (:c, :b, 'B')")
 				.param("c", id).param("a", first).param("b", second).update();
-		hint(id, first, 1);
-		hint(id, second, 1);
+		hint(id, first, 1, null);
+		hint(id, second, 1, null);
 	}
 
 	@Transactional(propagation = Propagation.MANDATORY)
@@ -82,22 +82,44 @@ public class PairStore {
 				.optional();
 	}
 
-	/** Moves the shared revision on, records the event and queues one quiet hint for the partner. */
 	void touch(Membership m, UUID actor, String event) {
+		touch(m, actor, event, null);
+	}
+
+	/**
+	 * Moves the shared revision on, records the event and queues one hint for the partner.
+	 *
+	 * @param until how long it makes sense to notify the partner of it, or null for a quiet hint
+	 */
+	void touch(Membership m, UUID actor, String event, Instant until) {
 		var revision = db.sql("update couples set revision = revision + 1 where id = ? returning revision")
 				.param(m.coupleId()).query(Long.class).single();
 		db.sql("insert into events (id, couple_id, actor_id, kind, revision, created_at) values (?, ?, ?, ?, ?, ?)")
 				.params(UUID.randomUUID(), m.coupleId(), actor, event, revision, Sql.ts(clock.instant())).update();
-		hint(m.coupleId(), m.partnerId(), revision);
+		hint(m.coupleId(), m.partnerId(), revision, until);
 	}
 
-	/** News on top of news that is still on its way: everybody has to hear it, also who knows the first one already. */
-	private void hint(UUID coupleId, UUID recipient, long revision) {
+	/**
+	 * News on top of news that is still on its way: everybody has to hear it, also who knows the first one already. Only a
+	 * notification isn't shown again because of something quiet that came after it.
+	 */
+	private void hint(UUID coupleId, UUID recipient, long revision, Instant until) {
 		db.sql("""
-				insert into outbox (couple_id, recipient_id, revision, next_attempt_at) values (?, ?, ?, ?)
+				insert into outbox (couple_id, recipient_id, revision, next_attempt_at, alert_revision, alert_until)
+				values (?, ?, ?, ?, ?, ?)
 				on conflict (couple_id, recipient_id) where done_at is null do update set revision = excluded.revision,
-				  next_attempt_at = excluded.next_attempt_at, attempts = 0, told = '{}'""")
-				.params(coupleId, recipient, revision, Sql.ts(clock.instant())).update();
+				  next_attempt_at = excluded.next_attempt_at, attempts = 0,
+				  told = array(select name from unnest(outbox.told) name where name like '%/ALERT/%'),
+				  alert_revision = coalesce(excluded.alert_revision, outbox.alert_revision),
+				  alert_until = coalesce(excluded.alert_until, outbox.alert_until)""")
+				.params(coupleId, recipient, revision, Sql.ts(clock.instant()), until == null ? null : revision,
+						until == null ? null : Sql.ts(until)).update();
+	}
+
+	/** What was shared is gone again, so nobody is notified of it any more. */
+	void forgetNotices(Membership m) {
+		db.sql("update outbox set alert_until = null where couple_id = ? and recipient_id = ? and done_at is null")
+				.params(m.coupleId(), m.partnerId()).update();
 	}
 
 	PairView view(UUID userId) {

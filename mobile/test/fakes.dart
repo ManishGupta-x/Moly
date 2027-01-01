@@ -66,6 +66,28 @@ class FakeWidget extends WidgetBridge {
     moved = onAddresses;
   }
 
+  /// Null is a phone without notifications. [answers] is what its owner says when the phone asks.
+  Json? noticed;
+  String answers = 'yes';
+  int phoneAsked = 0;
+
+  @override
+  Future<Json?> get notices async => noticed;
+
+  @override
+  Future<Json?> setNotices({required bool on, required bool detail}) async {
+    changes.add(('notices', (on, detail)));
+    if (on && noticed!['allowed'] == 'ask') phoneAsked++;
+    return noticed = {
+      'allowed': on && noticed!['allowed'] == 'ask' ? answers : noticed!['allowed'],
+      'on': on,
+      'detail': detail,
+    };
+  }
+
+  @override
+  Future<void> openNoticeSettings() async => changes.add(('phone settings', null));
+
   /// Null is a phone that can't tell.
   String? zone = 'Asia/Kolkata';
 

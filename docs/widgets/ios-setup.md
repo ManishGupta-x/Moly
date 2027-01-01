@@ -16,7 +16,7 @@ It builds the app, takes a screenshot in the simulator and runs the native tests
 
 ## 2. On a real iPhone
 
-Open `mobile/ios/Runner.xcworkspace`, choose a team under *Signing & Capabilities* for Runner **and** MolyWidget, and run `flutter run --release --dart-define=MOLY_API=https://<your backend>`. iOS refuses plain HTTP.
+Open `mobile/ios/Runner.xcworkspace`, choose a team under *Signing & Capabilities* for Runner, MolyWidget **and** MolyNotice, and run `flutter run --release --dart-define=MOLY_API=https://<your backend>`. iOS refuses plain HTTP.
 
 An Apple ID without the paid programme signs for 7 days. Then use other ids than `app.moly.moly` for the app, the widget and the App Group (also in `Shared/WidgetStore.swift`), so that the real ones stay free for the paid account, and take `aps-environment` out of both `.entitlements` files, because pushes need the paid programme. Don't commit that change.
 

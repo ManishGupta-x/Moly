@@ -16,7 +16,7 @@ Our representative in the European Union: [[NAME, ADDRESS AND EMAIL, NEEDED IF W
 - Codes for signing in, only in a scrambled form. 10 minutes.
 - Invites, only in a scrambled form. Up to a day after they run out.
 - That a phone is signed in. Up to 60 days after you last used it.
-- On an iPhone, the address at which Apple can reach the app and its widget, encrypted, to tell them that there is news. Until you log out.
+- On an iPhone, the address at which Apple can reach the app and its widget, encrypted, to tell them that there is news, and whether you want to see notifications there. Until you log out.
 - Your internet address in a scrambled form, to stop attacks. At most an hour.
 - A security note when you sign in, pair, disconnect or ask to delete your account, without any content. 30 days.
 - Technical error messages, without names, codes or moments. They are overwritten when their space is full.
@@ -25,7 +25,7 @@ Our representative in the European Union: [[NAME, ADDRESS AND EMAIL, NEEDED IF W
 Moly doesn’t ask for your location, your contacts, your photos or your microphone.
 
 # What stays on your phone
-How Moly looks, your shortcuts, the moments you made yourself, when you agreed to the terms, and a copy of your last moments for the widget. Your widget can be seen by anyone who sees your phone. You can hide your partner there.
+How Moly looks, your shortcuts, the moments you made yourself, when you agreed to the terms, and a copy of your last moments for the widget and for notifications. Your widget can be seen by anyone who sees your phone. You can hide your partner there.
 
 # Why we are allowed to
 - To do what you signed up for (Article 6(1)(b) of the GDPR): your account, your character, pairing, moments, replies and purchases.
@@ -35,7 +35,7 @@ We need your email address to give you an account. Without it you can still look
 
 # Who sees it
 - Your partner sees your nickname, your character, your moments, your replies and the day you two count from.
-- Apple passes on the message that there is news. It doesn’t say what, or from whom.
+- Apple passes on the message that there is news. It doesn’t say what, or from whom. The words of a notification are put together on your iPhone.
 - Amazon Web Services runs our server and keeps our encrypted backups, in Mumbai, India.
 - Google delivers the emails with your codes.
 - Nobody else, unless a law forces us to.

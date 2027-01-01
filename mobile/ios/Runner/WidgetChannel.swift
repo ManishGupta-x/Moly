@@ -7,6 +7,7 @@ enum WidgetChannel {
         let store = WidgetStore()
         let channel = FlutterMethodChannel(name: "moly/widget", binaryMessenger: messenger)
         Push.use(channel)
+        Notices.use(messenger)
         channel.setMethodCallHandler { call, result in
             let arguments = call.arguments as? [String: Any] ?? [:]
             switch call.method {
@@ -27,7 +28,24 @@ enum WidgetChannel {
             case "timeZone":
                 return result(TimeZone.current.identifier)
             case "addresses":
-                return result(Push.addresses())
+                Task { @MainActor in result(await Push.addresses()) }
+                return
+            case "notices":
+                Task { @MainActor in result(await Notices.state()) }
+                return
+            case "setNotices":
+                Task { @MainActor in
+                    result(await Notices.set(on: arguments["on"] as? Bool ?? false, detail: arguments["detail"] as? Bool ?? false))
+                    Push.changed()
+                }
+                return
+            case "openedByNotice":
+                result(Notices.openedMoly ? Notice.page(store) : nil)
+                Notices.openedMoly = false // the next tap finds Moly awake
+                return
+            case "openNoticeSettings":
+                Task { @MainActor in Notices.openSettings() }
+                return result(nil)
             case "look":
                 let look = store.look
                 return result(["design": look.design, "color": look.color, "showName": look.showName, "showDays": look.showDays, "calm": look.calm])

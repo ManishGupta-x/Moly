@@ -2,7 +2,9 @@ package app.moly.pair;
 
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /** The shared vocabulary. Clients map these names to artwork and words, and treat unknown ones as neutral. */
@@ -37,6 +39,9 @@ public final class Moments {
 
 		/** What every released server understands. The rest is only accepted once it is switched on. */
 		static final List<StatusKind> FIRST = List.of(AWAKE, SLEEPING, MISSING_YOU, FREE_FOR_CALL, BUSY);
+
+		/** What is meant for the partner, and not only about the day. These may show a notification. */
+		static final Set<StatusKind> CLOSE = EnumSet.of(MISSING_YOU, NEED_HUG, THINKING_OF_YOU, LOVE_YOU, FREE_FOR_CALL, UNWELL);
 
 		final Duration life;
 

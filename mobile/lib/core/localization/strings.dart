@@ -902,6 +902,60 @@ abstract class Strings {
   /// **'Sharing'**
   String get settingsPrivacy;
 
+  /// A notification that names nobody and nothing
+  ///
+  /// In en, this message translates to:
+  /// **'Something new for you 💗'**
+  String get noticeNews;
+
+  /// No description provided for @notices.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notices;
+
+  /// No description provided for @noticesOn.
+  ///
+  /// In en, this message translates to:
+  /// **'When {name} thinks of you'**
+  String noticesOn(String name);
+
+  /// No description provided for @noticesOnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'For “I miss you”, hugs and the like'**
+  String get noticesOnBody;
+
+  /// No description provided for @noticesBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Off in your iPhone’s settings. Tap to change it.'**
+  String get noticesBlocked;
+
+  /// No description provided for @noticesDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Show what it says'**
+  String get noticesDetail;
+
+  /// No description provided for @noticesAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Know when {name} thinks of you?'**
+  String noticesAsk(String name);
+
+  /// No description provided for @noticesYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get noticesYes;
+
+  /// No description provided for @noticesNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get noticesNo;
+
   /// No description provided for @settingsPause.
   ///
   /// In en, this message translates to:
