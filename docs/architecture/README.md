@@ -26,7 +26,7 @@
 | Colours, spacing, type | [theme.json](../../theme.json) ► `design-system/scripts/generate.mjs` ► Dart, Kotlin, Swift, Android XML |
 | Moments, looks, widget designs, and which plan includes them | [contracts/catalog.json](../../contracts/catalog.json) ► the same generator |
 | Character options | [contracts/character-manifest.json](../../contracts/character-manifest.json), used by app and server |
-| Character pictures | `assets/source/` ► `design-system/scripts/build_art.py` ► `mobile/assets/` |
+| Character pictures | `assets/source/` ► `design-system/scripts/build_art.py` ► `mobile/assets/`. Avatars: `assets/source/avatars/` ► `cut_avatars.py`, which only needs Chrome |
 | Words | `mobile/lib/core/localization/app_en.arb`. Widgets: `strings.xml`, `Localizable.strings` |
 | Widgets | [../widgets/README.md](../widgets/README.md) |
 

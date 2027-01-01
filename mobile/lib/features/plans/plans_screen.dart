@@ -338,8 +338,9 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
     return access.level != PlanLevel.fond && access.level.index >= offer.level.index && !lifetime;
   }
 
+  /// An avatar would cover the outfit.
   static Look _dressed(Look look, String? outfit) =>
-      Catalog.outfits.containsKey(outfit) ? look.with_('outfitColor', outfit!) : look;
+      Catalog.outfits.containsKey(outfit) ? look.without('avatar').with_('outfitColor', outfit!) : look;
 
   String? _price(Strings s, Access access, Offer? offer) {
     if (offer == null) return s.planFree;

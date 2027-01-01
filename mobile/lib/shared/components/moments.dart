@@ -257,6 +257,8 @@ String failureText(Strings s, ApiFailure failure, {bool sharing = false}) => swi
   'CODE_INVALID' => s.errorCode,
   'TOO_MANY_REQUESTS' => s.errorTooMany,
   'MAIL_UNAVAILABLE' => s.errorMail,
+  'PRICE_CHANGED' => s.errorPrice,
+  'TOO_FEW_HEARTS' => s.errorHearts,
   'INVITE_CLOSED' || 'NOT_FOUND' => s.errorInviteClosed,
   'OWN_INVITE' => s.errorOwnInvite,
   'ALREADY_PAIRED' => s.errorAlreadyPaired,

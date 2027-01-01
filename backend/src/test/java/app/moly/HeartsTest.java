@@ -286,6 +286,7 @@ class HeartsTest extends ApiTest {
 		get("/v1/hearts", widget).refused(403, "FORBIDDEN");
 		get("/v1/hearts/history", widget).refused(403, "FORBIDDEN");
 		post("/v1/hearts/check-in", widget, Map.of("zone", INDIA)).refused(403, "FORBIDDEN");
+		post("/v1/hearts/unlock", widget, Map.of("item", "bunny", "price", 200)).refused(403, "FORBIDDEN");
 		get("/v1/hearts", null).refused(401, "SESSION_EXPIRED");
 	}
 
@@ -304,6 +305,118 @@ class HeartsTest extends ApiTest {
 			assertThat(progress(mira.get("/v1/hearts").ok().body(), "close")).isEqualTo(Math.min(30, day * 8));
 		}
 		assertThat(reached(mira.get("/v1/hearts").ok().body(), "close")).isTrue();
+	}
+
+	private Reply unlock(Person person, String item, int price) {
+		return person.post("/v1/hearts/unlock", Map.of("item", item, "price", price));
+	}
+
+	private Reply wear(Person person, String avatar) {
+		return person.saveCharacter(person.name, Map.of("base", "kit", "skin", "honey", "avatar", avatar));
+	}
+
+	private void gift(Person person, int hearts) {
+		db.sql("insert into wallets (user_id) select id from users where email = ? on conflict do nothing").param(person.name + "@example.com").update();
+		db.sql("""
+				insert into heart_entries (user_id, amount, reason, about, created_at)
+				select id, ?, 'ACHIEVEMENT', 'gift ' || gen_random_uuid(), now() from users where email = ?""").params(hearts, person.name + "@example.com").update();
+		db.sql("update wallets set balance = balance + ? where user_id = (select id from users where email = ?)")
+				.params(hearts, person.name + "@example.com").update();
+	}
+
+	private static boolean owned(JsonNode hearts, String id) {
+		for (var avatar : hearts.get("avatars")) {
+			if (avatar.get("id").asString().equals(id)) {
+				return avatar.get("owned").asBoolean();
+			}
+		}
+		throw new AssertionError(id);
+	}
+
+	@Test
+	void unlockingTakesThePriceOnceAndTheAvatarCanBeWorn() {
+		var mira = person("mira");
+		var kai = person("kai");
+		var pairId = pair(mira, kai);
+		gift(mira, 360);
+		assertThat(owned(mira.get("/v1/hearts").ok().body(), "bunny")).isFalse();
+		wear(mira, "bunny").refused(403, "NOT_UNLOCKED");
+		var after = unlock(mira, "bunny", 200).ok().body();
+		assertThat(after.get("balance").asInt()).isEqualTo(160);
+		assertThat(owned(after, "bunny")).isTrue();
+		assertThat(owned(after, "cocoa")).isFalse();
+		assertThat(unlock(mira, "bunny", 200).ok().body()).as("the answer got lost, the app asks again").isEqualTo(after);
+		assertThat(unlock(mira, "bunny", 999).ok().body()).as("nobody pays again for what is theirs").isEqualTo(after);
+		var entry = mira.get("/v1/hearts/history").ok().body().at("/entries/0");
+		assertThat(entry.get("reason").asString() + " " + entry.get("about").asString() + " " + entry.get("amount").asInt()).isEqualTo("UNLOCK bunny -200");
+
+		var before = kai.get("/v1/pair").body().get("revision").asLong();
+		assertThat(wear(mira, "bunny").ok().body().at("/look/avatar").asString()).isEqualTo("bunny");
+		var seen = kai.get("/v1/pair").ok().body();
+		assertThat(seen.at("/partner/look/avatar").asString()).as("the partner sees it").isEqualTo("bunny");
+		assertThat(seen.get("revision").asLong()).as("and their phone hears about it").isGreaterThan(before);
+		var widget = kai.post("/v1/me/widget-token", null).ok().body().get("token").asString();
+		assertThat(get("/v1/widget/snapshot", widget).ok().body().at("/partner/look/avatar").asString()).isEqualTo("bunny");
+
+		// Seeing it is not owning it.
+		wear(kai, "bunny").refused(403, "NOT_UNLOCKED");
+		assertThat(owned(kai.get("/v1/hearts").ok().body(), "bunny")).isFalse();
+
+		// Taken off, the character from before is there again, as it was.
+		var off = mira.saveCharacter("mira", Map.of("base", "kit", "skin", "honey")).ok().body();
+		assertThat(off.get("look").has("avatar")).isFalse();
+		assertThat(off.at("/look/base").asString()).isEqualTo("kit");
+		assertThat(kai.get("/v1/pair").body().at("/partner/look").has("avatar")).isFalse();
+
+		// It stays theirs when the two separate.
+		kai.delete("/v1/pair?pairId=" + pairId).ok();
+		wear(mira, "bunny").ok();
+	}
+
+	@Test
+	void nobodySpendsWhatTheyDontHaveOrWithoutHavingSeenThePrice() {
+		var mira = person("mira");
+		unlock(mira, "cocoa", 150).refused(409, "TOO_FEW_HEARTS");
+		assertThat(db.sql("select count(*) from wallets").query(Integer.class).single()).as("nothing is left of the attempt").isZero();
+		gift(mira, 149);
+		unlock(mira, "cocoa", 150).refused(409, "TOO_FEW_HEARTS");
+		unlock(mira, "cocoa", 1).refused(409, "PRICE_CHANGED");
+		unlock(mira, "cocoa", -150).refused(409, "PRICE_CHANGED");
+		unlock(mira, "moon", 250).refused(422, "INVALID_INPUT");
+		unlock(mira, "hello", 10).refused(422, "INVALID_INPUT");
+		mira.post("/v1/hearts/unlock", Map.of("item", "cocoa")).refused(422, "INVALID_INPUT");
+		gift(mira, 1);
+		assertThat(unlock(mira, "cocoa", 150).ok().body().get("balance").asInt()).isZero();
+		unlock(mira, "bunny", 200).refused(409, "TOO_FEW_HEARTS");
+		mira.saveCharacter("mira", Map.of("avatar", "moon")).refused(422, "INVALID_INPUT");
+	}
+
+	@Test
+	void manyTapsAtOncePayOnceAndNeverBelowZero() throws Exception {
+		var mira = person("mira");
+		gift(mira, 349); // enough for either, not for both
+		try (var phones = Executors.newFixedThreadPool(8)) {
+			var taps = new ArrayList<Callable<Integer>>();
+			for (var i = 0; i < 8; i++) {
+				taps.add(() -> unlock(mira, "bunny", 200).status());
+				taps.add(() -> unlock(mira, "cocoa", 150).status());
+			}
+			for (var answer : phones.invokeAll(taps)) {
+				assertThat(answer.get()).isIn(200, 409);
+			}
+		}
+		assertThat(db.sql("select count(*) from heart_entries where reason = 'UNLOCK'").query(Integer.class).single()).isEqualTo(1);
+		assertThat(mira.get("/v1/hearts").ok().body().get("balance").asInt()).isIn(149, 199);
+	}
+
+	@Test
+	void everythingToUnlockIsAnAvatarThatSomeoneCanWear() {
+		var mira = person("mira");
+		gift(mira, 100_000);
+		for (var avatar : mira.get("/v1/hearts").ok().body().get("avatars")) {
+			unlock(mira, avatar.get("id").asString(), avatar.get("price").asInt()).ok();
+			wear(mira, avatar.get("id").asString()).ok();
+		}
 	}
 
 	@Test

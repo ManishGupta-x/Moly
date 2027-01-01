@@ -23,7 +23,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The wallet: what people earn by coming by and for achievements. Day, amount and balance are decided here and never by an
+ * The wallet: what people earn by coming by and for achievements, and what they unlock with it. Day, amount and balance are decided here and never by an
  * app. How much something is worth stands in contracts/catalog.json.
  */
 @Service
@@ -72,6 +72,36 @@ public class Hearts {
 	private static boolean goesOn(Wallet wallet, LocalDate day, Instant now, ZoneId zone) {
 		return wallet.lastDay() != null && (day.equals(wallet.lastDay().plusDays(1))
 				|| !zone.getId().equals(wallet.zone()) && Duration.between(wallet.lastAt(), now).compareTo(FLIGHT) < 0);
+	}
+
+	/**
+	 * Safe to repeat: what someone owns is never paid again. {@code price} is the one they were shown. If it has changed since,
+	 * nobody pays anything else without having seen it.
+	 */
+	@Transactional
+	HeartsView unlock(UUID userId, String item, int price) {
+		requireOn();
+		var asked = worth.avatars().get(item);
+		if (asked == null) {
+			throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_INPUT", "This can't be unlocked");
+		}
+		var wallet = lock(userId);
+		if (!owns(userId, item)) {
+			if (asked != price) {
+				throw new ApiException(HttpStatus.CONFLICT, "PRICE_CHANGED", "The price has changed");
+			}
+			if (wallet.balance() < price) {
+				throw new ApiException(HttpStatus.CONFLICT, "TOO_FEW_HEARTS", "There are not enough Hearts");
+			}
+			book(userId, -price, Reason.UNLOCK, item, clock.instant());
+		}
+		return read(userId);
+	}
+
+	/** What was unlocked stays someone's own, also while Hearts are switched off. */
+	public boolean owns(UUID userId, String item) {
+		return db.sql("select count(*) from heart_entries where user_id = ? and reason = 'UNLOCK' and about = ?")
+				.params(userId, item).query(Integer.class).single() > 0;
 	}
 
 	@Transactional(readOnly = true)
@@ -175,11 +205,13 @@ public class Hearts {
 				.param(userId).query(Integer.class).single();
 		var reached = db.sql("select id, amount, reason, about, created_at from heart_entries where user_id = ? and reason = 'ACHIEVEMENT'")
 				.param(userId).query((rs, i) -> new Reached(rs.getString("about"), Sql.instant(rs, "created_at"))).list();
+		var owned = db.sql("select about from heart_entries where user_id = ? and reason = 'UNLOCK'").param(userId).query(String.class).set();
+		var avatars = worth.avatars().entrySet().stream().map(e -> new Item(e.getKey(), e.getValue(), owned.contains(e.getKey()))).toList();
 		var achievements = worth.achievements().entrySet().stream().map(e -> new Progress(e.getKey(), e.getValue().goal(),
 				e.getValue().reward(), Math.min(wallet.progress(e.getKey()), e.getValue().goal()),
 				reached.stream().filter(r -> r.id().equals(e.getKey())).map(Reached::at).findFirst().orElse(null))).toList();
 		return new HeartsView(wallet.balance(), wallet.streak(), wallet.best(), visits > 1, earned, worth.daily(), worth.weekly(),
-				achievements);
+				achievements, avatars);
 	}
 
 	/** Writes for one person run one after another. The row appears with the first one. */
@@ -234,7 +266,7 @@ public class Hearts {
 	}
 
 	enum Reason {
-		VISIT, WEEK, ACHIEVEMENT
+		VISIT, WEEK, ACHIEVEMENT, UNLOCK
 	}
 
 	/**
@@ -243,14 +275,18 @@ public class Hearts {
 	 * @param earnedToday what the last visit earned, with the bonus for a whole week
 	 */
 	record HeartsView(int balance, int streak, int best, boolean returned, int earnedToday, int daily, int weekly,
-			List<Progress> achievements) {
+			List<Progress> achievements, List<Item> avatars) {
+	}
+
+	/** Something to unlock, or already unlocked. */
+	record Item(String id, int price, boolean owned) {
 	}
 
 	/** @param reachedAt null while it hasn't been */
 	record Progress(String id, int goal, int reward, int progress, Instant reachedAt) {
 	}
 
-	/** @param about the day for VISIT and WEEK, the id of an achievement otherwise */
+	/** @param about the day for VISIT and WEEK, the id of an achievement or of what was unlocked otherwise */
 	record Entry(long id, int amount, Reason reason, String about, Instant at) {
 	}
 

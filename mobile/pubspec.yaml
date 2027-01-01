@@ -33,6 +33,8 @@ flutter:
     - assets/characters/manifest.json
     - assets/characters/bun/
     - assets/characters/kit/
+    - assets/characters/bunny/
+    - assets/characters/cocoa/
     - assets/hearts/
     - assets/images/
     - assets/legal/

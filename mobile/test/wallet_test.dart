@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -148,6 +149,51 @@ void main() {
     moly.routes[look] = (_) => (200, heartsJson(balance: 100 + ++count));
     await Future.wait([wallet.refresh(), wallet.refresh(), wallet.refresh()]);
     expect(container.read(heartsProvider)!.balance, 100 + count);
+  });
+
+  test('unlocking sends the price that was shown, and keeps the answer', () async {
+    final moly = server(hearts: heartsJson(balance: 260))
+      ..routes['POST /hearts/unlock'] = ((_) => (200, heartsJson(balance: 60, owned: {'bunny'})));
+    final (container, _) = await phone(moly, hearts: true);
+    expect(container.read(heartsProvider)!.price(ShopItem.bunny), 200);
+    expect(container.read(heartsProvider)!.price(ShopItem.moon), isNull);
+    final wallet = container.read(walletProvider.notifier);
+    final late = wallet.refresh(); // asked before, and its answer must not bring the 260 back
+    await wallet.unlock(ShopItem.bunny);
+    await late;
+    expect(moly.to('POST /hearts/unlock').single.data, {'item': 'bunny', 'price': 200});
+    expect(container.read(heartsProvider)!.balance, 60);
+    expect(container.read(heartsProvider)!.owned, {ShopItem.bunny});
+    expect((await container.read(vaultProvider).cachedHearts)!['balance'], 60);
+  });
+
+  test('a price that has changed is shown before anybody can pay it', () async {
+    final moly = server(hearts: heartsJson(balance: 260));
+    final (container, _) = await phone(moly, hearts: true);
+    moly
+      ..routes['POST /hearts/unlock'] = ((_) => (409, {'code': 'PRICE_CHANGED'}))
+      ..routes[look] = ((_) => (200, heartsJson(balance: 260, prices: {'bunny': 220, 'cocoa': 150})));
+    await expectLater(
+      container.read(walletProvider.notifier).unlock(ShopItem.bunny),
+      throwsA(isA<ApiFailure>().having((failure) => failure.code, 'code', 'PRICE_CHANGED')),
+    );
+    expect(container.read(heartsProvider)!.price(ShopItem.bunny), 220);
+    expect(container.read(heartsProvider)!.owned, isEmpty);
+  });
+
+  test('the shop, the characters and the app know the same avatars', () {
+    Json file(String path) => jsonDecode(File(path).readAsStringSync()) as Json;
+    final sold = ((file('../contracts/catalog.json')['hearts'] as Json)['avatars'] as Json).keys.toSet();
+    final worn = (file('../contracts/character-manifest.json')['options'] as Json)['avatar'] as List<dynamic>;
+    expect(sold, worn.toSet());
+    expect({
+      for (final item in ShopItem.values)
+        if (item.drawn) item.name,
+    }, sold);
+    expect(
+      File('assets/characters/manifest.json').readAsStringSync(),
+      File('../contracts/character-manifest.json').readAsStringSync(),
+    );
   });
 
   test('logging out forgets the wallet', () async {

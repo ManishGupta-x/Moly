@@ -693,6 +693,8 @@
   "@packSure": {"placeholders": {"price": {"type": "String"}}},
   "packBuy": "Pretend to buy",
   "packWaits": "Waiting for the payment",
+  "errorPrice": "The price has just changed. Have another look.",
+  "errorHearts": "You don’t have enough Hearts for that.",
   "offlineShort": "You’re offline",
   "reasonVisit": "Daily visit",
   "reasonWeek": "A whole week",

@@ -24,7 +24,7 @@ class StreakScreen extends ConsumerWidget {
     return HeartsPage(
       s.streakTitle,
       children: [
-        const Center(child: Treasure('assets/hearts/flame.webp', size: 148)),
+        Center(child: Treasure('assets/hearts/flame.webp', size: 148)),
         const SizedBox(height: MolyTokens.spaceSm),
         Semantics(
           header: true,

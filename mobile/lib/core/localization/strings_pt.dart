@@ -1962,6 +1962,12 @@ class StringsPt extends Strings {
   String get packWaits => 'Waiting for the payment';
 
   @override
+  String get errorPrice => 'The price has just changed. Have another look.';
+
+  @override
+  String get errorHearts => 'You don’t have enough Hearts for that.';
+
+  @override
   String get offlineShort => 'You’re offline';
 
   @override

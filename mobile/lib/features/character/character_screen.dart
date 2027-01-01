@@ -12,6 +12,7 @@ import '../../core/model/models.dart';
 import '../../core/network/api_client.dart';
 import '../../core/state/access.dart';
 import '../../core/state/appearance.dart';
+import '../../core/state/hearts.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
@@ -74,6 +75,13 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
     }
   }
 
+  /// As one of the two characters, or in an avatar. That hides the outfit, so one that was only tried goes back.
+  Look _as(Look look, String choice, Set<String> avatars) => avatars.contains(choice)
+      ? look
+            .with_('avatar', choice)
+            .with_('outfitColor', _profile?.look.choices['outfitColor'] ?? look.choices['outfitColor']!)
+      : look.without('avatar').with_('base', choice);
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -92,6 +100,14 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
       return needed.index > level.index ? needed : null;
     }
 
+    // Avatars stand next to the two characters for whoever owns some. Each brings its own clothes.
+    final avatars = {
+      if (ref.watch(heartsModeProvider) == HeartsMode.server)
+        for (final item in ref.watch(heartsProvider)?.owned ?? const <ShopItem>{})
+          if (item.drawn && item.kind == ItemKind.avatar) item.name,
+      ?_profile?.look.avatar,
+    };
+    final dressed = look.avatar != null;
     final outfit = look.choices['outfitColor'];
     // An outfit from an earlier plan may stay. Only a new one needs the plan.
     final blocked = outfit == _profile?.look.choices['outfitColor'] ? null : lock(outfit);
@@ -145,17 +161,28 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
                           children: [
                             // The manifest decides which options exist, so a new one only needs a name here.
                             for (final MapEntry(key: option, value: all) in manifest.options.entries)
-                              _Option(
-                                name: names[option] ?? option,
-                                choices: [
-                                  for (final choice in all)
-                                    if (!Catalog.outfits.containsKey(choice)) choice,
-                                ],
-                                selected: look.choices[option],
-                                color: (choice) => manifest.tint(option, choice),
-                                preview: (choice) => look.with_(option, choice),
-                                onChoose: (choice) => setState(() => _look = look.with_(option, choice)),
-                              ),
+                              if (option == 'base')
+                                _Option(
+                                  name: s.optionBase,
+                                  choices: [...all, ...avatars],
+                                  selected: look.avatar ?? look.choices['base'],
+                                  color: (_) => null,
+                                  preview: (choice) => _as(look, choice, avatars),
+                                  onChoose: (choice) => setState(() => _look = _as(look, choice, avatars)),
+                                )
+                              else if (option != 'avatar' && !(dressed && option == 'outfitColor'))
+                                _Option(
+                                  name: names[option] ?? option,
+                                  choices: [
+                                    for (final choice in all)
+                                      // The patterned outfits have a shelf of their own. A hair color is called rose, too.
+                                      if (option != 'outfitColor' || !Catalog.outfits.containsKey(choice)) choice,
+                                  ],
+                                  selected: look.choices[option],
+                                  color: (choice) => manifest.tint(option, choice),
+                                  preview: (choice) => look.with_(option, choice),
+                                  onChoose: (choice) => setState(() => _look = look.with_(option, choice)),
+                                ),
                             if (_sample case final sample?)
                               _Option(
                                 name: s.previewPartner('Juno'),
@@ -167,26 +194,28 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
                               ),
                           ],
                         ),
-                        Inset(child: MolyHeading(s.outfitSets, body: s.outfitSetsBody)),
-                        Shelf(
-                          name: 'outfits',
-                          selected: max(0, patterned.indexOf(outfit ?? '')),
-                          children: [
-                            for (final id in patterned)
-                              PictureChoice(
-                                key: ValueKey('outfit-$id'),
-                                label: themeName(s, id),
-                                selected: outfit == id,
-                                locked: lock(id),
-                                namesPlan: false,
-                                onTap: () => setState(() => _look = look.with_('outfitColor', id)),
-                                picture: ColoredBox(
-                                  color: context.colors.secondary,
-                                  child: MolyCharacter(look: look.with_('outfitColor', id), pose: Pose.awake),
+                        if (!dressed) ...[
+                          Inset(child: MolyHeading(s.outfitSets, body: s.outfitSetsBody)),
+                          Shelf(
+                            name: 'outfits',
+                            selected: max(0, patterned.indexOf(outfit ?? '')),
+                            children: [
+                              for (final id in patterned)
+                                PictureChoice(
+                                  key: ValueKey('outfit-$id'),
+                                  label: themeName(s, id),
+                                  selected: outfit == id,
+                                  locked: lock(id),
+                                  namesPlan: false,
+                                  onTap: () => setState(() => _look = look.with_('outfitColor', id)),
+                                  picture: ColoredBox(
+                                    color: context.colors.secondary,
+                                    child: MolyCharacter(look: look.with_('outfitColor', id), pose: Pose.awake),
+                                  ),
                                 ),
-                              ),
-                          ],
-                        ),
+                            ],
+                          ),
+                        ],
                         SizedBox(height: below + 124), // for the bar
                       ],
                     ),

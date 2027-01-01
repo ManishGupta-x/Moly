@@ -42,16 +42,18 @@ enum ItemKind { avatar, extra }
 
 /// Something to unlock. The pictures are named like the items.
 enum ShopItem {
-  bunny(ItemKind.avatar, 200, 0xFFFFD3DF, hood: true),
+  bunny(ItemKind.avatar, 200, 0xFFFFD3DF, hood: true, drawn: true),
   moon(ItemKind.avatar, 250, 0xFFDDD3FF, hood: true),
-  cocoa(ItemKind.avatar, 150, 0xFFFFDDBE, hood: true),
+  cocoa(ItemKind.avatar, 150, 0xFFFFDDBE, hood: true, drawn: true),
   tulip(ItemKind.avatar, 180, 0xFFCDEFD8),
   bow(ItemKind.extra, 50, 0xFFFFD9E3),
   earmuffs(ItemKind.extra, 80, 0xFFE0D8FF);
 
-  const ShopItem(this.kind, this.price, this.ground, {this.hood = false});
+  const ShopItem(this.kind, this.price, this.ground, {this.hood = false, this.drawn = false});
 
   final ItemKind kind;
+
+  /// In the sample, and for someone without a wallet. What it really costs is up to the server.
   final int price;
 
   /// Behind its picture.
@@ -60,7 +62,10 @@ enum ShopItem {
   /// Its head is covered, so that nothing else can be worn on it.
   final bool hood;
 
-  String get picture => 'assets/hearts/$name.webp';
+  /// Drawn in every pose, so that it can really be worn. The others only have a picture for the shop.
+  final bool drawn;
+
+  String get picture => drawn ? 'assets/characters/$name/neutral.webp' : 'assets/hearts/$name.webp';
 
   static List<ShopItem> of(ItemKind kind) => [
     for (final item in values)
@@ -94,6 +99,50 @@ enum HeartPack {
 }
 
 enum Reason { visit, week, achievement, ad, pack, unlock, refund, sample, other }
+
+/// What someone wears right now. Only the sample keeps that by itself: a real avatar is a part of how somebody looks.
+final wornProvider = Provider<Set<ShopItem>>((ref) {
+  if (ref.watch(heartsModeProvider) == HeartsMode.sample) {
+    return ref.watch(sampleHeartsProvider.select((hearts) => hearts.worn)).values.toSet();
+  }
+  final avatar = ref.watch(molyProvider.select((state) => (state.pair?.me.look ?? state.profile?.look)?.avatar));
+  return {?ShopItem.values.asNameMap()[avatar]};
+});
+
+/// What to ask for an item, or null while it can't be had. Whoever has no wallet yet may still see what things cost.
+final priceProvider = Provider.family<int?, ShopItem>((ref, item) {
+  if (ref.watch(heartsModeProvider) == HeartsMode.sample) return item.price;
+  // Never something that this version of the app can't put on anybody.
+  if (!item.drawn) return null;
+  final hearts = ref.watch(heartsProvider);
+  return hearts == null ? item.price : hearts.price(item);
+});
+
+/// Unlocking and wearing. Each of them fails like any other request to the server.
+class Wardrobe {
+  const Wardrobe(this._ref);
+
+  final Ref _ref;
+
+  bool get _sample => _ref.read(heartsModeProvider) == HeartsMode.sample;
+
+  Future<void> unlock(ShopItem item) async {
+    if (!_sample) return _ref.read(walletProvider.notifier).unlock(item);
+    _ref.read(sampleHeartsProvider.notifier).unlock(item);
+  }
+
+  Future<void> wear(ShopItem item) async {
+    if (!_sample) return _ref.read(molyProvider.notifier).dress(item.name);
+    _ref.read(sampleHeartsProvider.notifier).wear(item);
+  }
+
+  Future<void> takeOff(ItemKind kind) async {
+    if (!_sample) return _ref.read(molyProvider.notifier).dress(null);
+    _ref.read(sampleHeartsProvider.notifier).takeOff(kind);
+  }
+}
+
+final wardrobeProvider = Provider(Wardrobe.new);
 
 /// One line of the history. [about] is what it was for, where there is more than one.
 @immutable
@@ -144,10 +193,10 @@ abstract class Hearts {
   int get weekly;
   List<Goal> get goals;
 
-  Set<ShopItem> get owned => const {};
+  Set<ShopItem> get owned;
 
-  /// At most one of each kind.
-  Map<ItemKind, ShopItem> get worn => const {};
+  /// Null while it can't be unlocked.
+  int? price(ShopItem item);
 
   /// 1 to 7. The next seven days begin again at 1, the streak itself goes on.
   int get dayOfWeek => streak == 0 ? 0 : (streak - 1) % 7 + 1;
@@ -157,7 +206,7 @@ abstract class Hearts {
   /// What the achievements still hold.
   int get toReach => goals.where((goal) => !goal.reached).fold(0, (sum, goal) => sum + goal.reward);
 
-  int missing(ShopItem item) => max(0, item.price - balance);
+  int missing(ShopItem item) => max(0, (price(item) ?? item.price) - balance);
 }
 
 enum AdState { ready, waiting, dayFull, none, verifying }
@@ -199,7 +248,8 @@ class SampleHearts extends Hearts {
   final List<HeartEntry> entries;
   @override
   final Set<ShopItem> owned;
-  @override
+
+  /// At most one of each kind.
   final Map<ItemKind, ShopItem> worn;
   final Map<Achievement, int> counts;
   final int adsToday;
@@ -212,6 +262,9 @@ class SampleHearts extends Hearts {
   final HeartPack? pending;
 
   DateTime get today => DateTime.now().add(now);
+
+  @override
+  int price(ShopItem item) => item.price;
 
   @override
   int get daily => perVisit;

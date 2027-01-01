@@ -36,6 +36,9 @@ final manifestProvider = FutureProvider((ref) => CharacterManifest.instance);
 const _painted = {
   'bun': {'skin': 'peach', 'hairColor': 'espresso', 'outfitColor': 'pink'},
   'kit': {'skin': 'peach', 'hairColor': 'espresso', 'outfitColor': 'charcoal'},
+  // Avatars bring their own clothes.
+  'bunny': {'skin': 'peach', 'hairColor': 'espresso'},
+  'cocoa': {'skin': 'peach', 'hairColor': 'espresso'},
 };
 
 /// Size of a 512 pixel fabric tile on a 640 pixel character.
@@ -44,12 +47,15 @@ const _fabricScale = 0.3;
 /// Draws one pose of a character. Used for the app and for the pictures handed to the home-screen widget.
 ///
 /// The artwork is a finished picture plus grey layers cut from it (skin, hair, outfit). Multiplying a layer by the
-/// chosen colour recolours exactly those pixels. See design-system/scripts/build_art.py.
+/// chosen colour recolours exactly those pixels. See build_art.py and cut_avatars.py in design-system/scripts.
 Future<ui.Image> composeCharacter(Look look, Pose pose, {int size = 640}) async {
   final manifest = await CharacterManifest.instance;
-  final wanted = look.choices['base'];
-  // Artwork a newer app knows and this one doesn't falls back to a character it has.
-  final base = _painted.containsKey(wanted) ? wanted! : manifest.defaults.choices['base']!;
+  // Artwork a newer app knows and this one doesn't falls back to what it has: the character below an avatar, or the first one.
+  final base = [
+    look.avatar,
+    look.choices['base'],
+    manifest.defaults.choices['base'],
+  ].nonNulls.firstWhere(_painted.containsKey);
   final folder = 'assets/characters/$base/${pose.asset}';
 
   final recorder = ui.PictureRecorder();
@@ -79,7 +85,7 @@ Future<ui.Image> composeCharacter(Look look, Pose pose, {int size = 640}) async 
     if (tint != null && look.choices[part] != original) await draw('${folder}_$part.webp', tint);
   }
   final outfit = look.choices['outfitColor'];
-  if (Catalog.outfits.containsKey(outfit)) {
+  if (Catalog.outfits.containsKey(outfit) && _painted[base]!.containsKey('outfitColor')) {
     // The same grey layer, multiplied by a fabric instead of a colour.
     final fabric = await load('assets/images/pattern_$outfit.webp');
     final scale = size / 640 * _fabricScale;

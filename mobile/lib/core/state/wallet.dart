@@ -31,7 +31,11 @@ class RealHearts extends Hearts {
               progress: goal['progress'] as int,
               reachedAt: DateTime.tryParse(goal['reachedAt'] as String? ?? '')?.toLocal(),
             ),
-      ];
+      ],
+      _avatars = {
+        for (final avatar in (json['avatars'] as List<dynamic>? ?? const []).cast<Json>())
+          ?ShopItem.values.asNameMap()[avatar['id']]: (avatar['price'] as int, avatar['owned'] as bool),
+      };
 
   @override
   final int balance;
@@ -49,6 +53,18 @@ class RealHearts extends Hearts {
   final int weekly;
   @override
   final List<Goal> goals;
+
+  /// What the server has to unlock: what it costs, and whether it is this person's own already.
+  final Map<ShopItem, (int, bool)> _avatars;
+
+  @override
+  late final Set<ShopItem> owned = {
+    for (final MapEntry(key: item, value: (_, owned)) in _avatars.entries)
+      if (owned) item,
+  };
+
+  @override
+  int? price(ShopItem item) => _avatars[item]?.$1;
 }
 
 /// Comes by once whenever Moly is opened, and keeps the last answer for when there is no connection.
@@ -90,6 +106,23 @@ class WalletController extends Notifier<RealHearts?> {
         return ref.read(apiProvider).call('POST', '/hearts/check-in', body: {'zone': zone ?? 'UTC'});
       }),
     );
+  }
+
+  /// Safe to repeat after a lost answer: the server never takes a price twice.
+  Future<void> unlock(ShopItem item) async {
+    try {
+      final json = await ref
+          .read(apiProvider)
+          .call('POST', '/hearts/unlock', body: {'item': item.name, 'price': state?.price(item)});
+      _asked++; // newer than any answer that is still on its way
+      if (!ref.mounted) return;
+      state = _last = RealHearts.fromJson(json);
+      await ref.read(vaultProvider).cacheHearts(json);
+    } on ApiFailure catch (failure) {
+      // What is on screen was wrong, so what is true comes before the message.
+      if (const ['PRICE_CHANGED', 'TOO_FEW_HEARTS'].contains(failure.code) && ref.mounted) await refresh();
+      rethrow;
+    }
   }
 
   Future<void> refresh() => _ask(() => ref.read(apiProvider).call('GET', '/hearts'));
@@ -165,10 +198,14 @@ class HistoryController extends AsyncNotifier<HeartsHistory> {
       'VISIT' => Reason.visit,
       'WEEK' => Reason.week,
       'ACHIEVEMENT' => Reason.achievement,
+      'UNLOCK' => Reason.unlock,
       _ => Reason.other,
     },
     DateTime.parse(json['at'] as String).toLocal(),
-    Achievement.values.asNameMap()[json['about']],
+    switch (json['reason']) {
+      'UNLOCK' => ShopItem.values.asNameMap()[json['about']],
+      _ => Achievement.values.asNameMap()[json['about']],
+    },
   );
 }
 

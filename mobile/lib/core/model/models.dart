@@ -218,6 +218,11 @@ class Look {
   late final String key = (choices.keys.toList()..sort()).map((k) => choices[k]).join('-');
 
   Look with_(String option, String value) => Look({...choices, option: value});
+  Look without(String option) => Look({...choices}..remove(option));
+
+  /// What is worn over the character, like `bunny`. Null for most people. The character below keeps all its choices, and is
+  /// what an app shows that doesn't know the avatar.
+  String? get avatar => choices['avatar'];
 
   @override
   bool operator ==(Object other) => other is Look && other.key == key;

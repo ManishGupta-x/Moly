@@ -239,6 +239,13 @@ class MolyController extends Notifier<MolyState> {
     await refresh();
   }
 
+  /// Puts an avatar on, or takes off the one that is worn. Everything below it stays as the server has it, also when another
+  /// phone changed it.
+  Future<void> dress(String? avatar) async {
+    final now = Profile.fromJson(await _api.call('GET', '/me'))!;
+    await saveCharacter(now.nickname, avatar == null ? now.look.without('avatar') : now.look.with_('avatar', avatar));
+  }
+
   Future<void> logOut() async {
     try {
       await _retryDisconnect();

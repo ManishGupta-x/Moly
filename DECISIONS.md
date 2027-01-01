@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D53 · Avatars to unlock and wear: Berry Bunny and Cocoa Bear (2027-01-01).** The third of five steps (D51). Still off everywhere.
+- *An avatar is worn over a character.* It is one more choice in a look, `avatar`, and only there while it is worn. Taken off, the character is as it was. An app that doesn't know an avatar draws the character below it, and looks without one keep their pictures on every widget.
+- *Skin and hair stay one's own.* All 16 poses of an avatar have the same two layers as the other characters, also in the shop, where people see themselves in it. Clothes come with the avatar, so the character page hides the outfits, and the plans page shows them without it.
+- *The entry that takes the Hearts is what says that it is owned.* There is no second list that could disagree. It is paid once, by the price that was shown, and never below zero.
+- *The server refuses an avatar that isn't owned*, the partner's too: seeing it is not owning it. What was unlocked stays someone's own when two people separate, and while Hearts are switched off.
+- *Only what is drawn in every pose can be unlocked.* Moonbeam, Tulip Days, the bow and the earmuffs say "Opens soon".
+- *A widget shows the partner as before until Moly is opened once.* Its pictures are drawn by the app, as for every other change of a look.
+- The pictures are made by `design-system/scripts/cut_avatars.py`. It finds skin and hair by color and by their dark outlines.
+
 **D52 · The real wallet: coming by, the streak and achievements (2027-01-01).** The second of five steps (D51). Still off everywhere: on the server with `MOLY_HEARTS`, in the app with `--dart-define=MOLY_HEARTS=server`. Unlocking, packs and ads don't exist yet, and the app says so or leaves them out.
 - *The server decides the day, the amount and the balance.* The app only says "I'm here" and in which time zone. The date can only move on, so a clock or a zone that is moved back and forth gains nothing worth having. Whoever flies across the date line keeps the streak.
 - *Nothing counts twice.* One row per person is locked while it changes, every plus is an entry that the database accepts once, and entries are only ever added to. The balance is their sum, which the tests check after every case.

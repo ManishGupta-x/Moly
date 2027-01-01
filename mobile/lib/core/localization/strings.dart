@@ -3548,6 +3548,18 @@ abstract class Strings {
   /// **'Waiting for the payment'**
   String get packWaits;
 
+  /// No description provided for @errorPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'The price has just changed. Have another look.'**
+  String get errorPrice;
+
+  /// No description provided for @errorHearts.
+  ///
+  /// In en, this message translates to:
+  /// **'You don’t have enough Hearts for that.'**
+  String get errorHearts;
+
   /// No description provided for @offlineShort.
   ///
   /// In en, this message translates to:

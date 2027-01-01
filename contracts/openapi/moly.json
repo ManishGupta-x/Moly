@@ -464,6 +464,34 @@
         }
       }
     },
+    "/v1/hearts/unlock" : {
+      "post" : {
+        "tags" : [ "hearts-controller" ],
+        "operationId" : "unlock",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Unlock"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HeartsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/hearts/check-in" : {
       "post" : {
         "tags" : [ "hearts-controller" ],
@@ -1258,16 +1286,20 @@
         },
         "required" : [ "code" ]
       },
-      "CheckIn" : {
+      "Unlock" : {
         "type" : "object",
         "properties" : {
-          "zone" : {
+          "item" : {
             "type" : "string",
-            "maxLength" : 64,
+            "maxLength" : 20,
             "minLength" : 0
+          },
+          "price" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "zone" ]
+        "required" : [ "item", "price" ]
       },
       "HeartsView" : {
         "type" : "object",
@@ -1304,6 +1336,27 @@
             "items" : {
               "$ref" : "#/components/schemas/Progress"
             }
+          },
+          "avatars" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Item"
+            }
+          }
+        }
+      },
+      "Item" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "price" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "owned" : {
+            "type" : "boolean"
           }
         }
       },
@@ -1330,6 +1383,17 @@
             "format" : "date-time"
           }
         }
+      },
+      "CheckIn" : {
+        "type" : "object",
+        "properties" : {
+          "zone" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "zone" ]
       },
       "VerifyRequest" : {
         "type" : "object",
@@ -1440,7 +1504,7 @@
           },
           "reason" : {
             "type" : "string",
-            "enum" : [ "VISIT", "WEEK", "ACHIEVEMENT" ]
+            "enum" : [ "VISIT", "WEEK", "ACHIEVEMENT", "UNLOCK" ]
           },
           "about" : {
             "type" : "string"

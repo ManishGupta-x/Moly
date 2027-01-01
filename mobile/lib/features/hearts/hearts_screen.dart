@@ -52,7 +52,7 @@ class HeartsScreen extends ConsumerWidget {
           : const SizedBox.shrink(),
       children: [
         Center(
-          child: PopsWith(value: hearts?.balance ?? 0, child: const Treasure('assets/hearts/heart.webp', size: 104)),
+          child: PopsWith(value: hearts?.balance ?? 0, child: Treasure('assets/hearts/heart.webp', size: 104)),
         ),
         const SizedBox(height: MolyTokens.spaceSm),
         if (hearts != null) ...[

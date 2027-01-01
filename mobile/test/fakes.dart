@@ -143,6 +143,8 @@ Json pairJson({
   List<String>? kinds,
   bool counts = false,
   String? since,
+  String? myAvatar,
+  String? theirAvatar,
 }) => {
   'pairId': 'pair-1',
   'revision': revision,
@@ -150,8 +152,20 @@ Json pairJson({
   'pairedAt': '2026-12-01T10:00:00Z',
   // An older server doesn't mention it at all.
   if (counts || since != null) 'togetherSince': since,
-  'me': {'nickname': 'Robin', 'look': look, 'lookRevision': 1, 'status': mine, 'statusVersion': 1, 'paused': paused},
-  'partner': {'nickname': name, 'look': look, 'lookRevision': 1, 'status': theirs},
+  'me': {
+    'nickname': 'Robin',
+    'look': {...look, 'avatar': ?myAvatar},
+    'lookRevision': 1,
+    'status': mine,
+    'statusVersion': 1,
+    'paused': paused,
+  },
+  'partner': {
+    'nickname': name,
+    'look': {...look, 'avatar': ?theirAvatar},
+    'lookRevision': 1,
+    'status': theirs,
+  },
   'reaction': reaction,
   'statusKinds': ?kinds,
 };
@@ -221,6 +235,8 @@ Json heartsJson({
   int earnedToday = 10,
   int nights = 1,
   int moments = 1,
+  Map<String, int> prices = const {'bunny': 200, 'cocoa': 150},
+  Set<String> owned = const {},
 }) => {
   'balance': balance,
   'streak': streak,
@@ -235,5 +251,9 @@ Json heartsJson({
     {'id': 'week', 'goal': 7, 'reward': 20, 'progress': streak.clamp(0, 7), 'reachedAt': null},
     {'id': 'nights', 'goal': 5, 'reward': 15, 'progress': nights, 'reachedAt': null},
     {'id': 'close', 'goal': 30, 'reward': 40, 'progress': moments, 'reachedAt': null},
+  ],
+  'avatars': [
+    for (final MapEntry(key: id, value: price) in prices.entries)
+      {'id': id, 'price': price, 'owned': owned.contains(id)},
   ],
 };

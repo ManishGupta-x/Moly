@@ -1,14 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/strings.dart';
+import '../../core/network/api_client.dart';
 import '../../core/state/hearts.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../shared/components/moly_character.dart';
 import '../../shared/components/moly_page.dart';
+import '../../shared/components/moments.dart';
 import 'hearts_parts.dart';
 
 /// What someone has unlocked. Their own character is always there, and always free.
@@ -21,7 +25,15 @@ class CollectionScreen extends ConsumerWidget {
   Widget _page(BuildContext context, WidgetRef ref, Hearts hearts) {
     final s = Strings.of(context);
     final look = ref.watch(molyProvider.select((state) => state.profile?.look));
-    final self = hearts.worn[ItemKind.avatar] == null;
+    final self = !ref.watch(wornProvider).any((item) => item.kind == ItemKind.avatar);
+    Future<void> asMyself() async {
+      try {
+        await ref.read(wardrobeProvider).takeOff(ItemKind.avatar);
+      } on ApiFailure catch (failure) {
+        if (context.mounted) showNote(context, failureText(s, failure), kind: NoteKind.problem, low: true);
+      }
+    }
+
     return HeartsPage(
       s.collection,
       children: [
@@ -31,10 +43,10 @@ class CollectionScreen extends ConsumerWidget {
               ItemCard(
                 key: const ValueKey('item-you'),
                 name: s.you,
-                picture: MolyCharacter(look: look),
+                picture: MolyCharacter(look: look.without('avatar')),
                 ground: Color.alphaBlend(context.moly.heart.withValues(alpha: 0.14), context.colors.secondary),
                 tag: OwnTag(self ? s.itemWorn : s.itemOwned, strong: self),
-                onTap: () => ref.read(sampleHeartsProvider.notifier).takeOff(ItemKind.avatar),
+                onTap: self ? () {} : () => unawaited(asMyself()),
               ),
             for (final item in ShopItem.values)
               if (hearts.owned.contains(item))

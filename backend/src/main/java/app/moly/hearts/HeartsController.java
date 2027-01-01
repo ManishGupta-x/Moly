@@ -6,6 +6,7 @@ import app.moly.hearts.Hearts.HeartsView;
 import app.moly.hearts.Hearts.HistoryView;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Duration;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -41,9 +42,19 @@ class HeartsController {
 		return hearts.checkIn(caller.userId(), body.zone());
 	}
 
+	@PostMapping("/unlock")
+	HeartsView unlock(@AuthenticationPrincipal Caller caller, @Valid @RequestBody Unlock body) {
+		limiter.hit("unlock", caller.userId(), 30, Duration.ofMinutes(1));
+		return hearts.unlock(caller.userId(), body.item(), body.price());
+	}
+
 	@GetMapping("/history")
 	HistoryView history(@AuthenticationPrincipal Caller caller, @RequestParam(required = false) Long before) {
 		return hearts.history(caller.userId(), before);
+	}
+
+	/** @param price what the app showed for it */
+	record Unlock(@NotBlank @Size(max = 20) String item, @NotNull Integer price) {
 	}
 
 	/** @param zone the phone's time zone, like {@code Asia/Kolkata}. It decides when a day begins, the server's clock does the rest */

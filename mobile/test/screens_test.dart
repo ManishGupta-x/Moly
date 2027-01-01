@@ -153,9 +153,31 @@ class _Fixed extends MolyController {
   @override
   Future<void> agree() async => done.add('agree');
 
+  ApiFailure? dressFails;
+
+  @override
+  Future<void> dress(String? avatar) async {
+    if (dressFails case final failure?) throw failure;
+    done.add('dress $avatar');
+    Json wearing(Json person) => {
+      ...person,
+      'look': {...(person['look'] as Json)..remove('avatar'), 'avatar': ?avatar},
+    };
+    final raw = state.pair!.raw;
+    state = state.copyWith(
+      pair: Pair.fromJson({
+        ...raw,
+        'me': wearing({...raw['me'] as Json}),
+      }),
+    );
+  }
+
+  final looks = <Look>[];
+
   @override
   Future<void> saveCharacter(String nickname, Look look) async {
     done.add('save $nickname');
+    looks.add(look);
     if (state.fresh) state = state.copyWith(fresh: false);
   }
 
@@ -212,6 +234,25 @@ class _Wallet extends WalletController {
   RealHearts? build() => fixed;
 
   void lose() => state = null;
+
+  final unlocked = <ShopItem>[];
+  ApiFailure? fails;
+
+  @override
+  Future<void> refresh() async {}
+
+  @override
+  Future<void> unlock(ShopItem item) async {
+    if (fails case final failure?) throw failure;
+    unlocked.add(item);
+    state = RealHearts.fromJson(
+      heartsJson(
+        balance: state!.balance - state!.price(item)!,
+        streak: state!.streak,
+        owned: {for (final own in state!.owned) own.name, item.name},
+      ),
+    );
+  }
 }
 
 late ProviderContainer _container;
@@ -890,8 +931,15 @@ void main() {
     });
 
     group('from the real wallet', () {
-      RealHearts told({int balance = 60, int streak = 6, bool returned = false, int? best}) =>
-          RealHearts.fromJson(heartsJson(balance: balance, streak: streak, best: best, returned: returned));
+      RealHearts told({
+        int balance = 60,
+        int streak = 6,
+        bool returned = false,
+        int? best,
+        Set<String> owned = const {},
+      }) => RealHearts.fromJson(
+        heartsJson(balance: balance, streak: streak, best: best, returned: returned, owned: owned),
+      );
 
       for (final (name, state, path) in [
         ('home', there, '/home'),
@@ -923,21 +971,133 @@ void main() {
         });
       }
 
-      testWidgets('there is nothing to buy, to watch or to unlock yet', (tester) async {
+      testWidgets('there is nothing to buy or to watch yet, and what isn’t drawn says so', (tester) async {
         final router = await open(tester, there, '/hearts', real: told());
         expect(find.text('60 Hearts'), findsOneWidget);
         expect(find.textContaining(r'$'), findsNothing);
         expect(find.textContaining('ad'), findsNothing);
         expect(find.byKey(const ValueKey('try-states')), findsNothing);
-        router.go('/shop-item?id=bow');
+        router.go('/shop');
         await tester.pumpAndSettle();
-        expect(find.text('Opens soon'), findsOneWidget);
-        expect(find.byKey(const ValueKey('unlock')), findsNothing);
-        router.go('/shop-item?id=moon');
+        expect(find.text('Opens soon'), findsNWidgets(2));
+        expect(find.text('200'), findsOneWidget);
+        for (final later in const ['bow', 'moon']) {
+          router.go('/shop-item?id=$later');
+          await tester.pumpAndSettle();
+          expect(find.text('Opens soon'), findsOneWidget);
+          expect(find.byKey(const ValueKey('unlock')), findsNothing);
+        }
+        router.go('/shop-item?id=bunny');
         await tester.pumpAndSettle();
-        expect(find.text('190'), findsOneWidget);
+        expect(find.text('140'), findsOneWidget);
         expect(find.byKey(const ValueKey('way-visit')), findsOneWidget);
         expect(find.byKey(const ValueKey('way-ad')), findsNothing);
+        await close(tester);
+      });
+
+      testWidgets('an avatar is unlocked, worn and taken off again', (tester) async {
+        await open(tester, there, '/shop-item?id=bunny', real: told(balance: 260));
+        final tap = tapper(tester);
+        final shop = _container.read(walletProvider.notifier) as _Wallet;
+        final moly = _container.read(molyProvider.notifier) as _Fixed;
+        await tap(find.text('Unlock for 200 Hearts'));
+        expect(shop.unlocked, [ShopItem.bunny]);
+        expect(find.text('60 Hearts left'), findsOneWidget);
+        await tap(find.byKey(const ValueKey('wear-now')));
+        expect(moly.done, ['dress bunny']);
+        expect(find.text('Wearing'), findsOneWidget);
+        expect(find.textContaining('Sample'), findsNothing);
+        await tap(find.byKey(const ValueKey('take-off')));
+        expect(moly.done, ['dress bunny', 'dress null']);
+        expect(find.byKey(const ValueKey('wear')), findsOneWidget);
+        await close(tester);
+      });
+
+      testWidgets('what the server refuses is said, and changes nothing', (tester) async {
+        await open(tester, there, '/shop-item?id=cocoa', real: told(balance: 260));
+        final tap = tapper(tester);
+        (_container.read(walletProvider.notifier) as _Wallet).fails = const ApiFailure('PRICE_CHANGED');
+        await tap(find.byKey(const ValueKey('unlock')));
+        expect(find.text('The price has just changed. Have another look.'), findsOneWidget);
+        expect(find.text('Unlocked!'), findsNothing);
+        await tester.pump(const Duration(seconds: 6));
+        await close(tester);
+        await open(tester, there, '/shop-item?id=cocoa', real: told(balance: 0, owned: {'cocoa'}));
+        (_container.read(molyProvider.notifier) as _Fixed).dressFails = const ApiFailure(ApiFailure.offline);
+        await tap(find.byKey(const ValueKey('wear')));
+        expect(find.textContaining('You seem to be offline'), findsOneWidget);
+        expect(find.byKey(const ValueKey('wear')), findsOneWidget);
+        await tester.pump(const Duration(seconds: 6));
+        await close(tester);
+      });
+
+      MolyState inBunny() => MolyState(
+        phase: Phase.paired,
+        profile: Profile.fromJson({
+          ...profileJson,
+          'look': {...look, 'avatar': 'bunny'},
+        }),
+        pair: Pair.fromJson(pairJson(myAvatar: 'bunny', theirAvatar: 'cocoa', kinds: all)),
+        syncedAt: DateTime.now(),
+      );
+
+      testWidgets('the character page offers the avatars someone owns, and hides the outfits below them', (
+        tester,
+      ) async {
+        await open(tester, inBunny(), '/character', real: told(owned: {'bunny', 'cocoa'}));
+        tester.view.physicalSize = const Size(393, 2600);
+        await tester.pumpAndSettle();
+        final tap = tapper(tester);
+        bool chosen(int which) => tester
+            .getSemantics(find.bySemanticsLabel('Character $which of 4'))
+            .flagsCollection
+            .isSelected
+            .toBoolOrNull()!;
+        final semantics = tester.ensureSemantics();
+        await tester.pump();
+        expect(chosen(3), isTrue);
+        expect(find.text('Outfit'), findsNothing);
+        expect(find.text('Patterned outfits'), findsNothing);
+        expect(find.text('Skin'), findsOneWidget);
+        await tap(find.bySemanticsLabel('Character 2 of 4'));
+        expect(chosen(2), isTrue);
+        expect(find.text('Outfit'), findsOneWidget);
+        // An outfit from a plan that is only tried doesn't stand in the way of an avatar.
+        await tap(find.byKey(const ValueKey('outfit-picnic')));
+        expect(find.text('See plans'), findsOneWidget);
+        await tap(find.bySemanticsLabel('Character 4 of 4'));
+        expect(find.text('See plans'), findsNothing);
+        await tap(find.text('That’s me'));
+        final saved = (_container.read(molyProvider.notifier) as _Fixed).looks.single;
+        expect(saved.choices, {...look, 'base': 'kit', 'avatar': 'cocoa'});
+        semantics.dispose();
+        await close(tester);
+      });
+
+      testWidgets('outfits are shown on the characters, not hidden below an avatar', (tester) async {
+        await open(tester, inBunny(), '/plans', real: told(owned: {'bunny'}));
+        await tester.pumpAndSettle();
+        final shown = tester.widgetList<MolyCharacter>(
+          find.descendant(of: find.byType(CoupleScene), matching: find.byType(MolyCharacter)),
+        );
+        expect([for (final person in shown) person.look.avatar], [null, null]);
+        expect([for (final person in shown) person.look.choices['outfitColor']], ['rose', 'rose']);
+        await close(tester);
+      });
+
+      testWidgets('both avatars sit in the room, and in the collection one’s own character waits', (tester) async {
+        final router = await open(tester, inBunny(), '/home', real: told(owned: {'bunny'}));
+        Iterable<String?> worn(Finder where) => tester
+            .widgetList<MolyCharacter>(find.descendant(of: where, matching: find.byType(MolyCharacter)))
+            .map((person) => person.look.avatar);
+        expect(worn(find.byType(CoupleScene)), ['cocoa', 'bunny']);
+        router.go('/collection');
+        await tester.pumpAndSettle();
+        expect(worn(find.byKey(const ValueKey('item-you'))), [null]);
+        expect(worn(find.byKey(const ValueKey('item-bunny'))), ['bunny']);
+        await tester.tap(find.byKey(const ValueKey('item-you')));
+        await tester.pumpAndSettle();
+        expect((_container.read(molyProvider.notifier) as _Fixed).done, ['dress null']);
         await close(tester);
       });
 
@@ -1273,11 +1433,20 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    test('eating has a drawing of its own, for both', () {
+    test('everybody has a drawing for every pose, and it comes with the app', () async {
       expect(Pose.of(Status.fromJson(statusJson('EATING'))), Pose.eating);
-      for (final base in manifest.options['base']!) {
-        for (final layer in ['', '_skin', '_hairColor', '_outfitColor']) {
-          expect(File('assets/characters/$base/eating$layer.webp').existsSync(), isTrue);
+      for (final (people, layers) in [
+        (manifest.options['base']!, ['', '_skin', '_hairColor', '_outfitColor']),
+        (manifest.options['avatar']!, ['', '_skin', '_hairColor']), // they bring their own clothes
+      ]) {
+        for (final person in people) {
+          for (final pose in Pose.values) {
+            for (final layer in layers) {
+              // Out of the app's own files. A folder that isn't listed in pubspec.yaml would be missing here.
+              final file = await rootBundle.load('assets/characters/$person/${pose.asset}$layer.webp');
+              expect(file.lengthInBytes, greaterThan(500), reason: '$person ${pose.asset}$layer');
+            }
+          }
         }
       }
     });
@@ -1314,14 +1483,18 @@ void main() {
     });
 
     test('have a hand to wave, a heart to beat and a phone to ring', () {
-      for (final base in manifest.options['base']!) {
+      for (final someone in [
+        for (final base in manifest.options['base']!) Look({'base': base}),
+        for (final avatar in manifest.options['avatar']!) Look({'base': 'bun', 'avatar': avatar}),
+      ]) {
+        final base = someone.key;
         for (final (pose, doing) in const [
           (Pose.awake, Doing.wave),
           (Pose.heartHug, Doing.beat),
           (Pose.freeForCall, Doing.ring),
           (Pose.needHug, Doing.reach),
         ]) {
-          final details = Detail.of(Look({'base': base}), pose);
+          final details = Detail.of(someone, pose);
           expect(details.map((detail) => detail.doing), everyElement(doing), reason: '$base $pose');
           expect(details, isNotEmpty);
           for (final detail in details) {
@@ -1333,6 +1506,11 @@ void main() {
         }
       }
       expect(Detail.of(Look(const {'base': 'somebody new'}), Pose.awake), isEmpty);
+      // Someone in an avatar that this app doesn't know is drawn as the character below it, and moves like that one.
+      expect(
+        Detail.of(Look(const {'base': 'kit', 'avatar': 'later'}), Pose.awake),
+        Detail.of(Look(const {'base': 'kit'}), Pose.awake),
+      );
     });
   });
 
@@ -2609,6 +2787,9 @@ void main() {
     expect(find.text('See plans'), findsOneWidget);
     await tap(find.bySemanticsLabel(RegExp('Outfit 3 of 5')));
     expect(find.text('That’s me'), findsOneWidget);
+    // One hair color has the name of an outfit, and was missing once.
+    expect(find.bySemanticsLabel('Hair 5 of 5'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Character . of 2')), findsNWidgets(2));
     await close(tester);
   });
 

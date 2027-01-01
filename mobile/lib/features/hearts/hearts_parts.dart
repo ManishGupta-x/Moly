@@ -13,6 +13,7 @@ import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../shared/components/liveliness.dart';
+import '../../shared/components/moly_character.dart';
 import '../../shared/components/moly_page.dart';
 import '../../shared/components/needs_partner.dart';
 
@@ -230,9 +231,16 @@ class BalancePill extends ConsumerWidget {
 
 /// A large picture with a few sparkles around it. It floats a little, unless someone asked for less motion.
 class Treasure extends ConsumerStatefulWidget {
-  const Treasure(this.asset, {required this.size, super.key});
+  Treasure(String asset, {required double size, Key? key})
+    : this.of(
+        HeartsPicture(asset, size: size),
+        size: size,
+        key: key,
+      );
 
-  final String asset;
+  const Treasure.of(this.child, {required this.size, super.key});
+
+  final Widget child;
   final double size;
 
   @override
@@ -267,7 +275,9 @@ class _TreasureState extends ConsumerState<Treasure> with SingleTickerProviderSt
                 child: picture,
               ),
             ),
-            child: Center(child: HeartsPicture(widget.asset, size: widget.size)),
+            child: Center(
+              child: SizedBox.square(dimension: widget.size, child: widget.child),
+            ),
           ),
         ),
       ),
@@ -319,14 +329,31 @@ class HeartsTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+    // All equally high, whatever is in them, so that what stands above them lines up.
+    constraints: BoxConstraints(minHeight: 10 + MediaQuery.textScalerOf(context).scale(23)),
     decoration: ShapeDecoration(
       color: strong
           ? context.moly.fill
           : Color.alphaBlend(context.moly.heart.withValues(alpha: 0.12), context.colors.secondary),
       shape: const StadiumBorder(),
     ),
-    child: child,
+    child: Align(widthFactor: 1, heightFactor: 1, child: child),
   );
+}
+
+/// What an item looks like. An avatar is shown with someone's own skin and hair, as they would wear it.
+class ItemPicture extends ConsumerWidget {
+  const ItemPicture(this.item, {super.key});
+
+  final ShopItem item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final look = ref.watch(molyProvider.select((state) => state.profile?.look));
+    return item.drawn && look != null
+        ? MolyCharacter(look: look.with_('avatar', item.name))
+        : Image.asset(item.picture, cacheWidth: 640, excludeFromSemantics: true);
+  }
 }
 
 /// What an item costs, or whose it is.
@@ -338,12 +365,23 @@ class ItemTag extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
-    final (owned, worn) = ref.watch(
-      heartsProvider.select(
-        (hearts) => (hearts?.owned.contains(item) ?? false, hearts?.worn.containsValue(item) ?? false),
+    if (ref.watch(heartsProvider.select((hearts) => hearts?.owned.contains(item) ?? false))) {
+      final worn = ref.watch(wornProvider).contains(item);
+      return OwnTag(worn ? s.itemWorn : s.itemOwned, strong: worn);
+    }
+    if (ref.watch(priceProvider(item)) case final price?) return HeartsTag(child: HeartCount(price));
+    return HeartsTag(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 5,
+        children: [
+          Icon(Icons.schedule_rounded, size: 16, color: context.colors.onSurface),
+          Flexible(
+            child: Text(s.shopSoon, style: context.text.labelMedium!.copyWith(fontWeight: FontWeight.w600)),
+          ),
+        ],
       ),
     );
-    return owned ? OwnTag(worn ? s.itemWorn : s.itemOwned, strong: worn) : HeartsTag(child: HeartCount(item.price));
   }
 }
 
@@ -389,7 +427,7 @@ class ItemCard extends StatelessWidget {
   ItemCard.of(ShopItem item, {required Strings s, required VoidCallback onTap, Key? key})
     : this(
         name: item.label(s),
-        picture: Image.asset(item.picture, cacheWidth: 480, excludeFromSemantics: true),
+        picture: ItemPicture(item),
         ground: Color(item.ground),
         tag: ItemTag(item),
         onTap: onTap,

@@ -38,9 +38,19 @@ class SwitchesTest extends ApiTest {
 		mira.get("/v1/hearts").refused(404, "NOT_FOUND");
 		mira.get("/v1/hearts/history").refused(404, "NOT_FOUND");
 		mira.post("/v1/hearts/check-in", Map.of("zone", "Asia/Kolkata")).refused(404, "NOT_FOUND");
+		mira.post("/v1/hearts/unlock", Map.of("item", "bunny", "price", 200)).refused(404, "NOT_FOUND");
 		mira.share(pairId, "AWAKE").ok();
 		mira.send(pairId, "HUG").ok();
 		assertThat(db.sql("select count(*) from wallets").query(Integer.class).single()).isZero();
+	}
+
+	@Test
+	void whatSomeoneUnlockedStaysTheirsWhileHeartsAreOff() {
+		var mira = person("mira");
+		mira.saveCharacter("mira", Map.of("avatar", "cocoa")).refused(403, "NOT_UNLOCKED");
+		db.sql("""
+				insert into heart_entries (user_id, amount, reason, about, created_at) select id, -150, 'UNLOCK', 'cocoa', now() from users""").update();
+		mira.saveCharacter("mira", Map.of("avatar", "cocoa")).ok();
 	}
 
 	@Test

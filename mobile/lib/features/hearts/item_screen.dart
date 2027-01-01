@@ -6,10 +6,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/strings.dart';
+import '../../core/network/api_client.dart';
 import '../../core/state/hearts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../shared/components/moly_page.dart';
+import '../../shared/components/moments.dart';
 import 'hearts_parts.dart';
 
 /// One thing up close: what it costs and what is left then. Once it is someone's own, it can be worn.
@@ -18,17 +20,31 @@ class ItemScreen extends ConsumerWidget {
 
   final ShopItem item;
 
-  void _wear(BuildContext context, WidgetRef ref) {
-    ref.read(sampleHeartsProvider.notifier).wear(item);
-    showNote(context, Strings.of(context).wornSample, low: true);
+  /// Says what went wrong, if anything did. True when it worked.
+  Future<bool> _try(BuildContext context, Future<void> Function() change) async {
+    try {
+      await change();
+      return true;
+    } on ApiFailure catch (failure) {
+      if (context.mounted) {
+        showNote(context, failureText(Strings.of(context), failure), kind: NoteKind.problem, low: true);
+      }
+      return false;
+    }
+  }
+
+  Future<void> _wear(BuildContext context, WidgetRef ref) async {
+    final sample = ref.read(heartsModeProvider) == HeartsMode.sample;
+    final worn = await _try(context, () => ref.read(wardrobeProvider).wear(item));
+    if (worn && sample && context.mounted) showNote(context, Strings.of(context).wornSample, low: true);
   }
 
   Future<void> _unlock(BuildContext context, WidgetRef ref) async {
     if (needsWallet(context, ref)) return;
-    if (!ref.read(sampleHeartsProvider.notifier).unlock(item)) return;
+    if (!await _try(context, () => ref.read(wardrobeProvider).unlock(item)) || !context.mounted) return;
     unawaited(
-      showFade<bool>(context, (_) => _Unlocked(item)).then((wear) {
-        if (wear == true && context.mounted) _wear(context, ref);
+      showFade<bool>(context, (_) => _Unlocked(item)).then((wear) async {
+        if (wear == true && context.mounted) await _wear(context, ref);
       }),
     );
   }
@@ -42,8 +58,8 @@ class ItemScreen extends ConsumerWidget {
       children: [
         const SizedBox(height: MolyTokens.spaceSm),
         Center(
-          child: Treasure(
-            item.picture,
+          child: Treasure.of(
+            ItemPicture(item),
             size: min((screen.width - 40) / 1.5, screen.height * 0.36) * (item.kind == ItemKind.avatar ? 1.12 : 0.94),
           ),
         ),
@@ -73,30 +89,34 @@ class ItemScreen extends ConsumerWidget {
 
   List<Widget> _below(BuildContext context, WidgetRef ref, Strings s) {
     final hearts = ref.watch(heartsProvider);
-    final sample = ref.watch(heartsModeProvider) == HeartsMode.sample;
     final offline = ref.watch(heartsOfflineProvider);
+    final locked = offline ? () => showNote(context, s.errorOffline, kind: NoteKind.problem, low: true) : null;
     if (hearts != null && hearts.owned.contains(item)) {
-      final worn = hearts.worn.containsValue(item);
-      final avatar = hearts.worn[ItemKind.avatar];
-      final covered = item.kind == ItemKind.extra && (avatar?.hood ?? false);
+      final worn = ref.watch(wornProvider);
+      final hood = item.kind == ItemKind.extra ? worn.where((other) => other.hood).firstOrNull : null;
       return [
         Center(child: ItemTag(item)),
         const SizedBox(height: MolyTokens.spaceMd),
-        if (worn)
+        if (worn.contains(item))
           TintedButton(
             s.itemTakeOff,
             key: const ValueKey('take-off'),
-            onPressed: () => ref.read(sampleHeartsProvider.notifier).takeOff(item.kind),
+            onPressed: () => _try(context, () => ref.read(wardrobeProvider).takeOff(item.kind)),
           )
         else
           MolyButton(
             s.itemWear,
             key: const ValueKey('wear'),
-            onLocked: covered ? () => showNote(context, s.itemHood(avatar!.label(s)), low: true) : null,
-            onPressed: () async => _wear(context, ref),
+            onLocked: hood != null ? () => showNote(context, s.itemHood(hood.label(s)), low: true) : locked,
+            onPressed: () => _wear(context, ref),
           ),
         const SizedBox(height: 10),
       ];
+    }
+    final price = ref.watch(priceProvider(item));
+    final later = TextButton(onPressed: () => context.pop(), child: Text(s.unlockLater));
+    if (price == null) {
+      return [Said(Icons.schedule_rounded, s.shopSoon), const SizedBox(height: MolyTokens.spaceXs), later];
     }
     final missing = hearts?.missing(item) ?? 0;
     Widget line(String label, int count, {bool strong = false}) => Row(
@@ -119,22 +139,20 @@ class ItemScreen extends ConsumerWidget {
         const SizedBox(height: 10),
         missing > 0
             ? line(s.unlockMissing, missing, strong: true)
-            : line(s.unlockAfter, hearts.balance - item.price, strong: true),
+            : line(s.unlockAfter, hearts.balance - price, strong: true),
         const SizedBox(height: MolyTokens.spaceGutter),
       ],
       if (missing > 0)
         _FreeWays(hearts!)
-      else if (!sample)
-        Said(Icons.schedule_rounded, s.shopSoon)
       else
         MolyButton(
-          s.unlockFor(item.price),
+          s.unlockFor(price),
           key: const ValueKey('unlock'),
-          onLocked: offline ? () => showNote(context, s.errorOffline, kind: NoteKind.problem, low: true) : null,
+          onLocked: locked,
           onPressed: () => _unlock(context, ref),
         ),
       const SizedBox(height: MolyTokens.spaceXs),
-      TextButton(onPressed: () => context.pop(), child: Text(s.unlockLater)),
+      later,
     ];
   }
 }
@@ -144,15 +162,18 @@ class TintedButton extends StatelessWidget {
   const TintedButton(this.label, {required this.onPressed, super.key});
 
   final String label;
-  final VoidCallback onPressed;
+  final Future<void> Function() onPressed;
 
   @override
-  Widget build(BuildContext context) => TextButton(
-    style: TextButton.styleFrom(
-      backgroundColor: Color.alphaBlend(context.moly.heart.withValues(alpha: 0.12), context.colors.secondary),
+  Widget build(BuildContext context) => ElevatedButtonTheme(
+    data: ElevatedButtonThemeData(
+      style: ElevatedButtonTheme.of(context).style!.copyWith(
+        backgroundColor: WidgetStatePropertyAll(
+          Color.alphaBlend(context.moly.heart.withValues(alpha: 0.12), context.colors.secondary),
+        ),
+      ),
     ),
-    onPressed: onPressed,
-    child: Text(label),
+    child: MolyButton.soft(label, onPressed: onPressed),
   );
 }
 
@@ -268,8 +289,8 @@ class _Unlocked extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
-    final hearts = ref.watch(sampleHeartsProvider);
-    final covered = item.kind == ItemKind.extra && (hearts.worn[ItemKind.avatar]?.hood ?? false);
+    final left = ref.watch(heartsProvider.select((hearts) => hearts?.balance ?? 0));
+    final covered = item.kind == ItemKind.extra && ref.watch(wornProvider).any((other) => other.hood);
     final size = min(heroWidth(context) * 0.62, 210.0);
     return Dialog(
       insetPadding: const EdgeInsets.all(MolyTokens.spaceGutter),
@@ -287,7 +308,7 @@ class _Unlocked extends ConsumerWidget {
                   duration: const Duration(milliseconds: 620),
                   curve: Curves.easeOutBack,
                   builder: (context, now, child) => Transform.scale(scale: now, child: child),
-                  child: Treasure(item.picture, size: size),
+                  child: Treasure.of(ItemPicture(item), size: size),
                 ),
               ),
               const SizedBox(height: MolyTokens.spaceSm),
@@ -295,7 +316,7 @@ class _Unlocked extends ConsumerWidget {
                 header: true,
                 child: Text(s.unlocked, style: context.text.headlineMedium, textAlign: TextAlign.center),
               ),
-              Text(s.unlockedLeft(hearts.balance), textAlign: TextAlign.center, style: context.text.bodySmall),
+              Text(s.unlockedLeft(left), textAlign: TextAlign.center, style: context.text.bodySmall),
               const SizedBox(height: MolyTokens.spaceMd),
               if (!covered) ...[
                 MolyButton(

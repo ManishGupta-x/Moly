@@ -24,7 +24,7 @@ class AchievementsScreen extends ConsumerWidget {
     return HeartsPage(
       s.achievements,
       children: [
-        const Center(child: Treasure('assets/hearts/trophy.webp', size: 138)),
+        Center(child: Treasure('assets/hearts/trophy.webp', size: 138)),
         const SizedBox(height: MolyTokens.spaceSm),
         Semantics(
           header: true,

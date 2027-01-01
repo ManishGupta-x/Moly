@@ -20,7 +20,8 @@
       "week": { "goal": 7, "reward": 20 },
       "nights": { "goal": 5, "reward": 15 },
       "close": { "goal": 30, "reward": 40 }
-    }
+    },
+    "avatars": { "bunny": 200, "cocoa": 150 }
   },
   "themes": {
     "blush": "fond", "lavender": "fond", "sage": "fond", "midnight": "fond",
