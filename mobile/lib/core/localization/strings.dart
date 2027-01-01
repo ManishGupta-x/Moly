@@ -3014,6 +3014,624 @@ abstract class Strings {
   /// **'Save'**
   String get save;
 
+  /// No description provided for @tabShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop'**
+  String get tabShop;
+
+  /// No description provided for @heartsNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 Heart} other{{count} Hearts}}'**
+  String heartsNumber(int count);
+
+  /// No description provided for @heartsBalanceSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 Heart} other{{count} Hearts}}. Get more'**
+  String heartsBalanceSpoken(int count);
+
+  /// No description provided for @heartsYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Your balance'**
+  String get heartsYours;
+
+  /// No description provided for @heartsGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Hearts'**
+  String get heartsGet;
+
+  /// No description provided for @heartsHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get heartsHistory;
+
+  /// No description provided for @heartsSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample only. No real ads or payments.'**
+  String get heartsSample;
+
+  /// No description provided for @streakTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily streak'**
+  String get streakTitle;
+
+  /// No description provided for @streakDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}-day streak'**
+  String streakDays(int days);
+
+  /// No description provided for @streakInARow.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, one{Day one!} other{{days} days in a row!}}'**
+  String streakInARow(int days);
+
+  /// No description provided for @streakBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get streakBack;
+
+  /// No description provided for @streakToday.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} Hearts today'**
+  String streakToday(int count);
+
+  /// No description provided for @streakEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'You earned {count} Hearts today.'**
+  String streakEarned(int count);
+
+  /// No description provided for @streakBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Your best: {days} days'**
+  String streakBest(int days);
+
+  /// No description provided for @streakWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Your week'**
+  String get streakWeek;
+
+  /// No description provided for @streakDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day} of 7'**
+  String streakDay(int day);
+
+  /// No description provided for @streakBonus.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} bonus Hearts on day 7'**
+  String streakBonus(int count);
+
+  /// No description provided for @streakBonusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} bonus Hearts are yours'**
+  String streakBonusDone(int count);
+
+  /// No description provided for @streakNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get streakNow;
+
+  /// No description provided for @heartsPlus.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} Hearts'**
+  String heartsPlus(int count);
+
+  /// No description provided for @streakShow.
+  ///
+  /// In en, this message translates to:
+  /// **'My streak on Home'**
+  String get streakShow;
+
+  /// No description provided for @heartsExplore.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore'**
+  String get heartsExplore;
+
+  /// No description provided for @shopAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Avatars and extras'**
+  String get shopAbout;
+
+  /// No description provided for @achievements.
+  ///
+  /// In en, this message translates to:
+  /// **'Achievements'**
+  String get achievements;
+
+  /// No description provided for @achievementsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {all} unlocked'**
+  String achievementsDone(int done, int all);
+
+  /// No description provided for @achievementsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Small moments worth celebrating.'**
+  String get achievementsBody;
+
+  /// No description provided for @achievedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Earned on {date}'**
+  String achievedOn(String date);
+
+  /// No description provided for @achieveHello.
+  ///
+  /// In en, this message translates to:
+  /// **'First hello'**
+  String get achieveHello;
+
+  /// No description provided for @achieveHelloBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your first moment.'**
+  String get achieveHelloBody;
+
+  /// No description provided for @achieveHugs.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm wishes'**
+  String get achieveHugs;
+
+  /// No description provided for @achieveHugsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Send {count} hugs.'**
+  String achieveHugsBody(int count);
+
+  /// No description provided for @achieveWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'One sweet week'**
+  String get achieveWeek;
+
+  /// No description provided for @achieveWeekBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Come by {count} days in a row.'**
+  String achieveWeekBody(int count);
+
+  /// No description provided for @achieveNights.
+  ///
+  /// In en, this message translates to:
+  /// **'Night owl'**
+  String get achieveNights;
+
+  /// No description provided for @achieveNightsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Say good night {count} times.'**
+  String achieveNightsBody(int count);
+
+  /// No description provided for @achieveClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close at heart'**
+  String get achieveClose;
+
+  /// No description provided for @achieveCloseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Share {count} moments.'**
+  String achieveCloseBody(int count);
+
+  /// No description provided for @shopAvatars.
+  ///
+  /// In en, this message translates to:
+  /// **'Avatars'**
+  String get shopAvatars;
+
+  /// No description provided for @shopExtras.
+  ///
+  /// In en, this message translates to:
+  /// **'Extras'**
+  String get shopExtras;
+
+  /// No description provided for @shopHearts.
+  ///
+  /// In en, this message translates to:
+  /// **'Hearts'**
+  String get shopHearts;
+
+  /// No description provided for @shopPickLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a new look'**
+  String get shopPickLook;
+
+  /// No description provided for @shopFinishing.
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing touches'**
+  String get shopFinishing;
+
+  /// No description provided for @shopMakeYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it yours'**
+  String get shopMakeYours;
+
+  /// No description provided for @shopViewAvatars.
+  ///
+  /// In en, this message translates to:
+  /// **'View avatars'**
+  String get shopViewAvatars;
+
+  /// No description provided for @collection.
+  ///
+  /// In en, this message translates to:
+  /// **'My collection'**
+  String get collection;
+
+  /// No description provided for @collectionEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'What you unlock waits here.'**
+  String get collectionEmpty;
+
+  /// No description provided for @toShop.
+  ///
+  /// In en, this message translates to:
+  /// **'To the shop'**
+  String get toShop;
+
+  /// No description provided for @itemAvatar.
+  ///
+  /// In en, this message translates to:
+  /// **'Avatar'**
+  String get itemAvatar;
+
+  /// No description provided for @itemExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra'**
+  String get itemExtra;
+
+  /// No description provided for @itemBunny.
+  ///
+  /// In en, this message translates to:
+  /// **'Berry Bunny'**
+  String get itemBunny;
+
+  /// No description provided for @itemMoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Moonbeam'**
+  String get itemMoon;
+
+  /// No description provided for @itemCocoa.
+  ///
+  /// In en, this message translates to:
+  /// **'Cocoa Bear'**
+  String get itemCocoa;
+
+  /// No description provided for @itemTulip.
+  ///
+  /// In en, this message translates to:
+  /// **'Tulip Days'**
+  String get itemTulip;
+
+  /// No description provided for @itemBow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sweetheart'**
+  String get itemBow;
+
+  /// No description provided for @itemEarmuffs.
+  ///
+  /// In en, this message translates to:
+  /// **'Starry Fluff'**
+  String get itemEarmuffs;
+
+  /// No description provided for @itemOwned.
+  ///
+  /// In en, this message translates to:
+  /// **'Yours'**
+  String get itemOwned;
+
+  /// No description provided for @itemWorn.
+  ///
+  /// In en, this message translates to:
+  /// **'Wearing'**
+  String get itemWorn;
+
+  /// No description provided for @itemWear.
+  ///
+  /// In en, this message translates to:
+  /// **'Wear it'**
+  String get itemWear;
+
+  /// No description provided for @itemTakeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Take it off'**
+  String get itemTakeOff;
+
+  /// No description provided for @itemHood.
+  ///
+  /// In en, this message translates to:
+  /// **'Doesn’t go with {name}'**
+  String itemHood(String name);
+
+  /// No description provided for @unlockAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'After unlocking'**
+  String get unlockAfter;
+
+  /// No description provided for @unlockMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Still needed'**
+  String get unlockMissing;
+
+  /// No description provided for @unlockFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock for {count} Hearts'**
+  String unlockFor(int count);
+
+  /// No description provided for @unlockLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Maybe later'**
+  String get unlockLater;
+
+  /// No description provided for @unlockFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free ways to earn'**
+  String get unlockFree;
+
+  /// No description provided for @unlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlocked!'**
+  String get unlocked;
+
+  /// No description provided for @unlockedLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 Heart left} other{{count} Hearts left}}'**
+  String unlockedLeft(int count);
+
+  /// No description provided for @unlockedLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get unlockedLater;
+
+  /// No description provided for @wornSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample only: you look the same on Home'**
+  String get wornSample;
+
+  /// No description provided for @heartsSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Hearts belong to an account. Sign in first.'**
+  String get heartsSignIn;
+
+  /// No description provided for @adTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch an ad'**
+  String get adTitle;
+
+  /// No description provided for @adRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {minutes} min · Up to {count} a day'**
+  String adRule(int minutes, int count);
+
+  /// No description provided for @adWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch ad for {count} Hearts'**
+  String adWatch(int count);
+
+  /// No description provided for @adIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Available in {minutes} min'**
+  String adIn(int minutes);
+
+  /// No description provided for @adFull.
+  ///
+  /// In en, this message translates to:
+  /// **'See you tomorrow'**
+  String get adFull;
+
+  /// No description provided for @adNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No ad right now'**
+  String get adNone;
+
+  /// No description provided for @adChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'On its way…'**
+  String get adChecking;
+
+  /// No description provided for @adSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed early. No Hearts this time'**
+  String get adSkipped;
+
+  /// No description provided for @adSample.
+  ///
+  /// In en, this message translates to:
+  /// **'A pretend ad'**
+  String get adSample;
+
+  /// No description provided for @adClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close ad'**
+  String get adClose;
+
+  /// No description provided for @packs.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart packs'**
+  String get packs;
+
+  /// No description provided for @packsOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'One-time purchases. Hearts never expire.'**
+  String get packsOnce;
+
+  /// No description provided for @packSure.
+  ///
+  /// In en, this message translates to:
+  /// **'A pretend purchase. {price} is a sample price, and nobody pays.'**
+  String packSure(String price);
+
+  /// No description provided for @packBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Pretend to buy'**
+  String get packBuy;
+
+  /// No description provided for @packWaits.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the payment'**
+  String get packWaits;
+
+  /// No description provided for @offlineShort.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re offline'**
+  String get offlineShort;
+
+  /// No description provided for @reasonVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily visit'**
+  String get reasonVisit;
+
+  /// No description provided for @reasonWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'A whole week'**
+  String get reasonWeek;
+
+  /// No description provided for @reasonPack.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart pack'**
+  String get reasonPack;
+
+  /// No description provided for @reasonRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund'**
+  String get reasonRefund;
+
+  /// No description provided for @reasonSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample Hearts'**
+  String get reasonSample;
+
+  /// No description provided for @refundBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'A refund took back Hearts you had already spent.'**
+  String get refundBelow;
+
+  /// No description provided for @deleteHearts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Your 1 Heart and everything you unlocked go with it.} other{Your {count} Hearts and everything you unlocked go with it.}}'**
+  String deleteHearts(int count);
+
+  /// No description provided for @sampleTry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try states'**
+  String get sampleTry;
+
+  /// No description provided for @sampleNextDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Come back tomorrow'**
+  String get sampleNextDay;
+
+  /// No description provided for @sampleMissDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Miss a day'**
+  String get sampleMissDay;
+
+  /// No description provided for @sampleSkipPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip the 30 minutes'**
+  String get sampleSkipPause;
+
+  /// No description provided for @sampleNoAds.
+  ///
+  /// In en, this message translates to:
+  /// **'No ad available: on or off'**
+  String get sampleNoAds;
+
+  /// No description provided for @sampleSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment has to wait: on or off'**
+  String get sampleSlow;
+
+  /// No description provided for @sampleSettle.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment arrives'**
+  String get sampleSettle;
+
+  /// No description provided for @sampleRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund the last pack'**
+  String get sampleRefund;
+
+  /// No description provided for @sampleSpend.
+  ///
+  /// In en, this message translates to:
+  /// **'Spend almost everything'**
+  String get sampleSpend;
+
+  /// No description provided for @sampleReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Start over'**
+  String get sampleReset;
+
   /// No description provided for @errorLimit.
   ///
   /// In en, this message translates to:

@@ -4,7 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:material_ui/material_ui.dart';
 
 /// The signs of the bottom bar, drawn for Moly in the way of an iPhone: soft lines while resting, filled when chosen.
-enum TabSign { home, widgets, personalize }
+enum TabSign { home, widgets, shop, personalize }
 
 class TabPicture extends StatelessWidget {
   const TabPicture(this.sign, {required this.chosen, required this.color, this.size = 26, super.key});
@@ -51,6 +51,13 @@ class _Sign extends CustomPainter {
       RRect.fromRectAndRadius(corner & const Size.square(7.7), const Radius.circular(2.6)),
   ];
 
+  static final _bag = RRect.fromRectAndRadius(const Rect.fromLTRB(3.6, 7.4, 20.4, 21.8), const Radius.circular(4.6));
+  static final _handle = Path()
+    ..moveTo(8.2, 11.2)
+    ..lineTo(8.2, 6.2)
+    ..arcToPoint(const Offset(15.8, 6.2), radius: const Radius.circular(3.8))
+    ..lineTo(15.8, 11.2);
+
   static final _palette = Path()
     ..moveTo(12, 2.4)
     ..cubicTo(6.6, 2.4, 2.4, 6.7, 2.4, 12)
@@ -88,6 +95,27 @@ class _Sign extends CustomPainter {
           canvas
             ..drawRRect(tile, fill)
             ..drawRRect(tile, line);
+        }
+      case TabSign.shop:
+        canvas
+          ..drawRRect(_bag, fill)
+          ..drawRRect(_bag, line)
+          ..drawPath(_handle, line);
+        // Where the handle lies on the filled bag it is cut out.
+        if (chosen > 0) {
+          canvas
+            ..save()
+            ..clipRect(const Rect.fromLTRB(4.6, 8.4, 19.4, 21))
+            ..drawPath(
+              _handle,
+              Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = _line
+                ..strokeCap = StrokeCap.round
+                ..blendMode = BlendMode.dstOut
+                ..color = Colors.black.withValues(alpha: chosen),
+            )
+            ..restore();
         }
       case TabSign.personalize:
         canvas

@@ -5,11 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/strings.dart';
+import '../../core/state/hearts.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import 'tab_sign.dart';
 
-/// The three places of a paired or curious person.
+/// The places of a paired or curious person: three, and the shop where there are Hearts.
 class TabShell extends ConsumerWidget {
   const TabShell(this.tabs, {super.key});
 
@@ -32,7 +33,12 @@ class TabShell extends ConsumerWidget {
         bottomNavigationBar: SlidingTabs(
           here: here,
           onChoose: (tab) => tabs.goBranch(tab, initialLocation: tab == here),
-          tabs: [(TabSign.home, s.tabHome), (TabSign.widgets, s.tabWidgets), (TabSign.personalize, s.tabPersonalize)],
+          tabs: [
+            (TabSign.home, s.tabHome),
+            (TabSign.widgets, s.tabWidgets),
+            if (ref.watch(heartsOnProvider)) (TabSign.shop, s.tabShop),
+            (TabSign.personalize, s.tabPersonalize),
+          ],
         ),
       ),
     );
@@ -203,10 +209,18 @@ class _Tab extends StatelessWidget {
                   child: TabPicture(sign, chosen: now, color: color),
                 ),
                 const SizedBox(height: 2),
-                FittedBox(
-                  child: Text(
-                    label,
-                    style: context.text.labelSmall!.copyWith(color: color, fontSize: 11.5, fontWeight: FontWeight.w600),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 5), // from the edge of the highlight
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      style: context.text.labelSmall!.copyWith(
+                        color: color,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
               ],

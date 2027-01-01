@@ -171,6 +171,7 @@ class Appearance {
     this.reply,
     this.presets = const [],
     this.schedule = const {},
+    this.streak = true,
   });
 
   Appearance.fromJson(Json json)
@@ -181,6 +182,7 @@ class Appearance {
         for (final MapEntry(:key, :value) in (json['minutes'] as Json? ?? const {}).entries)
           if (Moment.byId(key) case final kind? when value is int) kind: value.clamp(5, 1440),
       },
+      streak = json['streak'] as bool? ?? true,
       reply = GestureKind.values.where((k) => k.wire == json['reply']).firstOrNull,
       presets = [for (final preset in json['presets'] as List<dynamic>? ?? const []) Preset.fromJson(preset as Json)],
       schedule = {
@@ -234,6 +236,9 @@ class Appearance {
   /// Minute of the day → name of the preset that starts then.
   final Map<int, String> schedule;
 
+  /// Whether the daily streak shows on Home. Nobody has to look at one.
+  final bool streak;
+
   Duration usual(Moment kind) => minutes[kind] == null ? kind.usual : Duration(minutes: minutes[kind]!);
 
   Json toJson() => {
@@ -245,6 +250,7 @@ class Appearance {
     'reply': reply?.wire,
     'presets': [for (final preset in presets) preset.toJson()],
     'schedule': {for (final MapEntry(:key, :value) in schedule.entries) '$key': value},
+    if (!streak) 'streak': false,
   };
 
   Appearance copyWith({
@@ -255,6 +261,7 @@ class Appearance {
     GestureKind? Function()? reply,
     List<Preset>? presets,
     Map<int, String>? schedule,
+    bool? streak,
   }) => Appearance(
     style: style ?? this.style,
     favorites: favorites ?? this.favorites,
@@ -263,6 +270,7 @@ class Appearance {
     reply: reply == null ? this.reply : reply(),
     presets: presets ?? this.presets,
     schedule: schedule ?? this.schedule,
+    streak: streak ?? this.streak,
   );
 
   /// The look for [time]: the last one that was due, also since yesterday, or the chosen one without a timetable.

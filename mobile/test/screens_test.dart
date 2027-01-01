@@ -24,6 +24,7 @@ import 'package:moly/core/network/api_client.dart';
 import 'package:moly/core/state/access.dart';
 import 'package:moly/core/state/appearance.dart';
 import 'package:moly/core/state/guide.dart';
+import 'package:moly/core/state/hearts.dart';
 import 'package:moly/core/state/intro.dart';
 import 'package:moly/core/state/language.dart';
 import 'package:moly/core/state/moly_controller.dart';
@@ -369,6 +370,7 @@ void main() {
     bool? guideDue,
     bool lively = false,
     Access access = const Access(),
+    bool hearts = false,
   }) async {
     FlutterSecureStorage.setMockInitialValues({});
     rootBundle.clear(); // a file read by an earlier test would never arrive in this one
@@ -386,6 +388,7 @@ void main() {
         guideProvider.overrideWith(() => Guide(guideDue)),
         livelyProvider.overrideWithValue(lively),
         widgetBridgeProvider.overrideWithValue(widgets ?? FakeWidget()),
+        heartsOnProvider.overrideWithValue(hearts),
       ],
     );
     addTearDown(container.dispose);
@@ -565,6 +568,319 @@ void main() {
     expect(said, findsOneWidget, reason: 'my yes is seen on my picture');
     expect(find.text('Confirm pairing'), findsNothing);
     await close(tester);
+  });
+
+  group('Hearts', () {
+    final there = paired(pair(theirs: statusJson('AWAKE'), kinds: all));
+    final guest = MolyState(
+      phase: Phase.guest,
+      profile: me,
+      pair: pair(theirs: statusJson('AWAKE')),
+    );
+    HeartsController wallet() => _container.read(heartsProvider.notifier);
+    Hearts now() => _container.read(heartsProvider);
+
+    testWidgets('stay out of sight until a build switches them on', (tester) async {
+      final router = await open(tester, there, null);
+      expect(tester.widget<SlidingTabs>(find.byType(SlidingTabs)).tabs, hasLength(3));
+      expect(find.text('Shop'), findsNothing);
+      expect(find.byKey(const ValueKey('balance')).hitTestable(), findsNothing);
+      expect(find.byKey(const ValueKey('streak-row')), findsNothing);
+      for (final path in const ['/shop', '/hearts', '/streak', '/shop-item?id=bunny']) {
+        router.go(path);
+        await tester.pumpAndSettle();
+        expect(_place(router), '/home', reason: path);
+      }
+      router.go('/settings');
+      await tester.pumpAndSettle();
+      expect(find.text('My streak on Home'), findsNothing);
+      await close(tester);
+    });
+
+    for (final (name, state, path) in [
+      ('home', there, '/home'),
+      ('shop', there, '/shop'),
+      ('shop, looking around', guest, '/shop'),
+      ('an avatar', there, '/shop-item?id=moon'),
+      ('an extra, looking around', guest, '/shop-item?id=earmuffs'),
+      ('streak', there, '/streak'),
+      ('achievements', there, '/achievements'),
+      ('get Hearts', there, '/hearts'),
+      ('get Hearts, looking around', guest, '/hearts'),
+      ('get Hearts, offline', paired(pair(), offline: true), '/hearts'),
+      ('history', there, '/heart-history'),
+      ('collection', there, '/collection'),
+      ('settings', there, '/settings'),
+      ('delete account', there, '/delete-account'),
+    ]) {
+      testWidgets('$name: readable, tappable, labelled, and fits everywhere', (tester) async {
+        final semantics = tester.ensureSemantics();
+        for (final (size, text) in const [
+          (Size(393, 852), 1.0),
+          (Size(740, 340), 1.0),
+          (Size(320, 568), 1.0),
+          (Size(320, 568), 2.0),
+        ]) {
+          await open(tester, state, path, size: size, text: text, hearts: true);
+          expect(tester.takeException(), isNull, reason: '$size, $text');
+          if (size.width == 393) {
+            await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+            await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+          }
+          await close(tester);
+        }
+        semantics.dispose();
+      });
+    }
+
+    testWidgets('fit in every state on a small phone with large text', (tester) async {
+      for (final (path, change) in <(String, void Function(HeartsController))>[
+        ('/shop-item?id=moon', (c) => c.spendAll()),
+        (
+          '/shop-item?id=bow',
+          (c) => c
+            ..unlock(ShopItem.bow)
+            ..wear(ShopItem.bow),
+        ),
+        ('/streak', (c) => c.visitAgainIn(4)),
+        ('/streak', (c) => c.visitAgainIn(1)),
+        ('/hearts', (c) => c.runOutOfAds()),
+        (
+          '/hearts',
+          (c) => c
+            ..slowDownPayments()
+            ..buy(HeartPack.pouch),
+        ),
+        (
+          '/hearts',
+          (c) => c
+            ..buy(HeartPack.trio)
+            ..unlock(ShopItem.moon)
+            ..refund(),
+        ),
+        ('/collection', (c) => c.unlock(ShopItem.moon)),
+      ]) {
+        await open(tester, there, '/home', text: 2, hearts: true);
+        change(wallet());
+        unawaited(_container.read(routerProvider).push(path));
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 400)); // a payment that waits never settles
+        }
+        expect(tester.takeException(), isNull, reason: path);
+        await close(tester);
+      }
+    });
+
+    testWidgets('their small windows fit a small phone with large text', (tester) async {
+      await open(tester, there, '/achievements', text: 2, hearts: true);
+      final tap = tapper(tester);
+      await tap(find.byKey(const ValueKey('goal-hello')));
+      expect(find.textContaining('Earned on'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tap(find.text('Done'));
+      _container.read(routerProvider).go('/shop-item?id=bunny');
+      await tester.pumpAndSettle();
+      await tap(find.byKey(const ValueKey('unlock')));
+      expect(tester.takeException(), isNull);
+      await tap(find.byKey(const ValueKey('wear-later')));
+      _container.read(routerProvider).go('/hearts');
+      await tester.pumpAndSettle();
+      await tap(find.byKey(const ValueKey('try-states')));
+      expect(tester.takeException(), isNull);
+      await tap(find.text('Come back tomorrow'));
+      expect(now().streak, 6);
+      await close(tester);
+    });
+
+    testWidgets('stand on Home as a balance and one line, and lead to the shop', (tester) async {
+      final router = await open(tester, there, null, hearts: true);
+      expect(find.descendant(of: find.byKey(const ValueKey('balance')), matching: find.text('250')), findsOneWidget);
+      expect(
+        [for (final (_, name) in tester.widget<SlidingTabs>(find.byType(SlidingTabs)).tabs) name],
+        ['Home', 'Widgets', 'Shop', 'Personalize'],
+      );
+      await tester.tap(find.byKey(const ValueKey('balance')));
+      await tester.pumpAndSettle();
+      expect(_place(router), '/hearts');
+      router.pop();
+      await tester.pumpAndSettle();
+      final tap = tapper(tester);
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -260));
+      await tester.pumpAndSettle();
+      expect(find.text('5-day streak'), findsOneWidget);
+      await tap(find.byKey(const ValueKey('streak-row')));
+      expect(find.text('5 days in a row!'), findsOneWidget);
+      await tap(find.byKey(const ValueKey('to-shop')));
+      expect(_place(router), '/shop');
+      await close(tester);
+    });
+
+    testWidgets('unlocking shows what is left, and the new one can be worn at once', (tester) async {
+      final router = await open(tester, there, '/shop', hearts: true);
+      final tap = tapper(tester);
+      await tap(find.byKey(const ValueKey('item-bunny')));
+      expect(find.text('After unlocking'), findsOneWidget);
+      await tap(find.text('Unlock for 200 Hearts'));
+      expect(find.text('50 Hearts left'), findsOneWidget);
+      expect(now().balance, 50);
+      await tap(find.byKey(const ValueKey('wear-now')));
+      await tester.pump(const Duration(seconds: 6));
+      expect(now().worn[ItemKind.avatar], ShopItem.bunny);
+      expect(find.text('Wearing'), findsOneWidget);
+      expect(find.textContaining('Unlock for'), findsNothing);
+      router.pop();
+      await tester.pumpAndSettle();
+      await tap(find.byKey(const ValueKey('collection')));
+      expect(find.text('Berry Bunny'), findsOneWidget);
+      await tap(find.byKey(const ValueKey('item-you')));
+      expect(now().worn, isEmpty);
+      await close(tester);
+    });
+
+    testWidgets('too few never lead to a purchase, only to what is free', (tester) async {
+      await open(tester, there, '/shop', hearts: true);
+      wallet().spendAll();
+      final tap = tapper(tester);
+      await tap(find.byKey(const ValueKey('item-moon')));
+      expect(find.text('Still needed'), findsOneWidget);
+      expect(find.text('230'), findsOneWidget);
+      expect(find.byType(FilledButton), findsNothing);
+      expect(find.textContaining(r'$'), findsNothing);
+      for (final way in const ['visit', 'achievements', 'ad']) {
+        expect(find.byKey(ValueKey('way-$way')), findsOneWidget);
+      }
+      await tap(find.text('Maybe later'));
+      expect(find.text('Pick a new look'), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('an extra doesn’t go on top of a hood', (tester) async {
+      await open(tester, there, '/shop', hearts: true);
+      wallet()
+        ..unlock(ShopItem.cocoa)
+        ..unlock(ShopItem.bow)
+        ..wear(ShopItem.cocoa);
+      final tap = tapper(tester);
+      await tap(find.text('Extras'));
+      await tap(find.byKey(const ValueKey('item-bow')));
+      await tap(find.byKey(const ValueKey('wear')));
+      expect(find.text('Doesn’t go with Cocoa Bear'), findsOneWidget);
+      expect(now().worn.values, [ShopItem.cocoa]);
+      await tester.pump(const Duration(seconds: 6));
+      await close(tester);
+    });
+
+    testWidgets('someone who looks around is asked to sign in, and spends nothing', (tester) async {
+      final router = await open(tester, guest, '/shop', hearts: true);
+      expect(find.byKey(const ValueKey('balance')), findsNothing);
+      final tap = tapper(tester);
+      await tap(find.byKey(const ValueKey('item-bunny')));
+      await tap(find.text('Unlock for 200 Hearts'));
+      expect(_place(router), startsWith('/sign-in'));
+      expect(now().owned, isEmpty);
+      await tester.pump(const Duration(seconds: 6));
+      await close(tester);
+    });
+
+    testWidgets('an ad that is closed early earns nothing and starts no pause', (tester) async {
+      await open(tester, there, '/hearts', hearts: true);
+      final tap = tapper(tester);
+      await tap(find.byKey(const ValueKey('watch')), settle: false);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.tap(find.byKey(const ValueKey('close-ad')));
+      await tester.pumpAndSettle();
+      expect(find.text('Closed early. No Hearts this time'), findsOneWidget);
+      expect((now().balance, now().ad), (250, AdState.ready));
+      await tester.pump(const Duration(seconds: 6));
+
+      await tap(find.byKey(const ValueKey('watch')), settle: false);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('On its way…'), findsOneWidget);
+      expect(now().balance, 250);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(find.text('255 Hearts'), findsOneWidget);
+      expect(find.text('Available in 30 min'), findsOneWidget);
+      expect(find.byKey(const ValueKey('watch')), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('a pack asks first, says that nobody pays, and can wait for its payment', (tester) async {
+      await open(tester, there, '/hearts', hearts: true);
+      final tap = tapper(tester);
+      await tap(find.byKey(const ValueKey('pack-trio')));
+      expect(find.textContaining('nobody pays'), findsOneWidget);
+      await tap(find.text('Cancel'));
+      expect(now().balance, 250);
+      await tap(find.byKey(const ValueKey('pack-trio')));
+      await tap(find.text('Pretend to buy'));
+      expect(now().balance, 350);
+      await tester.pump(const Duration(seconds: 6));
+      wallet().slowDownPayments();
+      await tester.pump();
+      await tap(find.byKey(const ValueKey('pack-chest')));
+      await tap(find.text('Pretend to buy'), settle: false);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Waiting for the payment'), findsOneWidget);
+      expect(now().balance, 350);
+      await close(tester);
+    });
+
+    testWidgets('nothing can be spent, earned or bought without a connection', (tester) async {
+      await open(tester, paired(pair(), offline: true), '/shop-item?id=bunny', hearts: true);
+      await tester.tap(find.byKey(const ValueKey('unlock')));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(now().owned, isEmpty);
+      expect(find.textContaining('You seem to be offline'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+      _container.read(routerProvider).go('/hearts');
+      await tester.pumpAndSettle();
+      expect(find.text('You’re offline'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('pack-trio')));
+      await tester.tap(find.byKey(const ValueKey('pack-trio')));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Pretend to buy'), findsNothing);
+      await tester.pump(const Duration(seconds: 6));
+      await close(tester);
+    });
+
+    testWidgets('the streak can be hidden, and stays hidden', (tester) async {
+      final router = await open(tester, there, '/settings', hearts: true);
+      await tapper(tester)(find.byKey(const ValueKey('streak')));
+      router.go('/home');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('streak-row')), findsNothing);
+      expect(find.byKey(const ValueKey('balance')), findsOneWidget);
+      final kept = _container.read(appearanceProvider);
+      expect(Appearance.fromJson(kept.toJson()).streak, isFalse);
+      expect(const Appearance().toJson().containsKey('streak'), isFalse);
+      await close(tester);
+    });
+
+    testWidgets('are mentioned before an account is deleted', (tester) async {
+      await open(tester, there, '/delete-account', hearts: true);
+      expect(find.textContaining('Your 250 Hearts'), findsOneWidget);
+      await close(tester);
+      await open(tester, there, '/delete-account');
+      expect(find.textContaining('Hearts'), findsNothing);
+      await close(tester);
+    });
+
+    test('prices and quiet words can be read in every theme', () {
+      for (final palette in molyPalettes.values) {
+        final theme = molyTheme(palette);
+        final colors = theme.colorScheme;
+        final heart = theme.extension<MolyStyle>()!.heart;
+        final tag = Color.alphaBlend(heart.withValues(alpha: 0.12), colors.secondary);
+        expect(contrast(colors.primary, tag), greaterThanOrEqualTo(4.5), reason: '${palette.id}, price');
+        expect(contrast(colors.onSurface, tag), greaterThanOrEqualTo(4.5), reason: '${palette.id}, cost');
+        final ground = Color.alphaBlend(colors.onSurface.withValues(alpha: 0.07), colors.secondary);
+        final words = Color.alphaBlend(colors.onSurface.withValues(alpha: 0.86), ground);
+        expect(contrast(words, ground), greaterThanOrEqualTo(4.5), reason: '${palette.id}, waiting');
+      }
+    });
   });
 
   testWidgets('delete account, code step: fits at 200% text, and six digits alone delete nothing', (tester) async {

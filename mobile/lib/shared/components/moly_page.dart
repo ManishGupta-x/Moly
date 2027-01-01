@@ -16,6 +16,8 @@ class MolyPage extends StatelessWidget {
   const MolyPage({
     required this.children,
     this.title,
+    this.heading,
+    this.trailing,
     this.actions = const [],
     this.bar,
     this.canGoBack = true,
@@ -25,6 +27,12 @@ class MolyPage extends StatelessWidget {
   });
 
   final String? title;
+
+  /// A short name in the middle of the top bar, instead of a large [title].
+  final String? heading;
+
+  /// Stands at the right end of the top bar.
+  final Widget? trailing;
   final List<Widget> children;
   final List<Widget> actions;
 
@@ -56,6 +64,8 @@ class MolyPage extends StatelessWidget {
         MolyTopBar(
           canGoBack: canGoBack && onBack == null,
           showSettings: showSettings,
+          title: heading,
+          trailing: trailing,
           leading: switch (onBack) {
             null => null,
             final back => RoundButton(
@@ -181,13 +191,26 @@ class RoundButton extends StatelessWidget {
 
 /// The name in the middle on main pages, a back arrow elsewhere, settings when wanted.
 class MolyTopBar extends StatefulWidget {
-  const MolyTopBar({this.canGoBack = true, this.showSettings = false, this.leading, super.key});
+  const MolyTopBar({
+    this.canGoBack = true,
+    this.showSettings = false,
+    this.leading,
+    this.title,
+    this.trailing,
+    super.key,
+  });
 
   final bool canGoBack;
   final bool showSettings;
 
   /// Stands on the left where there is no arrow.
   final Widget? leading;
+
+  /// The name of the page, in the middle.
+  final String? title;
+
+  /// Stands on the right, before the settings.
+  final Widget? trailing;
 
   @override
   State<MolyTopBar> createState() => _MolyTopBarState();
@@ -205,7 +228,16 @@ class _MolyTopBarState extends State<MolyTopBar> {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          if (!_arrow) const MolyWordmark(),
+          if (widget.title case final title?)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 100), // as wide as what stands at its ends
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Semantics(header: true, child: Text(title, style: context.text.labelLarge)),
+              ),
+            )
+          else if (!_arrow)
+            const MolyWordmark(),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -218,6 +250,7 @@ class _MolyTopBarState extends State<MolyTopBar> {
                 )
               else
                 widget.leading ?? const SizedBox.shrink(),
+              ?widget.trailing,
               if (widget.showSettings)
                 RoundButton(
                   Icons.settings_outlined,

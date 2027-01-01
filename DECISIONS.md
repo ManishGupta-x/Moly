@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D51 · Hearts, first as pages with made-up data (2027-01-01).** Asked for by the owner, with designs: Hearts to earn by coming by, for achievements, for an ad now and then or for money, and a shop for avatars and extras. This is the first of five steps.
+- *Off by default.* Only a build with `--dart-define=MOLY_HEARTS=true` has them. Without it there is no tab, no page and no streak, and what Moly promises (no streaks, no ads) stays true. Those texts have to change before Hearts go out.
+- *Made up.* The wallet lives in the app's memory and begins again with every start. No server, no ad, no payment. Wearing an avatar changes nothing on Home: that needs its other 15 poses.
+- *Kind.* The streak is private, can be hidden in the settings, and a missed day takes nothing away. Too few Hearts leads to the free ways, never to a purchase. Nothing is random and nothing runs out.
+- *Extras*, not "skins": Moly already calls the color of someone's face that.
+- *Plans and Hearts never sell the same thing.* Plans open themes, rooms, postcards, fabrics and widget designs. Hearts open avatars and extras.
+
 **D50 · The version rises with every push (2027-01-01).** Asked for by the owner, so that a phone shows which build it has (Settings, at the end). `1.0.7`: the last number is also the build number, for Android, the iPhone and their widgets. Before a push: `dart run tool/raise_version.dart` in `mobile/`. Apple allows only whole numbers between the dots, so it isn't one long decimal.
 
 **D49 · Android's widget asks often while the phone is in use (2026-12-31).** The owner tried it on a real phone and waited for news in vain: half an hour, and often an hour, is not what a widget of two people is for.

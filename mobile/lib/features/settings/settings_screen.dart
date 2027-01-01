@@ -7,6 +7,7 @@ import '../../core/legal.dart';
 import '../../core/localization/strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/state/appearance.dart';
+import '../../core/state/hearts.dart';
 import '../../core/state/language.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
@@ -84,6 +85,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           MolyButton.soft(s.personalizeOpen, onPressed: () async => context.go('/personalize')),
           const SizedBox(height: MolyTokens.spaceSm),
           MolyButton.soft(s.widgetsTitle, onPressed: () async => context.go('/widgets')),
+          const SizedBox(height: MolyTokens.spaceSm),
+        ],
+        if (pair != null && !guest && ref.watch(heartsOnProvider)) ...[
+          SwitchListTile(
+            key: const ValueKey('streak'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(s.streakShow, style: context.text.labelLarge),
+            value: ref.watch(appearanceProvider.select((look) => look.streak)),
+            onChanged: (shown) =>
+                ref.read(appearanceProvider.notifier).save(ref.read(appearanceProvider).copyWith(streak: shown)),
+          ),
           const SizedBox(height: MolyTokens.spaceSm),
         ],
         MolyButton.soft(s.plans, onPressed: () => context.push('/plans')),

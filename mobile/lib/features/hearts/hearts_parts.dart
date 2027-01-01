@@ -1,0 +1,498 @@
+/// What the pages about Hearts share.
+library;
+
+import 'dart:math';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/localization/strings.dart';
+import '../../core/state/hearts.dart';
+import '../../core/state/moly_controller.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/theme/tokens.g.dart';
+import '../../shared/components/liveliness.dart';
+import '../../shared/components/moly_page.dart';
+import '../../shared/components/needs_partner.dart';
+
+extension ItemWords on ShopItem {
+  String label(Strings s) => switch (this) {
+    ShopItem.bunny => s.itemBunny,
+    ShopItem.moon => s.itemMoon,
+    ShopItem.cocoa => s.itemCocoa,
+    ShopItem.tulip => s.itemTulip,
+    ShopItem.bow => s.itemBow,
+    ShopItem.earmuffs => s.itemEarmuffs,
+  };
+}
+
+extension AchievementWords on Achievement {
+  String label(Strings s) => switch (this) {
+    Achievement.hello => s.achieveHello,
+    Achievement.hugs => s.achieveHugs,
+    Achievement.week => s.achieveWeek,
+    Achievement.nights => s.achieveNights,
+    Achievement.close => s.achieveClose,
+  };
+
+  String body(Strings s) => switch (this) {
+    Achievement.hello => s.achieveHelloBody,
+    Achievement.hugs => s.achieveHugsBody(goal),
+    Achievement.week => s.achieveWeekBody(goal),
+    Achievement.nights => s.achieveNightsBody(goal),
+    Achievement.close => s.achieveCloseBody(goal),
+  };
+
+  String get picture => switch (this) {
+    Achievement.hello => 'assets/images/moment_missing.webp',
+    Achievement.hugs => 'assets/images/moment_needhug.webp',
+    Achievement.week => 'assets/hearts/flame.webp',
+    Achievement.nights => 'assets/images/moment_sleeping.webp',
+    Achievement.close => 'assets/hearts/trio.webp',
+  };
+}
+
+/// With a real minus, which is as wide as the plus.
+String heartsText(int count, {bool signed = false}) =>
+    '${count < 0
+        ? '−'
+        : signed
+        ? '+'
+        : ''}${count.abs()}';
+
+/// Whoever looks around without an account has no wallet.
+final hasWalletProvider = Provider(
+  (ref) =>
+      ref.watch(heartsOnProvider) &&
+      ref.watch(molyProvider.select((s) => s.phase == Phase.paired || s.phase == Phase.exploring)),
+);
+
+/// Without a connection nothing can be earned, spent or bought. The server has to say yes to each of them.
+final heartsOfflineProvider = Provider((ref) => ref.watch(molyProvider.select((s) => s.offline)));
+
+/// A small picture that says nothing by itself.
+class HeartsPicture extends StatelessWidget {
+  const HeartsPicture(this.asset, {required this.size, super.key});
+
+  const HeartsPicture.gem({required this.size, super.key}) : asset = 'assets/hearts/heart.webp';
+
+  final String asset;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+    asset,
+    width: size,
+    height: size,
+    cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
+    filterQuality: FilterQuality.medium,
+    excludeFromSemantics: true,
+  );
+}
+
+/// An amount with the gem in front of it.
+class HeartCount extends StatelessWidget {
+  const HeartCount(this.count, {this.size = 17, this.color, this.signed = false, super.key});
+
+  final int count;
+  final double size;
+  final Color? color;
+  final bool signed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: Strings.of(context).heartsNumber(count),
+    excludeSemantics: true,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: size * 0.35,
+      children: [
+        HeartsPicture.gem(size: MediaQuery.textScalerOf(context).scale(size * 1.15)),
+        Text(
+          heartsText(count, signed: signed),
+          maxLines: 1,
+          style: context.text.labelLarge!.copyWith(
+            fontSize: size,
+            fontWeight: FontWeight.w700,
+            color: color,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Counts up or down to its number whenever that changes.
+class CountingHearts extends StatelessWidget {
+  const CountingHearts(this.count, {required this.builder, super.key});
+
+  final int count;
+  final Widget Function(BuildContext context, int shown) builder;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder(
+    tween: Tween<double>(end: count.toDouble()),
+    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 700),
+    curve: Curves.easeOutCubic,
+    builder: (context, now, _) => builder(context, now.round()),
+  );
+}
+
+/// Grows for a moment when [value] becomes larger.
+class PopsWith extends StatefulWidget {
+  const PopsWith({required this.value, required this.child, super.key});
+
+  final int value;
+  final Widget child;
+
+  @override
+  State<PopsWith> createState() => _PopsWithState();
+}
+
+class _PopsWithState extends State<PopsWith> with SingleTickerProviderStateMixin {
+  late final _pop = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
+
+  @override
+  void didUpdateWidget(PopsWith old) {
+    super.didUpdateWidget(old);
+    if (widget.value > old.value && !MediaQuery.disableAnimationsOf(context)) _pop.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _pop,
+    builder: (context, child) => Transform.scale(scale: 1 + 0.32 * sin(pi * _pop.value), child: child),
+    child: widget.child,
+  );
+}
+
+/// What someone has, always in the same place. Leads to where there are more.
+class BalancePill extends ConsumerWidget {
+  const BalancePill({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(hasWalletProvider)) return const SizedBox.shrink();
+    final balance = ref.watch(heartsProvider.select((hearts) => hearts.balance));
+    final screen = MediaQuery.sizeOf(context).width;
+    return Semantics(
+      button: true,
+      label: Strings.of(context).heartsBalanceSpoken(balance),
+      excludeSemantics: true,
+      onTap: () => context.push('/hearts'),
+      child: GestureDetector(
+        key: const ValueKey('balance'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => context.push('/hearts'),
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.3, // the bar keeps its height
+          child: ConstrainedBox(
+            // The name Moly stands in the middle of the same bar.
+            constraints: BoxConstraints(minHeight: MolyTokens.minTapSize, maxWidth: max(64, screen / 2 - 76)),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Container(
+                height: 44,
+                padding: const EdgeInsetsDirectional.only(start: 11, end: 12),
+                decoration: ShapeDecoration(
+                  color: context.colors.secondary.withValues(alpha: 0.86),
+                  shape: const StadiumBorder(),
+                ),
+                child: Row(
+                  spacing: 5,
+                  children: [
+                    PopsWith(value: balance, child: const HeartsPicture.gem(size: 22)),
+                    CountingHearts(
+                      balance,
+                      builder: (context, shown) => Text(
+                        heartsText(shown),
+                        style: buttonFont(
+                          16,
+                        ).copyWith(color: context.colors.onSurface, fontFeatures: const [FontFeature.tabularFigures()]),
+                      ),
+                    ),
+                    Icon(Icons.add_rounded, size: 17, color: context.colors.primary),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A large picture with a few sparkles around it. It floats a little, unless someone asked for less motion.
+class Treasure extends ConsumerStatefulWidget {
+  const Treasure(this.asset, {required this.size, super.key});
+
+  final String asset;
+  final double size;
+
+  @override
+  ConsumerState<Treasure> createState() => _TreasureState();
+}
+
+class _TreasureState extends ConsumerState<Treasure> with SingleTickerProviderStateMixin {
+  late final _time = AnimationController(vsync: this, duration: const Duration(seconds: 5));
+
+  @override
+  void dispose() {
+    _time.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final alive = ref.watch(livelyProvider) && !MediaQuery.disableAnimationsOf(context);
+    if (alive && !_time.isAnimating) _time.repeat();
+    if (!alive && _time.isAnimating) _time.stop();
+    return ExcludeSemantics(
+      child: RepaintBoundary(
+        child: SizedBox(
+          width: widget.size * 1.5,
+          height: widget.size * 1.06,
+          child: AnimatedBuilder(
+            animation: _time,
+            builder: (context, picture) => CustomPaint(
+              painter: _Sparkles(_time.value, context.moly.heart),
+              child: Transform.translate(
+                offset: Offset(0, widget.size * 0.014 * sin(2 * pi * _time.value)),
+                child: picture,
+              ),
+            ),
+            child: Center(child: HeartsPicture(widget.asset, size: widget.size)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Sparkles extends CustomPainter {
+  const _Sparkles(this.time, this.color);
+
+  final double time;
+  final Color color;
+
+  /// Where each one is, how large, whether it is white, and when it shines.
+  static const _stars = [
+    (x: 0.07, y: 0.30, size: 0.050, white: true, at: 0.0),
+    (x: 0.14, y: 0.19, size: 0.022, white: false, at: 0.3),
+    (x: 0.95, y: 0.56, size: 0.058, white: true, at: 0.55),
+    (x: 0.87, y: 0.70, size: 0.024, white: false, at: 0.8),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final star in _stars) {
+      final shine = 0.5 + 0.5 * cos(2 * pi * (time - star.at));
+      final center = Offset(size.width * star.x, size.height * star.y);
+      final reach = size.width * star.size * (0.75 + 0.25 * shine);
+      final path = Path()..moveTo(center.dx, center.dy - reach);
+      for (var i = 1; i <= 4; i++) {
+        final angle = -pi / 2 + i * pi / 2;
+        final tip = center + Offset(cos(angle), sin(angle)) * reach;
+        path.quadraticBezierTo(center.dx, center.dy, tip.dx, tip.dy);
+      }
+      canvas.drawPath(path, Paint()..color = (star.white ? Colors.white : color).withValues(alpha: 0.45 + 0.5 * shine));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Sparkles old) => old.time != time || old.color != color;
+}
+
+/// A few words in a small capsule: a price, or that something is someone's own.
+class HeartsTag extends StatelessWidget {
+  const HeartsTag({required this.child, this.strong = false, super.key});
+
+  final Widget child;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+    decoration: ShapeDecoration(
+      color: strong
+          ? context.moly.fill
+          : Color.alphaBlend(context.moly.heart.withValues(alpha: 0.12), context.colors.secondary),
+      shape: const StadiumBorder(),
+    ),
+    child: child,
+  );
+}
+
+/// What an item costs, or whose it is.
+class ItemTag extends ConsumerWidget {
+  const ItemTag(this.item, {super.key});
+
+  final ShopItem item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = Strings.of(context);
+    final (owned, worn) = ref.watch(
+      heartsProvider.select((hearts) => (hearts.owned.contains(item), hearts.worn.containsValue(item))),
+    );
+    return owned ? OwnTag(worn ? s.itemWorn : s.itemOwned, strong: worn) : HeartsTag(child: HeartCount(item.price));
+  }
+}
+
+class OwnTag extends StatelessWidget {
+  const OwnTag(this.words, {required this.strong, super.key});
+
+  final String words;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = strong ? context.colors.onPrimary : context.colors.primary;
+    return HeartsTag(
+      strong: strong,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [
+          Icon(Icons.check_rounded, size: 17, color: color),
+          Flexible(
+            child: Text(
+              words,
+              style: context.text.labelMedium!.copyWith(color: color, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One thing in the shop or in the collection: its picture, its name and a tag.
+class ItemCard extends StatelessWidget {
+  const ItemCard({
+    required this.name,
+    required this.picture,
+    required this.ground,
+    required this.tag,
+    required this.onTap,
+    super.key,
+  });
+
+  ItemCard.of(ShopItem item, {required Strings s, required VoidCallback onTap, Key? key})
+    : this(
+        name: item.label(s),
+        picture: Image.asset(item.picture, cacheWidth: 480, excludeFromSemantics: true),
+        ground: Color(item.ground),
+        tag: ItemTag(item),
+        onTap: onTap,
+        key: key,
+      );
+
+  final String name;
+  final Widget picture;
+  final Color ground;
+  final Widget tag;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      button: true,
+      child: Material(
+        color: context.colors.secondary,
+        borderRadius: BorderRadius.circular(MolyTokens.radiusPanel),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(7, 7, 7, 12),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(MolyTokens.radiusPanel - 7),
+                  child: ColoredBox(
+                    color: ground,
+                    child: AspectRatio(
+                      aspectRatio: 1,
+                      child: Padding(padding: const EdgeInsets.all(10), child: picture),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 9, 4, 7),
+                  child: Text(
+                    name,
+                    textAlign: TextAlign.center,
+                    style: context.text.labelLarge!.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                tag,
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Cards in two columns, or in one where the words are very large.
+class CardGrid extends StatelessWidget {
+  const CardGrid({required this.children, super.key});
+
+  final List<Widget> children;
+
+  static const _gap = 12.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final columns = MediaQuery.textScalerOf(context).scale(1) > 1.5 ? 1 : 2;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: _gap,
+      children: [
+        for (var i = 0; i < children.length; i += columns)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: _gap,
+              children: [
+                for (var k = i; k < i + columns; k++)
+                  Expanded(child: k < children.length ? children[k] : const SizedBox()),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Earning, spending and buying need an account. Says so and leads there. True when nothing can go on.
+bool needsWallet(BuildContext context, WidgetRef ref) {
+  if (ref.read(hasWalletProvider)) return false;
+  showNote(context, Strings.of(context).heartsSignIn);
+  connect(context, ref);
+  return true;
+}
+
+/// A page about Hearts: its name in the bar, and what someone has at the right.
+class HeartsPage extends StatelessWidget {
+  const HeartsPage(this.name, {required this.children, this.trailing = const BalancePill(), super.key});
+
+  final String name;
+  final Widget trailing;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => MolyPage(heading: name, trailing: trailing, children: children);
+}

@@ -8,6 +8,7 @@ import '../../core/localization/strings.dart';
 import '../../core/model/models.dart';
 import '../../core/platform/widget_bridge.dart';
 import '../../core/state/appearance.dart';
+import '../../core/state/hearts.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
@@ -23,6 +24,8 @@ import '../../shared/components/room_header.dart';
 import '../../shared/components/soft_room.dart';
 import '../../shared/components/together.dart';
 import '../../shared/components/widget_picture.dart';
+import '../hearts/hearts_parts.dart';
+import '../hearts/streak_row.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -48,7 +51,15 @@ class HomeScreen extends ConsumerWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         RoomHeader(
-          bar: MolyTopBar(canGoBack: false, showSettings: true, leading: counts ? null : const ConnectButton()),
+          bar: MolyTopBar(
+            canGoBack: false,
+            showSettings: true,
+            leading: state.phase == Phase.paired && ref.watch(heartsOnProvider)
+                ? const BalancePill()
+                : counts
+                ? null
+                : const ConnectButton(),
+          ),
           edge: counts && pair.togetherSince == null ? const AddAnniversary() : null,
           builder: (context, pull) => CoupleScene(
             pair: pair,
@@ -162,6 +173,7 @@ class HomeScreen extends ConsumerWidget {
                         icon: const Icon(Icons.favorite_rounded, size: 21),
                         onPressed: () async => openPartner(),
                       ),
+                      const StreakRow(),
                       if (state.previewing) _SamplePanel(pair.partner.nickname),
                       MolyHeading(s.tabWidgets, body: s.widgetHint(pair.partner.nickname)),
                       _WidgetTeaser(pair.partner),

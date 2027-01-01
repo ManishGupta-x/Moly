@@ -116,7 +116,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
   Future<void> _reset() async {
     final s = Strings.of(context);
     if (!await ask(context, title: s.resetTitle, body: s.resetBody, yes: s.reset)) return;
-    await _looks.save(Appearance(presets: _saved.presets, own: _saved.own));
+    await _looks.save(Appearance(presets: _saved.presets, own: _saved.own, streak: _saved.streak));
     if (mounted) setState(() => _draft = null);
   }
 

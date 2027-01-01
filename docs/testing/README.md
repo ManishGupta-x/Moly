@@ -34,4 +34,6 @@ adb shell 'date @$(($(date +%s) + 2100))'
 adb shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler app.moly.moly <id>
 ```
 
+The pages about Hearts are off (D51). To see them, build with `--dart-define=MOLY_HEARTS=true`. Everything there is made up. *Get Hearts*, *Try states* shows what would take days: the seventh day, a missed one, no ad, a payment that waits, a refund.
+
 Results from devices belong in [device-runs.md](device-runs.md).
