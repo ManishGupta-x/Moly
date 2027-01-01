@@ -91,10 +91,12 @@ public class PairStore {
 		hint(m.coupleId(), m.partnerId(), revision);
 	}
 
+	/** News on top of news that is still on its way: everybody has to hear it, also who knows the first one already. */
 	private void hint(UUID coupleId, UUID recipient, long revision) {
 		db.sql("""
 				insert into outbox (couple_id, recipient_id, revision, next_attempt_at) values (?, ?, ?, ?)
-				on conflict (couple_id, recipient_id) where done_at is null do update set revision = excluded.revision""")
+				on conflict (couple_id, recipient_id) where done_at is null do update set revision = excluded.revision,
+				  next_attempt_at = excluded.next_attempt_at, attempts = 0, told = '{}'""")
 				.params(coupleId, recipient, revision, Sql.ts(clock.instant())).update();
 	}
 

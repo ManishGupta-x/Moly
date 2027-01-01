@@ -65,7 +65,9 @@ RefreshWorker / TimelineProvider ──GET /v1/widget/snapshot with the widget's
 
 **iPhone, built on 2026-12-30:** the app tells the server its addresses (`PUT /v1/me/device`, with a `widgetToken` from iOS 26 on). A push says only "there is news". `Push.swift` then fetches the snapshot and redraws every widget, or tells the open app. Nothing is shown and nobody is asked for permission (D31). `PracticePush.swift` exists only in simulators.
 
-**Still missing:** a sender on the server, and a paid Apple Developer account for its key. There is no Firebase account for Android either. The backend queues a hint for each change and marks it `PUSH_NOT_CONFIGURED`. Until then the app asks every 20 seconds while it is open, Android's widgets every one to two minutes while the phone is in use, and the iPhone's about every 30 to 60 minutes. Push would make updates faster but not instant: normal-priority messages wait during Doze, and high priority is reserved for visible notifications, which Moly doesn't send for moments.
+**The server's part, built on 2027-01-02 (D57):** `ApnsSender` tells the widget and the app, each at its own address. It waits for a key from the Apple Developer account, see [Pushes to iPhones](../deployment/README.md#pushes-to-iphones). Not tried with a real iPhone yet.
+
+**Still missing:** a Firebase account for Android. The backend queues a hint for each change and marks it `PUSH_NOT_CONFIGURED` when it has no key. Without pushes the app asks every 20 seconds while it is open, Android's widgets every one to two minutes while the phone is in use, and the iPhone's about every 30 to 60 minutes. Push would make updates faster but not instant: normal-priority messages wait during Doze, and high priority is reserved for visible notifications, which Moly doesn't send for moments.
 
 What Apple offers, read on 2026-12-30:
 

@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D57 · The server tells iPhones about news (2027-01-02).** Asked for by the owner. The part that D31 left open, now that there is an Apple Developer account.
+- *Two addresses, the widget's first.* From iOS 26 on a widget has its own, which also works after Moly was swiped away. The app's comes second: by then the widget has fetched the news, so nothing is drawn twice. On an older iPhone there is only the app's.
+- *Not more than Apple wants.* The app is told up to three times at once, then every 20 minutes; the widget five times, then every 10. Apple names a number only for the app, "two or three an hour". What comes in between isn't lost: it waits and is told together.
+- *Nobody waits for Apple.* A hint is claimed, sent without a lock, and then ticked off. Before, somebody's next moment would have waited for a slow answer. News that arrives meanwhile is told as well.
+- *Without a key nothing changes,* and half a setting stops the new version, so that an update goes back by itself instead of running without pushes unnoticed. No library: Java speaks HTTP/2 and signs by itself.
+- *Still never real time.* Apple promises no time, so the refresh every 30 minutes stays. *Revisit* the numbers after a week on real iPhones.
+
 **D56 · iPhone only (2027-01-01).** Asked for by the owner, before the first release, because Apple doesn't let an app drop the iPad later. Adding it is always possible.
 - *The app and its widget are made for the iPhone.* On an iPad they can still be installed, in the small iPhone window that Apple gives such apps, and no iPad pictures are needed in the store.
 - *Why not both:* Moly runs on an iPad, but the room is cut off at the top and the speech bubbles are missing. *Revisit when people ask for it.*

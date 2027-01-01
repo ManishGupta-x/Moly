@@ -136,7 +136,8 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [ ] Finish an offline disconnection in the background, without waiting for the app to be opened
 - [ ] List of signed-in devices, with "log out everywhere"
 - [x] iPhone: quiet pushes that refresh the widget and the open app, tried between two simulators (D31)
-- [ ] Server: APNs sender behind `PushSender`, a column for the widget's own address, no more than about three background pushes an hour
+- [x] Server: APNs sender behind `PushSender`, a column for the widget's own address, no more than about three background pushes an hour (D57)
+- [ ] Apple push key on the server, and how long news takes to a real iPhone: Moly open, closed, swiped away
 - [ ] Android: FCM sender behind `PushSender`, token registration in the app, stale-token cleanup
 - [ ] More hairstyles (each one is a new set of sixteen poses)
 - [ ] Android widget: instrumented tests for `WidgetStore` and drawing. So far only checked by hand
