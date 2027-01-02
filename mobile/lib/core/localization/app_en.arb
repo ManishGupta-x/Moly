@@ -166,7 +166,7 @@
   "noticesOn": "When {name} thinks of you",
   "@noticesOn": { "placeholders": { "name": { "type": "String" } } },
   "noticesOnBody": "For “I miss you”, hugs and the like",
-  "noticesBlocked": "Off in your iPhone’s settings. Tap to change it.",
+  "noticesBlocked": "Off in your phone’s settings. Tap to change it.",
   "noticesDetail": "Show what it says",
   "noticesAsk": "Know when {name} thinks of you?",
   "@noticesAsk": { "placeholders": { "name": { "type": "String" } } },

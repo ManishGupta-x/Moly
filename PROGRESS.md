@@ -53,7 +53,7 @@ Screens without an automated check: entering the sign-in code, waiting for the p
 ## Not done or not known
 
 - **iOS:** version 0.1 passed on a simulated iPhone. The new widget compiles and passes its tests there. Nothing was seen on a real iPhone yet, see [docs/widgets/ios-setup.md](docs/widgets/ios-setup.md)
-- **Push:** the iPhone app is ready for quiet pushes (D31). No Firebase or Apple account and no sender yet, so the iPhone's widgets still rely on refreshes every 30 to 60 minutes. Android's ask every one to two minutes while the phone is in use (D49)
+- **Push:** built for both (D57, D58, D61). iPhones get them since the server has Apple's key. Android's were tried through Google's real servers with an emulator, and wait for Google's key on the server. How long news takes on real phones hasn't been measured
 - **Real phones:** the app ran on a Motorola Edge 60 Pro (Android 17) for the first time: sign-in, character, Explore. Pairing and the widget haven't been tried on it. Battery savers of some makers are the biggest unknown
 - **A disconnection made offline** reaches the server only when Moly is next open with a connection. This phone is cleared at once
 - **Buying:** only a sandbox shop exists (D22). Prices, store products and the receipt check with Google and Apple are missing

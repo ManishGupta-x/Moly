@@ -139,9 +139,11 @@ class OutboxWorker {
 				where s.user_id = ? order by d.updated_at desc""").param(userId)
 				.query((rs, i) -> {
 					var ios = rs.getString("platform").equals("IOS");
-					return new Phone(line(rs, Kind.APP, ios ? Address.IPHONE : Address.ANDROID, "encrypted_token"),
+					return new Phone(
+							ios ? line(rs, Kind.APP, Address.IPHONE, "encrypted_token") : line(rs, Kind.ANDROID, Address.ANDROID, "encrypted_token"),
 							line(rs, Kind.WIDGET, Address.IPHONE_WIDGET, "encrypted_widget_token"),
-							ios && rs.getBoolean("alerts") ? line(rs, Kind.ALERT, Address.IPHONE_ALERT, "encrypted_token") : null);
+							rs.getBoolean("alerts")
+									? line(rs, Kind.ALERT, ios ? Address.IPHONE_ALERT : Address.ANDROID_ALERT, "encrypted_token") : null);
 				}).list();
 	}
 
@@ -165,10 +167,12 @@ class OutboxWorker {
 	/**
 	 * How often an address is told: a few times at once, then one every so often, and what comes in between waits and is
 	 * told together. Apple wants no more than two or three quiet pushes an hour for an app. For a widget it names no number.
+	 * Google takes twenty at once for a phone and then one every three minutes, notifications included.
 	 * Notifications have no such limit. Theirs is for the person who would hear ten of them in a minute.
 	 */
 	private enum Kind {
 		APP("app_spent_until", 3, Duration.ofMinutes(20), "delete from devices where id = ? and encrypted_token = ?"),
+		ANDROID("app_spent_until", 10, Duration.ofMinutes(3), "delete from devices where id = ? and encrypted_token = ?"),
 		ALERT("alert_spent_until", 5, Duration.ofMinutes(1), "delete from devices where id = ? and encrypted_token = ?"),
 		WIDGET("widget_spent_until", 5, Duration.ofMinutes(10),
 				"update devices set encrypted_widget_token = null where id = ? and encrypted_widget_token = ?");

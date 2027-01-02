@@ -52,7 +52,9 @@ secret() { # name, value
 for name in MOLY_DB_PASSWORD MOLY_SECRET; do
 	[[ -s $home/secrets/$name ]] || secret $name "$(openssl rand -hex 32)"
 done
-[[ -e $home/secrets/MOLY_APNS_KEY ]] || secret MOLY_APNS_KEY "" # empty: no pushes until the key from Apple is there
+for name in MOLY_APNS_KEY MOLY_FCM_KEY; do
+	[[ -e $home/secrets/$name ]] || secret $name "" # empty: no pushes until the key from Apple or Google is there
+done
 if [[ -n $id ]]; then
 	printf 'user = "%s:%s"\n' "$id" "$key" > $home/secrets/backup.curl
 	chmod 600 $home/secrets/backup.curl

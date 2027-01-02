@@ -2,6 +2,17 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D61 · Android hears news at once, and shows notifications (2027-01-02).** Asked for by the owner. Settles what D10 and D58 left open for Android. Goes on from D49.
+- *Through Google (Firebase Cloud Messaging),* because nothing else may wake a sleeping Android phone. It is free. It needs a Firebase project of the owner. A build without its `google-services.json`, and a phone without Google, work as before and show no switches for it.
+- *Google learns as little as Apple* (D57, D58): "there is news", or "there is something to notify of". The phone fetches the rest, renews its widgets, and writes the notification itself, in the language chosen in Moly. Nothing for statistics is built in, and Google hears of a phone only once somebody is signed in.
+- *Only what ends in a notification wakes a sleeping phone.* Google watches that, and slows down apps that wake phones for nothing. Quiet news comes at once while the phone is in use, and that is when somebody looks at a widget.
+- *The same question and the same two switches* as on the iPhone. Before Android 13 a phone has no question of its own, so there the one in Moly is all. A locked phone that hides secrets says only that there is something.
+- *Google's new kind of address* (the id of an installation) from the start. The older tokens are on their way out.
+- *The widget asks less by itself* on a phone that is told: every 15 minutes instead of every one or two. After a day without any push it goes back, in case they have stopped for some reason.
+- *No extra library on the server.* `FcmSender` signs one short text with the key and sends one short message, like `ApnsSender`.
+- *Limits:* ten quiet pushes at once and then one every three minutes, because Google takes twenty, notifications included.
+- *Measured* on the Android 16 emulator through Google's real servers: a notification after about 2 seconds with Moly closed, also in deep sleep, and a widget in about the same time while the phone is in use. Not tried on a real phone yet. Some makers stop apps that were swiped away, and then nothing arrives until Moly is opened.
+
 **D60 · The iPhone's full range of colors, and an icon that stands out (2027-01-02).** Asked for by the owner: on the Mac the pink was right, on the phone everything looked faded. Goes on from D27.
 - *Why it looked faded.* The Mac's display was still set to Generic RGB, and the simulator reads the app's colors as P3. Both make them stronger than an iPhone does, which shows ordinary colors (sRGB) as they are. A button that the iPhone showed as EA376F (in P3) was FB005B on the Mac.
 - *What changed.* An iPhone's screen can show more than ordinary colors, and Flutter draws in that range (Display P3) on a real iPhone anyway. Nothing of Moly used it. Now buttons, hearts, the ground of every page and all plain widgets do (`Vivid` in `vivid.dart`). Their numbers are what the owner saw, with a little more pink, because the buttons turned red on the way. All twelve themes went along: `theme.json` stays as it was, and `generate.mjs` makes the stronger colors from it.
@@ -25,7 +36,7 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 - *Apple still learns nothing.* The server sends the same sentence every time. A small part of Moly on the phone asks the server what it is and writes the words. The widget gets the news on the way, which makes it far quicker too.
 - *Not a pile of them.* A new one takes the place of the last, five at once at most, then one a minute. One that isn't true any more isn't sent.
 - *A tap leads to what it was about:* a moment to the partner, a hug to Home, where it is shown.
-- *Android* has none yet. It needs Firebase, like its pushes.
+- *Android* has them since D61.
 
 **D57 · The server tells iPhones about news (2027-01-02).** Asked for by the owner. The part that D31 left open, now that there is an Apple Developer account.
 - *Two addresses, the widget's first.* From iOS 26 on a widget has its own, which also works after Moly was swiped away. The app's comes second: by then the widget has fetched the news, so nothing is drawn twice. On an older iPhone there is only the app's.
@@ -83,7 +94,7 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 - *Measured* on the Android 16 emulator with Moly closed: news after 62 and 110 seconds with the home screen in front, and 25 seconds after picking up a phone that had slept for a minute.
 - *Android wants a window* for such alarms. Ten minutes are the rule, but for one that is due sooner it accepts three quarters of the time until then. With ten it came minutes late.
 - *Only when there is news* the widget is painted again. The refresh of every half hour stays as a net below it.
-- *Push is still the better way* (D10): within seconds, and without asking. It needs a Firebase project. *Revisit* then, or when many couples ask one small server.
+- *Push is still the better way* (D10): within seconds, and without asking. Since D61 phones that are told ask much less.
 
 **D48 · Moments of one's own, and playing a game (2026-12-31).** Asked for by the owner: a name that people choose, with a picture or an emoji, that can be put on Home.
 - *Shared like any other moment.* The kind is `OWN`, and it alone comes with `title` and `sign`. The server keeps both only while the moment lasts, in the same row, so nothing of it stays behind. V13 lets the database store it, behind the same switch as the other new moments (D23). An older app shows it as "Sharing a moment".

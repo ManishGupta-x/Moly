@@ -64,7 +64,7 @@ class ApnsSender implements PushSender {
 
 	@Override
 	public boolean reaches(Address address) {
-		return key != null && address != Address.ANDROID;
+		return key != null && address != Address.ANDROID && address != Address.ANDROID_ALERT;
 	}
 
 	@Override

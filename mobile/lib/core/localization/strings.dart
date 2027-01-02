@@ -929,7 +929,7 @@ abstract class Strings {
   /// No description provided for @noticesBlocked.
   ///
   /// In en, this message translates to:
-  /// **'Off in your iPhone’s settings. Tap to change it.'**
+  /// **'Off in your phone’s settings. Tap to change it.'**
   String get noticesBlocked;
 
   /// No description provided for @noticesDetail.

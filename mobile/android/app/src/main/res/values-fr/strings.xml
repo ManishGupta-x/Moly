@@ -48,6 +48,7 @@
     <string name="widget_description">Le personnage de ta moitié et le moment partagé. Change quand ton téléphone se met à jour.</string>
     <string name="widget_open">Ouvrir Moly</string>
     <string name="notice_news">Something new for you 💗</string>
+    <string name="notices">Notifications</string>
     <string name="send_hug">Faire un câlin</string>
     <string name="hug_sent">Câlin envoyé</string>
     <string name="send_hi">Dire coucou</string>

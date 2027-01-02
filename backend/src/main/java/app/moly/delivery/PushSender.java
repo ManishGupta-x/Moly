@@ -4,16 +4,18 @@ import java.time.Instant;
 
 /**
  * Tells a phone that there is news. Whoever delivers it learns neither what nor from whom: also a notification says only
- * that there is something, and the phone itself finds out the rest. Apple's part is
- * {@link ApnsSender}. Android has none yet: it needs a Firebase project (see TASKS.md), and until then its widgets ask.
+ * that there is something, and the phone itself finds out the rest. Apple's part is {@link ApnsSender}, Google's is
+ * {@link FcmSender}.
  */
 public interface PushSender {
 
 	enum Address {
-		ANDROID, IPHONE,
+		ANDROID,
+		/** With a notification that can be seen. Only for who said yes to them. */
+		ANDROID_ALERT, IPHONE,
 		/** The widget itself. Works from iOS 26 on, also after Moly was swiped away. */
 		IPHONE_WIDGET,
-		/** The app again, but with a notification that can be seen. Only for who said yes to them. */
+		/** The same for an iPhone. */
 		IPHONE_ALERT
 	}
 

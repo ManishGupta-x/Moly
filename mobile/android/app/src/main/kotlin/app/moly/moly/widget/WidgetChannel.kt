@@ -1,5 +1,6 @@
 package app.moly.moly.widget
 
+import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -7,6 +8,8 @@ import android.os.Bundle
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.compose
+import app.moly.moly.push.Notices
+import app.moly.moly.push.Push
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import java.util.TimeZone
@@ -17,12 +20,14 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /** The Flutter side of the widget. See lib/core/platform/widget_bridge.dart. */
-class WidgetChannel(private val context: Context, messenger: BinaryMessenger) {
+class WidgetChannel(private val activity: Activity, messenger: BinaryMessenger) {
+    private val context: Context = activity.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val channel = MethodChannel(messenger, "moly/widget")
     private val store = WidgetStore(context)
 
     init {
+        Push.use(channel)
         channel.setMethodCallHandler { call, result ->
             scope.launch {
                 try {
@@ -52,6 +57,11 @@ class WidgetChannel(private val context: Context, messenger: BinaryMessenger) {
                         }
                         "artDirectory" -> store.artDirectory.path
                         "timeZone" -> TimeZone.getDefault().id
+                        "addresses" -> Push.addresses(context)
+                        "notices" -> Notices.state(activity)
+                        "setNotices" -> Notices.set(activity, call.argument<Boolean>("on")!!, call.argument<Boolean>("detail")!!).also { Push.changed() }
+                        "openNoticeSettings" -> Notices.openSettings(activity)
+                        "openedByNotice" -> null // a notification leads to its page like a widget does, by its address
                         "place" -> place(call.argument<String>("size") == "medium", WidgetLook.of { call.argument<Any>(it) })
                         "placed" -> placedWidgets(context).map { (id, wide) ->
                             store.look(id).toMap() + mapOf("id" to id, "size" to if (wide) "medium" else "small")
@@ -75,6 +85,7 @@ class WidgetChannel(private val context: Context, messenger: BinaryMessenger) {
     }
 
     fun close() {
+        Push.use(null)
         channel.setMethodCallHandler(null)
         scope.cancel()
     }

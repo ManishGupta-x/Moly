@@ -101,6 +101,25 @@ class WidgetStore(private val context: Context) {
         get() = prefs.getBoolean("hidden", false)
         set(value) = prefs.edit(commit = true) { putBoolean("hidden", value) }
 
+    /** Notifications, as chosen in Moly. They belong to the phone, so they outlive an account. */
+    val notices: Boolean get() = prefs.getBoolean("notices", false)
+
+    /** They say what it is, and who sent it. */
+    val noticeDetail: Boolean get() = prefs.getBoolean("noticeDetail", false)
+
+    /** Whether anybody has chosen yet. */
+    val noticesDecided: Boolean get() = prefs.contains("notices")
+
+    fun setNotices(on: Boolean, detail: Boolean) = prefs.edit(commit = true) {
+        putBoolean("notices", on)
+        putBoolean("noticeDetail", detail)
+    }
+
+    fun heardNews() = prefs.edit { putLong("heardAt", Instant.now().toEpochMilli()) }
+
+    /** Pushes reach this phone. After a day without any it asks by itself again, should they have stopped for some reason. */
+    fun hearsNews(now: Instant): Boolean = now < Instant.ofEpochMilli(prefs.getLong("heardAt", 0)).plus(Duration.ofDays(1))
+
     /** The partner's gesture that was put away in Moly. The server still sends it until it runs out. */
     fun putAway(gesture: String) = prefs.edit(commit = true) { putString("putAway", gesture) }
 

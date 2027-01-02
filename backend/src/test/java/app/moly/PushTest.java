@@ -18,7 +18,7 @@ class PushTest extends ApiTest {
 
 	private static final PretendApple APPLE = new PretendApple(); // as long as the server of this test
 
-	@TestBean
+	@TestBean(name = "apnsSender")
 	PushSender sender;
 	@Autowired
 	ApplicationContext context;

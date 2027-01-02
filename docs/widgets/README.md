@@ -69,7 +69,9 @@ RefreshWorker / TimelineProvider ──GET /v1/widget/snapshot with the widget's
 
 **Notifications (D58):** whoever said yes gets one for what was meant for them: "I miss you", "I need a hug", a hug. The server sends only "there is something". `MolyNotice`, a small part that iOS starts even after Moly was swiped away, fetches the snapshot, writes the words, and has every widget drawn anew. So the widget hears of these at once, also before iOS 26. `simctl push` never starts that part. In a simulator `PracticePush.swift` does its work with the same code, and Apple's own [push console](https://icloud.developer.apple.com/dashboard/notifications) reaches the real one: the address is what `Push.registered` gets.
 
-**Still missing:** a Firebase account for Android. The backend queues a hint for each change and marks it `PUSH_NOT_CONFIGURED` when it has no key. Without pushes the app asks every 20 seconds while it is open, Android's widgets every one to two minutes while the phone is in use, and the iPhone's about every 30 to 60 minutes. Push would make updates faster but not instant: normal-priority messages wait during Doze, and high priority is reserved for visible notifications, which Moly doesn't send for moments.
+**Android (D61):** `FcmSender` tells a phone through Google, and `PushService.kt` does there what `Push.swift` and `MolyNotice` do on an iPhone. What the server needs for it: [Pushes to Android phones](../deployment/README.md#pushes-to-android-phones).
+
+The backend queues a hint for each change and marks it `PUSH_NOT_CONFIGURED` when it has no key. Without pushes the app asks every 20 seconds while it is open, Android's widgets every one to two minutes while the phone is in use, and the iPhone's about every 30 to 60 minutes. Push would make updates faster but not instant: normal-priority messages wait during Doze, and high priority is reserved for visible notifications.
 
 What Apple offers, read on 2026-12-30:
 

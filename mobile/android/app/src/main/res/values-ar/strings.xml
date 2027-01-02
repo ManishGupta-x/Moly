@@ -48,6 +48,7 @@
     <string name="widget_description">شخصية نصفك الآخر واللحظة التي شاركها. تتغير عند تحديث هاتفك.</string>
     <string name="widget_open">فتح Moly</string>
     <string name="notice_news">Something new for you 💗</string>
+    <string name="notices">Notifications</string>
     <string name="send_hug">إرسال عناق</string>
     <string name="hug_sent">أُرسل العناق</string>
     <string name="send_hi">إرسال تحية</string>

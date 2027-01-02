@@ -110,9 +110,10 @@ private fun redrawInTime(context: Context) {
     // "now" becomes "1m ago". Has its own alarm, so that waiting for it never holds back an end.
     redraw(2, (gesture ?: status)?.createdAt?.plus(A_MINUTE)?.takeIf { it > now })
     // Asks the server again. While the phone sleeps this waits, costs nothing, and comes as soon as somebody picks it up.
+    val again = if (store.hearsNews(now)) WidgetEvents.NET else WidgetEvents.AGAIN
     redraw(
-        3, now.plus(WidgetEvents.AGAIN).takeIf { store.signedIn && placedWidgets(context).isNotEmpty() }, WidgetEvents.REFRESH,
-        window = WidgetEvents.AGAIN.multipliedBy(3).dividedBy(4),
+        3, now.plus(again).takeIf { store.signedIn && placedWidgets(context).isNotEmpty() }, WidgetEvents.REFRESH,
+        window = again.multipliedBy(3).dividedBy(4),
     )
 }
 
@@ -130,7 +131,7 @@ class WidgetEvents : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                if (!refresh || RefreshWorker.fetchNews(context)) redrawWidgets(context)
+                if (!refresh || RefreshWorker.fetchNews(context).changed) redrawWidgets(context)
             } finally {
                 pending.finish()
             }
@@ -143,6 +144,9 @@ class WidgetEvents : BroadcastReceiver() {
 
         /** How soon the server is asked again. Android adds up to three quarters of it. */
         val AGAIN: Duration = Duration.ofMinutes(1)
+
+        /** The same for a phone that is told when there is news. It only asks in case something got lost. */
+        val NET: Duration = Duration.ofMinutes(15)
 
         /** Reports back which widget the home screen made, so it gets the look that was chosen for it. */
         fun placed(context: Context, look: WidgetLook): PendingIntent {

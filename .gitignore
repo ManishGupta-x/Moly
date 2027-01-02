@@ -3,6 +3,7 @@
 *.keystore
 key.properties
 google-services.json
+*firebase-adminsdk*.json
 GoogleService-Info.plist
 *.p8
 .idea/

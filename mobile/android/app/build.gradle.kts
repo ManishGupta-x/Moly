@@ -7,6 +7,9 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// From the Firebase project, never in Git. Without it everything works but pushes: the widgets ask by themselves.
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+
 // android/key.properties, never in Git: storeFile, storePassword, keyAlias, keyPassword.
 val uploadKey = Properties().apply {
     rootProject.file("key.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
@@ -71,5 +74,6 @@ flutter {
 dependencies {
     implementation("androidx.glance:glance-appwidget:1.2.0")
     implementation("androidx.work:work-runtime:2.12.0")
+    implementation("com.google.firebase:firebase-messaging:26.0.3")
     testImplementation("junit:junit:4.13.2")
 }
