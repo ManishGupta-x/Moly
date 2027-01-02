@@ -21,6 +21,7 @@ class Housekeeping {
 			Map.entry("events where created_at", Duration.ofHours(24)),
 			Map.entry("requests where created_at", Duration.ofHours(48)),
 			Map.entry("invites where expires_at", Duration.ofHours(24)),
+			Map.entry("ad_watches where created_at", Duration.ofHours(48)),
 			Map.entry("outbox where done_at", Duration.ofHours(24)),
 			// Everything personal hangs on this row and goes with it.
 			Map.entry("users where erase_after", Duration.ZERO),

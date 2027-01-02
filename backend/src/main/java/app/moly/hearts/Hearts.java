@@ -33,17 +33,21 @@ public class Hearts {
 	/** Someone who flies may miss a day on the calendar without having stayed away for one. */
 	private static final Duration FLIGHT = Duration.ofHours(36);
 	private static final int PAGE = 50;
+	/** An ad that was announced and not watched by then doesn't count any more. */
+	private static final Duration OPEN = Duration.ofHours(1);
 
 	private final JdbcClient db;
 	private final Clock clock;
 	private final Catalog.Hearts worth;
 	private final boolean on;
+	private final boolean ads;
 
-	Hearts(JdbcClient db, Clock clock, Catalog catalog, MolyProperties properties) {
+	Hearts(JdbcClient db, Clock clock, Catalog catalog, MolyProperties properties, AdProperties ads) {
 		this.db = db;
 		this.clock = clock;
 		this.worth = catalog.hearts();
 		this.on = properties.hearts();
+		this.ads = ads.on();
 	}
 
 	/** Collects what the day has for someone. Safe to repeat: a day earns once, from however many phones. */
@@ -119,6 +123,58 @@ public class Hearts {
 			book(userId, -price, Reason.UNLOCK, item, clock.instant());
 		}
 		return read(userId, zoneName);
+	}
+
+	/**
+	 * Somebody wants to watch an ad. The answer goes to Google with it and comes back signed, see {@link AdController}. It
+	 * says nothing about the person. Until it is watched there is only ever one, so nobody can collect them.
+	 */
+	@Transactional
+	AdWatch announce(UUID userId) {
+		requireOn();
+		if (!ads) {
+			throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "There are no ads on this server");
+		}
+		var now = clock.instant();
+		var ad = ad(userId, lock(userId), now);
+		if (ad.left() == 0 || ad.next() != null) {
+			throw new ApiException(HttpStatus.CONFLICT, "AD_TOO_SOON", "The next ad has to wait");
+		}
+		var open = db.sql("select id from ad_watches where user_id = ? and booked_at is null and created_at > ? order by created_at desc limit 1")
+				.params(userId, Sql.ts(now.minus(OPEN.dividedBy(2)))).query(UUID.class).optional();
+		if (open.isPresent()) {
+			return new AdWatch(open.get());
+		}
+		var id = UUID.randomUUID();
+		db.sql("insert into ad_watches (id, user_id, created_at) values (?, ?, ?)").params(id, userId, Sql.ts(now)).update();
+		return new AdWatch(id);
+	}
+
+	/** Google has confirmed it. Safe to repeat, because Google does. */
+	@Transactional
+	void watched(UUID watch) {
+		var userId = db.sql("select user_id from ad_watches where id = ?").param(watch).query(UUID.class).optional();
+		if (!on || userId.isEmpty()) {
+			return; // the account may be gone by now
+		}
+		lock(userId.get());
+		var now = clock.instant();
+		var counts = db.sql("update ad_watches set booked_at = ? where id = ? and booked_at is null and created_at > ?")
+				.params(Sql.ts(now), watch, Sql.ts(now.minus(OPEN))).update();
+		if (counts == 1) {
+			book(userId.get(), worth.ad().reward(), Reason.AD, watch.toString(), now);
+		}
+	}
+
+	private Ad ad(UUID userId, Wallet wallet, Instant now) {
+		var zone = ZoneId.of(wallet.zone());
+		var midnight = LocalDate.ofInstant(now, zone).atStartOfDay(zone).toInstant();
+		var today = db.sql("select count(*) from ad_watches where user_id = ? and booked_at >= ?").params(userId, Sql.ts(midnight))
+				.query(Integer.class).single();
+		var last = db.sql("select booked_at from ad_watches where user_id = ? and booked_at is not null order by booked_at desc limit 1")
+				.param(userId).query((rs, i) -> Sql.instant(rs, "booked_at")).optional();
+		var next = last.map(at -> at.plus(Duration.ofMinutes(worth.ad().pauseMinutes()))).filter(now::isBefore).orElse(null);
+		return new Ad(worth.ad().reward(), Math.max(0, worth.ad().perDay() - today), next);
 	}
 
 	/** What was unlocked stays someone's own, also while Hearts are switched off. */
@@ -226,7 +282,7 @@ public class Hearts {
 				e.getValue().reward(), Math.min(wallet.progress(e.getKey()), e.getValue().goal()),
 				reached.stream().filter(r -> r.id().equals(e.getKey())).map(Reached::at).findFirst().orElse(null))).toList();
 		return new HeartsView(wallet.balance(), streak, wallet.best(), streak == 1 && visits > 1, waiting, earned, worth.daily(), worth.weekly(),
-				achievements, avatars);
+				achievements, avatars, ads ? ad(userId, wallet, clock.instant()) : null);
 	}
 
 	/** Writes for one person run one after another. The row appears with the first one. */
@@ -281,7 +337,7 @@ public class Hearts {
 	}
 
 	enum Reason {
-		VISIT, WEEK, ACHIEVEMENT, UNLOCK
+		VISIT, WEEK, ACHIEVEMENT, UNLOCK, AD
 	}
 
 	/**
@@ -289,9 +345,20 @@ public class Hearts {
 	 * @param returned    the streak began again with the last day
 	 * @param waiting     what today has to collect. Null once it is collected
 	 * @param earnedToday what the last day earned, with the bonus for a whole week
+	 * @param ad          null where there are none
 	 */
 	record HeartsView(int balance, int streak, int best, boolean returned, Waiting waiting, int earnedToday, int daily, int weekly,
-			List<Progress> achievements, List<Item> avatars) {
+			List<Progress> achievements, List<Item> avatars, Ad ad) {
+	}
+
+	/**
+	 * @param left how many more there are today
+	 * @param next when the pause after the last one is over. Null if it is
+	 */
+	record Ad(int reward, int left, Instant next) {
+	}
+
+	record AdWatch(UUID id) {
 	}
 
 	/**
@@ -309,7 +376,7 @@ public class Hearts {
 	record Progress(String id, int goal, int reward, int progress, Instant reachedAt) {
 	}
 
-	/** @param about the day for VISIT and WEEK, the id of an achievement or of what was unlocked otherwise */
+	/** @param about the day for VISIT and WEEK, the id of an achievement, of what was unlocked, or of an ad otherwise */
 	record Entry(long id, int amount, Reason reason, String about, Instant at) {
 	}
 
