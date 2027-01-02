@@ -4,6 +4,8 @@ import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -61,6 +63,7 @@ class WidgetChannel(private val activity: Activity, messenger: BinaryMessenger) 
                         "notices" -> Notices.state(activity)
                         "setNotices" -> Notices.set(activity, call.argument<Boolean>("on")!!, call.argument<Boolean>("detail")!!).also { Push.changed() }
                         "openNoticeSettings" -> Notices.openSettings(activity)
+                        "openPage" -> openPage(call.argument<String>("address")!!)
                         "openedByNotice" -> null // a notification leads to its page like a widget does, by its address
                         "place" -> place(call.argument<String>("size") == "medium", WidgetLook.of { call.argument<Any>(it) })
                         "placed" -> placedWidgets(context).map { (id, wide) ->
@@ -82,6 +85,11 @@ class WidgetChannel(private val activity: Activity, messenger: BinaryMessenger) 
                 }
             }
         }
+    }
+
+    private fun openPage(address: String) {
+        val page = Uri.parse(address)
+        if (page.scheme == "https") activity.startActivity(Intent(Intent.ACTION_VIEW, page))
     }
 
     fun close() {

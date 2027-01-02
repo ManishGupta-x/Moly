@@ -1460,6 +1460,24 @@ class StringsEn extends Strings {
   String get planTest => 'Test shop. No real money.';
 
   @override
+  String planYours(String plan) {
+    return '$plan is yours, for both of you';
+  }
+
+  @override
+  String get planStoreClosed => 'The store couldn’t finish this. Please try again later.';
+
+  @override
+  String get planOtherStore =>
+      'You already pay for a plan on another kind of phone. Please end it there too, or you pay twice.';
+
+  @override
+  String get planManage => 'Manage subscription';
+
+  @override
+  String get deleteSubscription => 'Your subscription doesn’t end with your account. Please end it in your store too.';
+
+  @override
   String get planRestore => 'Restore purchases';
 
   @override

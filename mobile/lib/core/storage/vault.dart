@@ -47,6 +47,10 @@ class Vault {
   Future<Json?> get cachedAccess => _json('access-level');
   Future<void> cacheAccess(Json? access) => _write('access-level', access);
 
+  /// Something is being bought, and the server may not know how it ended.
+  Future<String?> get openSale => _storage.read(key: 'open-sale');
+  Future<void> saveOpenSale(String? how) => _storage.write(key: 'open-sale', value: how);
+
   /// The last answer about the wallet, to look at without a connection.
   Future<Json?> get cachedHearts => _json('hearts');
   Future<void> cacheHearts(Json? hearts) => _write('hearts', hearts);
@@ -84,7 +88,17 @@ class Vault {
 
   /// Forgets the account. A pending disconnection survives, so that it is finished after the next sign-in.
   Future<void> clear() async {
-    for (final key in ['access', 'refresh', 'pair', 'profile', 'access-level', 'agreement', 'put-away', 'hearts']) {
+    for (final key in [
+      'access',
+      'refresh',
+      'pair',
+      'profile',
+      'access-level',
+      'agreement',
+      'put-away',
+      'hearts',
+      'open-sale',
+    ]) {
       await _storage.delete(key: key);
     }
   }

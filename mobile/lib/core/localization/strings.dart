@@ -2690,6 +2690,36 @@ abstract class Strings {
   /// **'Test shop. No real money.'**
   String get planTest;
 
+  /// No description provided for @planYours.
+  ///
+  /// In en, this message translates to:
+  /// **'{plan} is yours, for both of you'**
+  String planYours(String plan);
+
+  /// No description provided for @planStoreClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The store couldn’t finish this. Please try again later.'**
+  String get planStoreClosed;
+
+  /// No description provided for @planOtherStore.
+  ///
+  /// In en, this message translates to:
+  /// **'You already pay for a plan on another kind of phone. Please end it there too, or you pay twice.'**
+  String get planOtherStore;
+
+  /// No description provided for @planManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage subscription'**
+  String get planManage;
+
+  /// No description provided for @deleteSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Your subscription doesn’t end with your account. Please end it in your store too.'**
+  String get deleteSubscription;
+
   /// No description provided for @planRestore.
   ///
   /// In en, this message translates to:

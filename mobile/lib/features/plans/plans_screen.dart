@@ -9,6 +9,7 @@ import '../../core/catalog.g.dart';
 import '../../core/localization/strings.dart';
 import '../../core/model/models.dart';
 import '../../core/network/api_client.dart';
+import '../../core/platform/phone_store.dart';
 import '../../core/platform/widget_bridge.dart';
 import '../../core/state/access.dart';
 import '../../core/state/appearance.dart';
@@ -65,9 +66,13 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
   @override
   void initState() {
     super.initState();
-    if (const [Phase.paired, Phase.unpaired].contains(ref.read(molyProvider).phase)) {
-      unawaited(ref.read(accessProvider.notifier).refresh());
-    }
+    unawaited(_ask());
+  }
+
+  Future<void> _ask() async {
+    final shop = ref.read(accessProvider.notifier);
+    if (const [Phase.paired, Phase.unpaired].contains(ref.read(molyProvider).phase)) await shop.refresh();
+    if (mounted) await shop.loadPrices();
   }
 
   /// The plan someone has, or the smallest one that adds something.
@@ -98,9 +103,9 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
     if (_covered(access, offer)) {
       return _say(access.source == 'PARTNER' ? s.planThroughPartner : s.planRestored, NoteKind.done);
     }
-    // Only the test shop exists so far. Google Play and the App Store take its place once they are approved.
-    if (access.billing != 'SANDBOX') return _say(s.planOff);
-    final running = access.source == 'OWN' && access.until != null && offer.period == 'lifetime';
+    if (!access.canBuy) return _say(s.planOff);
+    final running = access.renews && offer.period == 'lifetime';
+    if (access.billing != 'SANDBOX') return _pay(offer, running: running);
     final sure = await ask(
       context,
       title: s.planTestTitle,
@@ -116,8 +121,47 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
     }
   }
 
+  /// In the phone's own store, which asks for the payment itself.
+  Future<void> _pay(Offer offer, {required bool running}) async {
+    final s = Strings.of(context);
+    final name = planName(s, offer.plan);
+    final shop = ref.read(accessProvider.notifier);
+    final elsewhere = await shop.paysElsewhere();
+    if (!mounted) return;
+    if (running || elsewhere) {
+      final sure = await ask(
+        context,
+        title: name,
+        body: elsewhere ? s.planOtherStore : s.planLifetimeRunning,
+        yes: s.planBuy(name),
+      );
+      if (!sure || !mounted) return;
+    }
+    final sale = await shop.buy(offer);
+    if (!mounted) return;
+    switch (sale) {
+      case Sale.paid when _covered(ref.read(accessProvider), offer):
+        _say(s.planYours(name), NoteKind.done);
+      case Sale.paid || Sale.waiting:
+        _say(s.planPending);
+      case Sale.none:
+        _say(s.planStoreClosed, NoteKind.problem);
+      case Sale.closed:
+    }
+  }
+
+  Future<void> _manage() async {
+    final page = await ref.read(accessProvider.notifier).manage();
+    if (page != null) await ref.read(widgetBridgeProvider).openPage(page);
+  }
+
   Future<void> _restore() async {
-    await ref.read(accessProvider.notifier).refresh();
+    try {
+      await ref.read(accessProvider.notifier).restore();
+    } on ApiFailure catch (failure) {
+      if (mounted) _say(failureText(Strings.of(context), failure), NoteKind.problem);
+      return;
+    }
     if (!mounted) return;
     final s = Strings.of(context);
     final own = ref.read(accessProvider).source == 'OWN';
@@ -234,7 +278,8 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                           amount: access.shownPrices[offer?.id],
                           before: offer?.period == 'year' ? twelveMonths(access.shownPrices, _plan.name) : null,
                           current: access.plan == _plan.name,
-                          periods: offers.length > 1 && access.shownPrices.isNotEmpty
+                          // Also while the store is still being asked, so that nothing jumps when it answers.
+                          periods: offers.length > 1 && (access.canBuy || access.shownPrices.isNotEmpty)
                               ? SlidingChoice(
                                   name: 'period',
                                   onCard: true,
@@ -284,6 +329,8 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                           ),
                           const SizedBox(height: MolyTokens.spaceSm),
                         ],
+                        if (access.renews && access.billing != 'SANDBOX')
+                          TextButton(onPressed: _manage, child: Text(s.planManage)),
                         if (!guest) TextButton(onPressed: _restore, child: Text(s.planRestore)),
                         const LegalLinks(),
                         SizedBox(height: below + 140), // for the bar
@@ -315,7 +362,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
     if (access.canBuy) {
       return FloatingBar(
         key: ValueKey('bar-${offer.id}'),
-        hint: access.billing == 'SANDBOX' ? s.planTest : null,
+        hint: access.billing == 'SANDBOX' || ref.watch(phoneStoreProvider).test ? s.planTest : null,
         child: MolyButton(
           s.planBuy(planName(s, offer.plan)),
           key: ValueKey('buy-${offer.id}'),

@@ -19,6 +19,7 @@ import 'package:moly/core/legal.dart';
 import 'package:moly/core/localization/strings.dart';
 import 'package:moly/core/model/models.dart';
 import 'package:moly/core/platform/ads.dart';
+import 'package:moly/core/platform/phone_store.dart';
 import 'package:moly/core/platform/sounds.dart';
 import 'package:moly/core/platform/widget_bridge.dart';
 import 'package:moly/core/routing/router.dart';
@@ -217,6 +218,9 @@ class _NoShop extends AccessController {
   Access? really;
   final bought = <String>[];
 
+  /// What is unlocked after something was bought.
+  Access? then;
+
   @override
   Access build() => fixed;
 
@@ -227,7 +231,10 @@ class _NoShop extends AccessController {
   Future<Access> check() async => state = really ?? (throw const ApiFailure(ApiFailure.offline));
 
   @override
-  Future<void> verify(String store, String receipt) async => bought.add(receipt.split(':').first);
+  Future<void> verify(String store, String receipt) async {
+    bought.add(receipt.split(':').first);
+    if (then case final then?) state = then;
+  }
 }
 
 /// A wallet that the server told of, without asking one.
@@ -497,6 +504,7 @@ void main() {
     bool hearts = false,
     RealHearts? real,
     FakeAds? ads,
+    PhoneStore? store,
     bool waiting = false,
     bool greets = false,
     Map<String, String> stored = const {},
@@ -517,6 +525,7 @@ void main() {
         guideProvider.overrideWith(() => Guide(guideDue)),
         livelyProvider.overrideWithValue(lively),
         widgetBridgeProvider.overrideWithValue(widgets ?? FakeWidget()),
+        if (store != null) phoneStoreProvider.overrideWithValue(store),
         heartsModeProvider.overrideWithValue(
           real != null
               ? HeartsMode.server
@@ -3346,6 +3355,116 @@ void main() {
       expect(find.text('Included through your partner'), findsWidgets);
       expect(buy, findsNothing);
       expect(server.bought, hasLength(1));
+      await close(tester);
+    });
+
+    final robin = MolyState(
+      phase: Phase.paired,
+      profile: Profile.fromJson({...profileJson, 'id': 'robin'}),
+      pair: pair(),
+      syncedAt: DateTime.now(),
+    );
+    const real = Access(billing: 'REVENUECAT', prices: prices);
+
+    testWidgets('are sold by the store of the phone', (tester) async {
+      final store = FakeStore();
+      await open(tester, robin, '/plans', access: real, store: store);
+      await tester.pumpAndSettle();
+      final server = _container.read(accessProvider.notifier) as _NoShop..really = real;
+      final buy = find.byKey(const ValueKey('buy-plus_monthly'));
+      expect(find.text('Test shop. No real money.'), findsNothing);
+      expect(find.text('Manage subscription'), findsNothing);
+
+      Future<void> ends(Sale sale, String? says) async {
+        store.end = sale;
+        await tester.tap(buy);
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing, reason: 'the store asks itself');
+        for (final note in [
+          'Your purchase is waiting for the store.',
+          'The store couldn’t finish this. Please try again later.',
+          'Plus is yours, for both of you',
+        ]) {
+          expect(find.text(note), note == says ? findsOneWidget : findsNothing);
+        }
+        await tester.pump(const Duration(seconds: 8));
+        await tester.pumpAndSettle();
+      }
+
+      await ends(Sale.closed, null);
+      await ends(Sale.none, 'The store couldn’t finish this. Please try again later.');
+      await ends(Sale.waiting, 'Your purchase is waiting for the store.');
+      expect(server.bought, isEmpty);
+      server.then = Access(
+        level: PlanLevel.plus,
+        plan: 'plus',
+        source: 'OWN',
+        state: 'ACTIVE',
+        until: DateTime(2030),
+        billing: 'REVENUECAT',
+        prices: prices,
+      );
+      await ends(Sale.paid, 'Plus is yours, for both of you');
+      expect(server.bought, ['plus_monthly']);
+      expect(store.asked.where((a) => !a.startsWith('prices')), List.filled(4, 'plus_monthly for robin'));
+      expect(buy, findsNothing);
+      expect(find.text('Your plan'), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('say so when something else would go on being paid', (tester) async {
+      final running = Access(
+        level: PlanLevel.pro,
+        plan: 'pro',
+        source: 'OWN',
+        state: 'ACTIVE',
+        until: DateTime(2030),
+        billing: 'REVENUECAT',
+        prices: prices,
+      );
+      final (store, phone) = (FakeStore(), FakeWidget());
+      await open(tester, robin, '/plans', access: running, store: store, widgets: phone);
+      await tester.pumpAndSettle();
+      (_container.read(accessProvider.notifier) as _NoShop).really = running;
+      final tap = tapper(tester);
+      await tap(find.text('Manage subscription'));
+      expect(phone.changes, contains(('page', 'https://store.example/subscriptions')));
+
+      await tap(find.byKey(const ValueKey('plan-lifetime')));
+      await tester.tap(find.byKey(const ValueKey('buy-lifetime')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('You have a running subscription.'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(store.asked.where((a) => a.startsWith('lifetime')), isEmpty);
+
+      store.elsewhere = true;
+      await tester.tap(find.byKey(const ValueKey('buy-lifetime')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('on another kind of phone'), findsOneWidget);
+      await tester.tap(find.text('Get Lifetime').last);
+      await tester.pumpAndSettle();
+      expect(store.asked, contains('lifetime for robin'));
+      await close(tester);
+
+      await open(tester, robin, '/delete-account', access: running, store: store);
+      expect(find.textContaining('doesn’t end with your account'), findsOneWidget);
+      await close(tester);
+      await open(tester, robin, '/delete-account', access: real, store: store);
+      expect(find.textContaining('doesn’t end with your account'), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('a test build says that nothing costs anything', (tester) async {
+      await open(
+        tester,
+        robin,
+        '/plans',
+        access: real,
+        store: FakeStore(key: 'test_fake'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Test shop. No real money.'), findsOneWidget);
       await close(tester);
     });
 

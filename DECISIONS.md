@@ -2,6 +2,19 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D63 · Plans are sold through RevenueCat (2027-01-02).** Asked for by the owner. Goes on from D30. Off everywhere: on the server with `MOLY_BILLING`, in the app without `--dart-define=MOLY_STORE_KEY`.
+- *Why not straight with Apple and Google.* Each has its own receipts, messages and special cases for renewals, refunds and payments that fail. RevenueCat knows them all and answers in one way. It costs nothing up to $2,500 of sales in a month, then 1%. `Shop` stays as small as it was, so going without it later means writing two more of those.
+- *The phone's word counts for nothing.* The store takes the payment, RevenueCat checks it, our server asks RevenueCat, and only then something opens. A message from RevenueCat is only a reason to ask as well, so a made-up one achieves nothing.
+- *News can get lost.* So the server also asks by itself: after the end of each paid time, and once a day. While RevenueCat can't be reached nobody loses anything.
+- *One purchase covers both*, as before. Only the one who pays is known to RevenueCat.
+- *RevenueCat learns little:* the random id of an account, the purchases, and what any server sees of a phone. No name, no address, nothing about the partner, and no number that could tell the phone from others. It hears of a phone only when somebody with an account opens the page with the plans. Whoever deletes their account is deleted there too. The privacy policy has to name it before the first sale.
+- *A new account keeps old purchases.* Whoever restores them in another account takes them along, and the old account loses them. The other way would leave people without what they pay for.
+- *Purchases in Apple's sandbox count on the real server.* Apple's reviewers and everybody with TestFlight buy that way. So a tester gets plans for nothing, for a few days at a time, and Lifetime for good.
+- *A month for a year, or a smaller plan,* is changed in the store ("Manage subscription"). Moly only sells what is more than somebody has.
+- *Prices* come from the store of the phone. Before there is an account no price is shown next to a button that buys, because Moly doesn't ask RevenueCat about somebody it doesn't know.
+- *What it costs:* `purchases_flutter`, in every build from here on. Nothing of it starts in a build without a key.
+- *Tried* with RevenueCat's test store on the iPhone simulator and the Android 16 emulator: buying, calling it off, a payment that fails, moving from Plus to Pro, Lifetime, restoring, and a renewal that nobody had to do anything for. *Still to try with Apple's own test purchases:* money back for Lifetime, which the test store can't do, and "Manage subscription" on a real phone.
+
 **D62 · An ad for Hearts, with Google's confirmation (2027-01-02).** Asked for by the owner. The fourth of five steps (D51). Off everywhere: on the server with `MOLY_ADS`, in the app with `--dart-define=MOLY_ADS=test` or `real`.
 - *Only when somebody asks for one.* No banner, nothing between pages, nothing on Home or in a widget. Five Hearts for an ad, half an hour in between, three a day. The server says all three numbers, so they can change without a new app.
 - *The app's word counts for nothing.* The server gives out an id, Google takes it along and sends it back in a message that it has signed, and that is when the Hearts are booked, once. Closed early means nothing earned and no pause.

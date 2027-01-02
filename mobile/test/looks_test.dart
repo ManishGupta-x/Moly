@@ -8,9 +8,11 @@ import 'package:moly/core/catalog.g.dart';
 import 'package:moly/core/localization/strings.dart';
 import 'package:moly/core/model/models.dart';
 import 'package:moly/core/network/api_client.dart';
+import 'package:moly/core/platform/phone_store.dart';
 import 'package:moly/core/state/access.dart';
 import 'package:moly/core/state/appearance.dart';
 import 'package:moly/core/state/moly_controller.dart';
+import 'package:moly/core/storage/vault.dart';
 import 'package:moly/core/theme/app_theme.dart';
 import 'package:moly/core/theme/tokens.g.dart';
 import 'package:moly/core/theme/vivid.dart';
@@ -335,6 +337,115 @@ void main() {
       await phone1.read(accessProvider.notifier).refresh();
       expect(phone1.read(accessProvider).level, PlanLevel.plus, reason: 'or it would be sold again');
       await expectLater(phone1.read(accessProvider.notifier).check(), throwsA(isA<ApiFailure>()));
+    });
+
+    group('in the store of the phone', () {
+      Json nothing() => {'level': 'free', 'plan': 'free', 'source': 'NONE', 'state': 'NONE', 'billing': 'REVENUECAT'};
+      Json plus() => {...plan('plus', left: const Duration(days: 30)), 'billing': 'REVENUECAT'};
+      final monthly = Catalog.offers.firstWhere((offer) => offer.id == 'plus_monthly');
+      late FakeStore store;
+
+      setUp(() {
+        store = FakeStore();
+        server.routes['GET /me'] = (_) => (200, {...profileJson, 'id': 'robin'});
+        server.routes['GET /plan'] = (_) => (200, nothing());
+        server.routes['POST /purchases'] = (_) => (200, plus());
+      });
+      Future<(AccessController, Access Function(), Future<String?> Function())> come([PhoneStore? with_]) async {
+        final (phone1, _) = await phone(server, store: with_ ?? store);
+        phone1.listen(accessProvider, (_, _) {});
+        await settle();
+        return (
+          phone1.read(accessProvider.notifier),
+          () => phone1.read(accessProvider),
+          () => phone1.read(vaultProvider).openSale,
+        );
+      }
+
+      test('a build without one sells nothing, whatever the server could', () async {
+        final (shop, access, _) = await come(PhoneStore(''));
+        await shop.loadPrices();
+        expect(access().canBuy, isFalse);
+        expect(access().shownPrices, plannedPrices);
+      });
+
+      test('prices come from there, and only when somebody looks at the plans', () async {
+        final (shop, access, _) = await come();
+        expect(store.asked, isEmpty);
+        expect(access().canBuy, isTrue);
+        expect(access().shownPrices, isEmpty);
+        await shop.loadPrices();
+        expect(store.asked, ['prices for robin']);
+        expect(access().shownPrices['plus_monthly'], '€1.99');
+        await shop.refresh();
+        expect(access().shownPrices['plus_monthly'], '€1.99', reason: 'the server knows none');
+      });
+
+      test('what was paid counts once the server says so', () async {
+        final (shop, access, open) = await come();
+        store.meanwhile = () async {
+          expect(await open(), isNotNull, reason: 'Moly may be gone any time');
+          await shop.refresh();
+          expect(server.to('POST /purchases'), isEmpty, reason: 'not while the window is open');
+        };
+        expect(await shop.buy(monthly), Sale.paid);
+        expect(server.to('POST /purchases').single.data, {'store': 'REVENUECAT', 'receipt': 'plus_monthly'});
+        expect((access().plan, access().renews), ('plus', true));
+        expect(await open(), isNull);
+      });
+
+      test('a purchase that was called off leaves nothing behind', () async {
+        final (shop, access, open) = await come();
+        store.end = Sale.closed;
+        expect(await shop.buy(monthly), Sale.closed);
+        expect(server.to('POST /purchases'), isEmpty);
+        expect((access().plan, await open()), ('free', null));
+      });
+
+      test('paid, and then the connection was gone: the next time makes up for it', () async {
+        final (shop, access, open) = await come();
+        server.routes['POST /purchases'] = (_) => null;
+        expect(await shop.buy(monthly), Sale.waiting);
+        expect(access().plan, 'free');
+        await shop.refresh();
+        expect(access().plan, 'free');
+        expect(await open(), isNotNull);
+        server.routes['POST /purchases'] = (_) => (200, plus());
+        await shop.refresh();
+        expect((access().plan, await open()), ('plus', null));
+        expect(store.asked.last, 'catch up for robin');
+      });
+
+      test('a payment that somebody has to allow is asked for until it is there', () async {
+        final (shop, access, open) = await come();
+        store.end = Sale.waiting;
+        server.routes['POST /purchases'] = (_) => (200, nothing());
+        expect(await shop.buy(monthly), Sale.waiting);
+        await shop.refresh();
+        expect(access().plan, 'free');
+        expect(await open(), isNotNull);
+        server.routes['POST /purchases'] = (_) => (200, plus());
+        await shop.refresh();
+        expect((access().plan, await open()), ('plus', null));
+      });
+
+      test('restoring looks in the store first', () async {
+        final (shop, access, _) = await come();
+        await shop.restore();
+        expect(store.asked, ['restore for robin']);
+        expect(access().plan, 'plus');
+      });
+
+      test('somebody without an account is led to one, and the store hears nothing of them', () async {
+        final (phone1, _) = await phone(server, store: store, signedIn: false);
+        phone1.listen(accessProvider, (_, _) {});
+        await phone1.read(molyProvider.notifier).enterPreview();
+        await phone1.read(accessProvider.notifier).loadPrices();
+        expect(phone1.read(accessProvider).canBuy, isTrue);
+        expect(phone1.read(accessProvider).shownPrices, isEmpty);
+        expect(await phone1.read(accessProvider.notifier).buy(monthly), Sale.none);
+        expect(store.asked, isEmpty);
+      });
     });
 
     test('logging out ends the benefit on this phone', () async {

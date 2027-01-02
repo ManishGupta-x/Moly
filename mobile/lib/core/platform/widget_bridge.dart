@@ -126,6 +126,9 @@ class WidgetBridge {
   /// The place in the phone's settings where a no can be taken back.
   Future<void> openNoticeSettings() => _invoke('openNoticeSettings');
 
+  /// A page outside of Moly, such as the store's own one about subscriptions.
+  Future<void> openPage(String address) => _invoke('openPage', {'address': address});
+
   /// Where the phone is, like `Asia/Kolkata`. It decides when a day begins. Null where nobody can tell.
   Future<String?> get timeZone => _invoke<String>('timeZone');
 

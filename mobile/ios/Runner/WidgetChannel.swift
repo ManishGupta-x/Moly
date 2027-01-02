@@ -46,6 +46,11 @@ enum WidgetChannel {
             case "openNoticeSettings":
                 Task { @MainActor in Notices.openSettings() }
                 return result(nil)
+            case "openPage":
+                if let page = URL(string: arguments["address"] as? String ?? ""), page.scheme == "https" {
+                    Task { @MainActor in await UIApplication.shared.open(page) }
+                }
+                return result(nil)
             case "look":
                 let look = store.look
                 return result(["design": look.design, "color": look.color, "showName": look.showName, "showDays": look.showDays, "calm": look.calm])

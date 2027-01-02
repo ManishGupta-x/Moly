@@ -44,7 +44,6 @@ String designName(Strings s, String id) => switch (id) {
   _ => id,
 };
 
-/// The ids are older than the names. They stay, because the server and the offers in the shops go by them.
 String planName(Strings s, String plan) => switch (plan) {
   'plus' => s.planNamePlus,
   'pro' => s.planNamePro,

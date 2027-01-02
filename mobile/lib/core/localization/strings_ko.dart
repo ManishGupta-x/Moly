@@ -1447,6 +1447,24 @@ class StringsKo extends Strings {
   String get planTest => '테스트 상점이에요. 진짜 돈이 아니에요.';
 
   @override
+  String planYours(String plan) {
+    return '$plan is yours, for both of you';
+  }
+
+  @override
+  String get planStoreClosed => 'The store couldn’t finish this. Please try again later.';
+
+  @override
+  String get planOtherStore =>
+      'You already pay for a plan on another kind of phone. Please end it there too, or you pay twice.';
+
+  @override
+  String get planManage => 'Manage subscription';
+
+  @override
+  String get deleteSubscription => 'Your subscription doesn’t end with your account. Please end it in your store too.';
+
+  @override
   String get planRestore => '구매 복원';
 
   @override
