@@ -31,7 +31,7 @@ class Notices {
   bool get blocked => answer == PhoneAnswer.no;
 }
 
-/// Null where there are none: on Android so far, and until the phone has answered.
+/// Null where there are none: on an Android phone without Google, and until the phone has answered.
 class NoticesControl extends Notifier<Notices?> {
   @override
   Notices? build() {
@@ -55,7 +55,8 @@ class NoticesControl extends Notifier<Notices?> {
     if (now == null) return;
     final bridge = ref.read(widgetBridgeProvider);
     _keep(await bridge.setNotices(on: on ?? now.on, detail: detail ?? now.detail));
-    if (on == true && now.blocked) await bridge.openNoticeSettings();
+    // An Android phone may have asked once more.
+    if (on == true && now.blocked && (state?.blocked ?? false)) await bridge.openNoticeSettings();
   }
 }
 

@@ -32,23 +32,25 @@ class RefreshWorker(context: Context, parameters: WorkerParameters) : CoroutineW
         private const val PERIODIC = "moly-refresh"
         private const val NOW = "moly-refresh-now"
 
-        /** Asks the server. True when the widget has something else to show now. */
-        suspend fun fetchNews(context: Context): Boolean = withContext(Dispatchers.IO) {
+        /** Whether the server has answered just now, and whether a widget has something else to show since. */
+        class News(val fresh: Boolean, val changed: Boolean)
+
+        suspend fun fetchNews(context: Context): News = withContext(Dispatchers.IO) {
             val store = WidgetStore(context)
             val epoch = store.epoch // before the token, so nothing forgotten in between can come back
-            val access = store.access() ?: return@withContext false
+            val access = store.access() ?: return@withContext News(fresh = false, changed = false)
             val before = store.snapshot()
-            fetch(store, access, epoch)
-            !sameNews(before, store.snapshot())
+            val fresh = fetch(store, access, epoch)
+            News(fresh, !sameNews(before, store.snapshot()))
         }
 
         /** Everything but when it was asked. */
         fun sameNews(before: Snapshot?, now: Snapshot?): Boolean =
             before?.copy(savedAt = Instant.EPOCH, serverAhead = Duration.ZERO) == now?.copy(savedAt = Instant.EPOCH, serverAhead = Duration.ZERO)
 
-        private fun fetch(store: WidgetStore, access: WidgetStore.Access, epoch: Int) {
+        private fun fetch(store: WidgetStore, access: WidgetStore.Access, epoch: Int): Boolean {
             // Offline the widget keeps its last picture together with its time.
-            val (status, answer) = access.ask("GET", "/v1/widget/snapshot") ?: return
+            val (status, answer) = access.ask("GET", "/v1/widget/snapshot") ?: return false
             when (status) {
                 200 -> store.save(answer, epoch)
                 // No longer paired. The partner disappears from this phone.
@@ -60,6 +62,7 @@ class RefreshWorker(context: Context, parameters: WorkerParameters) : CoroutineW
                     if (store.access()?.token == access.token) store.clear(forgetToken = true)
                 }
             }
+            return status == 200
         }
 
         /** After Moly has shown something new. Only the server's answer to the widget itself says whether its button works. */

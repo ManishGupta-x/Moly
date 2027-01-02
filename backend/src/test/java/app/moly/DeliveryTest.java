@@ -31,7 +31,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 class DeliveryTest extends ApiTest {
 
-	@MockitoBean
+	/** Stands in for both. Google's has no key here, so it reaches nobody. */
+	@MockitoBean(name = "apnsSender")
 	PushSender sender;
 	@Autowired
 	ApplicationContext context;
@@ -340,10 +341,45 @@ class DeliveryTest extends ApiTest {
 		mira.send(pairId, "HUG").ok();
 		deliver();
 		told(Address.IPHONE_ALERT, 0);
-		register(kai, Map.of("platform", "ANDROID", "token", "push-token", "alerts", true));
+		pass(Duration.ofHours(1));
+		mira.refreshed();
+		kai.refreshed();
+		register(kai, Map.of("platform", "ANDROID", "token", "push-token"));
 		mira.send(pairId, "HUG").ok();
 		deliver();
-		told(Address.IPHONE_ALERT, 0);
+		told(Address.ANDROID_ALERT, 0);
+		told(Address.ANDROID, 1);
+	}
+
+	@Test
+	void anAndroidPhoneHearsTheSame() {
+		register(kai, Map.of("platform", "ANDROID", "token", "push-token", "alerts", true));
+		mira.share(pairId, "NEED_HUG").ok(); // for an hour
+		deliver();
+		verify(sender).send(Address.ANDROID_ALERT, "push-token", TestClock.NOW.get().plus(Duration.ofHours(1)));
+		told(Address.ANDROID, 0); // the notification has woken it already
+		mira.share(pairId, "BUSY").ok();
+		deliver();
+		told(Address.ANDROID_ALERT, 1);
+		verify(sender).send(Address.ANDROID, "push-token", null);
+		for (var other : List.of(Address.IPHONE, Address.IPHONE_ALERT, Address.IPHONE_WIDGET)) {
+			told(other, 0);
+		}
+		assertThat(outcome()).isEqualTo("SENT");
+	}
+
+	@Test
+	void anAndroidPhoneMayHearMoreAtOnceThanAnIPhone() {
+		register(kai, Map.of("platform", "ANDROID", "token", "push-token"));
+		for (var i = 0; i < 12; i++) {
+			share();
+			deliver();
+		}
+		told(Address.ANDROID, 10);
+		pass(Duration.ofMinutes(3));
+		deliver();
+		told(Address.ANDROID, 11);
+		assertThat(outcome()).isEqualTo("SENT");
 	}
 
 	@Test

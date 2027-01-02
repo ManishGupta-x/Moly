@@ -4771,6 +4771,17 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('a phone that asks once more needs no visit to its settings', (tester) async {
+      final widgets = iPhone(allowed: 'no')..asksAgain = true;
+      await open(tester, there, '/settings', widgets: widgets);
+      final on = find.byKey(const ValueKey('notices'));
+      await tapper(tester)(on);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(on).value, isTrue);
+      expect(widgets.changes.any((c) => c.$1 == 'phone settings'), isFalse);
+      await close(tester);
+    });
+
     testWidgets('a no to the phone can only be taken back in its settings', (tester) async {
       final widgets = iPhone()..answers = 'no';
       await open(tester, there, '/settings', widgets: widgets);
@@ -4779,7 +4790,7 @@ void main() {
       await tap(on);
       await tester.pumpAndSettle();
       expect(tester.widget<SwitchListTile>(on).value, isFalse);
-      expect(find.text('Off in your iPhone’s settings. Tap to change it.'), findsOneWidget);
+      expect(find.text('Off in your phone’s settings. Tap to change it.'), findsOneWidget);
       expect(widgets.changes.any((c) => c.$1 == 'phone settings'), isFalse, reason: 'somebody has just said no');
       await tap(on);
       await tester.pumpAndSettle();

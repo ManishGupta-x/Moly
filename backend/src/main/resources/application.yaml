@@ -35,6 +35,11 @@ moly:
     team-id: ${MOLY_APNS_TEAM_ID:}
     topic: app.moly.moly
     host: https://api.push.apple.com
+  # The same for Android phones, through Google. See "Pushes to Android phones" there.
+  fcm:
+    key: ${MOLY_FCM_KEY:}
+    host: https://fcm.googleapis.com
+    auth: https://oauth2.googleapis.com/token
 
 server:
   port: ${PORT:8080}

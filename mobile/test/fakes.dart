@@ -71,18 +71,18 @@ class FakeWidget extends WidgetBridge {
   String answers = 'yes';
   int phoneAsked = 0;
 
+  /// Android asks a second time where an iPhone doesn't.
+  bool asksAgain = false;
+
   @override
   Future<Json?> get notices async => noticed;
 
   @override
   Future<Json?> setNotices({required bool on, required bool detail}) async {
     changes.add(('notices', (on, detail)));
-    if (on && noticed!['allowed'] == 'ask') phoneAsked++;
-    return noticed = {
-      'allowed': on && noticed!['allowed'] == 'ask' ? answers : noticed!['allowed'],
-      'on': on,
-      'detail': detail,
-    };
+    final asks = on && (noticed!['allowed'] == 'ask' || asksAgain);
+    if (asks) phoneAsked++;
+    return noticed = {'allowed': asks ? answers : noticed!['allowed'], 'on': on, 'detail': detail};
   }
 
   @override

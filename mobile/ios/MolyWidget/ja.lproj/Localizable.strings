@@ -44,6 +44,7 @@
 "widget_description" = "パートナーのキャラクターと共有したひととき。スマホの更新時に変わります。";
 "widget_open" = "Molyを開く";
 "notice_news" = "Something new for you 💗";
+"notices" = "Notifications";
 "send_hug" = "ハグを送る";
 "hug_sent" = "ハグを送りました";
 "send_hi" = "あいさつする";

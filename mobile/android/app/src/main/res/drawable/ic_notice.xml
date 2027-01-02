@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Moly's heart for the status bar, where Android shows only a white shape. The same outline as in assets/source/moly-heart.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="800"
+    android:viewportHeight="800">
+    <group android:translateX="-112" android:translateY="-123">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M512,309C550,245 610,212 677,212C784,212 862,290 862,412C862,553 725,681 557,813Q512,848 467,813C299,681 162,553 162,412C162,290 240,212 347,212C414,212 474,245 512,309Z"/>
+    </group>
+</vector>

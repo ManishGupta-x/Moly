@@ -103,13 +103,35 @@ sudo docker compose -f /opt/moly/compose.yaml exec -T db psql -U moly -d moly -c
 
 | | |
 |---|---|
-| `SENT` | Apple took it. That isn't proof that the phone showed it |
+| `SENT` | Apple or Google took it. That isn't proof that the phone showed it |
 | `NO_DEVICE` | That person is on no phone that can be told, or hasn't opened the new app yet |
-| `PUSH_NOT_CONFIGURED` | An Android phone, or there is no key |
-| `REFUSED` | Something about the key is wrong. The log has Apple's reason |
-| `GAVE_UP`, `GONE` | Apple couldn't be reached, or the app was deleted from the phone |
+| `PUSH_NOT_CONFIGURED` | There is no key for this kind of phone |
+| `REFUSED` | Something about the key is wrong. The log has the reason that Apple or Google gave |
+| `GAVE_UP`, `GONE` | Apple or Google couldn't be reached, or the app was deleted from the phone |
 
 To switch pushes off, empty both lines in `.env` **and** the key file (`sudo truncate -s 0 /opt/moly/secrets/MOLY_APNS_KEY`), then recreate `api` as above.
+
+## Pushes to Android phones
+
+The same for Android, through Google (D61): widgets renew themselves within seconds, and who wants them gets notifications. It costs nothing, and takes one file. Without it everything works as before, only later. It needs app version 1.0.9 or newer, built with `google-services.json` of the same Firebase project.
+
+**The owner of the Google account** does this once, at [console.firebase.google.com](https://console.firebase.google.com):
+
+1. *Create a project*, without Google Analytics.
+2. Add two Android apps to it: `app.moly.moly`, and `app.moly.moly.dev` for builds to try things out. Download `google-services.json` after the second one: it then holds both. It goes to `mobile/android/app/` on the computer that builds Moly. Git leaves it out.
+3. *Project settings* ► *Service accounts* ► *Generate new private key*. Google gives this `.json` file out **only once**.
+
+Whoever has the file from step 3 can send pushes as Moly. Hand it over through a password manager, never through GitHub, a chat or an email. If it gets lost or seen, delete the key at *Manage service account permissions* ► *Keys* and make a new one.
+
+**On the server,** before the update, so that a mistake makes `deploy.sh` go back by itself. There is no setting in `.env` for it:
+
+```bash
+ssh ubuntu@SERVER 'sudo tee /opt/moly/secrets/MOLY_FCM_KEY > /dev/null' < THE-FILE.json
+```
+
+Then `deploy.sh ubuntu@SERVER`. For another key later this is enough: `sudo docker compose -f /opt/moly/compose.yaml up -d --force-recreate --wait api`
+
+**Is it working?** The log says `Pushes to Android phones are on` at the start. The table above explains what became of the news. To switch them off, empty the file (`sudo truncate -s 0 /opt/moly/secrets/MOLY_FCM_KEY`) and recreate `api`.
 
 ## Going back
 
@@ -163,5 +185,5 @@ Not used for the server. It is an option later for the landing page, invitation 
 - [ ] Name check for "Moly" in both stores and trademark registers
 - [ ] The application id `app.moly.moly` is final. It can't change after publishing
 - [ ] Android upload key (the release build currently uses the debug key), Apple Developer account and a Mac
-- [ ] Apple push key on the server (see "Pushes to iPhones"), and a Firebase project for Android
+- [ ] The push keys of Apple and Google on the server (see "Pushes to iPhones" and "Pushes to Android phones")
 - [ ] Restore a backup once on the real server

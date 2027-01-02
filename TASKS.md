@@ -5,7 +5,7 @@ Tick when it works **and** is tested. Results go into [PROGRESS.md](PROGRESS.md)
 ## Needs the owner
 
 - [ ] Look at the app and confirm decision D15 (what was taken from the reference picture and what was left out)
-- [ ] Create a Firebase project, for faster widget updates
+- [x] Create a Firebase project, for faster widget updates and notifications on Android (D61)
 - [x] AWS account, and whether its credits cover Lightsail: they do
 - [ ] A domain, bought outside AWS. Only a public launch waits for it
 - [x] Say yes to the server: US$12 a month from the credits (D17)
@@ -140,8 +140,9 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [x] Apple push key on the server
 - [x] Notifications on iPhones, with a question, two switches and words that the phone writes itself (D58)
 - [ ] On a real iPhone: how long news takes with Moly open, closed and swiped away, and whether the partner's picture shows in a notification
-- [ ] Android: the same notifications, with Firebase
-- [ ] Android: FCM sender behind `PushSender`, token registration in the app, stale-token cleanup
+- [x] Android: the same notifications and quiet pushes, with Firebase, app and server (D61)
+- [ ] Google's key on the server, and `google-services.json` in the builds for friends
+- [ ] On a real Android phone: how long news takes with Moly closed and swiped away, also on a maker with a strict battery saver
 - [ ] More hairstyles (each one is a new set of sixteen poses)
 - [ ] Android widget: instrumented tests for `WidgetStore` and drawing. So far only checked by hand
 - [x] Release signing for Android reads `android/key.properties`

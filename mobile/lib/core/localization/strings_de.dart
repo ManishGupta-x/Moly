@@ -462,7 +462,7 @@ class StringsDe extends Strings {
   String get noticesOnBody => 'For “I miss you”, hugs and the like';
 
   @override
-  String get noticesBlocked => 'Off in your iPhone’s settings. Tap to change it.';
+  String get noticesBlocked => 'Off in your phone’s settings. Tap to change it.';
 
   @override
   String get noticesDetail => 'Show what it says';

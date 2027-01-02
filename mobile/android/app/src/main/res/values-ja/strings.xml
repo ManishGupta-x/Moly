@@ -48,6 +48,7 @@
     <string name="widget_description">パートナーのキャラクターと共有したひととき。スマホの更新時に変わります。</string>
     <string name="widget_open">Molyを開く</string>
     <string name="notice_news">Something new for you 💗</string>
+    <string name="notices">Notifications</string>
     <string name="send_hug">ハグを送る</string>
     <string name="hug_sent">ハグを送りました</string>
     <string name="send_hi">あいさつする</string>

@@ -50,7 +50,7 @@ services:
       MOLY_MAIL_AUTH: "true"
       MOLY_MAIL_STARTTLS: "true"
       JAVA_TOOL_OPTIONS: -XX:+ExitOnOutOfMemoryError # so that Docker restarts it
-    secrets: [MOLY_DB_PASSWORD, MOLY_SECRET, MOLY_MAIL_PASSWORD, MOLY_APNS_KEY]
+    secrets: [MOLY_DB_PASSWORD, MOLY_SECRET, MOLY_MAIL_PASSWORD, MOLY_APNS_KEY, MOLY_FCM_KEY]
     networks: [web, data]
     read_only: true
     tmpfs: [/tmp]
@@ -96,3 +96,4 @@ secrets:
   MOLY_SECRET: { file: ./secrets/MOLY_SECRET }
   MOLY_MAIL_PASSWORD: { file: ./secrets/MOLY_MAIL_PASSWORD }
   MOLY_APNS_KEY: { file: ./secrets/MOLY_APNS_KEY }
+  MOLY_FCM_KEY: { file: ./secrets/MOLY_FCM_KEY } # Google's, for Android. Empty without pushes, like Apple's

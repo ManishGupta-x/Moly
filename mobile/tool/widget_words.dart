@@ -24,6 +24,7 @@ const _named = {
   'widget_description': 'widgetDescription',
   'widget_open': 'widgetOpen',
   'notice_news': 'noticeNews',
+  'notices': 'notices',
   'send_hug': 'sendHug',
   'hug_sent': 'hugSent',
   'send_hi': 'sendHi',

@@ -44,6 +44,7 @@
 "widget_description" = "Персонаж твоей половинки и её момент. Меняется, когда телефон обновляется.";
 "widget_open" = "Открыть Moly";
 "notice_news" = "Something new for you 💗";
+"notices" = "Notifications";
 "send_hug" = "Обнять";
 "hug_sent" = "Отправлено";
 "send_hi" = "Сказать «привет»";
