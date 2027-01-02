@@ -4,11 +4,11 @@
 
 **A home screen widget for two, on Android and iPhone.** Juno taps **Miss you**. When your widget refreshes, you see Juno holding a heart and saying “I miss you.” Tap **Send a hug** on the wide widget to reply while keeping your own **Studying** moment in place.
 
-[Try the app](#try-the-app) · [Pair locally](#pair-locally) · [Hearts and Shop](#hearts-and-shop) · [Architecture](#architecture) · [Code map](#code-map) · [Run checks](#run-checks)
+[Web demo](#web-demo) · [Try the app](#try-the-app) · [Pair locally](#pair-locally) · [Hearts and Shop](#hearts-and-shop) · [Architecture](#architecture) · [Code map](#code-map) · [Run checks](#run-checks)
 
 ![Home with two characters and moment shortcuts, the wide widget with a Send a hug button, and the theme picker.](docs/readme/together.webp)
 
-*Home, Widgets and Personalize, rendered from the Flutter app with sample data and Hearts enabled. The default build hides the balance and Shop tab.*
+*Home, Widgets and Personalize, rendered from the Flutter app with sample data and Hearts enabled. The iPhone frames are illustrative. The default build hides the balance and Shop tab.*
 
 ## What you can share
 
@@ -20,6 +20,12 @@
 See how the widgets fit on an [iPhone Home Screen](mobile/assets/images/guide_ios_his.webp) or an [Android home screen](mobile/assets/images/guide_android_home.webp).
 
 **What stays private.** You choose what to share. Moly has no chat history, location tracking or last-seen indicator. Anyone looking at your home screen may see the widget. **Hide on this phone** masks it locally. **Pause sharing** withdraws your current moment. **Disconnect** ends the pairing.
+
+## Web demo
+
+![Moly’s website with a notched iPhone preview and controls for the streak, Shop, skins, achievements and Hearts.](docs/readme/web-demo.webp)
+
+Try Moly in an interactive iPhone-style preview. Reply to Juno, collect sample Hearts and try on an avatar. The demo runs in the browser and resets on reload. Open `site/public/index.html` locally. See the [site files and publishing guide](site/README.md) for the legal pages and hosting setup.
 
 ## Try the app
 

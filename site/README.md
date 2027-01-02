@@ -14,3 +14,5 @@ Keep those filenames so the links stay stable. The placeholder pages use `noinde
 ## Publish an update
 
 Commit the source changes, then export the public directory with `git subtree split --prefix=site/public HEAD`. Push the resulting commit to `refs/heads/gh-pages` with a regular, fast-forward push. If Git rejects the push, inspect the remote branch before updating it. Check the live site and both legal links after deployment.
+
+For the first deployment, a repository maintainer needs to select **Settings → Pages → Deploy from a branch → gh-pages → /(root)** and save. GitHub shows the site URL after deployment. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
