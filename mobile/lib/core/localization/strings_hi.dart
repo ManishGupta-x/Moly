@@ -1272,16 +1272,16 @@ class StringsHi extends Strings {
   String get plansBody => 'आपको जोड़ने वाली हर चीज़ दोनों के लिए मुफ़्त है। प्लान सिर्फ़ सजाने के और तरीक़े देते हैं।';
 
   @override
-  String get planFond => 'Free';
+  String get planNameFree => 'Free';
 
   @override
-  String get planSmitten => 'Plus';
+  String get planNamePlus => 'Plus';
 
   @override
-  String get planDevoted => 'Pro';
+  String get planNamePro => 'Pro';
 
   @override
-  String get planEvermore => 'Lifetime';
+  String get planNameLifetime => 'Lifetime';
 
   @override
   String get planFree => 'कुछ नहीं देना';

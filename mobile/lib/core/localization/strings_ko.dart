@@ -1265,16 +1265,16 @@ class StringsKo extends Strings {
   String get plansBody => '둘을 이어 주는 것은 모두 둘 다 무료예요. 요금제는 꾸미는 방법만 늘려 줘요.';
 
   @override
-  String get planFond => 'Free';
+  String get planNameFree => 'Free';
 
   @override
-  String get planSmitten => 'Plus';
+  String get planNamePlus => 'Plus';
 
   @override
-  String get planDevoted => 'Pro';
+  String get planNamePro => 'Pro';
 
   @override
-  String get planEvermore => 'Lifetime';
+  String get planNameLifetime => 'Lifetime';
 
   @override
   String get planFree => '낼 돈 없음';

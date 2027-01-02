@@ -12,11 +12,11 @@ import 'moly_controller.dart';
 /// What the plans are meant to cost, for as long as nothing is on sale. A year is 20% off twelve months. They are the prices of the test shop on the
 /// server (`SandboxShop.java`). A real shop has its own, in the money of whoever is buying.
 const plannedPrices = {
-  'smitten_monthly': '₹99',
-  'smitten_yearly': '₹949',
-  'devoted_monthly': '₹179',
-  'devoted_yearly': '₹1,699',
-  'evermore_lifetime': '₹4,999',
+  'plus_monthly': '₹99',
+  'plus_yearly': '₹949',
+  'pro_monthly': '₹179',
+  'pro_yearly': '₹1,699',
+  'lifetime': '₹4,999',
 };
 
 /// How many percent a year costs less than twelve months, rounded down. It is worked out from the [prices] on screen, so
@@ -67,8 +67,8 @@ double? _amount(String price) {
 @immutable
 class Access {
   const Access({
-    this.level = PlanLevel.fond,
-    this.plan = 'fond',
+    this.level = PlanLevel.free,
+    this.plan = 'free',
     this.source = 'NONE',
     this.state = 'NONE',
     this.offer,
@@ -78,8 +78,8 @@ class Access {
   });
 
   Access.fromJson(Json json)
-    : level = PlanLevel.values.asNameMap()[json['level']] ?? PlanLevel.fond,
-      plan = json['plan'] as String? ?? 'fond',
+    : level = PlanLevel.values.asNameMap()[json['level']] ?? PlanLevel.free,
+      plan = json['plan'] as String? ?? 'free',
       source = json['source'] as String? ?? 'NONE',
       state = json['state'] as String? ?? 'NONE',
       offer = json['offer'] as String?,

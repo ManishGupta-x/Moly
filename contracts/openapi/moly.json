@@ -1233,7 +1233,7 @@
         "properties" : {
           "level" : {
             "type" : "string",
-            "enum" : [ "fond", "smitten", "devoted" ]
+            "enum" : [ "free", "plus", "pro" ]
           },
           "plan" : {
             "type" : "string"

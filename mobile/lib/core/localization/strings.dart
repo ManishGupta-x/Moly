@@ -2390,29 +2390,29 @@ abstract class Strings {
   /// **'Everything that connects you is free, for both of you. Plans only add more ways to decorate.'**
   String get plansBody;
 
-  /// No description provided for @planFond.
+  /// No description provided for @planNameFree.
   ///
   /// In en, this message translates to:
   /// **'Free'**
-  String get planFond;
+  String get planNameFree;
 
-  /// No description provided for @planSmitten.
+  /// No description provided for @planNamePlus.
   ///
   /// In en, this message translates to:
   /// **'Plus'**
-  String get planSmitten;
+  String get planNamePlus;
 
-  /// No description provided for @planDevoted.
+  /// No description provided for @planNamePro.
   ///
   /// In en, this message translates to:
   /// **'Pro'**
-  String get planDevoted;
+  String get planNamePro;
 
-  /// No description provided for @planEvermore.
+  /// No description provided for @planNameLifetime.
   ///
   /// In en, this message translates to:
   /// **'Lifetime'**
-  String get planEvermore;
+  String get planNameLifetime;
 
   /// No description provided for @planFree.
   ///

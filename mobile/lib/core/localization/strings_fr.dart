@@ -1290,16 +1290,16 @@ class StringsFr extends Strings {
       'Tout ce qui vous relie est gratuit, pour vous deux. Les formules ajoutent seulement des façons de décorer.';
 
   @override
-  String get planFond => 'Free';
+  String get planNameFree => 'Free';
 
   @override
-  String get planSmitten => 'Plus';
+  String get planNamePlus => 'Plus';
 
   @override
-  String get planDevoted => 'Pro';
+  String get planNamePro => 'Pro';
 
   @override
-  String get planEvermore => 'Lifetime';
+  String get planNameLifetime => 'Lifetime';
 
   @override
   String get planFree => 'Rien à payer';

@@ -28,11 +28,11 @@ class SwitchesTest extends ApiTest {
 		db.sql("update current_status set kind = 'IN_MEETING'").update(); // shared before it was switched off
 		assertThat(kai.get("/v1/pair").ok().body().at("/partner/status/kind").asString()).isEqualTo("IN_MEETING");
 
-		mira.post("/v1/purchases", Map.of("store", "SANDBOX", "receipt", "evermore_lifetime:12345678")).refused(409, "BILLING_OFF");
+		mira.post("/v1/purchases", Map.of("store", "SANDBOX", "receipt", "lifetime:12345678")).refused(409, "BILLING_OFF");
 		var plan = mira.get("/v1/plan").ok().body();
 		assertThat(plan.get("billing").asString()).isEqualTo("OFF");
 		assertThat(plan.get("prices")).isEmpty();
-		assertThat(plan.get("level").asString()).isEqualTo("fond");
+		assertThat(plan.get("level").asString()).isEqualTo("free");
 	}
 
 	@Test

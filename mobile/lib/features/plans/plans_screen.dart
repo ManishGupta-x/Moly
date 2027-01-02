@@ -28,10 +28,10 @@ import '../../shared/components/sliding_choice.dart';
 import '../../shared/components/widget_picture.dart';
 
 enum _Plan {
-  fond(PlanLevel.fond, 'blush'),
-  smitten(PlanLevel.smitten, 'rose'),
-  devoted(PlanLevel.devoted, 'cherry'),
-  evermore(PlanLevel.devoted, 'ocean');
+  free(PlanLevel.free, 'blush'),
+  plus(PlanLevel.plus, 'rose'),
+  pro(PlanLevel.pro, 'cherry'),
+  lifetime(PlanLevel.pro, 'ocean');
 
   const _Plan(this.level, this.shown);
 
@@ -72,7 +72,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
 
   /// The plan someone has, or the smallest one that adds something.
   static _Plan _first(String current) => switch (_Plan.values.asNameMap()[current]) {
-    null || _Plan.fond => _Plan.smitten,
+    null || _Plan.free => _Plan.plus,
     final plan => plan,
   };
 
@@ -126,7 +126,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final tried = _tried ?? (_plan == _Plan.fond ? null : _plan.shown);
+    final tried = _tried ?? (_plan == _Plan.free ? null : _plan.shown);
     final palette = molyPalettes[tried];
     return AnimatedTheme(
       duration: context.feedback,
@@ -305,7 +305,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
   /// What can be done about the plan on screen. Nothing for one that someone already has.
   Widget? _action(Strings s, Access access, Phase phase, Offer? offer) {
     if (offer == null) {
-      if (access.level != PlanLevel.fond) return null;
+      if (access.level != PlanLevel.free) return null;
       return FloatingBar(
         key: const ValueKey('stay'),
         child: MolyButton(s.planKeepFree, onPressed: () async => Navigator.of(context).pop()),
@@ -338,7 +338,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
   static bool _covered(Access access, Offer offer) {
     // Someone on a running plan may still choose the one that never ends.
     final lifetime = access.source == 'OWN' && offer.period == 'lifetime' && access.until != null;
-    return access.level != PlanLevel.fond && access.level.index >= offer.level.index && !lifetime;
+    return access.level != PlanLevel.free && access.level.index >= offer.level.index && !lifetime;
   }
 
   /// An avatar would cover the outfit.
@@ -363,12 +363,12 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
     final widgets = adds(Catalog.widgets.map((w) => w.level));
     final frames = adds(Catalog.frames.values);
     return switch (_plan) {
-      _Plan.fond => [
+      _Plan.free => [
         s.planFreeBody,
         s.planLine(widgets, adds(Catalog.themes.values), adds(Catalog.rooms.values)),
         s.planLineMore(frames, 0, Catalog.presets[level]!),
       ],
-      _Plan.evermore => [s.planLifetime, s.planNoSubscription, s.planCovers],
+      _Plan.lifetime => [s.planLifetime, s.planNoSubscription, s.planCovers],
       _ => [
         s.planAll(planName(s, _Plan.values[_plan.index - 1].name)),
         s.planMoreThemes(adds(Catalog.themes.values)),

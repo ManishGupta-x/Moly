@@ -107,10 +107,10 @@ class Style {
 
   /// The lowest plan that includes everything that differs from [saved]. What somebody already has may stay as it is.
   PlanLevel needs([Style saved = const Style()]) => [
-    PlanLevel.fond,
+    PlanLevel.free,
     if (light != saved.light) Catalog.themes[light]!,
     if (dark != saved.dark) Catalog.themes[dark]!,
-    if (room != saved.room) Catalog.rooms[room] ?? PlanLevel.fond,
+    if (room != saved.room) Catalog.rooms[room] ?? PlanLevel.free,
     if (frame != saved.frame) Catalog.frames[frame]!,
     if (accent != saved.accent && accent != null) Catalog.customAccent,
   ].reduce((a, b) => a.index > b.index ? a : b);

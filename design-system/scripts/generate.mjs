@@ -284,7 +284,7 @@ const choices = (name, title, first, kind, items) => `enum ${name}: String, AppE
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "${title}"
     static let caseDisplayRepresentations: [${name}: DisplayRepresentation] = [
-${[...first.map(([id, text]) => `        .${id}: "${text}",`), ...items.map(([id, level]) => `        .${id}: ${level === 'fond' ? `"${word(kind, id)}"` : `DisplayRepresentation(title: "${word(kind, id)}", subtitle: "${word('plan', level)}")`},`)].join('\n')}
+${[...first.map(([id, text]) => `        .${id}: "${text}",`), ...items.map(([id, level]) => `        .${id}: ${level === 'free' ? `"${word(kind, id)}"` : `DisplayRepresentation(title: "${word(kind, id)}", subtitle: "${word('planName', level)}")`},`)].join('\n')}
     ]
 }
 `;

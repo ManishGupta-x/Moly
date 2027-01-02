@@ -166,28 +166,28 @@ void main() {
 
   test('a theme that was only tried on the way doesn’t count any more', () {
     const day = Brightness.light;
-    Style tap(Style style, String theme) => style.withTheme(theme, day).settled(const Style(), PlanLevel.fond, day);
+    Style tap(Style style, String theme) => style.withTheme(theme, day).settled(const Style(), PlanLevel.free, day);
     final winter = tap(const Style(), 'winter');
-    expect((winter.theme(day), winter.needs()), ('winter', PlanLevel.devoted), reason: 'it can be looked at');
+    expect((winter.theme(day), winter.needs()), ('winter', PlanLevel.pro), reason: 'it can be looked at');
     // From a dark one of a plan to the light one that was there before, and the other way round.
     expect(tap(winter, 'blush'), const Style());
     final cherry = tap(const Style(), 'cherry');
-    expect(cherry.needs(), PlanLevel.devoted);
-    expect(tap(cherry, 'midnight').needs(), PlanLevel.fond);
+    expect(cherry.needs(), PlanLevel.pro);
+    expect(tap(cherry, 'midnight').needs(), PlanLevel.free);
     // Also with the switch for light and dark.
-    final dark = cherry.copyWith(mode: BrightnessMode.dark).settled(const Style(), PlanLevel.fond, day);
-    expect(dark.needs(), PlanLevel.fond);
+    final dark = cherry.copyWith(mode: BrightnessMode.dark).settled(const Style(), PlanLevel.free, day);
+    expect(dark.needs(), PlanLevel.free);
     // With the plan both are kept.
-    final both = cherry.withTheme('winter', day).settled(const Style(), PlanLevel.devoted, day);
+    final both = cherry.withTheme('winter', day).settled(const Style(), PlanLevel.pro, day);
     expect((both.light, both.dark), ('cherry', 'winter'));
   });
 
   test('when a plan ends the look becomes free without forgetting the choice', () {
     const style = Style(light: 'winter', room: 'ocean', frame: 'pearl', accent: Color(0xFF123456));
-    expect(style.needs(), PlanLevel.devoted);
-    expect(style.needs(style), PlanLevel.fond, reason: 'what somebody already has may stay');
-    expect(style.within(PlanLevel.fond), const Style());
-    expect(style.within(PlanLevel.devoted), style);
+    expect(style.needs(), PlanLevel.pro);
+    expect(style.needs(style), PlanLevel.free, reason: 'what somebody already has may stay');
+    expect(style.within(PlanLevel.free), const Style());
+    expect(style.within(PlanLevel.pro), style);
   });
 
   test('the timetable shows the look that was due last, also since yesterday', () {
@@ -196,10 +196,9 @@ void main() {
       presets: [Preset('Day', day), Preset('Night', night)],
       schedule: {8 * 60: 'Day', 20 * 60: 'Night'},
     );
-    Style at(int hour, [PlanLevel level = PlanLevel.devoted]) =>
-        appearance.styleAt(DateTime(2026, 12, 29, hour), level);
+    Style at(int hour, [PlanLevel level = PlanLevel.pro]) => appearance.styleAt(DateTime(2026, 12, 29, hour), level);
     expect([at(7), at(8), at(19), at(20)], [night, day, day, night]);
-    expect(at(8, PlanLevel.smitten), const Style(), reason: 'a timetable belongs to Pro');
+    expect(at(8, PlanLevel.plus), const Style(), reason: 'a timetable belongs to Pro');
   });
 
   test('buttons, hearts and grounds use the full range of an iPhone', () {
@@ -276,8 +275,8 @@ void main() {
     expect(each(Catalog.frames.values), [2, 6, 12]);
     expect(each(Catalog.outfits.values), [0, 4, 8]);
     expect(Catalog.presets.values, [1, 5, 20]);
-    for (final design in Catalog.widgets.where((w) => w.level != PlanLevel.fond)) {
-      expect(Catalog.widgets.firstWhere((w) => w.id == design.fallback).level, PlanLevel.fond);
+    for (final design in Catalog.widgets.where((w) => w.level != PlanLevel.free)) {
+      expect(Catalog.widgets.firstWhere((w) => w.id == design.fallback).level, PlanLevel.free);
     }
   });
 
@@ -301,22 +300,22 @@ void main() {
       final (phone1, _) = await phone(server);
       phone1.listen(accessProvider, (_, _) {});
       await settle();
-      expect(phone1.read(accessProvider).level, PlanLevel.fond);
+      expect(phone1.read(accessProvider).level, PlanLevel.free);
       expect(phone1.read(accessProvider).canBuy, isFalse);
     });
 
     test('a paid look stays offline until the paid time is over', () async {
-      server.routes['GET /plan'] = (_) => (200, plan('devoted', left: const Duration(milliseconds: 500)));
+      server.routes['GET /plan'] = (_) => (200, plan('pro', left: const Duration(milliseconds: 500)));
       final (phone1, _) = await phone(server);
       phone1.listen(accessProvider, (_, _) {});
       await settle();
-      expect(phone1.read(accessProvider).level, PlanLevel.devoted);
+      expect(phone1.read(accessProvider).level, PlanLevel.pro);
       server.routes['GET /plan'] = (_) => null;
       await phone1.read(accessProvider.notifier).refresh();
-      expect(phone1.read(accessProvider).level, PlanLevel.devoted);
+      expect(phone1.read(accessProvider).level, PlanLevel.pro);
       await Future<void>.delayed(const Duration(milliseconds: 600));
       phone1.invalidate(accessProvider);
-      expect(phone1.read(accessProvider).level, PlanLevel.fond);
+      expect(phone1.read(accessProvider).level, PlanLevel.free);
     });
 
     test('a plan that the partner buys arrives with the next news, and trouble does not take it away', () async {
@@ -324,31 +323,31 @@ void main() {
       final (phone1, _) = await phone(server);
       phone1.listen(accessProvider, (_, _) {});
       await settle();
-      expect(phone1.read(accessProvider).level, PlanLevel.fond);
+      expect(phone1.read(accessProvider).level, PlanLevel.free);
 
-      server.routes['GET /plan'] = (_) => (200, plan('smitten', source: 'PARTNER'));
+      server.routes['GET /plan'] = (_) => (200, plan('plus', source: 'PARTNER'));
       server.routes['GET /pair'] = (_) => (200, pairJson(revision: 9));
       await phone1.read(molyProvider.notifier).refresh();
       await settle();
-      expect(phone1.read(accessProvider).level, PlanLevel.smitten);
+      expect(phone1.read(accessProvider).level, PlanLevel.plus);
 
       server.routes['GET /plan'] = (_) => (500, {'code': 'INTERNAL_ERROR'});
       await phone1.read(accessProvider.notifier).refresh();
-      expect(phone1.read(accessProvider).level, PlanLevel.smitten, reason: 'or it would be sold again');
+      expect(phone1.read(accessProvider).level, PlanLevel.plus, reason: 'or it would be sold again');
       await expectLater(phone1.read(accessProvider.notifier).check(), throwsA(isA<ApiFailure>()));
     });
 
     test('logging out ends the benefit on this phone', () async {
-      server.routes['GET /plan'] = (_) => (200, plan('smitten', source: 'PARTNER'));
+      server.routes['GET /plan'] = (_) => (200, plan('plus', source: 'PARTNER'));
       final (phone1, _) = await phone(server);
       phone1.listen(accessProvider, (_, _) {});
       await settle();
-      expect(phone1.read(accessProvider).level, PlanLevel.smitten);
+      expect(phone1.read(accessProvider).level, PlanLevel.plus);
       await phone1.read(molyProvider.notifier).logOut();
       await settle();
-      expect(phone1.read(accessProvider).level, PlanLevel.fond);
+      expect(phone1.read(accessProvider).level, PlanLevel.free);
       await phone1.read(molyProvider.notifier).enterPreview();
-      expect(phone1.read(accessProvider).level, PlanLevel.fond);
+      expect(phone1.read(accessProvider).level, PlanLevel.free);
     });
   });
 

@@ -2759,7 +2759,7 @@ void main() {
 
     testWidgets('scrolls a row of pictures, and goes back from the edge', (tester) async {
       final router = await open(tester, paired(pair()), '/home');
-      unawaited(router.push('/plans?plan=devoted'));
+      unawaited(router.push('/plans?plan=pro'));
       await tester.pumpAndSettle();
       final row = tester.getCenter(find.byKey(const ValueKey('try-ocean')));
       await swipe(tester, row, -150);
@@ -3117,11 +3117,11 @@ void main() {
 
   group('plans', () {
     const prices = {
-      'smitten_monthly': '€1.99',
-      'smitten_yearly': '€14.99',
-      'devoted_monthly': '€2.99',
-      'devoted_yearly': '€24.99',
-      'evermore_lifetime': '€49.99',
+      'plus_monthly': '€1.99',
+      'plus_yearly': '€14.99',
+      'pro_monthly': '€2.99',
+      'pro_yearly': '€24.99',
+      'lifetime': '€49.99',
     };
     String theme(WidgetTester tester) =>
         Theme.of(tester.element(find.byType(CustomScrollView))).extension<MolyStyle>()!.palette.id;
@@ -3146,15 +3146,15 @@ void main() {
       expect(theme(tester), 'rose');
       await tap(find.byKey(const ValueKey('try-cafe')));
       expect(theme(tester), 'cafe');
-      await tap(find.byKey(const ValueKey('plan-devoted')));
+      await tap(find.byKey(const ValueKey('plan-pro')));
       expect(find.text('Everything in Plus'), findsOneWidget);
       expect(theme(tester), 'cherry');
-      await tap(find.byKey(const ValueKey('plan-fond')));
+      await tap(find.byKey(const ValueKey('plan-free')));
       expect(find.text('Your plan'), findsOneWidget);
       expect(theme(tester), 'blush', reason: 'the free plan looks the way this phone does');
       expect(find.text('Keep using Free').hitTestable(), findsOneWidget);
       expect(tester.widget<PictureChoice>(find.byKey(const ValueKey('try-blush'))).selected, isTrue);
-      await tap(find.byKey(const ValueKey('plan-evermore')));
+      await tap(find.byKey(const ValueKey('plan-lifetime')));
       expect(find.text('₹4,999 once'), findsOneWidget);
       await tester.tap(find.text('Try it in Personalize'));
       await tester.pumpAndSettle();
@@ -3215,7 +3215,7 @@ void main() {
     });
 
     testWidgets('begin with the one that someone came for', (tester) async {
-      await open(tester, paired(pair()), '/plans?plan=devoted');
+      await open(tester, paired(pair()), '/plans?plan=pro');
       await tester.pumpAndSettle();
       expect(find.text('Everything in Plus'), findsOneWidget);
       await close(tester);
@@ -3227,33 +3227,32 @@ void main() {
       await tester.pumpAndSettle();
       final tap = tapper(tester);
       expect(find.text('€1.99 a month'), findsOneWidget);
-      expect(find.byKey(const ValueKey('buy-smitten_monthly')).hitTestable(), findsOneWidget);
+      expect(find.byKey(const ValueKey('buy-plus_monthly')).hitTestable(), findsOneWidget);
       await tap(find.byKey(const ValueKey('period-year')));
       expect(find.text('€23.88  €14.99 a year'), findsOneWidget);
       expect(find.text('Save 37%'), findsOneWidget, reason: 'worked out from what the shop asks for');
-      expect(find.byKey(const ValueKey('buy-smitten_yearly')).hitTestable(), findsOneWidget);
-      await tap(find.byKey(const ValueKey('plan-devoted')));
+      expect(find.byKey(const ValueKey('buy-plus_yearly')).hitTestable(), findsOneWidget);
+      await tap(find.byKey(const ValueKey('plan-pro')));
       expect(find.text('€35.88  €24.99 a year'), findsOneWidget, reason: 'the choice of a year stays');
-      await tap(find.byKey(const ValueKey('plan-evermore')));
+      await tap(find.byKey(const ValueKey('plan-lifetime')));
       expect(find.text('€49.99 once'), findsOneWidget);
       expect(find.byKey(const ValueKey('period-year')), findsNothing);
-      expect(find.byKey(const ValueKey('buy-evermore_lifetime')).hitTestable(), findsOneWidget);
+      expect(find.byKey(const ValueKey('buy-lifetime')).hitTestable(), findsOneWidget);
       expect(find.textContaining('₹'), findsNothing, reason: 'a planned price never stands next to a real one');
       await close(tester);
 
       await open(tester, paired(pair()), '/plans', access: const Access(billing: 'SANDBOX'));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('buy-smitten_monthly')), findsOneWidget);
+      expect(find.byKey(const ValueKey('buy-plus_monthly')), findsOneWidget);
       expect(find.textContaining('₹'), findsNothing, reason: 'nor next to a button that buys');
       await close(tester);
     });
 
     test('say truthfully what a year saves', () {
-      int? saved(String month, String year) =>
-          savedByYear({'smitten_monthly': month, 'smitten_yearly': year}, 'smitten');
+      int? saved(String month, String year) => savedByYear({'plus_monthly': month, 'plus_yearly': year}, 'plus');
       expect(
         [
-          for (final plan in ['smitten', 'devoted', 'evermore']) savedByYear(plannedPrices, plan),
+          for (final plan in ['plus', 'pro', 'lifetime']) savedByYear(plannedPrices, plan),
         ],
         [20, 20, null],
       );
@@ -3265,11 +3264,10 @@ void main() {
       expect(saved('', '₹949'), isNull);
 
       // The crossed-out price is twelve times the month, in the shop's own way of writing.
-      String? before(String month, String year) =>
-          twelveMonths({'smitten_monthly': month, 'smitten_yearly': year}, 'smitten');
+      String? before(String month, String year) => twelveMonths({'plus_monthly': month, 'plus_yearly': year}, 'plus');
       expect(
         [
-          for (final plan in ['smitten', 'devoted', 'evermore']) twelveMonths(plannedPrices, plan),
+          for (final plan in ['plus', 'pro', 'lifetime']) twelveMonths(plannedPrices, plan),
         ],
         ['₹1,188', '₹2,148', null],
       );
@@ -3283,8 +3281,8 @@ void main() {
 
     testWidgets('never sell what someone already has', (tester) async {
       final running = Access(
-        level: PlanLevel.devoted,
-        plan: 'devoted',
+        level: PlanLevel.pro,
+        plan: 'pro',
         source: 'OWN',
         state: 'ACTIVE',
         until: DateTime(2030),
@@ -3296,18 +3294,18 @@ void main() {
       final tap = tapper(tester);
       expect(find.text('Your plan'), findsOneWidget, reason: 'begins with it');
       expect(find.byType(FloatingBar), findsNothing);
-      await tap(find.byKey(const ValueKey('plan-smitten')));
+      await tap(find.byKey(const ValueKey('plan-plus')));
       expect(find.byType(FloatingBar), findsNothing);
-      await tap(find.byKey(const ValueKey('plan-evermore')));
-      expect(find.byKey(const ValueKey('buy-evermore_lifetime')), findsOneWidget, reason: 'the one that never ends');
+      await tap(find.byKey(const ValueKey('plan-lifetime')));
+      expect(find.byKey(const ValueKey('buy-lifetime')), findsOneWidget, reason: 'the one that never ends');
       await close(tester);
 
       // Through a partner there is nothing to buy at all.
-      const shared = Access(level: PlanLevel.devoted, plan: 'devoted', source: 'PARTNER', billing: 'SANDBOX');
+      const shared = Access(level: PlanLevel.pro, plan: 'pro', source: 'PARTNER', billing: 'SANDBOX');
       await open(tester, paired(pair()), '/plans', access: shared);
       await tester.pumpAndSettle();
       expect(find.text('Included through your partner'), findsOneWidget);
-      await tap(find.byKey(const ValueKey('plan-evermore')));
+      await tap(find.byKey(const ValueKey('plan-lifetime')));
       expect(find.byType(FloatingBar), findsNothing);
       await close(tester);
     });
@@ -3317,7 +3315,7 @@ void main() {
       await open(tester, paired(pair()), '/plans', access: shop);
       await tester.pumpAndSettle();
       final server = _container.read(accessProvider.notifier) as _NoShop;
-      final buy = find.byKey(const ValueKey('buy-smitten_monthly'));
+      final buy = find.byKey(const ValueKey('buy-plus_monthly'));
 
       // Nobody can say whether there is a plan already, so nothing is sold.
       await tester.tap(buy);
@@ -3333,11 +3331,11 @@ void main() {
       expect(find.text('Test purchase'), findsOneWidget);
       await tester.tap(find.text('Get Plus').last);
       await tester.pumpAndSettle();
-      expect(server.bought, ['smitten_monthly']);
+      expect(server.bought, ['plus_monthly']);
 
       server.really = const Access(
-        level: PlanLevel.smitten,
-        plan: 'smitten',
+        level: PlanLevel.plus,
+        plan: 'plus',
         source: 'PARTNER',
         billing: 'SANDBOX',
         prices: prices,

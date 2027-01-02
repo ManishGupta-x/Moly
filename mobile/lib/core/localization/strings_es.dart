@@ -1279,16 +1279,16 @@ class StringsEs extends Strings {
       'Todo lo que los une es gratis para ambas partes. Los planes solo añaden más formas de decorar.';
 
   @override
-  String get planFond => 'Free';
+  String get planNameFree => 'Free';
 
   @override
-  String get planSmitten => 'Plus';
+  String get planNamePlus => 'Plus';
 
   @override
-  String get planDevoted => 'Pro';
+  String get planNamePro => 'Pro';
 
   @override
-  String get planEvermore => 'Lifetime';
+  String get planNameLifetime => 'Lifetime';
 
   @override
   String get planFree => 'Sin pagar nada';

@@ -227,7 +227,7 @@ Newest first. Each entry says what was decided, why, and when to look at it agai
 
 **D30 · Plans are called Free, Plus, Pro and Lifetime (2026-12-30).** Asked for by the owner, in place of Fond, Smitten, Devoted and Evermore: these say by themselves which one holds more, and which one is paid once.
 
-- *The ids stay* `fond`, `smitten`, `devoted` and `evermore`. The server, its database and the offers go by them, and nobody sees them.
+- *The same names inside* since 2027-01-02: `free`, `plus`, `pro`, `lifetime`. The ids used to stay `fond`, `smitten`, `devoted` and `evermore`. The owner saw them while setting up the shop and didn't want them, and the names of products in a store can never be changed later.
 - *Prices* are shown before anything is on sale: ₹99 a month or ₹949 a year for Plus, ₹179 or ₹1,699 for Pro, ₹4,999 once for Lifetime. The test shop has the same ones, and the page says that they may change. *Still open: the owner's yes to the amounts.*
 - *A year* is 20% off twelve months, as the owner asked, rounded to a price that ends in 99 or 49. The app works out "Save 20%" from the prices it shows, so it stays true when a shop has other ones. In front of a year's price stands what twelve single months cost, crossed out. That is a price anyone can really pay, not a made-up one.
 - *Once a shop is connected*, only its own prices show, in the buyer's currency. A planned price never stands next to a button that buys.

@@ -1273,16 +1273,16 @@ class StringsTr extends Strings {
       'Sizi bağlayan her şey ikiniz için de ücretsiz. Planlar yalnızca daha çok süsleme yolu ekler.';
 
   @override
-  String get planFond => 'Free';
+  String get planNameFree => 'Free';
 
   @override
-  String get planSmitten => 'Plus';
+  String get planNamePlus => 'Plus';
 
   @override
-  String get planDevoted => 'Pro';
+  String get planNamePro => 'Pro';
 
   @override
-  String get planEvermore => 'Lifetime';
+  String get planNameLifetime => 'Lifetime';
 
   @override
   String get planFree => 'Ödeme yok';

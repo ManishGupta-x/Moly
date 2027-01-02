@@ -38,7 +38,7 @@ public class Plans {
 
 	public Level level(UUID userId) {
 		return purchases(userId).stream().filter(this::unlocks).map(p -> offer(p).level()).max(Comparator.naturalOrder())
-				.orElse(Level.FOND);
+				.orElse(Level.FREE);
 	}
 
 	/** Null for everything that is free. */
@@ -62,12 +62,12 @@ public class Plans {
 		// Without access the latest own purchase explains why: still pending, over, or refunded.
 		var shown = best.or(() -> all.stream().filter(Purchase::own).max(Comparator.comparing(Purchase::toldAt)));
 		if (shown.isEmpty()) {
-			return new PlanView(Level.FOND, "fond", "NONE", "NONE", null, null, billing, prices);
+			return new PlanView(Level.FREE, "free", "NONE", "NONE", null, null, billing, prices);
 		}
 		var mine = shown.get();
 		if (best.isEmpty()) {
 			var state = mine.state().unlocks() ? State.EXPIRED : mine.state();
-			return new PlanView(Level.FOND, "fond", "NONE", state.name(), mine.offer(), null, billing, prices);
+			return new PlanView(Level.FREE, "free", "NONE", state.name(), mine.offer(), null, billing, prices);
 		}
 		return new PlanView(offer(mine).level(), offer(mine).plan(), "OWN", mine.state().name(), mine.offer(), mine.expiresAt(),
 				billing, prices);
@@ -131,7 +131,7 @@ public class Plans {
 	}
 
 	/**
-	 * @param plan      {@code fond}, {@code smitten}, {@code devoted} or {@code evermore}
+	 * @param plan      {@code free}, {@code plus}, {@code pro} or {@code lifetime}
 	 * @param source    {@code OWN}, {@code PARTNER} or {@code NONE}
 	 * @param state     what the store says about the own purchase, or {@code NONE}
 	 * @param expiresAt until when a phone may rely on this without asking again. Null when it never ends

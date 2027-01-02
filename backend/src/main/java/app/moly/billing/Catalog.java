@@ -15,12 +15,12 @@ public record Catalog(Map<String, Offer> offers, Map<String, Level> outfits, Hea
 
 	/** What a plan unlocks. Each level includes the ones before it. */
 	public enum Level {
-		@JsonProperty("fond")
-		FOND,
-		@JsonProperty("smitten")
-		SMITTEN,
-		@JsonProperty("devoted")
-		DEVOTED
+		@JsonProperty("free")
+		FREE,
+		@JsonProperty("plus")
+		PLUS,
+		@JsonProperty("pro")
+		PRO
 	}
 
 	/** @param period {@code month}, {@code year} or {@code lifetime} */

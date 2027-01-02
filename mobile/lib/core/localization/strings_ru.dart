@@ -1307,16 +1307,16 @@ class StringsRu extends Strings {
   String get plansBody => 'Всё, что вас связывает, бесплатно для обоих. Тарифы лишь добавляют украшений.';
 
   @override
-  String get planFond => 'Free';
+  String get planNameFree => 'Free';
 
   @override
-  String get planSmitten => 'Plus';
+  String get planNamePlus => 'Plus';
 
   @override
-  String get planDevoted => 'Pro';
+  String get planNamePro => 'Pro';
 
   @override
-  String get planEvermore => 'Lifetime';
+  String get planNameLifetime => 'Lifetime';
 
   @override
   String get planFree => 'Платить не нужно';

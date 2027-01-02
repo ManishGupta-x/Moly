@@ -1272,16 +1272,16 @@ class StringsId extends Strings {
   String get plansBody => 'Semua yang menghubungkan kalian gratis untuk berdua. Paket hanya menambah cara menghias.';
 
   @override
-  String get planFond => 'Free';
+  String get planNameFree => 'Free';
 
   @override
-  String get planSmitten => 'Plus';
+  String get planNamePlus => 'Plus';
 
   @override
-  String get planDevoted => 'Pro';
+  String get planNamePro => 'Pro';
 
   @override
-  String get planEvermore => 'Lifetime';
+  String get planNameLifetime => 'Lifetime';
 
   @override
   String get planFree => 'Tidak perlu bayar';

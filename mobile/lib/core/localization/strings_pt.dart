@@ -1273,16 +1273,16 @@ class StringsPt extends Strings {
   String get plansBody => 'Tudo o que une vocês é grátis para os dois. Os planos só trazem mais jeitos de decorar.';
 
   @override
-  String get planFond => 'Free';
+  String get planNameFree => 'Free';
 
   @override
-  String get planSmitten => 'Plus';
+  String get planNamePlus => 'Plus';
 
   @override
-  String get planDevoted => 'Pro';
+  String get planNamePro => 'Pro';
 
   @override
-  String get planEvermore => 'Lifetime';
+  String get planNameLifetime => 'Lifetime';
 
   @override
   String get planFree => 'Nada a pagar';

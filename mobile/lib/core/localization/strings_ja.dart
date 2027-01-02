@@ -1263,16 +1263,16 @@ class StringsJa extends Strings {
   String get plansBody => '二人をつなぐものはすべて、どちらも無料です。プランはかざり方を増やすだけです。';
 
   @override
-  String get planFond => 'Free';
+  String get planNameFree => 'Free';
 
   @override
-  String get planSmitten => 'Plus';
+  String get planNamePlus => 'Plus';
 
   @override
-  String get planDevoted => 'Pro';
+  String get planNamePro => 'Pro';
 
   @override
-  String get planEvermore => 'Lifetime';
+  String get planNameLifetime => 'Lifetime';
 
   @override
   String get planFree => 'お支払いなし';

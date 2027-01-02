@@ -83,7 +83,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
   /// The plan that a look belongs to.
   static PlanLevel _needed(WidgetLook look) {
     final design = Catalog.widgets.firstWhere((d) => d.id == look.design, orElse: () => Catalog.widgets.first).level;
-    final color = Catalog.themes[look.color] ?? PlanLevel.fond;
+    final color = Catalog.themes[look.color] ?? PlanLevel.free;
     return design.index > color.index ? design : color;
   }
 

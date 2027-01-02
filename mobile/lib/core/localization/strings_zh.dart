@@ -1262,16 +1262,16 @@ class StringsZh extends Strings {
   String get plansBody => '让你们相连的一切，对双方都免费。方案只是增加更多装扮方式。';
 
   @override
-  String get planFond => 'Free';
+  String get planNameFree => 'Free';
 
   @override
-  String get planSmitten => 'Plus';
+  String get planNamePlus => 'Plus';
 
   @override
-  String get planDevoted => 'Pro';
+  String get planNamePro => 'Pro';
 
   @override
-  String get planEvermore => 'Lifetime';
+  String get planNameLifetime => 'Lifetime';
 
   @override
   String get planFree => '无需付费';
