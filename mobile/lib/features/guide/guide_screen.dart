@@ -103,74 +103,111 @@ class _GuideScreenState extends ConsumerState<GuideScreen> with SingleTickerProv
       canPop: _page == 0,
       onPopInvokedWithResult: (popped, _) => popped ? null : _go(_page - 1),
       child: Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Column(
-                children: [
-                  SizedBox(
-                    height: 50,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceSm),
-                      child: Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        // The last page has its own way out.
-                        child: IgnorePointer(
-                          ignoring: last,
-                          child: ExcludeSemantics(
-                            excluding: last,
-                            child: AnimatedOpacity(
-                              opacity: last ? 0 : 1,
-                              duration: context.feedback,
-                              child: MediaQuery.withClampedTextScaling(
-                                maxScaleFactor: 1.4,
-                                child: TextButton(
-                                  key: const ValueKey('skip'),
-                                  onPressed: _leave,
-                                  child: Text(s.guideSkip),
+        body: Stack(
+          children: [
+            if (iPhone && !context.moly.palette.dark)
+              Positioned.fill(
+                child: AnimatedOpacity(
+                  key: const ValueKey('bright'),
+                  opacity: _page >= look ? 1 : 0,
+                  duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : PageFade.duration,
+                  child: const _Bright(),
+                ),
+              ),
+            SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        height: 50,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceSm),
+                          child: Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            // The last page has its own way out.
+                            child: IgnorePointer(
+                              ignoring: last,
+                              child: ExcludeSemantics(
+                                excluding: last,
+                                child: AnimatedOpacity(
+                                  opacity: last ? 0 : 1,
+                                  duration: context.feedback,
+                                  child: MediaQuery.withClampedTextScaling(
+                                    maxScaleFactor: 1.4,
+                                    child: TextButton(
+                                      key: const ValueKey('skip'),
+                                      onPressed: _leave,
+                                      child: Text(s.guideSkip),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                  Expanded(
-                    child: FadeTransition(
-                      opacity: _soft,
-                      child: PageView(
-                        controller: _pages,
-                        onPageChanged: (page) => setState(() => _page = page),
-                        children: pages,
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(MolyTokens.spaceLg, 14, MolyTokens.spaceLg, MolyTokens.spaceMd),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: MolyTokens.spaceMd,
-                      children: [
-                        _Dots(at: _page, of: pages.length),
-                        MolyButton(
-                          last
-                              ? (onward ? s.guideOpen : s.done)
-                              : _page == look
-                              ? s.guideHow
-                              : s.guideNext,
-                          key: const ValueKey('next'),
-                          onPressed: () async =>
-                              last ? _leave(to: onward ? '/widgets' : null) : unawaited(_go(_page + 1)),
+                      Expanded(
+                        child: FadeTransition(
+                          opacity: _soft,
+                          child: PageView(
+                            controller: _pages,
+                            onPageChanged: (page) => setState(() => _page = page),
+                            children: pages,
+                          ),
                         ),
-                      ],
-                    ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          MolyTokens.spaceLg,
+                          14,
+                          MolyTokens.spaceLg,
+                          MolyTokens.spaceMd,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: MolyTokens.spaceMd,
+                          children: [
+                            _Dots(at: _page, of: pages.length),
+                            MolyButton(
+                              last
+                                  ? (onward ? s.guideOpen : s.done)
+                                  : _page == look
+                                  ? s.guideHow
+                                  : s.guideNext,
+                              key: const ValueKey('next'),
+                              onPressed: () async =>
+                                  last ? _leave(to: onward ? '/widgets' : null) : unawaited(_go(_page + 1)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
-          ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Behind the phones. Their screens are pink, and would disappear on the strong ground of the other pages.
+class _Bright extends StatelessWidget {
+  const _Bright();
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = context.colors.surface;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color.lerp(surface, Colors.white, 0.55)!, surface],
         ),
       ),
     );

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui' show ColorSpace;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'swipe_back.dart';
 import 'tokens.g.dart';
+import 'vivid.dart';
 
 /// Moly-specific roles that Material has no slot for. Screens read them with `context.moly`.
 @immutable
@@ -36,11 +38,7 @@ class MolyStyle extends ThemeExtension<MolyStyle> {
   final (Color, Color) button;
 
   /// The main colour, a little brighter. For signs, not for words.
-  Color get heart {
-    if (_isRosy(palette)) return _roseBottom;
-    final color = HSLColor.fromColor(palette.primary);
-    return palette.dark ? palette.primary : color.withLightness(min(1, color.lightness + 0.14)).toColor();
-  }
+  Color get heart => molyHeart(palette);
 
   /// Darker than [heart], for a thin sign on a pale ground. Rosy themes have it from the owner's drawing.
   Color get berry => fill == _roseFill ? _berry : fill;
@@ -88,7 +86,16 @@ extension MolyContext on BuildContext {
 }
 
 double contrast(Color a, Color b) {
-  final (x, y) = (a.computeLuminance(), b.computeLuminance());
+  // Flutter itself weighs every colour like an ordinary one. In the full range red counts more, and green less.
+  double light(Color c) {
+    if (c.colorSpace != ColorSpace.displayP3) return c.computeLuminance();
+    final [r, g, b] = [
+      for (final v in [c.r, c.g, c.b]) v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4),
+    ];
+    return 0.2290 * r + 0.6917 * g + 0.0793 * b;
+  }
+
+  final (x, y) = (light(a), light(b));
   return ((x > y ? x : y) + 0.05) / ((x > y ? y : x) + 0.05);
 }
 
@@ -122,12 +129,14 @@ TextStyle phoneFont(TextStyle style) {
   );
 }
 
-/// The palette's panel colour, only livelier. In the dark it is calm enough as it is.
+/// The palette's panel colour, only livelier, and in the full range. In the dark it is calm enough as it is.
 Color molyGlow(MolyPalette palette) {
   if (palette.dark) return palette.secondary;
   if (palette.id == 'blush') return _blushGlow;
   final color = HSLColor.fromColor(palette.secondary);
-  return color.withSaturation(min(1, color.saturation * 1.4)).withLightness(color.lightness - 0.01).toColor();
+  return Vivid.like(
+    color.withSaturation(min(1, color.saturation * 1.4)).withLightness(color.lightness - 0.01).toColor(),
+  );
 }
 
 /// The top of a main button: as much lighter than its bottom as its words allow.
@@ -146,22 +155,29 @@ bool _isRosy(MolyPalette palette) {
   return !palette.dark && hue > 325 && hue < 350;
 }
 
-const _roseTop = Color(0xFFFF116E);
-const _roseBottom = Color(0xFFF2005E);
+const _roseTop = Vivid(0xFFFF126E);
+const _roseBottom = Vivid(0xFFF6005C);
 
 /// Deep enough for small words on it.
-const _roseFill = Color(0xFFE20050);
+const _roseFill = Vivid(0xFFDF005C);
 
-const _berry = Color(0xFFC02756);
+const _berry = Vivid(0xFFC40043);
 
 /// Blush's red, for words and lines on a light ground.
-const _raspberry = Color(0xFFB40038);
+const _raspberry = Color(0xFFA2003E);
 
 /// Behind everything in Blush. As strong as the red words on it allow.
-const _blushGlow = Color(0xFFFFBFD0);
+const _blushGlow = Vivid(0xFFFFAAC6);
 
 /// The palette's main colour, for words and lines. Blush has it from the owner's later design.
 Color molyPrimary(MolyPalette palette) => palette.id == 'blush' ? _raspberry : palette.primary;
+
+/// The same, a little brighter. For signs, not for words.
+Color molyHeart(MolyPalette palette) {
+  if (_isRosy(palette)) return _roseBottom;
+  final color = HSLColor.fromColor(palette.primary);
+  return palette.dark ? palette.primary : Vivid.like(color.withLightness(min(1, color.lightness + 0.14)).toColor());
+}
 
 /// The theme for one palette. Blush is the approved look, all others follow the same rules.
 ThemeData molyTheme(MolyPalette palette, {Color? accent}) {

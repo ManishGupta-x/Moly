@@ -12,6 +12,7 @@ import '../../core/state/appearance.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../core/theme/vivid.dart';
 import '../../shared/components/live_time.dart';
 import '../../shared/components/moly_page.dart';
 import '../../shared/components/moments.dart';
@@ -156,7 +157,7 @@ class _MomentsScreenState extends ConsumerState<MomentsScreen> {
                               FilteringTextInputFormatter.digitsOnly,
                               LengthLimitingTextInputFormatter(4),
                             ],
-                            decoration: InputDecoration(labelText: s.customMinutes, fillColor: _quiet(context)),
+                            decoration: InputDecoration(labelText: s.customMinutes, fillColor: _quiet(context).plain),
                           ),
                         ),
                       if (chosen != null)

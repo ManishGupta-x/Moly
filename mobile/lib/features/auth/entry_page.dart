@@ -8,6 +8,7 @@ import '../../core/localization/strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/swipe_back.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../core/theme/vivid.dart';
 import '../../shared/components/liveliness.dart';
 import '../../shared/components/moly_page.dart';
 import 'progress_track.dart';
@@ -16,7 +17,7 @@ import 'progress_track.dart';
 abstract final class EntryColors {
   static const ink = Color(0xFF2E2324);
   static const quiet = Color(0xFF6A5359);
-  static const edge = Color(0xFFFCBCCE);
+  static const edge = Vivid(0xFFFFA7C3);
 }
 
 const _ink = EntryColors.ink;
@@ -121,7 +122,7 @@ class EntryPage extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     stops: [0, 0.5, 0.7, 1],
-                    colors: [Color(0xFFFFAED5), Color(0xFFFFDFEC), Color(0xFFFFF2F8), Colors.white],
+                    colors: [Vivid(0xFFFF93CD), Vivid(0xFFFFD3E7), Vivid(0xFFFFEEF7), Colors.white],
                   ),
                 ),
               ),

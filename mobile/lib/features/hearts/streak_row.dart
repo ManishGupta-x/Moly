@@ -7,6 +7,7 @@ import '../../core/state/appearance.dart';
 import '../../core/state/hearts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../core/theme/vivid.dart';
 import 'collecting.dart';
 import 'hearts_parts.dart';
 
@@ -93,7 +94,7 @@ class SmallWeek extends StatelessWidget {
       spacing: 3,
       children: [
         for (var i = 1; i < 7; i++)
-          Icon(Icons.favorite_rounded, size: 12, color: context.moly.heart.withValues(alpha: i <= day ? 1 : 0.24)),
+          VividIcon(Icons.favorite_rounded, size: 12, color: context.moly.heart.withValues(alpha: i <= day ? 1 : 0.24)),
         const SizedBox(width: 1),
         const HeartsPicture('assets/hearts/gift.webp', size: 21),
       ],

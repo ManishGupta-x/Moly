@@ -60,7 +60,7 @@ struct Notice: Equatable {
         let format = UIGraphicsImageRendererFormat()
         (format.scale, format.opaque) = (1, true)
         let tile = UIGraphicsImageRenderer(size: CGSize(width: 240, height: 240), format: format).jpegData(withCompressionQuality: 0.9) { canvas in
-            UIColor(red: 1, green: 0.84, blue: 0.89, alpha: 1).setFill()
+            UIColor(displayP3Red: 1, green: 0.784, blue: 0.867, alpha: 1).setFill()
             canvas.fill(CGRect(x: 0, y: 0, width: 240, height: 240))
             partner.draw(in: CGRect(x: -52, y: 4, width: 344, height: 344))
         }

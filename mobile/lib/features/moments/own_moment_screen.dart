@@ -268,7 +268,7 @@ class _Sign extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(MolyTokens.radiusButton),
-          border: Border.all(color: selected ? context.colors.primary : Colors.transparent, width: 2.5),
+          border: Border.all(color: selected ? context.moly.fill : Colors.transparent, width: 2.5),
         ),
         child: LivelyThing(sways: selected, child: child),
       ),

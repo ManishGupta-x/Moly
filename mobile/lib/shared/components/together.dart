@@ -8,6 +8,7 @@ import '../../core/model/models.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../core/theme/vivid.dart';
 import 'live_time.dart';
 import 'moly_character.dart';
 import 'moments.dart';
@@ -68,7 +69,7 @@ class TogetherSign extends ConsumerWidget {
               children: [
                 Transform.rotate(
                   angle: 0.17, // like the one in the name
-                  child: Icon(
+                  child: VividIcon(
                     today.years > 0 && today.days == 0 ? Icons.cake_rounded : Icons.favorite_rounded,
                     size: 17,
                     color: context.moly.heart,
@@ -211,7 +212,7 @@ class _AnniversaryDialogState extends State<_AnniversaryDialog> {
               mainAxisAlignment: MainAxisAlignment.center,
               spacing: 6,
               children: [
-                Icon(Icons.favorite_rounded, size: 20, color: context.moly.heart),
+                VividIcon(Icons.favorite_rounded, size: 20, color: context.moly.heart),
                 Text(
                   togetherShort(s, time) ?? s.today,
                   style: context.text.titleMedium!.copyWith(fontWeight: FontWeight.w700),

@@ -10,6 +10,7 @@ import '../../core/state/hearts.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../core/theme/vivid.dart';
 import '../../shared/components/moly_character.dart';
 import '../../shared/components/moly_page.dart';
 import '../../shared/components/moments.dart';
@@ -44,7 +45,7 @@ class CollectionScreen extends ConsumerWidget {
                 key: const ValueKey('item-you'),
                 name: s.you,
                 picture: MolyCharacter(look: look.without('avatar')),
-                ground: Color.alphaBlend(context.moly.heart.withValues(alpha: 0.14), context.colors.secondary),
+                ground: context.moly.heart.withValues(alpha: 0.14).over(context.colors.secondary),
                 tag: OwnTag(self ? s.itemWorn : s.itemOwned, strong: self),
                 onTap: self ? () {} : () => unawaited(asMyself()),
               ),

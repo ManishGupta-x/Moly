@@ -59,7 +59,7 @@ class ScenePainter(private val context: Context, private val design: Design, pri
     /** Keeps how light every spot is and gives it the hue of [color]. The same numbers as _Recoloured in Dart. */
     private fun recolour(color: Color): ColorMatrixColorFilter {
         val light = 0.3f * color.red + 0.59f * color.green + 0.11f * color.blue
-        val lively = 1 + LIVELIER / maxOf(
+        val lively = 0.8f + LIVELIER / maxOf(
             0.05f,
             maxOf(color.red, color.green, color.blue) - minOf(color.red, color.green, color.blue),
         )

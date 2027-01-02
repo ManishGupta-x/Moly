@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/localization/strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../core/theme/vivid.dart';
 import '../../shared/components/sections.dart';
 
 /// One step on the way to a widget: a picture of the real phone, where to tap on it, and a few words.
@@ -485,7 +486,7 @@ class _Waves extends CustomPainter {
   /// For a small picture.
   final bool fine;
 
-  static const _pink = Color(0xFFF70868);
+  static const _pink = Vivid(0xFFFF0054);
 
   @override
   void paint(Canvas canvas, Size size) {

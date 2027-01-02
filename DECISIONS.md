@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D60 · The iPhone's full range of colors, and an icon that stands out (2027-01-02).** Asked for by the owner: on the Mac the pink was right, on the phone everything looked faded. Goes on from D27.
+- *Why it looked faded.* The Mac's display was still set to Generic RGB, and the simulator reads the app's colors as P3. Both make them stronger than an iPhone does, which shows ordinary colors (sRGB) as they are. A button that the iPhone showed as EA376F (in P3) was FB005B on the Mac.
+- *What changed.* An iPhone's screen can show more than ordinary colors, and Flutter draws in that range (Display P3) on a real iPhone anyway. Nothing of Moly used it. Now buttons, hearts, the ground of every page and all plain widgets do (`Vivid` in `vivid.dart`). Their numbers are what the owner saw, with a little more pink, because the buttons turned red on the way. All twelve themes went along: `theme.json` stays as it was, and `generate.mjs` makes the stronger colors from it.
+- *Words* only exist in the ordinary range in Flutter, and so do the signs of an `Icon`. Hearts are painted instead (`VividIcon`). On the stronger ground of Blush the red words became a little darker, #A2003E, so that they keep a contrast of 4.5.
+- *Pictures* say themselves that they are P3. Rooms, drawings and widgets go half of the way to what the owner saw: all of it would cost a room its details. People and their clothes stay as they are, because skin would turn orange.
+- *The icon* keeps its drawing: the same heart on the same soft pink, both much stronger, and the heart 4% larger. The opening and the heart in the app go with it.
+- *The tutorial's pages with phones are bright now*, like the store pictures. The pink screens disappeared on the stronger ground.
+- *Android* shows the nearest ordinary colors, which are stronger than before too. Its icon has the same numbers as ordinary colors.
+- *A simulator can't show any of this.* Flutter leaves the full range out there. To judge a color, look at a real iPhone.
+
 **D59 · The tutorial looks like the store pictures (2027-01-02).** Asked for by the owner. Changes D45.
 - *A soft pink Home Screen* in all iPhone pictures instead of Apple's brown one, and only a few apps on it.
 - *A boy and a girl, always.* The first page used to show the two who were looking, and some couples chose the same character. Now it is the same pair as in every other picture there, Mia and Leo. Everywhere else people still see themselves.

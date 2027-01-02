@@ -166,6 +166,21 @@ def strong(picture):
     return Image.fromarray((px * 255).round().astype(np.uint8), picture.mode)
 
 
+def full_range():
+    """What a picture says to have its colours read in the full range of an iPhone's screen (Display P3). The app's icon has it."""
+    return Image.open(SRC / "app-icon.png").info["icc_profile"]
+
+
+def vivid(picture, way=0.5):
+    """The same numbers in the full range, and from there half of the way to what the owner saw (D60). All of it would cost a room
+    its details. People and their clothes go none of the way: skin would turn orange. Save with icc_profile=full_range()."""
+    px = np.asarray(picture).astype(float) / 255
+    c = px[..., :3]
+    light = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    px[..., :3] = c + (np.clip(light @ TO_GENERIC.T, 0, 1) ** (1 / 1.8) - c) * way
+    return Image.fromarray((px * 255).round().astype(np.uint8), picture.mode)
+
+
 def shared_art():
     """Everything that isn't a character pose."""
     images = ROOT / "mobile/assets/images"
@@ -176,14 +191,18 @@ def shared_art():
     for path in [SRC / "room.png", *SRC.glob("*-room.png")]:
         name = names.get(path.stem, path.stem.removesuffix("-room"))
         room = Image.open(path).convert("RGB").resize((1080, 1256), Image.LANCZOS)
-        (strong(room) if name == "blush" else room).save(images / f"room_{name}.webp", quality=90 if name == "blush" else 86)
+        vivid(strong(room) if name == "blush" else room).save(images / f"room_{name}.webp", quality=90 if name == "blush" else 87, icc_profile=full_range())
     for kind, size in (("corner", 160), ("pattern", 512)):
         for path in SRC.glob(f"{kind}-*.png"):
             name = path.stem.split("-")[1].replace("star", "starglow")
             picture = Image.open(path).convert("RGBA" if kind == "corner" else "RGB").resize((size, size), Image.LANCZOS)
-            (strong(picture) if kind == "pattern" else picture).save(images / f"{kind}_{name}.webp", quality=90)
+            if kind == "pattern":  # becomes part of a character
+                strong(picture).save(images / f"{kind}_{name}.webp", quality=90)
+            else:
+                vivid(picture).save(images / f"{kind}_{name}.webp", quality=90, icc_profile=full_range())
     for path in SRC.glob("icon-*.png"):
-        strong(Image.open(path).convert("RGBA").resize((160, 160), Image.LANCZOS)).save(images / f"{path.stem.replace('-', '_')}.webp", quality=90)
+        drawing = vivid(strong(Image.open(path).convert("RGBA").resize((160, 160), Image.LANCZOS)))
+        drawing.save(images / f"{path.stem.replace('-', '_')}.webp", quality=90, icc_profile=full_range())
 
     moment_pictures()
     waving_bear()
@@ -216,16 +235,16 @@ def moment_pictures():
                  "watching", "unwell", "travelling", "gaming", "none"):
         own = SRC / f"moment-{name}.png"
         picture = Image.open(own if own.exists() else SRC / f"icon-{name}.png").convert("RGBA")
-        strong(picture.resize((192, 192), Image.LANCZOS)).save(ROOT / f"mobile/assets/images/moment_{name}.webp", quality=90)
-        strong(picture.resize((132, 132), Image.LANCZOS)).save(ROOT / f"mobile/ios/MolyWidget/Assets.xcassets/moment_{name}.imageset/moment_{name}.png")
+        for size, target in ((192, f"mobile/assets/images/moment_{name}.webp"), (132, f"mobile/ios/MolyWidget/Assets.xcassets/moment_{name}.imageset/moment_{name}.png")):
+            vivid(strong(picture.resize((size, size), Image.LANCZOS))).save(ROOT / target, quality=90, icc_profile=full_range())
 
 
 def waving_bear():
     """Says hi on the widget's button. Wider than high, so it is cut from the square icon."""
     icon = Image.open(SRC / "icon-hi.png").convert("RGBA")
-    bear = strong(icon.crop((0, round(icon.height * 0.19), icon.width, round(icon.height * 0.81))).resize((200, 124), Image.LANCZOS))
-    bear.save(ROOT / "mobile/assets/images/gesture_hi.webp", quality=90)
-    bear.save(ROOT / "mobile/ios/MolyWidget/Assets.xcassets/gesture_hi.imageset/gesture_hi.png")
+    bear = vivid(strong(icon.crop((0, round(icon.height * 0.19), icon.width, round(icon.height * 0.81))).resize((200, 124), Image.LANCZOS)))
+    bear.save(ROOT / "mobile/assets/images/gesture_hi.webp", quality=90, icc_profile=full_range())
+    bear.save(ROOT / "mobile/ios/MolyWidget/Assets.xcassets/gesture_hi.imageset/gesture_hi.png", icc_profile=full_range())
 
 
 def welcome_couple():
@@ -238,12 +257,14 @@ def welcome_couple():
     picture = Image.new("RGBA", (wide, high), "#C9809F")
     picture.putalpha(shade.filter(ImageFilter.GaussianBlur(22)))
     picture.alpha_composite(couple, (left, 0))
-    strong(picture.resize((926, 926 * high // wide), Image.LANCZOS)).save(ROOT / "mobile/assets/images/couple.webp", quality=90)
+    vivid(strong(picture.resize((926, 926 * high // wide), Image.LANCZOS)), way=0).save(ROOT / "mobile/assets/images/couple.webp", quality=90, icc_profile=full_range())
 
 
 def launcher_icons():
-    """The app's own icon, from app-icon.png, and its heart alone, from moly-heart.png. Both are drawn as .svg next to them."""
+    """The app's own icon, from app-icon.png, and its heart alone, from moly-heart.png. Both are drawn as .svg next to them, with
+    numbers for the full range. Android's icons take the same numbers for ordinary colours, which keeps the shine smooth."""
     icon = Image.open(SRC / "app-icon.png").convert("RGB")
+    icon.info.clear()  # says that its colours are in the full range, which Android's icons should not
     # Adaptive icons show the middle 72 of 108 units. The border continues the edges, so that the whole picture is in the middle.
     wide = Image.fromarray(np.pad(np.asarray(icon), ((icon.height // 4,) * 2, (icon.width // 4,) * 2, (0, 0)), "edge"))
     for density, px in {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}.items():
@@ -256,13 +277,14 @@ def launcher_icons():
     for entry in json.loads((icons / "Contents.json").read_text())["images"]:
         if "filename" in entry:
             px = round(float(entry["size"].split("x")[0]) * float(entry.get("scale", "1x")[:-1]))
-            icon.resize((px, px), Image.LANCZOS).save(icons / entry["filename"])
+            icon.resize((px, px), Image.LANCZOS).save(icons / entry["filename"], icc_profile=full_range())
+    icon.resize((180, 180), Image.LANCZOS).save(ROOT / "mobile/assets/images/app_icon.png", icc_profile=full_range())
 
     heart = Image.open(SRC / "moly-heart.png").convert("RGBA")
     launch = "mobile/ios/Runner/Assets.xcassets/LaunchHeart.imageset/LaunchHeart"  # 96 points, like the heart on the splash screen
     for target, px in {"mobile/assets/images/icon_moly.webp": 360, "mobile/ios/MolyWidget/Assets.xcassets/widget_neutral.imageset/widget_neutral.png": 252,
                        f"{launch}.png": 96, f"{launch}@2x.png": 192, f"{launch}@3x.png": 288}.items():
-        heart.resize((px, px), Image.LANCZOS).save(ROOT / target, quality=90)
+        heart.resize((px, px), Image.LANCZOS).save(ROOT / target, quality=92, icc_profile=full_range())
 
 
 def widget_scenes():
@@ -290,13 +312,13 @@ def widget_scenes():
     ios = ROOT / "mobile/ios/MolyWidget/Assets.xcassets"
     app.mkdir(parents=True, exist_ok=True)
     for name, picture in pictures.items():
-        small = strong(picture.resize((1000, 500), Image.LANCZOS))
+        small = vivid(strong(picture.resize((1000, 500), Image.LANCZOS)))
         if name.endswith("_back"):
             small = small.convert("RGB")
-        small.save(app / f"{name}.webp", quality=90)
+        small.save(app / f"{name}.webp", quality=90, icc_profile=full_range())
         folder = ios / f"widget_{name}.imageset"  # WidgetKit refuses large pictures, 1000 x 500 is well inside its limit
         folder.mkdir(parents=True, exist_ok=True)
-        small.save(folder / "picture.png", optimize=True)
+        small.save(folder / "picture.png", optimize=True, icc_profile=full_range())
         info = {"images": [{"filename": "picture.png", "idiom": "universal"}], "info": {"author": "xcode", "version": 1}}
         (folder / "Contents.json").write_text(json.dumps(info, indent=2) + "\n", encoding="utf8", newline="\n")
 

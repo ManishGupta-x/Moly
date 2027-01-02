@@ -34,6 +34,7 @@ import 'package:moly/core/state/wallet.dart';
 import 'package:moly/core/storage/vault.dart';
 import 'package:moly/core/theme/app_theme.dart';
 import 'package:moly/core/theme/tokens.g.dart';
+import 'package:moly/core/theme/vivid.dart';
 import 'package:moly/features/auth/progress_track.dart';
 import 'package:moly/features/guide/guide_steps.dart';
 import 'package:moly/features/hearts/daily_greeting.dart';
@@ -1515,7 +1516,7 @@ void main() {
         final theme = molyTheme(palette);
         final colors = theme.colorScheme;
         final heart = theme.extension<MolyStyle>()!.heart;
-        final tag = Color.alphaBlend(heart.withValues(alpha: 0.12), colors.secondary);
+        final tag = heart.withValues(alpha: 0.12).over(colors.secondary);
         expect(contrast(colors.primary, tag), greaterThanOrEqualTo(4.5), reason: '${palette.id}, price');
         expect(contrast(colors.onSurface, tag), greaterThanOrEqualTo(4.5), reason: '${palette.id}, cost');
         final ground = Color.alphaBlend(colors.onSurface.withValues(alpha: 0.07), colors.secondary);
@@ -1710,6 +1711,20 @@ void main() {
       expect((me.look.choices['base'], partner.look.choices['base']), ('bun', 'kit'));
       await close(tester);
     });
+
+    testWidgets('on an iPhone the page is bright behind the pink phones, and only there', (tester) async {
+      for (final (place, bright) in const [
+        ('?at=0', 0),
+        ('?at=1', 0),
+        ('?at=2', 1),
+        ('?at=3', 1),
+        ('?part=steps', 1),
+      ]) {
+        await open(tester, paired(pair(kinds: all)), '/guide$place');
+        expect(tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('bright'))).opacity, bright, reason: place);
+        await close(tester);
+      }
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
     testWidgets('on an iPhone each of the two phones shows its widget in full', (tester) async {
       for (final size in const [Size(320, 568), Size(375, 667), Size(402, 874), Size(440, 956), Size(1024, 1366)]) {

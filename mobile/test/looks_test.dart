@@ -1,3 +1,6 @@
+import 'dart:math';
+import 'dart:ui' show ColorSpace;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -10,6 +13,7 @@ import 'package:moly/core/state/appearance.dart';
 import 'package:moly/core/state/moly_controller.dart';
 import 'package:moly/core/theme/app_theme.dart';
 import 'package:moly/core/theme/tokens.g.dart';
+import 'package:moly/core/theme/vivid.dart';
 import 'package:moly/shared/components/live_time.dart';
 import 'package:moly/shared/components/together.dart';
 
@@ -196,6 +200,42 @@ void main() {
         appearance.styleAt(DateTime(2026, 12, 29, hour), level);
     expect([at(7), at(8), at(19), at(20)], [night, day, day, night]);
     expect(at(8, PlanLevel.smitten), const Style(), reason: 'a timetable belongs to Pro');
+  });
+
+  test('buttons, hearts and grounds use the full range of an iPhone', () {
+    // How far a colour is from grey, in numbers of the ordinary range. Above 1 no ordinary colour gets there.
+    double strength(Color color) {
+      final c = color.withValues(colorSpace: ColorSpace.extendedSRGB);
+      return max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+    }
+
+    final blush = molyTheme(molyPalettes['blush']!).extension<MolyStyle>()!;
+    for (final color in [blush.button.$1, blush.button.$2, blush.fill, blush.heart]) {
+      expect(strength(color), greaterThan(1));
+    }
+    expect(strength(blush.glow), greaterThan(strength(const Color(0xFFFFBFD0))), reason: 'the ground until 1.0.6');
+    for (final palette in molyPalettes.values.where((p) => !p.dark)) {
+      final theme = molyTheme(palette);
+      expect(theme.extension<MolyStyle>()!.glow.colorSpace, ColorSpace.displayP3, reason: palette.id);
+      // Flutter's own parts mix these with each other, which it only does within one range.
+      for (final color in [theme.colorScheme.surface, theme.colorScheme.secondary, theme.colorScheme.primary]) {
+        expect(color.colorSpace, ColorSpace.sRGB, reason: palette.id);
+      }
+    }
+  });
+
+  testWidgets('a heart is painted, because a written sign would lose the full range', (tester) async {
+    const pink = Vivid(0xFFFF0054);
+    await tester.pumpWidget(
+      const Directionality(
+        textDirection: TextDirection.ltr,
+        child: VividIcon(IconData(0x2665), color: pink),
+      ),
+    );
+    expect(
+      tester.widget<RichText>(find.byType(RichText)).text.style!.foreground!.color.colorSpace,
+      ColorSpace.displayP3,
+    );
   });
 
   test('every theme stays readable, and an own accent that is not is left out', () {

@@ -16,18 +16,18 @@ class Design(
 
 object MolyTokens {
     val palettes = mapOf(
-        "blush" to Palette(0, Color(0xFFFFCBD7), Color(0xFF542339)),
-        "lavender" to Palette(0, Color(0xFFE8CFFF), Color(0xFF35234F)),
-        "sage" to Palette(0, Color(0xFFC3E8C8), Color(0xFF1F3A2B)),
-        "midnight" to Palette(0, Color(0xFF29203D), Color(0xFFF4ECFF)),
-        "picnic" to Palette(1, Color(0xFFFFCFB2), Color(0xFF4E2412)),
-        "cafe" to Palette(1, Color(0xFFC1E0F1), Color(0xFF1D3244)),
-        "rose" to Palette(1, Color(0xFFFFC3DC), Color(0xFF4F1830)),
-        "starglow" to Palette(1, Color(0xFF1D284C), Color(0xFFF3F0E6)),
-        "cherry" to Palette(2, Color(0xFFFFCEDE), Color(0xFF4B1F33)),
-        "ocean" to Palette(2, Color(0xFFB4E6E6), Color(0xFF12363E)),
-        "autumn" to Palette(2, Color(0xFFFFD2A5), Color(0xFF44240F)),
-        "winter" to Palette(2, Color(0xFF1C304A), Color(0xFFEAF2FF)),
+        "blush" to Palette(0, Color(0xFFFFB6CE), Color(0xFF4F102D)),
+        "lavender" to Palette(0, Color(0xFFF0BEFF), Color(0xFF2D1642)),
+        "sage" to Palette(0, Color(0xFF9EE8B6), Color(0xFF042F1E)),
+        "midnight" to Palette(0, Color(0xFF211732), Color(0xFFF6E5FF)),
+        "picnic" to Palette(1, Color(0xFFFFBF98), Color(0xFF481407)),
+        "cafe" to Palette(1, Color(0xFF9FDCF3), Color(0xFF0A2737)),
+        "rose" to Palette(1, Color(0xFFFFA9D8), Color(0xFF4B0325)),
+        "starglow" to Palette(1, Color(0xFF111D3F), Color(0xFFF2ECDE)),
+        "cherry" to Palette(2, Color(0xFFFFBCD8), Color(0xFF450F28)),
+        "ocean" to Palette(2, Color(0xFF7FE4E3), Color(0xFF002B31)),
+        "autumn" to Palette(2, Color(0xFFFFC284), Color(0xFF3D1706)),
+        "winter" to Palette(2, Color(0xFF0B253D), Color(0xFFE0F0FF)),
     )
     val momentPalettes = mapOf("AWAKE" to "blush", "MISSING_YOU" to "blush", "NEED_HUG" to "blush", "SLEEPING" to "midnight", "FOCUSING" to "midnight", "BUSY" to "lavender", "IN_MEETING" to "lavender", "STUDYING" to "lavender", "FREE_FOR_CALL" to "sage", "ON_MY_WAY" to "sage", "TRAVELLING" to "sage", "TAKING_BREAK" to "sage", "THINKING_OF_YOU" to "blush", "LOVE_YOU" to "blush", "EATING" to "sage", "WORKING_OUT" to "sage", "WATCHING" to "lavender", "UNWELL" to "lavender", "GAMING" to "lavender", "OWN" to "blush")
     val designs = listOf(

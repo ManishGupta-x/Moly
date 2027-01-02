@@ -10,6 +10,7 @@ import '../../core/platform/widget_bridge.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../core/theme/vivid.dart';
 import 'live_time.dart';
 import 'moments.dart';
 import 'moly_character.dart';
@@ -246,7 +247,7 @@ class WidgetPicture extends ConsumerWidget {
   /// About what shines through a panel on a dark scene.
   static Color? _dusk(WidgetDesign design) => switch (design.id) {
     'moonlight' => _Panel.dusk,
-    'heart_locket' => const Color(0xFF740836),
+    'heart_locket' => const Vivid(0xFF6B0029),
     _ => null,
   };
 
@@ -321,7 +322,7 @@ class WidgetPicture extends ConsumerWidget {
       SizedBox(width: size * 0.2 + 1.5),
       Transform.rotate(
         angle: 0.17,
-        child: Icon(Icons.favorite_rounded, size: size * 0.92, color: _Hearts.on(ink)),
+        child: VividIcon(Icons.favorite_rounded, size: size * 0.92, color: _Hearts.on(ink)),
       ),
       if (time != null) ...[SizedBox(width: size * 0.2 + 1.5), _line(time, size, 600, ink, height: 1)],
     ],
@@ -525,7 +526,7 @@ class WidgetPicture extends ConsumerWidget {
     padding: const EdgeInsets.symmetric(horizontal: 9),
     height: height,
     decoration: BoxDecoration(
-      color: Color.alphaBlend(Colors.white.withValues(alpha: ink.computeLuminance() > 0.5 ? 0.04 : 0.5), base),
+      color: Colors.white.withValues(alpha: ink.computeLuminance() > 0.5 ? 0.04 : 0.5).over(base),
       borderRadius: BorderRadius.circular(radius ?? height / 2),
     ),
     child: child,
@@ -672,10 +673,10 @@ class _Panel {
   final Color? line, rim;
   final bool _dark;
 
-  Color get tap => _dark ? const Color(0xFFFFB7DA) : fill;
+  Color get tap => _dark ? const Vivid(0xFFFF9FD3) : fill;
 
   /// About what shines through a panel in the moonlight.
-  static const dusk = Color(0xFF69448A);
+  static const dusk = Vivid(0xFF5B2D7C);
 
   static Color _white(double alpha) => Colors.white.withValues(alpha: alpha);
 }
@@ -841,15 +842,15 @@ class _Recoloured extends StatelessWidget {
   final Color? color;
   final Widget child;
 
-  /// Added to how far apart the strongest and the weakest of red, green and blue are. Pale colours gain the most.
+  /// Added to how far apart the strongest and the weakest of red, green and blue are. Pale colours gain the most, strong ones become a little calmer.
   static const _livelier = 0.1;
 
   @override
   Widget build(BuildContext context) {
     if (color == null) return child;
-    final Color(:r, :g, :b) = color!;
+    final Color(:r, :g, :b) = color!.plain;
     final light = 0.3 * r + 0.59 * g + 0.11 * b;
-    final lively = 1 + _livelier / max(0.05, max(r, max(g, b)) - min(r, min(g, b)));
+    final lively = 0.8 + _livelier / max(0.05, max(r, max(g, b)) - min(r, min(g, b)));
     return ColorFiltered(
       colorFilter: ColorFilter.matrix([
         for (final channel in [r, g, b]) ...[0.3, 0.59, 0.11, 0, (channel - light) * lively * 255],
@@ -876,10 +877,10 @@ class _Hearts extends StatelessWidget {
   ];
   static const _square = [(0.88, 0.15, 0.14, 14), (0.09, 0.44, 0.10, -14), (0.94, 0.47, 0.08, 12)];
 
-  static const color = Color(0xFFF70868);
+  static const color = Vivid(0xFFFF0054);
 
   /// Next to words of this colour.
-  static Color on(Color ink) => ink.computeLuminance() > 0.5 ? const Color(0xFFFF9CC9) : color;
+  static Color on(Color ink) => ink.computeLuminance() > 0.5 ? const Vivid(0xFFFF7DBF) : color;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -891,7 +892,11 @@ class _Hearts extends StatelessWidget {
             top: (y - side / 2) * box.maxHeight,
             child: Transform.rotate(
               angle: turn * pi / 180,
-              child: Icon(Icons.favorite_rounded, size: side * box.maxHeight, color: color.withValues(alpha: 0.28)),
+              child: VividIcon(
+                Icons.favorite_rounded,
+                size: side * box.maxHeight,
+                color: color.withValues(alpha: 0.28),
+              ),
             ),
           ),
       ],

@@ -4,6 +4,7 @@ import '../../core/localization/strings.dart';
 import '../../core/model/models.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../core/theme/vivid.dart';
 import 'moly_character.dart';
 
 /// What a notification will look like on an iPhone, with or without the partner.
@@ -68,7 +69,7 @@ class NoticeCard extends StatelessWidget {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(9.5),
                     child: ColoredBox(
-                      color: const Color(0xFFFFD6E3),
+                      color: const Vivid(0xFFFFC8DD),
                       child: SizedBox.square(
                         dimension: 44,
                         // Head and shoulders, like Notice.swift draws them.

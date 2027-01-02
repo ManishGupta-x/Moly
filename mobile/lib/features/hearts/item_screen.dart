@@ -11,6 +11,7 @@ import '../../core/platform/sounds.dart';
 import '../../core/state/hearts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../core/theme/vivid.dart';
 import '../../shared/components/moly_page.dart';
 import '../../shared/components/moments.dart';
 import 'collecting.dart';
@@ -180,7 +181,7 @@ class TintedButton extends StatelessWidget {
     data: ElevatedButtonThemeData(
       style: ElevatedButtonTheme.of(context).style!.copyWith(
         backgroundColor: WidgetStatePropertyAll(
-          Color.alphaBlend(context.moly.heart.withValues(alpha: 0.12), context.colors.secondary),
+          context.moly.heart.withValues(alpha: 0.12).over(context.colors.secondary),
         ),
       ),
     ),
@@ -293,12 +294,12 @@ class AdSign extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: Color.alphaBlend(context.moly.heart.withValues(alpha: 0.14), context.colors.secondary),
+      color: context.moly.heart.withValues(alpha: 0.14).over(context.colors.secondary),
       borderRadius: BorderRadius.circular(size * 0.3),
     ),
     child: SizedBox.square(
       dimension: size,
-      child: Icon(Icons.smart_display_rounded, size: size * 0.58, color: context.colors.primary),
+      child: VividIcon(Icons.smart_display_rounded, size: size * 0.58, color: context.moly.fill),
     ),
   );
 }

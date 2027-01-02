@@ -16,6 +16,7 @@ import '../../core/state/appearance.dart';
 import '../../core/state/hearts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../core/theme/vivid.dart';
 import '../../shared/components/liveliness.dart';
 import '../../shared/components/moly_page.dart';
 import '../../shared/components/moments.dart';
@@ -277,7 +278,7 @@ class _FlyingHeartsState extends State<_FlyingHearts> with SingleTickerProviderS
                           scale: Curves.easeOutBack.transform(min(1, way * 5)),
                           child: heart.look == 0
                               ? HeartsPicture.gem(size: heart.size * 1.25)
-                              : Icon(Icons.favorite_rounded, size: heart.size, color: colors[heart.look - 1]),
+                              : VividIcon(Icons.favorite_rounded, size: heart.size, color: colors[heart.look - 1]),
                         ),
                       ),
                     ),
