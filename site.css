@@ -121,7 +121,7 @@ dialog .emoji .option{display:grid;justify-items:center;font-size:14px;gap:3px}
 .legal a{color:var(--rose);font-weight:600}
 @media(max-width:740px){
   main{flex-direction:column;gap:32px;padding-top:26px}
-  .phone{width:min(88vw, max(307px,39svh),385px)}
+  .phone{width:min(100%, max(307px,39svh),385px)}
   .intro{text-align:center;width:min(96vw,390px);display:flex;flex-direction:column;align-items:center}
   .intro h1{font-size:48px}
   .intro h2{font-size:20px;margin-top:6px}
