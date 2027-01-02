@@ -7,6 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moly/core/model/models.dart';
 import 'package:moly/core/network/api_client.dart';
+import 'package:moly/core/platform/ads.dart';
 import 'package:moly/core/platform/widget_bridge.dart';
 import 'package:moly/core/state/hearts.dart';
 import 'package:moly/core/state/moly_controller.dart';
@@ -201,6 +202,7 @@ Future<(ProviderContainer, FakeWidget)> phone(
   Future<void> Function()? wait,
   bool signedIn = true,
   bool hearts = false,
+  FakeAds? ads,
 }) async {
   FlutterSecureStorage.setMockInitialValues({if (signedIn) 'access': 'a', if (signedIn) 'refresh': 'r', ...stored});
   server.routes.putIfAbsent(
@@ -219,6 +221,7 @@ Future<(ProviderContainer, FakeWidget)> phone(
       apiProvider.overrideWith((ref) => ApiClient(ref.watch(vaultProvider), dio: Dio()..httpClientAdapter = server)),
       widgetBridgeProvider.overrideWithValue(widget),
       if (hearts) heartsModeProvider.overrideWithValue(HeartsMode.server),
+      if (ads != null) ...[adsModeProvider.overrideWithValue(AdsMode.test), adsProvider.overrideWithValue(ads)],
     ],
   );
   addTearDown(container.dispose);
@@ -246,6 +249,33 @@ Future<(ProviderContainer, FakeWidget)> phone(
   return (container, widget);
 }
 
+/// Ads without Google. Each ends as told.
+class FakeAds extends Ads {
+  FakeAds(this.end) : super(AdsMode.test);
+
+  AdEnd end;
+
+  /// What Google would have passed on to the server.
+  final shown = <String>[];
+
+  @override
+  Future<bool> asksFirst = Future.value(false);
+  int askedAgain = 0;
+
+  @override
+  Future<void> askAgain() async => askedAgain++;
+
+  /// What happens while it is open.
+  Future<void> Function()? meanwhile;
+
+  @override
+  Future<AdEnd> show(String watch) async {
+    shown.add(watch);
+    await meanwhile?.call();
+    return end;
+  }
+}
+
 Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 60));
 
 /// What the real server answers, see HeartsTest.java.
@@ -261,7 +291,9 @@ Json heartsJson({
   int moments = 1,
   Map<String, int> prices = const {'bunny': 200, 'cocoa': 150},
   Set<String> owned = const {},
+  Json? ad,
 }) => {
+  'ad': ad,
   'balance': balance,
   'streak': streak,
   'best': best ?? streak,

@@ -44,7 +44,9 @@ class AdSignature {
 	private final AdProperties ads;
 	private final Clock clock;
 	private final JsonMapper json;
-	private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+	/** Google's address for the keys leads on to another one. */
+	private final HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL)
+			.connectTimeout(Duration.ofSeconds(5)).build();
 	private Map<Long, PublicKey> keys = Map.of();
 	private Instant since = Instant.MIN;
 

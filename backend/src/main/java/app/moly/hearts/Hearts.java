@@ -174,7 +174,7 @@ public class Hearts {
 		var last = db.sql("select booked_at from ad_watches where user_id = ? and booked_at is not null order by booked_at desc limit 1")
 				.param(userId).query((rs, i) -> Sql.instant(rs, "booked_at")).optional();
 		var next = last.map(at -> at.plus(Duration.ofMinutes(worth.ad().pauseMinutes()))).filter(now::isBefore).orElse(null);
-		return new Ad(worth.ad().reward(), Math.max(0, worth.ad().perDay() - today), next);
+		return new Ad(worth.ad().reward(), worth.ad().pauseMinutes(), worth.ad().perDay(), Math.max(0, worth.ad().perDay() - today), next);
 	}
 
 	/** What was unlocked stays someone's own, also while Hearts are switched off. */
@@ -355,7 +355,7 @@ public class Hearts {
 	 * @param left how many more there are today
 	 * @param next when the pause after the last one is over. Null if it is
 	 */
-	record Ad(int reward, int left, Instant next) {
+	record Ad(int reward, int pauseMinutes, int perDay, int left, Instant next) {
 	}
 
 	record AdWatch(UUID id) {

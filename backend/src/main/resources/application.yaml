@@ -30,7 +30,7 @@ moly:
   ads:
     on: ${MOLY_ADS:false}
     units: 3285472296, 1173692152 # Android and iPhone at AdMob
-    keys: https://gstatic.com/admob/reward/verifier-keys.json
+    keys: https://www.gstatic.com/admob/reward/verifier-keys.json
   # off, or sandbox for a shop without money. Production refuses to start with the sandbox.
   billing: ${MOLY_BILLING:off}
   # Quiet pushes to iPhones, off without a key. See "Pushes to iPhones" in docs/deployment/README.md.

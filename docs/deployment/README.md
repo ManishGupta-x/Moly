@@ -152,7 +152,22 @@ Looks and purchases stay in the database and are there again after the next upda
 |---|---|---|
 | `MOLY_NEW_MOMENTS` | off | Both people of every couple have an app that knows the new moments |
 | `MOLY_HEARTS` | off | The README and the privacy policy say what is kept for them (D52), and every phone has an app that knows them. Switching it off again hides them and keeps every balance |
+| `MOLY_ADS` | off | Everything under "Ads" below is done. It does nothing without `MOLY_HEARTS` |
 | `MOLY_BILLING` | off, and not passed on by `compose.yaml` | A real shop is built and prices are approved. `sandbox` is refused in production |
+
+## Ads
+
+Somebody may watch an ad for Hearts (D62). The server counts one only when Google has confirmed it with its signature. Before the first real one:
+
+1. Moly is in the store, and AdMob has reviewed it. Until then AdMob shows hardly any ads.
+2. The privacy policy, the README and the privacy answers in both stores name Google's ads. The app said "no ads" before.
+3. AdMob, "Privacy & messaging": a message for Europe is published for both apps. Without it nobody there gets an ad.
+4. The website of the developer, as named in the stores, has an `app-ads.txt` with the line that AdMob shows.
+5. `MOLY_HEARTS=true` and `MOLY_ADS=true` in `.env`, then `deploy.sh`.
+6. AdMob, each of the two ad units, "Server-side verification": `https://DOMAIN/v1/ads/verified`. Its button tries the address out, and the server has to run with the switch on for that.
+7. The app is built with `--dart-define=MOLY_HEARTS=server --dart-define=MOLY_ADS=real`.
+
+Nobody who works on Moly may watch or tap on real ads, not even once to try them: Google closes accounts for that. To try something out there is `MOLY_ADS=test`, with Google's own samples. They don't count on the real server, because it only knows our own ad units.
 
 ## Backups
 

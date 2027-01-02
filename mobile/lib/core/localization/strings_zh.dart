@@ -1965,6 +1965,12 @@ class StringsZh extends Strings {
   String get adChecking => 'On its way…';
 
   @override
+  String get adChoices => 'Ad choices';
+
+  @override
+  String get adLate => 'Your Hearts are on their way';
+
+  @override
   String get adSkipped => 'Closed early. No Hearts this time';
 
   @override

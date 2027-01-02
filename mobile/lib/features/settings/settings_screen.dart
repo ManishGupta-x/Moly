@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_version.dart';
 import '../../core/legal.dart';
+import '../../core/platform/ads.dart';
+import '../../core/state/ads.dart';
 import '../../core/localization/strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/state/appearance.dart';
@@ -153,6 +155,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ],
         for (final (text, label) in [(LegalText.terms, s.legalTerms), (LegalText.privacy, s.legalPrivacy)]) ...[
           MolyButton.soft(label, key: ValueKey(text), onPressed: () => context.push(text.path)),
+          const SizedBox(height: MolyTokens.spaceSm),
+        ],
+        if (ref.watch(adChoicesProvider).value ?? false) ...[
+          MolyButton.soft(s.adChoices, key: const ValueKey('ad-choices'), onPressed: ref.read(adsProvider).askAgain),
           const SizedBox(height: MolyTokens.spaceSm),
         ],
         MolyButton.soft(

@@ -40,6 +40,7 @@ services:
       MOLY_DB_URL: jdbc:postgresql://db:5432/moly
       MOLY_NEW_MOMENTS: ${MOLY_NEW_MOMENTS:-false} # see "Going back" in docs/deployment/README.md before changing it
       MOLY_HEARTS: ${MOLY_HEARTS:-false} # the privacy policy has to say so first
+      MOLY_ADS: ${MOLY_ADS:-false} # see "Ads" in docs/deployment/README.md before changing it
       MOLY_APNS_KEY_ID: ${MOLY_APNS_KEY_ID:-} # both belong to the key below, which is an empty file without pushes
       MOLY_APNS_TEAM_ID: ${MOLY_APNS_TEAM_ID:-}
       MOLY_FORWARD_HEADERS: native # rate limits need the visitor's address, not Caddy's

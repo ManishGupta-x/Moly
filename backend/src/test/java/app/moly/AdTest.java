@@ -73,9 +73,14 @@ class AdTest extends ApiTest {
 			exchange.getResponseBody().write(body);
 			exchange.close();
 		});
+		google.createContext("/moved", exchange -> { // as the real address does
+			exchange.getResponseHeaders().add("Location", "/keys");
+			exchange.sendResponseHeaders(301, -1);
+			exchange.close();
+		});
 		google.start();
 		properties.add("moly.ads.on", () -> true);
-		properties.add("moly.ads.keys", () -> "http://localhost:" + google.getAddress().getPort() + "/keys");
+		properties.add("moly.ads.keys", () -> "http://localhost:" + google.getAddress().getPort() + "/moved");
 	}
 
 	@BeforeEach

@@ -18,6 +18,7 @@ import 'package:moly/core/character_art.dart';
 import 'package:moly/core/legal.dart';
 import 'package:moly/core/localization/strings.dart';
 import 'package:moly/core/model/models.dart';
+import 'package:moly/core/platform/ads.dart';
 import 'package:moly/core/platform/sounds.dart';
 import 'package:moly/core/platform/widget_bridge.dart';
 import 'package:moly/core/routing/router.dart';
@@ -230,6 +231,8 @@ class _NoShop extends AccessController {
 }
 
 /// A wallet that the server told of, without asking one.
+Json _offer({int left = 3, String? next}) => {'reward': 5, 'pauseMinutes': 30, 'perDay': 3, 'left': left, 'next': next};
+
 class _Wallet extends WalletController {
   _Wallet(this.fixed);
 
@@ -242,6 +245,26 @@ class _Wallet extends WalletController {
 
   final unlocked = <ShopItem>[];
   ApiFailure? fails;
+
+  /// Whether Google's word reaches the server.
+  bool confirms = true;
+
+  @override
+  Future<String> announceAd() async => fails == null ? 'w-1' : throw fails!;
+
+  @override
+  Future<bool> adArrives(DateTime? before) async {
+    await Future<void>.delayed(const Duration(seconds: 1));
+    if (!confirms) return false;
+    final next = DateTime.now().add(const Duration(minutes: 30)).toUtc().toIso8601String();
+    state = RealHearts.fromJson(
+      heartsJson(
+        balance: state!.balance + 5,
+        ad: _offer(left: 2, next: next),
+      ),
+    );
+    return true;
+  }
 
   @override
   Future<void> refresh() async {}
@@ -473,6 +496,7 @@ void main() {
     Access access = const Access(),
     bool hearts = false,
     RealHearts? real,
+    FakeAds? ads,
     bool waiting = false,
     bool greets = false,
     Map<String, String> stored = const {},
@@ -501,6 +525,7 @@ void main() {
               : HeartsMode.off,
         ),
         if (real != null) walletProvider.overrideWith(() => _Wallet(real)),
+        if (ads != null) ...[adsModeProvider.overrideWithValue(AdsMode.test), adsProvider.overrideWithValue(ads)],
         greetsProvider.overrideWithValue(greets),
         soundsProvider.overrideWithValue(_ears = _Ears()),
       ],
@@ -998,8 +1023,10 @@ void main() {
         Set<String> owned = const {},
         Json? waiting,
         int hugs = 1,
+        Json? ad,
       }) => RealHearts.fromJson(
         heartsJson(
+          ad: ad,
           balance: balance,
           streak: streak,
           best: best,
@@ -1247,6 +1274,103 @@ void main() {
           expect(tester.takeException(), isNull);
           await close(tester);
         });
+      });
+
+      testWidgets('an ad earns what the server says, once Google has confirmed it', (tester) async {
+        final ads = FakeAds(AdEnd.closed);
+        await open(
+          tester,
+          there,
+          '/hearts',
+          real: told(ad: _offer()),
+          ads: ads,
+        );
+        final tap = tapper(tester);
+        final watch = find.byKey(const ValueKey('watch'));
+        expect(find.text('Every 30 min · Up to 3 a day'), findsOneWidget);
+        expect(find.text('Watch ad for 5 Hearts'), findsOneWidget);
+        expect(find.byKey(const ValueKey('ad-soon')), findsNothing);
+        await tap(watch);
+        expect(find.text('Closed early. No Hearts this time'), findsOneWidget);
+        expect(find.text('60 Hearts'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 6));
+
+        ads.end = AdEnd.watched;
+        await tap(watch, settle: false);
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.text('On its way…'), findsOneWidget);
+        expect(find.text('60 Hearts'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(find.text('65 Hearts'), findsOneWidget);
+        expect(find.text('Available in 30 min'), findsOneWidget);
+        expect(watch, findsNothing);
+        await tester.pump(const Duration(seconds: 6));
+        await close(tester);
+      });
+
+      testWidgets('an ad that isn’t there, a late word from Google, and a day that is full', (tester) async {
+        final ads = FakeAds(AdEnd.none);
+        await open(
+          tester,
+          there,
+          '/hearts',
+          real: told(ad: _offer()),
+          ads: ads,
+        );
+        final tap = tapper(tester);
+        final watch = find.byKey(const ValueKey('watch'));
+        await tap(watch);
+        expect(find.text('No ad right now'), findsOneWidget);
+        await tester.pump(const Duration(minutes: 1));
+        await tester.pumpAndSettle();
+        expect(watch, findsOneWidget);
+        (_container.read(walletProvider.notifier) as _Wallet).confirms = false;
+        ads.end = AdEnd.watched;
+        await tap(watch, settle: false);
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pumpAndSettle();
+        expect(find.text('Your Hearts are on their way'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 6));
+        await close(tester);
+        await open(
+          tester,
+          there,
+          '/hearts',
+          real: told(ad: _offer(left: 0)),
+          ads: ads,
+        );
+        expect(find.text('See you tomorrow'), findsOneWidget);
+        await close(tester);
+      });
+
+      testWidgets('the question about ads can be answered again, but only where there is one', (tester) async {
+        final ads = FakeAds(AdEnd.closed);
+        final again = find.byKey(const ValueKey('ad-choices'));
+        await open(
+          tester,
+          there,
+          '/settings',
+          real: told(ad: _offer()),
+          ads: ads,
+        );
+        expect(again, findsNothing);
+        await close(tester);
+        await open(
+          tester,
+          there,
+          '/settings',
+          real: told(ad: _offer()),
+          ads: ads,
+          stored: {'ad-choices': 'yes'},
+        );
+        await tapper(tester)(again);
+        expect(ads.askedAgain, 1);
+        await close(tester);
+        await open(tester, there, '/settings', real: told(), stored: {'ad-choices': 'yes'});
+        expect(again, findsNothing, reason: 'a build without ads');
+        await close(tester);
       });
 
       testWidgets('packs can be seen but not bought yet, and what isn’t drawn says so', (tester) async {

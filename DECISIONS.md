@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D62 · An ad for Hearts, with Google's confirmation (2027-01-02).** Asked for by the owner. The fourth of five steps (D51). Off everywhere: on the server with `MOLY_ADS`, in the app with `--dart-define=MOLY_ADS=test` or `real`.
+- *Only when somebody asks for one.* No banner, nothing between pages, nothing on Home or in a widget. Five Hearts for an ad, half an hour in between, three a day. The server says all three numbers, so they can change without a new app.
+- *The app's word counts for nothing.* The server gives out an id, Google takes it along and sends it back in a message that it has signed, and that is when the Hearts are booked, once. Closed early means nothing earned and no pause.
+- *Google learns little.* It hears of a phone only when that person taps on the button for the first time. Ads aren't chosen by what somebody did before, the phone's number for ads isn't asked for (Android) and nobody is asked to be tracked (iPhone). The id says nothing about the person, and the server forgets it after two days. What stays is a line in the history of their Hearts. *But Google's ads do see* the phone's address on the network and what kind of phone it is, and the privacy policy has to say so.
+- *In Europe people are asked first,* in Google's own window, and can answer differently in the settings. That button exists only where there is a question.
+- *Nobody taps on real ads to try them.* Google closes accounts for that. Every test build has Google's samples.
+- *Rated for everybody or with a parent's advice* (PG), and Moly is for people from 16 on.
+- *What it costs:* `google_mobile_ads`, the first library of somebody else's in the app that talks to the internet by itself. It is in every build from here on, also in one without ads, where nothing starts it.
+- *Tried* with Google's samples on the iPhone simulator and the Android 16 emulator. Google's real confirmation can only arrive at the real server, so that step is checked when it goes live ("Ads" in `docs/deployment/README.md`). Its signature is tested with a key of our own, and its real list of keys was read.
+
 **D61 · Android hears news at once, and shows notifications (2027-01-02).** Asked for by the owner. Settles what D10 and D58 left open for Android. Goes on from D49.
 - *Through Google (Firebase Cloud Messaging),* because nothing else may wake a sleeping Android phone. It is free. It needs a Firebase project of the owner. A build without its `google-services.json`, and a phone without Google, work as before and show no switches for it.
 - *Google learns as little as Apple* (D57, D58): "there is news", or "there is something to notify of". The phone fetches the rest, renews its widgets, and writes the notification itself, in the language chosen in Moly. Nothing for statistics is built in, and Google hears of a phone only once somebody is signed in.

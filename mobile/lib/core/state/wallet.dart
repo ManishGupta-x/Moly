@@ -10,6 +10,26 @@ import '../storage/vault.dart';
 import 'hearts.dart';
 import 'moly_controller.dart';
 
+/// What watching an ad earns, and when the next one may be watched.
+class AdOffer {
+  AdOffer.fromJson(Json json)
+    : reward = json['reward'] as int,
+      pauseMinutes = json['pauseMinutes'] as int,
+      perDay = json['perDay'] as int,
+      left = json['left'] as int,
+      next = DateTime.tryParse(json['next'] as String? ?? '')?.toLocal();
+
+  final int reward;
+  final int pauseMinutes;
+  final int perDay;
+
+  /// Today.
+  final int left;
+
+  /// When the pause after the last one is over.
+  final DateTime? next;
+}
+
 /// The wallet as the server told it. The app never works out a day or an amount by itself.
 class RealHearts extends Hearts {
   RealHearts.fromJson(Json json)
@@ -36,6 +56,10 @@ class RealHearts extends Hearts {
               collectedAt: DateTime.tryParse(goal['reachedAt'] as String? ?? '')?.toLocal(),
             ),
       ],
+      ad = switch (json['ad']) {
+        final Json ad => AdOffer.fromJson(ad),
+        _ => null,
+      },
       _avatars = {
         for (final avatar in (json['avatars'] as List<dynamic>? ?? const []).cast<Json>())
           ?ShopItem.values.asNameMap()[avatar['id']]: (avatar['price'] as int, avatar['owned'] as bool),
@@ -59,6 +83,9 @@ class RealHearts extends Hearts {
   final int weekly;
   @override
   final List<Goal> goals;
+
+  /// Null where there are none, like on a server from before.
+  final AdOffer? ad;
 
   /// What the server has to unlock: what it costs, and whether it is this person's own already.
   final Map<ShopItem, (int, bool)> _avatars;
@@ -147,6 +174,31 @@ class WalletController extends Notifier<RealHearts?> {
     return _change('/hearts/unlock', (_) => {'item': item.name, 'price': price});
   }
 
+  /// Before an ad is shown. The answer goes to Google with it, and says nothing about the person.
+  Future<String> announceAd() async {
+    try {
+      return (await ref.read(apiProvider).call('POST', '/hearts/ads'))['id'] as String;
+    } on ApiFailure catch (failure) {
+      if (failure.code == 'AD_TOO_SOON' && ref.mounted) await refresh(); // watched on another phone
+      if (failure.code == 'NOT_FOUND') throw const ApiFailure('HEARTS_OFF');
+      rethrow;
+    }
+  }
+
+  /// Waits for the pause that follows a watched ad. Google usually says within seconds that it was watched, or even while
+  /// it is still open. So [before] is how things stood before it began.
+  Future<bool> adArrives(DateTime? before) async {
+    bool arrived() => state?.ad?.next != null && state!.ad!.next != before;
+    for (final seconds in const [1, 1, 2, 2, 3, 4, 6, 8]) {
+      if (arrived()) return true;
+      await Future<void>.delayed(Duration(seconds: seconds));
+      if (!ref.mounted) return false;
+      await refresh();
+      if (!ref.mounted) return false;
+    }
+    return arrived();
+  }
+
   Future<void> refresh() =>
       _ask(() async => ref.read(apiProvider).call('GET', '/hearts', query: {'zone': await _zone}));
 
@@ -222,6 +274,7 @@ class HistoryController extends AsyncNotifier<HeartsHistory> {
       'WEEK' => Reason.week,
       'ACHIEVEMENT' => Reason.achievement,
       'UNLOCK' => Reason.unlock,
+      'AD' => Reason.ad,
       _ => Reason.other,
     },
     DateTime.parse(json['at'] as String).toLocal(),

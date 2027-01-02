@@ -1386,6 +1386,14 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "pauseMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "perDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "left" : {
             "type" : "integer",
             "format" : "int32"

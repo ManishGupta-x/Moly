@@ -701,6 +701,8 @@
   "adFull": "See you tomorrow",
   "adNone": "No ad right now",
   "adChecking": "On its way…",
+  "adChoices": "Ad choices",
+  "adLate": "Your Hearts are on their way",
   "adSkipped": "Closed early. No Hearts this time",
   "adSample": "A pretend ad",
   "adClose": "Close ad",
