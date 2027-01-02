@@ -1,0 +1,16 @@
+# Moly web demo
+
+Open [index.html](public/index.html) in a browser. The site runs from static files. Everything in the phone uses sample data and resets on reload. That includes any avatar or skin you unlock, rewards and simulated Heart packs.
+
+The source for GitHub Pages is the root of the `gh-pages` branch. Its contents come from this branch’s `site/public` directory. The `.nojekyll` file lets Pages serve the files directly.
+
+## Legal pages
+
+- Replace the placeholder copy in [privacy.html](public/privacy.html) when the privacy policy is approved.
+- Replace the placeholder copy in [terms.html](public/terms.html) when the Terms & Conditions are approved.
+
+Keep those filenames so the links stay stable. The placeholder pages use `noindex`. Remove it on each page if the approved document should appear in search results.
+
+## Publish an update
+
+Commit the source changes, then export the public directory with `git subtree split --prefix=site/public HEAD`. Push the resulting commit to `refs/heads/gh-pages` with a regular, fast-forward push. If Git rejects the push, inspect the remote branch before updating it. Check the live site and both legal links after deployment.
