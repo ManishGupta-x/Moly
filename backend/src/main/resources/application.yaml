@@ -26,6 +26,11 @@ moly:
   new-moments: ${MOLY_NEW_MOMENTS:false}
   # On once the privacy policy says what is kept for them. See "Switches" in docs/deployment/README.md.
   hearts: ${MOLY_HEARTS:false}
+  # Ads that somebody may watch for Hearts. On once the privacy policy says so, and never without Hearts.
+  ads:
+    on: ${MOLY_ADS:false}
+    units: 3285472296, 1173692152 # Android and iPhone at AdMob
+    keys: https://www.gstatic.com/admob/reward/verifier-keys.json
   # off, or sandbox for a shop without money. Production refuses to start with the sandbox.
   billing: ${MOLY_BILLING:off}
   # Quiet pushes to iPhones, off without a key. See "Pushes to iPhones" in docs/deployment/README.md.

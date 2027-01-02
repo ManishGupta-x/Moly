@@ -55,6 +55,10 @@ class Vault {
   Future<String?> get greeted => _storage.read(key: 'greeted');
   Future<void> saveGreeted(String day) => _storage.write(key: 'greeted', value: day);
 
+  /// Set where people are asked before they see ads, so that they can answer differently later.
+  Future<bool> get adChoices async => await _storage.read(key: 'ad-choices') != null;
+  Future<void> saveAdChoices() => _storage.write(key: 'ad-choices', value: 'yes');
+
   /// A disconnection asked for while offline. It is repeated until the server has it.
   Future<String?> get pendingDisconnect => _storage.read(key: 'disconnect');
   Future<void> savePendingDisconnect(String? pairId) => _storage.write(key: 'disconnect', value: pairId);

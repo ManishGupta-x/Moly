@@ -14,6 +14,7 @@
   "hearts": {
     "daily": 10,
     "weekly": 30,
+    "ad": { "reward": 5, "pauseMinutes": 30, "perDay": 3 },
     "achievements": {
       "hello": { "goal": 1, "reward": 10 },
       "hugs": { "goal": 3, "reward": 15 },

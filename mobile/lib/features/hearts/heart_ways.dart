@@ -5,10 +5,15 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/strings.dart';
+import '../../core/network/api_client.dart';
+import '../../core/platform/ads.dart';
+import '../../core/state/ads.dart';
 import '../../core/state/hearts.dart';
+import '../../core/state/wallet.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../shared/components/moly_page.dart';
+import '../../shared/components/moments.dart';
 import 'collecting.dart';
 import 'hearts_parts.dart';
 import 'item_screen.dart';
@@ -28,6 +33,25 @@ class HeartWays extends ConsumerWidget {
     if (context.mounted) showNote(context, Strings.of(context).adSkipped, low: true);
   }
 
+  /// A real one, from Google. Only our server says when the Hearts are there.
+  Future<void> _watchReal(BuildContext context, WidgetRef ref) async {
+    if (needsWallet(context, ref)) return;
+    final s = Strings.of(context);
+    final watching = ref.read(adWatchingProvider.notifier);
+    try {
+      final end = await watching.watch();
+      if (!context.mounted || end == AdEnd.none) return;
+      if (end == AdEnd.closed) return showNote(context, s.adSkipped, low: true);
+      final reward = ref.read(walletProvider)?.ad?.reward;
+      final arrived = await watching.arrives();
+      if (!context.mounted) return;
+      showNote(context, arrived && reward != null ? s.heartsPlus(reward) : s.adLate, kind: NoteKind.done, low: true);
+    } on ApiFailure catch (failure) {
+      if (failure.code == 'AD_TOO_SOON') return; // the button says by now when the next one is there
+      if (context.mounted) showNote(context, failureText(s, failure), kind: NoteKind.problem, low: true);
+    }
+  }
+
   Future<void> _buy(BuildContext context, WidgetRef ref, HeartPack pack) async {
     if (needsWallet(context, ref)) return;
     final s = Strings.of(context);
@@ -41,12 +65,32 @@ class HeartWays extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
+    final offer = ref.watch(adsModeProvider) == AdsMode.off ? null : ref.watch(walletProvider)?.ad;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: ref.watch(heartsModeProvider) == HeartsMode.sample
           ? _sample(context, ref)
           : [
-              _earning(context, ref, ref.watch(heartsProvider), ad: true),
+              _earning(context, ref, ref.watch(heartsProvider), ad: offer == null),
+              if (offer != null)
+                _ad(
+                  context,
+                  offer.pauseMinutes,
+                  offer.perDay,
+                  AdButton(
+                    state: switch (ref.watch(adWatchingProvider)) {
+                      AdMood.checking => AdState.verifying,
+                      _ when offer.left == 0 => AdState.dayFull,
+                      _ when offer.next?.isAfter(DateTime.now()) ?? false => AdState.waiting,
+                      AdMood.none => AdState.none,
+                      AdMood.fine => AdState.ready,
+                    },
+                    reward: offer.reward,
+                    next: offer.next,
+                    offline: false,
+                    onWatch: () => _watchReal(context, ref),
+                  ),
+                ),
               MolyHeading(s.heartsBuy),
               HeartsList(
                 children: [
@@ -94,17 +138,11 @@ class HeartWays extends ConsumerWidget {
     );
   }
 
-  /// Ads and packs that can be tried. They come last, and until then only exist as samples.
-  List<Widget> _sample(BuildContext context, WidgetRef ref) {
+  Widget _ad(BuildContext context, int pause, int perDay, Widget button) {
     final s = Strings.of(context);
-    final wallet = ref.watch(hasWalletProvider);
-    final hearts = ref.watch(sampleHeartsProvider);
-    final offline = ref.watch(heartsOfflineProvider);
-    final quiet = context.text.labelSmall!.copyWith(fontWeight: FontWeight.w400);
-    return [
-      _earning(context, ref, wallet ? hearts : null),
-      const SizedBox(height: MolyTokens.spaceMd),
-      MolyPanel(
+    return Padding(
+      padding: const EdgeInsets.only(top: MolyTokens.spaceMd),
+      child: MolyPanel(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 14,
@@ -118,17 +156,38 @@ class HeartWays extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(s.adTitle, style: context.text.labelLarge!.copyWith(fontWeight: FontWeight.w600)),
-                      Text(
-                        s.adRule(SampleHearts.adPause.inMinutes, SampleHearts.mostAds),
-                        style: context.text.bodySmall,
-                      ),
+                      Text(s.adRule(pause, perDay), style: context.text.bodySmall),
                     ],
                   ),
                 ),
               ],
             ),
-            AdButton(offline: offline, onWatch: () => _watch(context, ref)),
+            button,
           ],
+        ),
+      ),
+    );
+  }
+
+  /// Ads and packs that can be tried. They come last, and until then only exist as samples.
+  List<Widget> _sample(BuildContext context, WidgetRef ref) {
+    final s = Strings.of(context);
+    final wallet = ref.watch(hasWalletProvider);
+    final hearts = ref.watch(sampleHeartsProvider);
+    final offline = ref.watch(heartsOfflineProvider);
+    final quiet = context.text.labelSmall!.copyWith(fontWeight: FontWeight.w400);
+    return [
+      _earning(context, ref, wallet ? hearts : null),
+      _ad(
+        context,
+        SampleHearts.adPause.inMinutes,
+        SampleHearts.mostAds,
+        AdButton(
+          state: hearts.ad,
+          reward: SampleHearts.perAd,
+          next: hearts.nextAd?.subtract(hearts.now),
+          offline: offline,
+          onWatch: () => _watch(context, ref),
         ),
       ),
       MolyHeading(s.heartsBuy),
@@ -155,17 +214,29 @@ class HeartWays extends ConsumerWidget {
 }
 
 /// What can be done about an ad right now. Anything but "ready" is only said, in the same place.
-class AdButton extends ConsumerStatefulWidget {
-  const AdButton({required this.offline, required this.onWatch, super.key});
+class AdButton extends StatefulWidget {
+  const AdButton({
+    required this.state,
+    required this.reward,
+    required this.next,
+    required this.offline,
+    required this.onWatch,
+    super.key,
+  });
 
+  final AdState state;
+  final int reward;
+
+  /// When a pause is over, on the clock of this phone.
+  final DateTime? next;
   final bool offline;
   final Future<void> Function() onWatch;
 
   @override
-  ConsumerState<AdButton> createState() => _AdButtonState();
+  State<AdButton> createState() => _AdButtonState();
 }
 
-class _AdButtonState extends ConsumerState<AdButton> {
+class _AdButtonState extends State<AdButton> {
   Timer? _timer;
 
   @override
@@ -177,13 +248,12 @@ class _AdButtonState extends ConsumerState<AdButton> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final hearts = ref.watch(sampleHeartsProvider);
     _timer?.cancel();
-    final state = hearts.ad;
+    final wait = widget.next?.difference(DateTime.now()) ?? Duration.zero;
+    final state = widget.state == AdState.waiting && wait <= Duration.zero ? AdState.ready : widget.state;
     var left = 0;
     if (state == AdState.waiting) {
-      final wait = hearts.nextAd!.difference(hearts.clock);
-      left = (wait.inSeconds / 60).ceil().clamp(1, SampleHearts.adPause.inMinutes);
+      left = (wait.inSeconds / 60).ceil().clamp(1, 1 << 30);
       // Until the number changes, or the next ad is there.
       _timer = Timer(wait - Duration(minutes: left - 1) + const Duration(milliseconds: 50), () {
         if (mounted) setState(() {});
@@ -194,7 +264,7 @@ class _AdButtonState extends ConsumerState<AdButton> {
         ? said(Icons.cloud_off_rounded, s.offlineShort)
         : switch (state) {
             AdState.ready => MolyButton(
-              s.adWatch(SampleHearts.perAd),
+              s.adWatch(widget.reward),
               key: const ValueKey('watch'),
               onPressed: widget.onWatch,
             ),

@@ -3560,6 +3560,18 @@ abstract class Strings {
   /// **'On its way…'**
   String get adChecking;
 
+  /// No description provided for @adChoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad choices'**
+  String get adChoices;
+
+  /// No description provided for @adLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Hearts are on their way'**
+  String get adLate;
+
   /// No description provided for @adSkipped.
   ///
   /// In en, this message translates to:
