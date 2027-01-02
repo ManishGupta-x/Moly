@@ -23,8 +23,7 @@ class Housekeeping {
 			Map.entry("invites where expires_at", Duration.ofHours(24)),
 			Map.entry("ad_watches where created_at", Duration.ofHours(48)),
 			Map.entry("outbox where done_at", Duration.ofHours(24)),
-			// Everything personal hangs on this row and goes with it.
-			Map.entry("users where erase_after", Duration.ZERO),
+			Map.entry("erased_users where erased_at", Duration.ofDays(29)), // by then everybody has been told
 			Map.entry("security_audit where created_at", Duration.ofDays(30)));
 
 	private final JdbcClient db;
@@ -38,6 +37,10 @@ class Housekeeping {
 	@Scheduled(initialDelayString = "PT1M", fixedDelayString = "PT15M")
 	public void purge() {
 		var now = clock.instant();
+		// Everything personal hangs on this row and goes with it. Who sold them something has to forget them as well.
+		db.sql("""
+				with gone as (delete from users where erase_after < :now returning id)
+				insert into erased_users (id, erased_at) select id, :now from gone""").param("now", Sql.ts(now)).update();
 		KEEP.forEach((target, keep) -> db.sql("delete from " + target + " < ?").param(Sql.ts(now.minus(keep))).update());
 		db.sql("""
 				update current_status set kind = null, title = null, sign = null, created_at = null, expires_at = null,

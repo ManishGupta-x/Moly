@@ -31,8 +31,14 @@ moly:
     on: ${MOLY_ADS:false}
     units: 3285472296, 1173692152 # Android and iPhone at AdMob
     keys: https://www.gstatic.com/admob/reward/verifier-keys.json
-  # off, or sandbox for a shop without money. Production refuses to start with the sandbox.
+  # off, revenuecat for the real stores, or sandbox for a shop without money. Production refuses to start with the sandbox.
+  # See "Plans" in docs/deployment/README.md.
   billing: ${MOLY_BILLING:off}
+  revenuecat:
+    key: ${MOLY_REVENUECAT_KEY:}
+    hook: ${MOLY_REVENUECAT_HOOK:}
+    host: https://api.revenuecat.com
+    testing: false # whether its test store counts
   # Quiet pushes to iPhones, off without a key. See "Pushes to iPhones" in docs/deployment/README.md.
   apns:
     key: ${MOLY_APNS_KEY:}

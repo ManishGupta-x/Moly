@@ -3,6 +3,8 @@ package app.moly;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,6 +31,7 @@ class SwitchesTest extends ApiTest {
 		assertThat(kai.get("/v1/pair").ok().body().at("/partner/status/kind").asString()).isEqualTo("IN_MEETING");
 
 		mira.post("/v1/purchases", Map.of("store", "SANDBOX", "receipt", "lifetime:12345678")).refused(409, "BILLING_OFF");
+		post("/v1/purchases/news", null, Map.of("event", Map.of())).refused(404, "NOT_FOUND");
 		var plan = mira.get("/v1/plan").ok().body();
 		assertThat(plan.get("billing").asString()).isEqualTo("OFF");
 		assertThat(plan.get("prices")).isEmpty();
@@ -65,6 +68,25 @@ class SwitchesTest extends ApiTest {
 		var app = new SpringApplicationBuilder(MolyApplication.class).web(WebApplicationType.NONE).profiles("prod");
 		assertThatThrownBy(() -> app.run("--moly.billing=sandbox", "--moly.secret=" + "s".repeat(40), "--spring.flyway.enabled=false",
 				"--spring.datasource.password=none", "--logging.level.root=OFF")).rootCause().hasMessageContaining("MOLY_BILLING");
+	}
+
+	@Test
+	void theRealShopNeedsBothItsKeysAndNeverCountsTestPurchasesInProduction(CapturedOutput output) {
+		var key = "--moly.revenuecat.key=very-private";
+		var hook = "--moly.revenuecat.hook=" + "h".repeat(32);
+		for (var half : List.of(List.of(key), List.of(hook), List.of(key, "--moly.revenuecat.hook=too-short"))) {
+			assertThatThrownBy(() -> sellInProduction(half)).rootCause().hasMessageContaining("MOLY_REVENUECAT_HOOK");
+		}
+		assertThatThrownBy(() -> sellInProduction(List.of(key, hook, "--moly.revenuecat.testing=true"))).rootCause()
+				.hasMessageContaining("testing");
+		assertThat(output).doesNotContain("very-private");
+	}
+
+	private static void sellInProduction(List<String> settings) {
+		var all = new ArrayList<>(List.of("--moly.billing=revenuecat", "--moly.secret=" + "s".repeat(40), "--spring.flyway.enabled=false",
+				"--spring.datasource.password=none"));
+		all.addAll(settings);
+		new SpringApplicationBuilder(MolyApplication.class).web(WebApplicationType.NONE).profiles("prod").run(all.toArray(String[]::new));
 	}
 
 	/** The update then goes back to the version before, instead of running without pushes unnoticed. */

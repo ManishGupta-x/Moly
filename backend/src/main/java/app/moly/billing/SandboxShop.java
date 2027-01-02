@@ -3,8 +3,9 @@ package app.moly.billing;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.UUID;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
@@ -42,11 +43,12 @@ class SandboxShop implements Shop {
 	}
 
 	@Override
-	public Optional<Confirmed> confirm(String receipt) {
+	public Answer ask(UUID buyer, String receipt) {
+		var nothing = new Answer(List.of(), false, clock.instant());
 		var parts = receipt.split(":");
 		var offer = catalog.offers().get(parts[0]);
 		if (offer == null || parts.length < 2 || !parts[1].matches("[A-Za-z0-9-]{8,64}")) {
-			return Optional.empty();
+			return nothing;
 		}
 		try {
 			var state = parts.length > 2 ? State.valueOf(parts[2]) : State.ACTIVE;
@@ -56,9 +58,9 @@ class SandboxShop implements Shop {
 				case "year" -> Duration.ofDays(365);
 				default -> null;
 			};
-			return Optional.of(new Confirmed(parts[1], parts[0], state, paid == null ? null : toldAt.plus(paid), toldAt));
+			return new Answer(List.of(new Confirmed(parts[1], parts[0], state, paid == null ? null : toldAt.plus(paid))), false, toldAt);
 		} catch (IllegalArgumentException e) {
-			return Optional.empty();
+			return nothing;
 		}
 	}
 }

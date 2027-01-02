@@ -2,6 +2,7 @@ package app.moly.billing;
 
 import app.moly.billing.Catalog.Level;
 import app.moly.billing.Catalog.Offer;
+import app.moly.billing.Shop.Answer;
 import app.moly.billing.Shop.Confirmed;
 import app.moly.billing.Shop.State;
 import app.moly.common.ApiException;
@@ -16,6 +17,7 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Who may use what. One purchase covers its owner and whoever they are paired with right now. */
 @Service
@@ -23,6 +25,8 @@ public class Plans {
 
 	/** How long a phone may rely on a partner's plan without asking again. Their real dates stay private. */
 	private static final Duration BORROWED = Duration.ofDays(3);
+	/** What renews by itself goes on for this long, so that nobody loses anything until the store has said that it did. */
+	private static final Duration PATIENCE = Duration.ofHours(1);
 
 	private final JdbcClient db;
 	private final Catalog catalog;
@@ -73,32 +77,52 @@ public class Plans {
 				billing, prices);
 	}
 
-	/** Safe to repeat. A receipt belongs to the first account that showed it. */
-	void accept(UUID userId, String store, String receipt) {
-		var shop = shops.stream().filter(s -> s.name().equals(store)).findFirst()
-				.orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "BILLING_OFF", "This shop is not open"));
-		var confirmed = shop.confirm(receipt).orElseThrow(Plans::refused);
-		if (!catalog.offers().containsKey(confirmed.offer())) {
-			throw refused();
+	/**
+	 * Keeps what a shop has said about somebody. Safe to repeat, and news that arrives late changes nothing.
+	 *
+	 * @return whether something else is unlocked now than before
+	 */
+	@Transactional
+	public boolean keep(UUID userId, String store, Answer answer) {
+		var before = level(userId);
+		var told = Sql.ts(answer.toldAt());
+		for (var c : answer.purchases()) {
+			var ends = c.expiresAt() == null ? null : Sql.ts(c.expiresAt());
+			db.sql("""
+					insert into purchases as p (id, user_id, store, reference, offer, state, expires_at, told_at, created_at)
+					values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+					on conflict (store, reference) do update set offer = excluded.offer, state = excluded.state,
+					  expires_at = excluded.expires_at, told_at = excluded.told_at
+					where p.user_id = excluded.user_id and p.told_at <= excluded.told_at""")
+					.params(UUID.randomUUID(), userId, store, c.reference(), c.offer(), c.state().name(), ends, told,
+							Sql.ts(clock.instant())).update();
+			// A receipt belongs to the first account that showed it.
+			var owner = db.sql("select user_id from purchases where store = ? and reference = ?").params(store, c.reference())
+					.query(UUID.class).single();
+			if (!owner.equals(userId)) {
+				throw refused();
+			}
 		}
-		save(userId, store, confirmed);
+		if (answer.all()) {
+			// The rest was moved to another account, such as the new one of somebody who forgot the address of the old one.
+			db.sql("""
+					update purchases set state = 'REVOKED', told_at = :told where user_id = :me and store = :store and told_at < :told
+					  and state in ('PENDING', 'ACTIVE', 'GRACE', 'CANCELED') and reference <> all(:known)""")
+					.param("told", told).param("me", userId).param("store", store)
+					.param("known", answer.purchases().stream().map(Confirmed::reference).toArray(String[]::new)).update();
+		}
+		return level(userId) != before;
 	}
 
-	private void save(UUID userId, String store, Confirmed c) {
-		var ends = c.expiresAt() == null ? null : Sql.ts(c.expiresAt());
-		db.sql("""
-				insert into purchases as p (id, user_id, store, reference, offer, state, expires_at, told_at, created_at)
-				values (?, ?, ?, ?, ?, ?, ?, ?, ?)
-				on conflict (store, reference) do update set offer = excluded.offer, state = excluded.state,
-				  expires_at = excluded.expires_at, told_at = excluded.told_at
-				where p.user_id = excluded.user_id and p.told_at <= excluded.told_at""")
-				.params(UUID.randomUUID(), userId, store, c.reference(), c.offer(), c.state().name(), ends, Sql.ts(c.toldAt()),
-						Sql.ts(clock.instant())).update();
-		var owner = db.sql("select user_id from purchases where store = ? and reference = ?").params(store, c.reference())
-				.query(UUID.class).single();
-		if (!owner.equals(userId)) {
+	/** Takes as long as the shop takes, so never while the database is waiting. */
+	Answer ask(UUID userId, String store, String receipt) {
+		var shop = shops.stream().filter(s -> s.name().equals(store)).findFirst()
+				.orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "BILLING_OFF", "This shop is not open"));
+		var answer = shop.ask(userId, receipt);
+		if (answer.purchases().isEmpty() && !answer.all()) {
 			throw refused();
 		}
+		return answer;
 	}
 
 	private static ApiException refused() {
@@ -117,11 +141,13 @@ public class Plans {
 	private List<Purchase> purchases(UUID userId) {
 		var testing = shops.stream().anyMatch(s -> s.name().equals("SANDBOX"));
 		return db.sql("""
-				select user_id = :me as own, offer, state, expires_at, told_at from purchases
+				select user_id = :me as own, offer, state, told_at,
+				  expires_at + case when store = 'REVENUECAT' and state in ('ACTIVE', 'GRACE') then :patience else 0 end * interval '1 second' as expires_at
+				from purchases
 				where (user_id = :me or user_id = (
 				    select o.user_id from members m join members o on o.couple_id = m.couple_id and o.user_id <> m.user_id
 				    where m.user_id = :me and m.left_at is null))
-				  and (store <> 'SANDBOX' or :testing)""").param("me", userId).param("testing", testing)
+				  and (store <> 'SANDBOX' or :testing)""").param("me", userId).param("testing", testing).param("patience", PATIENCE.toSeconds())
 				.query((rs, i) -> new Purchase(rs.getBoolean("own"), rs.getString("offer"), State.valueOf(rs.getString("state")),
 						Sql.instant(rs, "expires_at"), Sql.instant(rs, "told_at")))
 				.list().stream().filter(p -> catalog.offers().containsKey(p.offer())).toList();

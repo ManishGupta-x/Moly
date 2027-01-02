@@ -148,7 +148,7 @@ class AccountDeletionTest extends ApiTest {
 		pass(Duration.ofDays(7).plusMinutes(1));
 		housekeeping();
 		assertThat(tablesWith("Mirabelle", "mira@")).isEmpty();
-		assertThat(tablesWith(gone)).as("only the random id, without a name, for 30 days").containsExactly("security_audit");
+		assertThat(tablesWith(gone)).as("only the random id, without a name, for 30 days").containsExactlyInAnyOrder("erased_users", "security_audit");
 		pass(Duration.ofDays(30));
 		housekeeping();
 		assertThat(tablesWith(gone)).isEmpty();
