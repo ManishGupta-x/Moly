@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ffe7ed">
+  <title>Moly · A little closer, even apart</title>
+  <meta name="description" content="Try Moly, a home screen widget for two. Share a moment, send a hug and try a new look in a playful, interactive demo.">
+  <link rel="icon" href="art/heart.webp">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="demo.js"></script>
+</head>
+<body>
+<main>
+  <section class="phone" aria-label="Interactive Moly phone">
+    <div class="glass">
+      <div class="status" aria-hidden="true">
+        <span>9:41</span><i class="island"></i>
+        <svg viewBox="0 0 75 14" fill="currentColor">
+          <rect y="8" width="3.4" height="5" rx="1"/><rect x="4.7" y="6" width="3.4" height="7" rx="1"/><rect x="9.4" y="3.5" width="3.4" height="9.5" rx="1"/><rect x="14.1" y="1" width="3.4" height="12" rx="1"/>
+          <path d="M25 5Q32  -1 39 5M28 8Q32 4.5 36 8M31 11Q32 10 33 11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+          <rect x="46" y="1" width="25" height="12" rx="3.5" stroke="currentColor" fill="none" opacity=".45"/><rect x="47.6" y="2.6" width="21.8" height="8.8" rx="2"/><rect x="72.5" y="5" width="1.7" height="4" rx=".8"/>
+        </svg>
+      </div>
+      <div id="screen" tabindex="-1"></div>
+      <div id="notice" role="status"></div>
+      <div class="handle"></div>
+    </div>
+  </section>
+  <section class="intro">
+    <h1>Moly<svg class="heart" aria-hidden="true" viewBox="0 0 48 48"><path d="M24 44C19 40 2 28 2 16C2 3 17 0 24 10C31 0 46 3 46 16C46 28 29 40 24 44Z"/></svg></h1>
+    <h2>A little closer, even apart.</h2>
+    <p id="tip">Share a moment on your partner’s home screen. Try sending Juno a hug.</p>
+    <nav id="menu" aria-label="Explore the demo"></nav>
+    <div class="meta"><span>Demo only · No real ads or charges</span><button id="reset">Reset</button></div>
+    <noscript>Turn on JavaScript to try the phone demo.</noscript>
+  </section>
+</main>
+<footer><a href="privacy.html">Privacy Policy</a><span>·</span><a href="terms.html">Terms &amp; Conditions</a></footer>
+<dialog id="sheet" aria-labelledby="title">
+  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  <h2 id="title"></h2><div id="content"></div>
+</dialog>
+</body>
+</html>

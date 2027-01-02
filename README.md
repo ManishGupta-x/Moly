@@ -4,11 +4,11 @@
 
 **A home screen widget for two, on Android and iPhone.** Juno taps **Miss you**. When your widget refreshes, you see Juno holding a heart and saying “I miss you.” Tap **Send a hug** on the wide widget to reply while keeping your own **Studying** moment in place.
 
-[Try the app](#try-the-app) · [Pair locally](#pair-locally) · [Hearts and Shop](#hearts-and-shop) · [Architecture](#architecture) · [Code map](#code-map) · [Run checks](#run-checks)
+[Web demo](#web-demo) · [Try the app](#try-the-app) · [Pair locally](#pair-locally) · [Hearts and Shop](#hearts-and-shop) · [Architecture](#architecture) · [Code map](#code-map) · [Run checks](#run-checks)
 
 ![Home with two characters and moment shortcuts, the wide widget with a Send a hug button, and the theme picker.](docs/readme/together.webp)
 
-*Home, Widgets and Personalize, rendered from the Flutter app with sample data and Hearts enabled. The default build hides the balance and Shop tab.*
+*Home, Widgets and Personalize, captured on an iPhone 18 Pro Max simulator with sample data and Hearts enabled. The default build hides the balance and Shop tab.*
 
 ## What you can share
 
@@ -20,6 +20,12 @@
 See how the widgets fit on an [iPhone Home Screen](mobile/assets/images/guide_ios_his.webp) or an [Android home screen](mobile/assets/images/guide_android_home.webp).
 
 **What stays private.** You choose what to share. Moly has no chat history, location tracking or last-seen indicator. Anyone looking at your home screen may see the widget. **Hide on this phone** masks it locally. **Pause sharing** withdraws your current moment. **Disconnect** ends the pairing.
+
+## Web demo
+
+![Moly’s website with a notched iPhone preview and controls for the streak, Shop, skins, achievements and Hearts.](docs/readme/web-demo.webp)
+
+Try Moly in an interactive iPhone-style preview. Reply to Juno, collect sample Hearts and try on an avatar. The demo runs in the browser and resets on reload. Open `site/public/index.html` locally. The [site guide](site/README.md) covers GitLab Pages, GitHub Pages and the legal page placeholders.
 
 ## Try the app
 
@@ -98,7 +104,7 @@ Stop the stack with `docker compose down`. This keeps the database volume.
 
 ![Daily streak with a manual Collect button, five achievements and the avatar shop showing Berry Bunny and Cocoa Bear.](docs/readme/hearts.webp)
 
-*The Flutter screens above use a sample balance. Items marked “Opens soon” are previews.*
+*Streak, Achievements and Shop on an iPhone 18 Pro Max simulator with a sample balance. Items marked “Opens soon” are previews.*
 
 Hearts belong to your account. Tap **Collect** for 10 Hearts each day, with 30 extra on every seventh consecutive day. Opening the app alone leaves the reward unclaimed. Five achievements reward milestones such as sharing a first moment or sending hugs on three different days. The current catalog prices **Berry Bunny** at 200 Hearts and **Cocoa Bear** at 150. You keep unlocked avatars after disconnecting.
 
@@ -205,4 +211,4 @@ For UI work, inspect the [screen tests](mobile/test/screens_test.dart) and verif
 - **Development history** · [Decisions](DECISIONS.md) · [Changelog](CHANGELOG.md) · [Progress](PROGRESS.md) · [Tasks](TASKS.md) · [Development plan](DEVELOPMENT_PLAN.md)
 - **Operations** · [Deployment and backups](docs/deployment/README.md) · [Production infrastructure](infrastructure/production/) · [Local development tools](infrastructure/dev/)
 
-The [changelog](CHANGELOG.md) lists 1.0 as unreleased. The galleries show Flutter screens rendered with test data. Local setup requires no store purchases, paid ads or production credentials.
+The [changelog](CHANGELOG.md) lists 1.0 as unreleased. The app galleries show iPhone simulator captures with test data. Local setup requires no store purchases, paid ads or production credentials.
