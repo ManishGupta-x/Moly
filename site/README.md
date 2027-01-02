@@ -11,7 +11,13 @@ The source for GitHub Pages is the root of the `gh-pages` branch. Its contents c
 
 Keep those filenames so the links stay stable. The placeholder pages use `noindex`. Remove it on each page if the approved document should appear in search results.
 
-## Publish an update
+## GitLab Pages
+
+The root [CI configuration](../.gitlab-ci.yml) publishes `site/public/` from the GitLab project’s default branch. The project can contain just the site files and CI configuration. There is no dependency install or build step.
+
+Use the GitLab project’s **Deploy → Pages** page to find its URL after the pipeline succeeds. The demo uses relative asset paths, so the phone and legal pages work at the project URL or a custom domain. [GitLab Pages guide](https://docs.gitlab.com/user/project/pages/)
+
+## GitHub Pages
 
 Commit the source changes, then export the public directory with `git subtree split --prefix=site/public HEAD`. Push the resulting commit to `refs/heads/gh-pages` with a regular, fast-forward push. If Git rejects the push, inspect the remote branch before updating it. Check the live site and both legal links after deployment.
 

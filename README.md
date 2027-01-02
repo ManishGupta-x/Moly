@@ -25,7 +25,7 @@ See how the widgets fit on an [iPhone Home Screen](mobile/assets/images/guide_io
 
 ![Moly’s website with a notched iPhone preview and controls for the streak, Shop, skins, achievements and Hearts.](docs/readme/web-demo.webp)
 
-Try Moly in an interactive iPhone-style preview. Reply to Juno, collect sample Hearts and try on an avatar. The demo runs in the browser and resets on reload. Open `site/public/index.html` locally. See the [site files and publishing guide](site/README.md) for the legal pages and hosting setup.
+Try Moly in an interactive iPhone-style preview. Reply to Juno, collect sample Hearts and try on an avatar. The demo runs in the browser and resets on reload. Open `site/public/index.html` locally. The [site guide](site/README.md) covers GitLab Pages, GitHub Pages and the legal page placeholders.
 
 ## Try the app
 
