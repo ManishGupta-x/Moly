@@ -152,7 +152,59 @@ Looks and purchases stay in the database and are there again after the next upda
 |---|---|---|
 | `MOLY_NEW_MOMENTS` | off | Both people of every couple have an app that knows the new moments |
 | `MOLY_HEARTS` | off | The README and the privacy policy say what is kept for them (D52), and every phone has an app that knows them. Switching it off again hides them and keeps every balance |
-| `MOLY_BILLING` | off, and not passed on by `compose.yaml` | A real shop is built and prices are approved. `sandbox` is refused in production |
+| `MOLY_ADS` | off | Everything under "Ads" below is done. It does nothing without `MOLY_HEARTS` |
+| `MOLY_BILLING` | off | `revenuecat` once everything under "Plans" below is done. `sandbox` is refused in production |
+
+## Plans
+
+Plus, Pro and Lifetime are bought in the App Store and in Google Play. RevenueCat stands in between: it checks every payment with the store, hears of renewals and refunds, and tells our server (D63). Our server asks RevenueCat each time and believes nobody else. RevenueCat costs nothing up to $2,500 of sales in a month, then 1%.
+
+The five products have the same names everywhere, and a store never lets anybody change them: `plus_monthly`, `plus_yearly`, `pro_monthly`, `pro_yearly` and `lifetime`.
+
+**In the stores**
+
+1. App Store Connect, *Business*: the Paid Apps agreement is active, with bank and tax. Not even test purchases work before. Only the owner of the account can do that.
+2. App Store Connect, *Subscriptions*: one group "Moly" with the four subscriptions, Pro above Plus, so that a bigger plan takes the place of the smaller one. *In-App Purchases*: `lifetime`, non-consumable.
+3. Google Play, the same later: each subscription with one base plan that renews by itself, and `lifetime` as a one-time product.
+
+**At RevenueCat**, in the project "Moly"
+
+4. *Apps and providers*: add the App Store app `app.moly.moly` with the in-app purchase key from App Store Connect (*Users and Access* ► *Integrations*), and let RevenueCat set up Apple's server notifications. Google Play later, with its service account.
+5. *Product catalog*: the five products of each store. Every product belongs to the entitlement with the name of its plan: `plus`, `pro` or `lifetime`. Without it a lifetime purchase counts as paid back.
+6. *Project settings* ► *General*: purchases are transferred to the new App User ID, the default. Somebody who starts over with another address keeps what they paid for.
+7. *API keys*: a new secret key, **version V1**. It goes into `/opt/moly/secrets/MOLY_REVENUECAT_KEY`, and nowhere else:
+
+   ```bash
+   ssh ubuntu@SERVER 'sudo tee /opt/moly/secrets/MOLY_REVENUECAT_KEY > /dev/null' < THE-FILE
+   ```
+8. *Integrations* ► *Webhooks*: the address `https://DOMAIN/v1/purchases/news`, for production and sandbox. Its authorization header is the text in `/opt/moly/secrets/MOLY_REVENUECAT_HOOK`, which `deploy.sh` has made.
+
+**Then**
+
+9. The privacy policy and the privacy answers in the stores name RevenueCat.
+10. `MOLY_BILLING=revenuecat` in `.env`, then `deploy.sh`. Without one of the two secrets the server doesn't start, and `deploy.sh` goes back by itself.
+11. The app is built with `--dart-define=MOLY_STORE_KEY=appl_…` for iPhones and `goog_…` for Android, the public keys from *API keys*. Without one a build sells nothing.
+12. Try it with TestFlight, where nobody really pays. Those purchases count on the real server as well, because Apple's reviewers buy in the same way. Try money back for Lifetime too: the plan has to be gone afterwards.
+
+*Test webhook* at RevenueCat has to end with 200. When a payment can't be checked, the log says `RevenueCat can't be asked` and why.
+
+**To switch it off** again: `MOLY_BILLING=off`. Nothing is on sale any more, and everybody keeps what they have until it ends. Renewals aren't heard of in that time, so this is for hours and not for weeks.
+
+To try things out without any store there is RevenueCat's *Test Store*. Its key begins with `test_`, works only in debug builds, and the real server doesn't count what is bought there.
+
+## Ads
+
+Somebody may watch an ad for Hearts (D62). The server counts one only when Google has confirmed it with its signature. Before the first real one:
+
+1. Moly is in the store, and AdMob has reviewed it. Until then AdMob shows hardly any ads.
+2. The privacy policy, the README and the privacy answers in both stores name Google's ads. The app said "no ads" before.
+3. AdMob, "Privacy & messaging": a message for Europe is published for both apps. Without it nobody there gets an ad.
+4. The website of the developer, as named in the stores, has an `app-ads.txt` with the line that AdMob shows.
+5. `MOLY_HEARTS=true` and `MOLY_ADS=true` in `.env`, then `deploy.sh`.
+6. AdMob, each of the two ad units, "Server-side verification": `https://DOMAIN/v1/ads/verified`. Its button tries the address out, and the server has to run with the switch on for that.
+7. The app is built with `--dart-define=MOLY_HEARTS=server --dart-define=MOLY_ADS=real`.
+
+Nobody who works on Moly may watch or tap on real ads, not even once to try them: Google closes accounts for that. To try something out there is `MOLY_ADS=test`, with Google's own samples. They don't count on the real server, because it only knows our own ad units.
 
 ## Backups
 

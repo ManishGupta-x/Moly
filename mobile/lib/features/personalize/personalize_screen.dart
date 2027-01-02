@@ -416,7 +416,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                             else
                               ListTile(
                                 title: Text(s.presetLimit(saved.presets.length), style: small),
-                                subtitle: access.level == PlanLevel.devoted
+                                subtitle: access.level == PlanLevel.pro
                                     ? null
                                     : _SeePlans(PlanLevel.values[access.level.index + 1]),
                               ),

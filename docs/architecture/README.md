@@ -34,7 +34,7 @@
 
 **Hearts belong to one person.** `hearts/Hearts` keeps a wallet and an entry for every plus. `PairService` tells it about a shared moment or a hug inside the same transaction, so what fails or is repeated never counts. What something is worth stands in the catalog, next to the plans.
 
-**Plans belong to a person and cover the pair.** `billing/Plans` looks at both people's purchases on every question, so separating ends the shared part at once and nothing has to be cleaned up. A purchase is unique per shop and reference: sending one twice does nothing, and a second account can't claim it.
+**Plans belong to a person and cover the pair.** `billing/Plans` looks at both people's purchases on every question, so separating ends the shared part at once and nothing has to be cleaned up. A purchase is unique per shop and reference: sending one twice does nothing, and a second account can't claim it. With RevenueCat (`billing/RevenueCat`) the server asks what a person has and copies the answer, whoever gave the reason to ask: the app after a payment, a message from RevenueCat, or `billing/Purchases` by itself when a paid time is over.
 
 ## Security
 

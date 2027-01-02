@@ -22,9 +22,12 @@ use() { sed -i "s/^MOLY_VERSION=.*/MOLY_VERSION=$1/" .env; docker compose up -d 
 if [[ -n $(docker compose ps -q db) ]]; then
 	./backup.sh < /dev/null
 fi
-for key in MOLY_APNS_KEY MOLY_FCM_KEY; do
-	[[ -e secrets/$key ]] || install -m 444 /dev/null secrets/$key # empty: no pushes yet
+for key in MOLY_APNS_KEY MOLY_FCM_KEY MOLY_REVENUECAT_KEY; do
+	[[ -e secrets/$key ]] || install -m 444 /dev/null secrets/$key # empty: no pushes and no shop yet
 done
+if [[ ! -s secrets/MOLY_REVENUECAT_HOOK ]]; then
+	openssl rand -hex 32 > secrets/MOLY_REVENUECAT_HOOK && chmod 444 secrets/MOLY_REVENUECAT_HOOK
+fi
 if ! use "$1"; then
 	docker compose logs --tail 40 api < /dev/null
 	echo "Version $1 didn't start."

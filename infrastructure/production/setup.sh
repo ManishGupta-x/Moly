@@ -49,11 +49,11 @@ secret() { # name, value
 	printf '%s' "$2" > "$home/secrets/$1"
 	chmod 444 "$home/secrets/$1"
 }
-for name in MOLY_DB_PASSWORD MOLY_SECRET; do
+for name in MOLY_DB_PASSWORD MOLY_SECRET MOLY_REVENUECAT_HOOK; do
 	[[ -s $home/secrets/$name ]] || secret $name "$(openssl rand -hex 32)"
 done
-for name in MOLY_APNS_KEY MOLY_FCM_KEY; do
-	[[ -e $home/secrets/$name ]] || secret $name "" # empty: no pushes until the key from Apple or Google is there
+for name in MOLY_APNS_KEY MOLY_FCM_KEY MOLY_REVENUECAT_KEY; do
+	[[ -e $home/secrets/$name ]] || secret $name "" # empty: no pushes and no shop until the key is there
 done
 if [[ -n $id ]]; then
 	printf 'user = "%s:%s"\n' "$id" "$key" > $home/secrets/backup.curl

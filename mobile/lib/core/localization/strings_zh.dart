@@ -1262,16 +1262,16 @@ class StringsZh extends Strings {
   String get plansBody => '让你们相连的一切，对双方都免费。方案只是增加更多装扮方式。';
 
   @override
-  String get planFond => 'Free';
+  String get planNameFree => 'Free';
 
   @override
-  String get planSmitten => 'Plus';
+  String get planNamePlus => 'Plus';
 
   @override
-  String get planDevoted => 'Pro';
+  String get planNamePro => 'Pro';
 
   @override
-  String get planEvermore => 'Lifetime';
+  String get planNameLifetime => 'Lifetime';
 
   @override
   String get planFree => '无需付费';
@@ -1442,6 +1442,24 @@ class StringsZh extends Strings {
 
   @override
   String get planTest => '测试商店，不是真钱。';
+
+  @override
+  String planYours(String plan) {
+    return '$plan is yours, for both of you';
+  }
+
+  @override
+  String get planStoreClosed => 'The store couldn’t finish this. Please try again later.';
+
+  @override
+  String get planOtherStore =>
+      'You already pay for a plan on another kind of phone. Please end it there too, or you pay twice.';
+
+  @override
+  String get planManage => 'Manage subscription';
+
+  @override
+  String get deleteSubscription => 'Your subscription doesn’t end with your account. Please end it in your store too.';
 
   @override
   String get planRestore => '恢复购买';
@@ -1963,6 +1981,12 @@ class StringsZh extends Strings {
 
   @override
   String get adChecking => 'On its way…';
+
+  @override
+  String get adChoices => 'Ad choices';
+
+  @override
+  String get adLate => 'Your Hearts are on their way';
 
   @override
   String get adSkipped => 'Closed early. No Hearts this time';

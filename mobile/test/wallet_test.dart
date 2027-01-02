@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moly/core/model/models.dart';
 import 'package:moly/core/network/api_client.dart';
+import 'package:moly/core/platform/ads.dart';
+import 'package:moly/core/state/ads.dart';
 import 'package:moly/core/state/hearts.dart';
 import 'package:moly/core/state/moly_controller.dart';
 import 'package:moly/core/state/wallet.dart';
@@ -299,5 +301,95 @@ void main() {
     expect((history.entries.length, history.entries.last.reason, history.next), (3, Reason.other, null));
     await more();
     expect(moly.to('GET /hearts/history'), hasLength(3));
+  });
+
+  group('an ad for Hearts', () {
+    Json offer({int left = 3, String? next}) => {
+      'reward': 5,
+      'pauseMinutes': 30,
+      'perDay': 3,
+      'left': left,
+      'next': next,
+    };
+    const announce = 'POST /hearts/ads', next = '2030-01-01T10:30:00Z';
+
+    test('our server announces it, and its word alone earns something', () async {
+      final ads = FakeAds(AdEnd.watched);
+      var confirmed = false;
+      final moly = server()
+        ..routes[announce] = ((_) => (200, {'id': 'w-1'}))
+        ..routes[look] = ((_) =>
+            (200, confirmed ? heartsJson(balance: 25, ad: offer(left: 2, next: next)) : heartsJson(ad: offer())));
+      final (container, _) = await phone(moly, hearts: true, ads: ads);
+      final watching = container.read(adWatchingProvider.notifier);
+      expect(container.read(walletProvider)!.ad!.left, 3);
+      expect(await watching.watch(), AdEnd.watched);
+      expect(ads.shown, ['w-1']);
+      expect(container.read(walletProvider)!.balance, 20, reason: 'Google hasn’t confirmed it yet');
+      final arriving = watching.arrives();
+      expect(container.read(adWatchingProvider), AdMood.checking);
+      confirmed = true;
+      expect(await arriving, isTrue);
+      expect(container.read(adWatchingProvider), AdMood.fine);
+      final hearts = container.read(walletProvider)!;
+      expect((hearts.balance, hearts.ad!.left, hearts.ad!.next!.toUtc()), (25, 2, DateTime.utc(2030, 1, 1, 10, 30)));
+    });
+
+    test('Google can be quicker than whoever closes the ad', () async {
+      final ads = FakeAds(AdEnd.watched);
+      var confirmed = false;
+      final moly = server()
+        ..routes[announce] = ((_) => (200, {'id': 'w-1'}))
+        ..routes[look] = ((_) =>
+            (200, confirmed ? heartsJson(balance: 25, ad: offer(left: 2, next: next)) : heartsJson(ad: offer())));
+      final (container, _) = await phone(moly, hearts: true, ads: ads);
+      ads.meanwhile = () async {
+        confirmed = true;
+        await container.read(walletProvider.notifier).refresh(); // as Moly does when it comes back into view
+      };
+      final watching = container.read(adWatchingProvider.notifier);
+      await watching.watch();
+      final looked = moly.to(look).length;
+      expect(await watching.arrives(), isTrue);
+      expect(moly.to(look).length, looked, reason: 'it was there already');
+    });
+
+    test('without an ad to show the button rests, and nothing is waited for', () async {
+      final moly = server(hearts: heartsJson(ad: offer()))..routes[announce] = ((_) => (200, {'id': 'w-1'}));
+      final (container, _) = await phone(moly, hearts: true, ads: FakeAds(AdEnd.none));
+      expect(await container.read(adWatchingProvider.notifier).watch(), AdEnd.none);
+      expect(container.read(adWatchingProvider), AdMood.none);
+    });
+
+    test('too soon, because another phone was quicker: the app looks again', () async {
+      final ads = FakeAds(AdEnd.watched);
+      final moly = server(hearts: heartsJson(ad: offer()))..routes[announce] = ((_) => (409, {'code': 'AD_TOO_SOON'}));
+      final (container, _) = await phone(moly, hearts: true, ads: ads);
+      final looked = moly.to(look).length;
+      await expectLater(
+        container.read(adWatchingProvider.notifier).watch(),
+        throwsA(isA<ApiFailure>().having((f) => f.code, 'code', 'AD_TOO_SOON')),
+      );
+      expect(ads.shown, isEmpty, reason: 'nobody watches one for nothing');
+      expect(moly.to(look).length, looked + 1);
+    });
+
+    test('who was asked about ads first can answer differently later', () async {
+      final ads = FakeAds(AdEnd.closed);
+      final moly = server(hearts: heartsJson(ad: offer()))..routes[announce] = ((_) => (200, {'id': 'w-1'}));
+      final (container, _) = await phone(moly, hearts: true, ads: ads);
+      container.listen(adChoicesProvider, (_, _) {});
+      await container.read(adWatchingProvider.notifier).watch();
+      expect(await container.read(adChoicesProvider.future), isFalse);
+      ads.asksFirst = Future.value(true);
+      await container.read(adWatchingProvider.notifier).watch();
+      expect(await container.read(adChoicesProvider.future), isTrue);
+    });
+
+    test('a server from before knows none, and no build has them by itself', () async {
+      final (container, _) = await phone(server(hearts: heartsJson()..remove('ad')), hearts: true);
+      expect(container.read(walletProvider)!.ad, isNull);
+      expect(container.read(adsModeProvider), AdsMode.off);
+    });
   });
 }

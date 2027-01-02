@@ -96,7 +96,7 @@ class _CharacterScreenState extends ConsumerState<CharacterScreen> {
     };
     final level = ref.watch(accessProvider).level;
     PlanLevel? lock(String? outfit) {
-      final needed = Catalog.outfits[outfit] ?? PlanLevel.fond;
+      final needed = Catalog.outfits[outfit] ?? PlanLevel.free;
       return needed.index > level.index ? needed : null;
     }
 

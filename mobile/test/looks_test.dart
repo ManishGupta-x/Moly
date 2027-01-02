@@ -8,9 +8,11 @@ import 'package:moly/core/catalog.g.dart';
 import 'package:moly/core/localization/strings.dart';
 import 'package:moly/core/model/models.dart';
 import 'package:moly/core/network/api_client.dart';
+import 'package:moly/core/platform/phone_store.dart';
 import 'package:moly/core/state/access.dart';
 import 'package:moly/core/state/appearance.dart';
 import 'package:moly/core/state/moly_controller.dart';
+import 'package:moly/core/storage/vault.dart';
 import 'package:moly/core/theme/app_theme.dart';
 import 'package:moly/core/theme/tokens.g.dart';
 import 'package:moly/core/theme/vivid.dart';
@@ -166,28 +168,28 @@ void main() {
 
   test('a theme that was only tried on the way doesn’t count any more', () {
     const day = Brightness.light;
-    Style tap(Style style, String theme) => style.withTheme(theme, day).settled(const Style(), PlanLevel.fond, day);
+    Style tap(Style style, String theme) => style.withTheme(theme, day).settled(const Style(), PlanLevel.free, day);
     final winter = tap(const Style(), 'winter');
-    expect((winter.theme(day), winter.needs()), ('winter', PlanLevel.devoted), reason: 'it can be looked at');
+    expect((winter.theme(day), winter.needs()), ('winter', PlanLevel.pro), reason: 'it can be looked at');
     // From a dark one of a plan to the light one that was there before, and the other way round.
     expect(tap(winter, 'blush'), const Style());
     final cherry = tap(const Style(), 'cherry');
-    expect(cherry.needs(), PlanLevel.devoted);
-    expect(tap(cherry, 'midnight').needs(), PlanLevel.fond);
+    expect(cherry.needs(), PlanLevel.pro);
+    expect(tap(cherry, 'midnight').needs(), PlanLevel.free);
     // Also with the switch for light and dark.
-    final dark = cherry.copyWith(mode: BrightnessMode.dark).settled(const Style(), PlanLevel.fond, day);
-    expect(dark.needs(), PlanLevel.fond);
+    final dark = cherry.copyWith(mode: BrightnessMode.dark).settled(const Style(), PlanLevel.free, day);
+    expect(dark.needs(), PlanLevel.free);
     // With the plan both are kept.
-    final both = cherry.withTheme('winter', day).settled(const Style(), PlanLevel.devoted, day);
+    final both = cherry.withTheme('winter', day).settled(const Style(), PlanLevel.pro, day);
     expect((both.light, both.dark), ('cherry', 'winter'));
   });
 
   test('when a plan ends the look becomes free without forgetting the choice', () {
     const style = Style(light: 'winter', room: 'ocean', frame: 'pearl', accent: Color(0xFF123456));
-    expect(style.needs(), PlanLevel.devoted);
-    expect(style.needs(style), PlanLevel.fond, reason: 'what somebody already has may stay');
-    expect(style.within(PlanLevel.fond), const Style());
-    expect(style.within(PlanLevel.devoted), style);
+    expect(style.needs(), PlanLevel.pro);
+    expect(style.needs(style), PlanLevel.free, reason: 'what somebody already has may stay');
+    expect(style.within(PlanLevel.free), const Style());
+    expect(style.within(PlanLevel.pro), style);
   });
 
   test('the timetable shows the look that was due last, also since yesterday', () {
@@ -196,10 +198,9 @@ void main() {
       presets: [Preset('Day', day), Preset('Night', night)],
       schedule: {8 * 60: 'Day', 20 * 60: 'Night'},
     );
-    Style at(int hour, [PlanLevel level = PlanLevel.devoted]) =>
-        appearance.styleAt(DateTime(2026, 12, 29, hour), level);
+    Style at(int hour, [PlanLevel level = PlanLevel.pro]) => appearance.styleAt(DateTime(2026, 12, 29, hour), level);
     expect([at(7), at(8), at(19), at(20)], [night, day, day, night]);
-    expect(at(8, PlanLevel.smitten), const Style(), reason: 'a timetable belongs to Pro');
+    expect(at(8, PlanLevel.plus), const Style(), reason: 'a timetable belongs to Pro');
   });
 
   test('buttons, hearts and grounds use the full range of an iPhone', () {
@@ -276,8 +277,8 @@ void main() {
     expect(each(Catalog.frames.values), [2, 6, 12]);
     expect(each(Catalog.outfits.values), [0, 4, 8]);
     expect(Catalog.presets.values, [1, 5, 20]);
-    for (final design in Catalog.widgets.where((w) => w.level != PlanLevel.fond)) {
-      expect(Catalog.widgets.firstWhere((w) => w.id == design.fallback).level, PlanLevel.fond);
+    for (final design in Catalog.widgets.where((w) => w.level != PlanLevel.free)) {
+      expect(Catalog.widgets.firstWhere((w) => w.id == design.fallback).level, PlanLevel.free);
     }
   });
 
@@ -301,22 +302,22 @@ void main() {
       final (phone1, _) = await phone(server);
       phone1.listen(accessProvider, (_, _) {});
       await settle();
-      expect(phone1.read(accessProvider).level, PlanLevel.fond);
+      expect(phone1.read(accessProvider).level, PlanLevel.free);
       expect(phone1.read(accessProvider).canBuy, isFalse);
     });
 
     test('a paid look stays offline until the paid time is over', () async {
-      server.routes['GET /plan'] = (_) => (200, plan('devoted', left: const Duration(milliseconds: 500)));
+      server.routes['GET /plan'] = (_) => (200, plan('pro', left: const Duration(milliseconds: 500)));
       final (phone1, _) = await phone(server);
       phone1.listen(accessProvider, (_, _) {});
       await settle();
-      expect(phone1.read(accessProvider).level, PlanLevel.devoted);
+      expect(phone1.read(accessProvider).level, PlanLevel.pro);
       server.routes['GET /plan'] = (_) => null;
       await phone1.read(accessProvider.notifier).refresh();
-      expect(phone1.read(accessProvider).level, PlanLevel.devoted);
+      expect(phone1.read(accessProvider).level, PlanLevel.pro);
       await Future<void>.delayed(const Duration(milliseconds: 600));
       phone1.invalidate(accessProvider);
-      expect(phone1.read(accessProvider).level, PlanLevel.fond);
+      expect(phone1.read(accessProvider).level, PlanLevel.free);
     });
 
     test('a plan that the partner buys arrives with the next news, and trouble does not take it away', () async {
@@ -324,31 +325,140 @@ void main() {
       final (phone1, _) = await phone(server);
       phone1.listen(accessProvider, (_, _) {});
       await settle();
-      expect(phone1.read(accessProvider).level, PlanLevel.fond);
+      expect(phone1.read(accessProvider).level, PlanLevel.free);
 
-      server.routes['GET /plan'] = (_) => (200, plan('smitten', source: 'PARTNER'));
+      server.routes['GET /plan'] = (_) => (200, plan('plus', source: 'PARTNER'));
       server.routes['GET /pair'] = (_) => (200, pairJson(revision: 9));
       await phone1.read(molyProvider.notifier).refresh();
       await settle();
-      expect(phone1.read(accessProvider).level, PlanLevel.smitten);
+      expect(phone1.read(accessProvider).level, PlanLevel.plus);
 
       server.routes['GET /plan'] = (_) => (500, {'code': 'INTERNAL_ERROR'});
       await phone1.read(accessProvider.notifier).refresh();
-      expect(phone1.read(accessProvider).level, PlanLevel.smitten, reason: 'or it would be sold again');
+      expect(phone1.read(accessProvider).level, PlanLevel.plus, reason: 'or it would be sold again');
       await expectLater(phone1.read(accessProvider.notifier).check(), throwsA(isA<ApiFailure>()));
     });
 
+    group('in the store of the phone', () {
+      Json nothing() => {'level': 'free', 'plan': 'free', 'source': 'NONE', 'state': 'NONE', 'billing': 'REVENUECAT'};
+      Json plus() => {...plan('plus', left: const Duration(days: 30)), 'billing': 'REVENUECAT'};
+      final monthly = Catalog.offers.firstWhere((offer) => offer.id == 'plus_monthly');
+      late FakeStore store;
+
+      setUp(() {
+        store = FakeStore();
+        server.routes['GET /me'] = (_) => (200, {...profileJson, 'id': 'robin'});
+        server.routes['GET /plan'] = (_) => (200, nothing());
+        server.routes['POST /purchases'] = (_) => (200, plus());
+      });
+      Future<(AccessController, Access Function(), Future<String?> Function())> come([PhoneStore? with_]) async {
+        final (phone1, _) = await phone(server, store: with_ ?? store);
+        phone1.listen(accessProvider, (_, _) {});
+        await settle();
+        return (
+          phone1.read(accessProvider.notifier),
+          () => phone1.read(accessProvider),
+          () => phone1.read(vaultProvider).openSale,
+        );
+      }
+
+      test('a build without one sells nothing, whatever the server could', () async {
+        final (shop, access, _) = await come(PhoneStore(''));
+        await shop.loadPrices();
+        expect(access().canBuy, isFalse);
+        expect(access().shownPrices, plannedPrices);
+      });
+
+      test('prices come from there, and only when somebody looks at the plans', () async {
+        final (shop, access, _) = await come();
+        expect(store.asked, isEmpty);
+        expect(access().canBuy, isTrue);
+        expect(access().shownPrices, isEmpty);
+        await shop.loadPrices();
+        expect(store.asked, ['prices for robin']);
+        expect(access().shownPrices['plus_monthly'], '€1.99');
+        await shop.refresh();
+        expect(access().shownPrices['plus_monthly'], '€1.99', reason: 'the server knows none');
+      });
+
+      test('what was paid counts once the server says so', () async {
+        final (shop, access, open) = await come();
+        store.meanwhile = () async {
+          expect(await open(), isNotNull, reason: 'Moly may be gone any time');
+          await shop.refresh();
+          expect(server.to('POST /purchases'), isEmpty, reason: 'not while the window is open');
+        };
+        expect(await shop.buy(monthly), Sale.paid);
+        expect(server.to('POST /purchases').single.data, {'store': 'REVENUECAT', 'receipt': 'plus_monthly'});
+        expect((access().plan, access().renews), ('plus', true));
+        expect(await open(), isNull);
+      });
+
+      test('a purchase that was called off leaves nothing behind', () async {
+        final (shop, access, open) = await come();
+        store.end = Sale.closed;
+        expect(await shop.buy(monthly), Sale.closed);
+        expect(server.to('POST /purchases'), isEmpty);
+        expect((access().plan, await open()), ('free', null));
+      });
+
+      test('paid, and then the connection was gone: the next time makes up for it', () async {
+        final (shop, access, open) = await come();
+        server.routes['POST /purchases'] = (_) => null;
+        expect(await shop.buy(monthly), Sale.waiting);
+        expect(access().plan, 'free');
+        await shop.refresh();
+        expect(access().plan, 'free');
+        expect(await open(), isNotNull);
+        server.routes['POST /purchases'] = (_) => (200, plus());
+        await shop.refresh();
+        expect((access().plan, await open()), ('plus', null));
+        expect(store.asked.last, 'catch up for robin');
+      });
+
+      test('a payment that somebody has to allow is asked for until it is there', () async {
+        final (shop, access, open) = await come();
+        store.end = Sale.waiting;
+        server.routes['POST /purchases'] = (_) => (200, nothing());
+        expect(await shop.buy(monthly), Sale.waiting);
+        await shop.refresh();
+        expect(access().plan, 'free');
+        expect(await open(), isNotNull);
+        server.routes['POST /purchases'] = (_) => (200, plus());
+        await shop.refresh();
+        expect((access().plan, await open()), ('plus', null));
+      });
+
+      test('restoring looks in the store first', () async {
+        final (shop, access, _) = await come();
+        await shop.restore();
+        expect(store.asked, ['restore for robin']);
+        expect(access().plan, 'plus');
+      });
+
+      test('somebody without an account is led to one, and the store hears nothing of them', () async {
+        final (phone1, _) = await phone(server, store: store, signedIn: false);
+        phone1.listen(accessProvider, (_, _) {});
+        await phone1.read(molyProvider.notifier).enterPreview();
+        await phone1.read(accessProvider.notifier).loadPrices();
+        expect(phone1.read(accessProvider).canBuy, isTrue);
+        expect(phone1.read(accessProvider).shownPrices, isEmpty);
+        expect(await phone1.read(accessProvider.notifier).buy(monthly), Sale.none);
+        expect(store.asked, isEmpty);
+      });
+    });
+
     test('logging out ends the benefit on this phone', () async {
-      server.routes['GET /plan'] = (_) => (200, plan('smitten', source: 'PARTNER'));
+      server.routes['GET /plan'] = (_) => (200, plan('plus', source: 'PARTNER'));
       final (phone1, _) = await phone(server);
       phone1.listen(accessProvider, (_, _) {});
       await settle();
-      expect(phone1.read(accessProvider).level, PlanLevel.smitten);
+      expect(phone1.read(accessProvider).level, PlanLevel.plus);
       await phone1.read(molyProvider.notifier).logOut();
       await settle();
-      expect(phone1.read(accessProvider).level, PlanLevel.fond);
+      expect(phone1.read(accessProvider).level, PlanLevel.free);
       await phone1.read(molyProvider.notifier).enterPreview();
-      expect(phone1.read(accessProvider).level, PlanLevel.fond);
+      expect(phone1.read(accessProvider).level, PlanLevel.free);
     });
   });
 

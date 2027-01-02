@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/strings.dart';
 import '../../core/network/api_client.dart';
+import '../../core/state/access.dart';
 import '../../core/state/hearts.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/tokens.g.dart';
@@ -71,6 +72,10 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
         if (ref.watch(heartsProvider.select((hearts) => hearts?.balance)) case final balance? when balance > 0) ...[
           const SizedBox(height: MolyTokens.spaceMd),
           Text(s.deleteHearts(balance)),
+        ],
+        if (ref.watch(accessProvider.select((access) => access.renews))) ...[
+          const SizedBox(height: MolyTokens.spaceMd),
+          Text(s.deleteSubscription),
         ],
         if (_codeSent) ...[
           const SizedBox(height: MolyTokens.spaceLg),

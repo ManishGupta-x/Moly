@@ -44,12 +44,11 @@ String designName(Strings s, String id) => switch (id) {
   _ => id,
 };
 
-/// The ids are older than the names. They stay, because the server and the offers in the shops go by them.
 String planName(Strings s, String plan) => switch (plan) {
-  'smitten' => s.planSmitten,
-  'devoted' => s.planDevoted,
-  'evermore' => s.planEvermore,
-  _ => s.planFond,
+  'plus' => s.planNamePlus,
+  'pro' => s.planNamePro,
+  'lifetime' => s.planNameLifetime,
+  _ => s.planNameFree,
 };
 
 String groupName(Strings s, MomentGroup group) => switch (group) {

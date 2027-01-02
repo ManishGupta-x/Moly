@@ -1263,16 +1263,16 @@ class StringsJa extends Strings {
   String get plansBody => '二人をつなぐものはすべて、どちらも無料です。プランはかざり方を増やすだけです。';
 
   @override
-  String get planFond => 'Free';
+  String get planNameFree => 'Free';
 
   @override
-  String get planSmitten => 'Plus';
+  String get planNamePlus => 'Plus';
 
   @override
-  String get planDevoted => 'Pro';
+  String get planNamePro => 'Pro';
 
   @override
-  String get planEvermore => 'Lifetime';
+  String get planNameLifetime => 'Lifetime';
 
   @override
   String get planFree => 'お支払いなし';
@@ -1443,6 +1443,24 @@ class StringsJa extends Strings {
 
   @override
   String get planTest => 'テストショップです。本物のお金は使いません。';
+
+  @override
+  String planYours(String plan) {
+    return '$plan is yours, for both of you';
+  }
+
+  @override
+  String get planStoreClosed => 'The store couldn’t finish this. Please try again later.';
+
+  @override
+  String get planOtherStore =>
+      'You already pay for a plan on another kind of phone. Please end it there too, or you pay twice.';
+
+  @override
+  String get planManage => 'Manage subscription';
+
+  @override
+  String get deleteSubscription => 'Your subscription doesn’t end with your account. Please end it in your store too.';
 
   @override
   String get planRestore => '購入を復元';
@@ -1964,6 +1982,12 @@ class StringsJa extends Strings {
 
   @override
   String get adChecking => 'On its way…';
+
+  @override
+  String get adChoices => 'Ad choices';
+
+  @override
+  String get adLate => 'Your Hearts are on their way';
 
   @override
   String get adSkipped => 'Closed early. No Hearts this time';

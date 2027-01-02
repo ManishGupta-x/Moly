@@ -564,6 +564,24 @@
         }
       }
     },
+    "/v1/hearts/ads" : {
+      "post" : {
+        "tags" : [ "hearts-controller" ],
+        "operationId" : "announce",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdWatch"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/auth/verify" : {
       "post" : {
         "tags" : [ "auth-controller" ],
@@ -1215,7 +1233,7 @@
         "properties" : {
           "level" : {
             "type" : "string",
-            "enum" : [ "fond", "smitten", "devoted" ]
+            "enum" : [ "free", "plus", "pro" ]
           },
           "plan" : {
             "type" : "string"
@@ -1361,6 +1379,31 @@
         },
         "required" : [ "item", "price" ]
       },
+      "Ad" : {
+        "type" : "object",
+        "properties" : {
+          "reward" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pauseMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "perDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "left" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "next" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "HeartsView" : {
         "type" : "object",
         "properties" : {
@@ -1405,6 +1448,9 @@
             "items" : {
               "$ref" : "#/components/schemas/Item"
             }
+          },
+          "ad" : {
+            "$ref" : "#/components/schemas/Ad"
           }
         }
       },
@@ -1481,6 +1527,15 @@
           }
         },
         "required" : [ "zone" ]
+      },
+      "AdWatch" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
       },
       "VerifyRequest" : {
         "type" : "object",
@@ -1591,7 +1646,7 @@
           },
           "reason" : {
             "type" : "string",
-            "enum" : [ "VISIT", "WEEK", "ACHIEVEMENT", "UNLOCK" ]
+            "enum" : [ "VISIT", "WEEK", "ACHIEVEMENT", "UNLOCK", "AD" ]
           },
           "about" : {
             "type" : "string"

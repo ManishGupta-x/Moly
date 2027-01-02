@@ -505,7 +505,7 @@ void main() {
       await moly.refresh();
       await moly.clearStatus();
       expect(guest.read(molyProvider).pair!.me.nickname, 'Kim');
-      expect(guest.read(accessProvider).level, PlanLevel.fond);
+      expect(guest.read(accessProvider).level, PlanLevel.free);
       guest.read(widgetDisplayProvider);
       await guest.read(appearanceProvider.notifier).save(const Appearance(style: Style(light: 'sage')));
       await settle();

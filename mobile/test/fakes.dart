@@ -7,6 +7,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moly/core/model/models.dart';
 import 'package:moly/core/network/api_client.dart';
+import 'package:moly/core/platform/ads.dart';
+import 'package:moly/core/platform/phone_store.dart';
 import 'package:moly/core/platform/widget_bridge.dart';
 import 'package:moly/core/state/hearts.dart';
 import 'package:moly/core/state/moly_controller.dart';
@@ -87,6 +89,9 @@ class FakeWidget extends WidgetBridge {
 
   @override
   Future<void> openNoticeSettings() async => changes.add(('phone settings', null));
+
+  @override
+  Future<void> openPage(String address) async => changes.add(('page', address));
 
   /// Null is a phone that can't tell.
   String? zone = 'Asia/Kolkata';
@@ -201,6 +206,8 @@ Future<(ProviderContainer, FakeWidget)> phone(
   Future<void> Function()? wait,
   bool signedIn = true,
   bool hearts = false,
+  FakeAds? ads,
+  PhoneStore? store,
 }) async {
   FlutterSecureStorage.setMockInitialValues({if (signedIn) 'access': 'a', if (signedIn) 'refresh': 'r', ...stored});
   server.routes.putIfAbsent(
@@ -218,7 +225,9 @@ Future<(ProviderContainer, FakeWidget)> phone(
     overrides: [
       apiProvider.overrideWith((ref) => ApiClient(ref.watch(vaultProvider), dio: Dio()..httpClientAdapter = server)),
       widgetBridgeProvider.overrideWithValue(widget),
+      if (store != null) phoneStoreProvider.overrideWithValue(store),
       if (hearts) heartsModeProvider.overrideWithValue(HeartsMode.server),
+      if (ads != null) ...[adsModeProvider.overrideWithValue(AdsMode.test), adsProvider.overrideWithValue(ads)],
     ],
   );
   addTearDown(container.dispose);
@@ -246,6 +255,79 @@ Future<(ProviderContainer, FakeWidget)> phone(
   return (container, widget);
 }
 
+/// The phone's store without Apple, Google or RevenueCat. Each purchase ends as told.
+class FakeStore extends PhoneStore {
+  FakeStore({String key = 'appl_fake', this.end = Sale.paid}) : super(key);
+
+  Sale end;
+  Map<String, String> costs = const {
+    'plus_monthly': '€1.99',
+    'plus_yearly': '€14.99',
+    'pro_monthly': '€2.99',
+    'pro_yearly': '€24.99',
+    'lifetime': '€49.99',
+  };
+  bool elsewhere = false;
+
+  /// What was asked of it, and for whom.
+  final asked = <String>[];
+
+  /// What happens while its window is open.
+  Future<void> Function()? meanwhile;
+
+  @override
+  Future<Map<String, String>> prices(String buyer, {required Set<String> plans, required Set<String> once}) async {
+    asked.add('prices for $buyer');
+    return costs;
+  }
+
+  @override
+  Future<Sale> buy(String buyer, String offer) async {
+    asked.add('$offer for $buyer');
+    await meanwhile?.call();
+    return end;
+  }
+
+  @override
+  Future<bool> paysElsewhere(String buyer) async => elsewhere;
+
+  @override
+  Future<void> restore(String buyer) async => asked.add('restore for $buyer');
+
+  @override
+  Future<void> catchUp(String buyer) async => asked.add('catch up for $buyer');
+
+  @override
+  Future<String> manage(String buyer) async => 'https://store.example/subscriptions';
+}
+
+/// Ads without Google. Each ends as told.
+class FakeAds extends Ads {
+  FakeAds(this.end) : super(AdsMode.test);
+
+  AdEnd end;
+
+  /// What Google would have passed on to the server.
+  final shown = <String>[];
+
+  @override
+  Future<bool> asksFirst = Future.value(false);
+  int askedAgain = 0;
+
+  @override
+  Future<void> askAgain() async => askedAgain++;
+
+  /// What happens while it is open.
+  Future<void> Function()? meanwhile;
+
+  @override
+  Future<AdEnd> show(String watch) async {
+    shown.add(watch);
+    await meanwhile?.call();
+    return end;
+  }
+}
+
 Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 60));
 
 /// What the real server answers, see HeartsTest.java.
@@ -261,7 +343,9 @@ Json heartsJson({
   int moments = 1,
   Map<String, int> prices = const {'bunny': 200, 'cocoa': 150},
   Set<String> owned = const {},
+  Json? ad,
 }) => {
+  'ad': ad,
   'balance': balance,
   'streak': streak,
   'best': best ?? streak,

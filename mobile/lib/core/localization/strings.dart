@@ -2390,29 +2390,29 @@ abstract class Strings {
   /// **'Everything that connects you is free, for both of you. Plans only add more ways to decorate.'**
   String get plansBody;
 
-  /// No description provided for @planFond.
+  /// No description provided for @planNameFree.
   ///
   /// In en, this message translates to:
   /// **'Free'**
-  String get planFond;
+  String get planNameFree;
 
-  /// No description provided for @planSmitten.
+  /// No description provided for @planNamePlus.
   ///
   /// In en, this message translates to:
   /// **'Plus'**
-  String get planSmitten;
+  String get planNamePlus;
 
-  /// No description provided for @planDevoted.
+  /// No description provided for @planNamePro.
   ///
   /// In en, this message translates to:
   /// **'Pro'**
-  String get planDevoted;
+  String get planNamePro;
 
-  /// No description provided for @planEvermore.
+  /// No description provided for @planNameLifetime.
   ///
   /// In en, this message translates to:
   /// **'Lifetime'**
-  String get planEvermore;
+  String get planNameLifetime;
 
   /// No description provided for @planFree.
   ///
@@ -2689,6 +2689,36 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Test shop. No real money.'**
   String get planTest;
+
+  /// No description provided for @planYours.
+  ///
+  /// In en, this message translates to:
+  /// **'{plan} is yours, for both of you'**
+  String planYours(String plan);
+
+  /// No description provided for @planStoreClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The store couldn’t finish this. Please try again later.'**
+  String get planStoreClosed;
+
+  /// No description provided for @planOtherStore.
+  ///
+  /// In en, this message translates to:
+  /// **'You already pay for a plan on another kind of phone. Please end it there too, or you pay twice.'**
+  String get planOtherStore;
+
+  /// No description provided for @planManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage subscription'**
+  String get planManage;
+
+  /// No description provided for @deleteSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Your subscription doesn’t end with your account. Please end it in your store too.'**
+  String get deleteSubscription;
 
   /// No description provided for @planRestore.
   ///
@@ -3559,6 +3589,18 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'On its way…'**
   String get adChecking;
+
+  /// No description provided for @adChoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad choices'**
+  String get adChoices;
+
+  /// No description provided for @adLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Hearts are on their way'**
+  String get adLate;
 
   /// No description provided for @adSkipped.
   ///

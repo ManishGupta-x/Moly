@@ -2,6 +2,7 @@ package app.moly.hearts;
 
 import app.moly.auth.Caller;
 import app.moly.common.RateLimiter;
+import app.moly.hearts.Hearts.AdWatch;
 import app.moly.hearts.Hearts.HeartsView;
 import app.moly.hearts.Hearts.HistoryView;
 import jakarta.validation.Valid;
@@ -54,6 +55,13 @@ class HeartsController {
 			@Valid @RequestBody Collect body) {
 		limiter.hit("collect", caller.userId(), 30, Duration.ofMinutes(1));
 		return hearts.collect(caller.userId(), body.achievement(), zone);
+	}
+
+	/** Before an ad is shown. What comes back has to go to Google with it. */
+	@PostMapping("/ads")
+	AdWatch announce(@AuthenticationPrincipal Caller caller) {
+		limiter.hit("ad", caller.userId(), 30, Duration.ofHours(1));
+		return hearts.announce(caller.userId());
 	}
 
 	@GetMapping("/history")

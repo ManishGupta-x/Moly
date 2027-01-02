@@ -6,17 +6,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../catalog.g.dart';
 import '../model/models.dart';
 import '../network/api_client.dart';
+import '../platform/phone_store.dart';
 import '../storage/vault.dart';
 import 'moly_controller.dart';
 
 /// What the plans are meant to cost, for as long as nothing is on sale. A year is 20% off twelve months. They are the prices of the test shop on the
 /// server (`SandboxShop.java`). A real shop has its own, in the money of whoever is buying.
 const plannedPrices = {
-  'smitten_monthly': '₹99',
-  'smitten_yearly': '₹949',
-  'devoted_monthly': '₹179',
-  'devoted_yearly': '₹1,699',
-  'evermore_lifetime': '₹4,999',
+  'plus_monthly': '₹99',
+  'plus_yearly': '₹949',
+  'pro_monthly': '₹179',
+  'pro_yearly': '₹1,699',
+  'lifetime': '₹4,999',
 };
 
 /// How many percent a year costs less than twelve months, rounded down. It is worked out from the [prices] on screen, so
@@ -67,8 +68,8 @@ double? _amount(String price) {
 @immutable
 class Access {
   const Access({
-    this.level = PlanLevel.fond,
-    this.plan = 'fond',
+    this.level = PlanLevel.free,
+    this.plan = 'free',
     this.source = 'NONE',
     this.state = 'NONE',
     this.offer,
@@ -78,8 +79,8 @@ class Access {
   });
 
   Access.fromJson(Json json)
-    : level = PlanLevel.values.asNameMap()[json['level']] ?? PlanLevel.fond,
-      plan = json['plan'] as String? ?? 'fond',
+    : level = PlanLevel.values.asNameMap()[json['level']] ?? PlanLevel.free,
+      plan = json['plan'] as String? ?? 'free',
       source = json['source'] as String? ?? 'NONE',
       state = json['state'] as String? ?? 'NONE',
       offer = json['offer'] as String?,
@@ -100,16 +101,30 @@ class Access {
   /// Null for a lifetime purchase and for the free plan.
   final DateTime? until;
 
-  /// OFF until the owner of Moly switches buying on. SANDBOX on test servers.
+  /// OFF until the owner of Moly switches buying on. REVENUECAT for the phone's own store, SANDBOX on test servers.
   final String billing;
 
-  /// Offer → price as the shop words it. Empty while nothing is on sale.
+  /// Offer → price as the shop words it. Empty while nothing is on sale, or nobody has asked the phone's store yet.
   final Map<String, String> prices;
 
   bool get canBuy => billing != 'OFF';
 
   /// The prices to show. Next to something that can be bought, only what the shop really asks for.
   Map<String, String> get shownPrices => canBuy ? prices : plannedPrices;
+
+  /// Whether it is paid for again and again, by this person.
+  bool get renews => source == 'OWN' && until != null && state != 'CANCELED';
+
+  Access _selling(String billing, Map<String, String> prices) => Access(
+    level: level,
+    plan: plan,
+    source: source,
+    state: state,
+    offer: offer,
+    until: until,
+    billing: billing,
+    prices: prices,
+  );
 
   /// A remembered answer is only good until the paid time ends.
   Access at(DateTime now) =>
@@ -130,12 +145,35 @@ class AccessController extends Notifier<Access> {
       _asked++; // an answer on its way belongs to someone else
       if (phase != Phase.exploring && phase != Phase.loading) _last = null;
     }
-    return phase == Phase.exploring || phase == Phase.unpaired || phase == Phase.paired
-        ? (_last ?? const Access()).at(DateTime.now())
-        : const Access();
+    return _here(switch (phase) {
+      Phase.exploring || Phase.unpaired || Phase.paired => _last ?? const Access(),
+      // Who has no account yet can't be asked about. The button leads to one, and the prices come after that.
+      Phase.guest when ref.read(phoneStoreProvider).open => const Access(billing: _real),
+      _ => const Access(),
+    });
   }
 
+  static const _real = 'REVENUECAT';
+
   Access? _last;
+  Map<String, String> _prices = const {};
+  bool _buying = false;
+
+  /// What the server says, as it is on this phone: with the prices of its store, and without a shop if this build has none.
+  Access _here(Access access) {
+    final here = access.billing != _real
+        ? access
+        : ref.read(phoneStoreProvider).open
+        ? access._selling(_real, _prices)
+        : access._selling('OFF', const {});
+    return here.at(DateTime.now());
+  }
+
+  /// How the phone's store knows this person. Null before they have a character.
+  String? get _buyer => switch (ref.read(molyProvider)) {
+    MolyState(phase: Phase.exploring || Phase.unpaired || Phase.paired, :final profile) => profile?.id,
+    _ => null,
+  };
 
   Future<void> refresh() async {
     final asked = ++_asked;
@@ -146,7 +184,7 @@ class AccessController extends Notifier<Access> {
       if (cached != null) _show(Access.fromJson(cached));
     }
     try {
-      final json = await ref.read(apiProvider).call('GET', '/plan');
+      final json = await _unsettled() ?? await ref.read(apiProvider).call('GET', '/plan');
       if (asked != _asked || !ref.mounted) return;
       _show(Access.fromJson(json));
       await vault.cacheAccess(json);
@@ -157,14 +195,92 @@ class AccessController extends Notifier<Access> {
     }
   }
 
+  /// A purchase that the server may not know of yet, because the connection or Moly was gone, or a parent had to allow it.
+  Future<Json?> _unsettled() async {
+    final (vault, buyer) = (ref.read(vaultProvider), _buyer);
+    final open = await vault.openSale;
+    if (open == null || _buying || buyer == null || !ref.mounted || !ref.read(phoneStoreProvider).open) return null;
+    await ref.read(phoneStoreProvider).catchUp(buyer);
+    if (!ref.mounted) return null;
+    try {
+      final json = await _receipt(_real, 'open');
+      if (open != Sale.waiting.name || json['source'] == 'OWN') await vault.saveOpenSale(null);
+      return json;
+    } on ApiFailure {
+      return null; // the next time
+    }
+  }
+
+  /// Asks the phone's store what things cost. Nothing happens while nothing is on sale.
+  Future<void> loadPrices() async {
+    final buyer = _buyer;
+    if (state.billing != _real || buyer == null) return;
+    final prices = await ref
+        .read(phoneStoreProvider)
+        .prices(
+          buyer,
+          plans: {
+            for (final offer in Catalog.offers)
+              if (offer.period != 'lifetime') offer.id,
+          },
+          once: {
+            for (final offer in Catalog.offers)
+              if (offer.period == 'lifetime') offer.id,
+          },
+        );
+    if (!ref.mounted || prices.isEmpty) return;
+    _prices = prices;
+    if (_last case final last?) state = _here(last);
+  }
+
+  /// Lets the phone's store sell it. What it unlocks is for the server to say, which asks RevenueCat.
+  Future<Sale> buy(Offer offer) async {
+    final (vault, store, buyer) = (ref.read(vaultProvider), ref.read(phoneStoreProvider), _buyer);
+    if (buyer == null) return Sale.none;
+    if (state.prices.isEmpty) await loadPrices();
+    _buying = true;
+    await vault.saveOpenSale('asked'); // should Moly be gone before this ends
+    final sale = await store.buy(buyer, offer.id).whenComplete(() => _buying = false);
+    if (sale == Sale.closed) await vault.saveOpenSale(null);
+    if (sale == Sale.waiting) await vault.saveOpenSale(sale.name);
+    if (sale != Sale.paid || !ref.mounted) return sale;
+    try {
+      await verify(_real, offer.id);
+      await vault.saveOpenSale(null);
+      return sale;
+    } on ApiFailure {
+      return Sale.waiting; // paid, and the next refresh tells the server
+    }
+  }
+
+  /// Whether a plan is paid for in the other kind of store, and would go on next to a new one.
+  Future<bool> paysElsewhere() async {
+    final buyer = _buyer;
+    return buyer != null && await ref.read(phoneStoreProvider).paysElsewhere(buyer);
+  }
+
+  /// Finds what was bought before, also with another account of Moly.
+  Future<void> restore() async {
+    final buyer = _buyer;
+    if (state.billing != _real || buyer == null) return refresh();
+    await ref.read(phoneStoreProvider).restore(buyer);
+    if (ref.mounted) await verify(_real, 'restore');
+  }
+
+  /// The page of the store where a subscription can be ended.
+  Future<String?> manage() async => switch (_buyer) {
+    final buyer? => await ref.read(phoneStoreProvider).manage(buyer),
+    null => null,
+  };
+
   /// Hands a store receipt to the server. Only its answer unlocks anything.
   Future<void> verify(String store, String receipt) async {
-    await _keep(
-      await ref
-          .read(apiProvider)
-          .call('POST', '/purchases', body: {'store': store, 'receipt': receipt}, key: ApiClient.newKey()),
-    );
+    await _keep(await _receipt(store, receipt));
   }
+
+  Future<Json> _receipt(String store, String receipt) => ref
+      .read(apiProvider)
+      .call('POST', '/purchases', body: {'store': store, 'receipt': receipt}, key: ApiClient.newKey());
 
   /// What is true right now, for the moment before somebody pays. Unlike [refresh] it fails when the server can't say.
   Future<Access> check() async {
@@ -180,7 +296,7 @@ class AccessController extends Notifier<Access> {
 
   void _show(Access access) {
     _last = access;
-    state = access.at(DateTime.now());
+    state = _here(access);
   }
 }
 

@@ -39,6 +39,8 @@ class SecurityConfig {
 				.addFilterBefore(new BearerFilter(tokens), AuthorizationFilter.class)
 				.authorizeHttpRequests(a -> a
 						.requestMatchers("/v1/auth/code", "/v1/auth/verify", "/v1/auth/refresh").permitAll()
+						.requestMatchers("/v1/ads/verified").permitAll() // Google, which signs what it says
+						.requestMatchers("/v1/purchases/news").permitAll() // RevenueCat, which brings a secret along
 						.requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/v3/api-docs.yaml").permitAll()
 						.requestMatchers("/v1/widget/**").hasRole("WIDGET")
 						.anyRequest().hasRole("APP"))

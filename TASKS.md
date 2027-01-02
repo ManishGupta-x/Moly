@@ -81,7 +81,8 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 
 ### Plans, hearts and gifts
 
-- [ ] Paid plans: Plus, Pro and Lifetime are built, with a test shop only. Real buying is missing
+- [x] Paid plans: buying, restoring and renewing through RevenueCat, switched off (D63)
+- [ ] Paid plans: products in both stores, and everything else under "Plans" in [docs/deployment/README.md](docs/deployment/README.md)
 - [ ] RevenueCat handles the subscriptions, instead of our own receipt checks with Google and Apple
 - [ ] Hearts as the currency in the app
 - [ ] Buy with hearts: clothes, new avatars, new phones. Clothes are only colors today, a new shape needs all sixteen poses
