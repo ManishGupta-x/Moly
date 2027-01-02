@@ -69,8 +69,8 @@ class ApnsSenderTest {
 	@Test
 	void theAppAndTheWidgetAreToldInAppleWords() {
 		var sender = sender(apple.host());
-		assertThat(sender.send(Address.IPHONE, PHONE)).isEqualTo(Result.SENT);
-		assertThat(sender.send(Address.IPHONE_WIDGET, WIDGET)).isEqualTo(Result.SENT);
+		assertThat(sender.send(Address.IPHONE, PHONE, null)).isEqualTo(Result.SENT);
+		assertThat(sender.send(Address.IPHONE_WIDGET, WIDGET, null)).isEqualTo(Result.SENT);
 
 		var app = apple.pushes.get(0);
 		assertThat(app.protocol()).isEqualTo("HTTP/2.0");
@@ -87,13 +87,26 @@ class ApnsSenderTest {
 	}
 
 	@Test
+	void aNotificationSaysOnlyThatThereIsSomething() {
+		var until = now.plus(Duration.ofHours(1));
+		assertThat(sender(apple.host()).send(Address.IPHONE_ALERT, PHONE, until)).isEqualTo(Result.SENT);
+		var push = apple.pushes.get(0);
+		assertThat(push.path()).isEqualTo("/3/device/" + PHONE);
+		assertThat(push.headers()).containsEntry("apns-topic", "app.moly.moly").containsEntry("apns-push-type", "alert")
+				.containsEntry("apns-priority", "10").containsEntry("apns-collapse-id", "news")
+				.containsEntry("apns-expiration", String.valueOf(until.getEpochSecond()));
+		assertThat(push.body()).isEqualTo(
+				"{\"aps\":{\"alert\":{\"loc-key\":\"notice_news\"},\"sound\":\"default\",\"mutable-content\":1,\"thread-id\":\"news\"}}");
+	}
+
+	@Test
 	void thePassIsSignedAndKeptAsLongAsAppleWants() throws Exception {
 		var sender = sender(apple.host());
-		sender.send(Address.IPHONE, PHONE);
+		sender.send(Address.IPHONE, PHONE, null);
 		now = now.plus(Duration.ofMinutes(39));
-		sender.send(Address.IPHONE, PHONE);
+		sender.send(Address.IPHONE, PHONE, null);
 		now = now.plus(Duration.ofMinutes(1));
-		sender.send(Address.IPHONE, PHONE);
+		sender.send(Address.IPHONE, PHONE, null);
 		var passes = apple.pushes.stream().map(push -> push.headers().get("authorization").replace("bearer ", "")).toList();
 		assertThat(passes.get(1)).isEqualTo(passes.get(0));
 		assertThat(passes.get(2)).isNotEqualTo(passes.get(0));
@@ -118,7 +131,7 @@ class ApnsSenderTest {
 			"429, TooManyProviderTokenUpdates, RETRY", "500, InternalServerError, RETRY", "503, Shutdown, RETRY" })
 	void whatAppleAnswers(int status, String reason, Result expected) {
 		apple.answers(status, reason);
-		assertThat(sender(apple.host()).send(Address.IPHONE, PHONE)).isEqualTo(expected);
+		assertThat(sender(apple.host()).send(Address.IPHONE, PHONE, null)).isEqualTo(expected);
 	}
 
 	@Test
@@ -127,7 +140,7 @@ class ApnsSenderTest {
 		for (var minutes : new int[] { 0, 21, 1 }) {
 			now = now.plus(Duration.ofMinutes(minutes));
 			apple.answers(403, "ExpiredProviderToken");
-			sender.send(Address.IPHONE, PHONE);
+			sender.send(Address.IPHONE, PHONE, null);
 		}
 		var passes = apple.pushes.stream().map(push -> push.headers().get("authorization")).toList();
 		assertThat(passes.get(1)).as("too early for a new one").isEqualTo(passes.get(0));
@@ -136,13 +149,13 @@ class ApnsSenderTest {
 
 	@Test
 	void nobodyAnswers() {
-		assertThat(sender("https://localhost:1").send(Address.IPHONE, PHONE)).isEqualTo(Result.RETRY);
+		assertThat(sender("https://localhost:1").send(Address.IPHONE, PHONE, null)).isEqualTo(Result.RETRY);
 	}
 
 	@Test
 	void anAddressCannotLeadElsewhere() {
 		for (var token : new String[] { "simulator-1234", "../../other", "a1b2?x=" + "a".repeat(20), "" }) {
-			assertThat(sender(apple.host()).send(Address.IPHONE, token)).isEqualTo(Result.INVALID_TOKEN);
+			assertThat(sender(apple.host()).send(Address.IPHONE, token, null)).isEqualTo(Result.INVALID_TOKEN);
 		}
 		assertThat(apple.pushes).isEmpty();
 	}

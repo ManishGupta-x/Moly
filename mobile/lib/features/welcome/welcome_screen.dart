@@ -6,6 +6,7 @@ import '../../core/localization/strings.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../core/theme/vivid.dart';
 import '../../shared/components/liveliness.dart';
 import '../../shared/components/moly_page.dart';
 
@@ -14,7 +15,7 @@ import '../../shared/components/moly_page.dart';
 class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
 
-  static const _pink = Color(0xFFFFA1CE);
+  static const _pink = Vivid(0xFFFF83C5);
   static const _ink = Color(0xFF2E2324);
   static const _quiet = Color(0xFF6B6062);
 
@@ -52,7 +53,7 @@ class WelcomeScreen extends ConsumerWidget {
                       child: Column(
                         children: [
                           const SizedBox(height: 15),
-                          const MolyWordmark(size: 27, color: _ink, heart: Color(0xFFFF1967)),
+                          const MolyWordmark(size: 27, color: _ink, heart: Vivid(0xFFFF0A62)),
                           // Takes the room the words leave, and never less than enough to see both faces.
                           Expanded(
                             flex: 289,
@@ -94,7 +95,7 @@ class WelcomeScreen extends ConsumerWidget {
                               filledButtonTheme: FilledButtonThemeData(style: tall(theme.filledButtonTheme.style!)),
                               elevatedButtonTheme: ElevatedButtonThemeData(
                                 style: tall(theme.elevatedButtonTheme.style!)
-                                    .copyWith(backgroundColor: const WidgetStatePropertyAll(Color(0xFFFFD9EB))),
+                                    .copyWith(backgroundColor: const WidgetStatePropertyAll(Vivid(0xFFFFCCE7))),
                               ),
                             ),
                             child: Padding(

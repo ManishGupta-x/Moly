@@ -29,10 +29,12 @@ import 'package:moly/core/state/hearts.dart';
 import 'package:moly/core/state/intro.dart';
 import 'package:moly/core/state/language.dart';
 import 'package:moly/core/state/moly_controller.dart';
+import 'package:moly/core/state/notices.dart';
 import 'package:moly/core/state/wallet.dart';
 import 'package:moly/core/storage/vault.dart';
 import 'package:moly/core/theme/app_theme.dart';
 import 'package:moly/core/theme/tokens.g.dart';
+import 'package:moly/core/theme/vivid.dart';
 import 'package:moly/features/auth/progress_track.dart';
 import 'package:moly/features/guide/guide_steps.dart';
 import 'package:moly/features/hearts/daily_greeting.dart';
@@ -1514,7 +1516,7 @@ void main() {
         final theme = molyTheme(palette);
         final colors = theme.colorScheme;
         final heart = theme.extension<MolyStyle>()!.heart;
-        final tag = Color.alphaBlend(heart.withValues(alpha: 0.12), colors.secondary);
+        final tag = heart.withValues(alpha: 0.12).over(colors.secondary);
         expect(contrast(colors.primary, tag), greaterThanOrEqualTo(4.5), reason: '${palette.id}, price');
         expect(contrast(colors.onSurface, tag), greaterThanOrEqualTo(4.5), reason: '${palette.id}, cost');
         final ground = Color.alphaBlend(colors.onSurface.withValues(alpha: 0.07), colors.secondary);
@@ -1646,6 +1648,12 @@ void main() {
       final router = await open(tester, paired(pair()), null, guideDue: true);
       final seen = <String>[];
       for (var page = 0; page < 20 && find.byType(PageView).evaluate().isNotEmpty; page++) {
+        if (find.byType(GuideCouple).evaluate().isNotEmpty) {
+          seen.add('couple');
+          for (final shot in const ['ios_his', 'ios_home']) {
+            await tester.runAsync(() => rootBundle.load('assets/images/guide_$shot.webp'));
+          }
+        }
         for (final phone in tester.widgetList<GuidePhone>(find.byType(GuidePhone))) {
           seen.add(phone.shot);
           await tester.runAsync(() => rootBundle.load('assets/images/guide_${phone.shot}.webp'));
@@ -1660,7 +1668,7 @@ void main() {
       expect(
         seen,
         iPhone
-            ? ['ios_home', 'ios_hold', 'ios_edit', 'ios_menu', 'ios_find', 'ios_size']
+            ? ['couple', 'ios_hold', 'ios_edit', 'ios_menu', 'ios_find', 'ios_size']
             : ['android_home', 'android_add', 'android_ask'],
       );
       expect(_place(router), iPhone ? '/home' : '/widgets', reason: 'where Android adds it');
@@ -1696,6 +1704,55 @@ void main() {
       expect((_container.read(molyProvider.notifier) as _Fixed).done, isEmpty);
       await close(tester);
     });
+
+    testWidgets('its couple is a girl and a boy, whoever is looking', (tester) async {
+      await open(tester, paired(pair(kinds: all)), '/guide');
+      final CoupleScene(pair: Pair(:me, :partner)) = tester.widget<CoupleScene>(find.byType(CoupleScene));
+      expect((me.look.choices['base'], partner.look.choices['base']), ('bun', 'kit'));
+      await close(tester);
+    });
+
+    testWidgets('on an iPhone the page is bright behind the pink phones, and only there', (tester) async {
+      for (final (place, bright) in const [
+        ('?at=0', 0),
+        ('?at=1', 0),
+        ('?at=2', 1),
+        ('?at=3', 1),
+        ('?part=steps', 1),
+      ]) {
+        await open(tester, paired(pair(kinds: all)), '/guide$place');
+        expect(tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('bright'))).opacity, bright, reason: place);
+        await close(tester);
+      }
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('on an iPhone each of the two phones shows its widget in full', (tester) async {
+      for (final size in const [Size(320, 568), Size(375, 667), Size(402, 874), Size(440, 956), Size(1024, 1366)]) {
+        await open(tester, paired(pair()), '/guide?part=widget', size: size);
+        final area = tester.getRect(find.byType(GuideCouple));
+        final [his, hers] = [
+          for (final shot in const ['ios_his', 'ios_home'])
+            tester.getRect(
+              find.byWidgetPredicate((widget) => widget is Image && '${widget.image}'.contains('guide_$shot.')),
+            ),
+        ];
+        Rect widgetOn(Rect screen) => Rect.fromLTRB(
+          screen.left + 0.065 * screen.width,
+          screen.top + 0.103 * screen.height,
+          screen.right - 0.065 * screen.width,
+          screen.top + 0.291 * screen.height,
+        );
+        expect(widgetOn(his).bottom, lessThan(hers.top), reason: '$size: the front one covers it');
+        if (size.height > 600) {
+          expect(area.bottom - widgetOn(hers).bottom, greaterThan(40), reason: '$size: it fades out');
+        }
+        for (final place in [widgetOn(his), widgetOn(hers)]) {
+          expect(place.left, greaterThanOrEqualTo(area.left), reason: '$size');
+          expect(place.right, lessThanOrEqualTo(area.right), reason: '$size');
+        }
+        await close(tester);
+      }
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
     testWidgets('can be read again from the settings', (tester) async {
       final router = await open(tester, paired(pair()), '/settings');
@@ -4609,5 +4666,178 @@ void main() {
       }
     }
     await close(tester);
+  });
+
+  group('notifications', () {
+    final there = paired(pair());
+    final question = find.byKey(const ValueKey('notices-yes'));
+    FakeWidget iPhone({String allowed = 'ask', bool on = false, bool detail = false}) =>
+        FakeWidget()..noticed = {'allowed': allowed, 'on': on, 'detail': detail};
+    Future<void> wait(WidgetTester tester) async {
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+    }
+
+    testWidgets('Moly asks once, and the phone only after a yes', (tester) async {
+      final widgets = iPhone();
+      await open(tester, there, null, widgets: widgets, greets: true);
+      expect(question, findsNothing, reason: 'Home comes first');
+      await wait(tester);
+      expect(question, findsOneWidget);
+      expect(find.text('Know when Juno thinks of you?'), findsOneWidget);
+      expect(widgets.phoneAsked, 0);
+      await tester.tap(question);
+      await tester.pumpAndSettle();
+      expect(question, findsNothing);
+      expect(widgets.phoneAsked, 1);
+      expect(_container.read(noticesProvider)!.active, isTrue);
+      expect(await _container.read(vaultProvider).askedForNotices, isTrue);
+      await close(tester);
+    });
+
+    testWidgets('a no is a no, also after the next start', (tester) async {
+      final widgets = iPhone();
+      await open(tester, there, null, widgets: widgets, greets: true);
+      await wait(tester);
+      await tester.tap(find.byKey(const ValueKey('notices-no')));
+      await tester.pumpAndSettle();
+      expect(widgets.phoneAsked, 0);
+      await close(tester);
+      await open(tester, there, null, widgets: widgets, greets: true, stored: {'asked-notices': 'yes'});
+      await wait(tester);
+      expect(question, findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('nobody is asked who has answered, has nobody yet, only looks around, or has an Android phone', (
+      tester,
+    ) async {
+      for (final (state, widgets) in [
+        (there, iPhone(allowed: 'yes', on: true)),
+        (there, iPhone(allowed: 'no')),
+        (there, FakeWidget()),
+        (
+          MolyState(
+            phase: Phase.guest,
+            profile: me,
+            pair: pair(theirs: statusJson('AWAKE')),
+          ),
+          iPhone(),
+        ),
+        (alone, iPhone()),
+      ]) {
+        await open(tester, state, null, widgets: widgets, greets: true);
+        await wait(tester);
+        expect(question, findsNothing);
+        await close(tester);
+      }
+    });
+
+    testWidgets('the question waits until Home is free', (tester) async {
+      final router = await open(tester, there, '/settings', widgets: iPhone(), greets: true);
+      await wait(tester);
+      expect(question, findsNothing);
+      router.go('/home');
+      await wait(tester);
+      expect(question, findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('can be switched in the settings, with a picture of what comes', (tester) async {
+      final widgets = iPhone();
+      await open(tester, there, '/settings', widgets: widgets);
+      final tap = tapper(tester);
+      final on = find.byKey(const ValueKey('notices')), detail = find.byKey(const ValueKey('notice-detail'));
+      bool value(Finder finder) => tester.widget<SwitchListTile>(finder).value;
+      expect(find.text('Something new for you 💗'), findsOneWidget);
+      expect(tester.widget<SwitchListTile>(detail).onChanged, isNull, reason: 'nothing to choose yet');
+      await tap(on);
+      await tester.pumpAndSettle();
+      expect((value(on), widgets.phoneAsked), (true, 1));
+      await tap(detail);
+      await tester.pumpAndSettle();
+      expect(value(detail), isTrue);
+      expect(find.text('I miss you'), findsOneWidget);
+      expect(find.text('Something new for you 💗'), findsNothing);
+      await tap(on);
+      await tester.pumpAndSettle();
+      expect((value(on), value(detail)), (false, false));
+      expect(widgets.changes.where((c) => c.$1 == 'notices').map((c) => c.$2), [
+        (true, false),
+        (true, true),
+        (false, true),
+      ]);
+      await close(tester);
+    });
+
+    testWidgets('a no to the phone can only be taken back in its settings', (tester) async {
+      final widgets = iPhone()..answers = 'no';
+      await open(tester, there, '/settings', widgets: widgets);
+      final tap = tapper(tester);
+      final on = find.byKey(const ValueKey('notices'));
+      await tap(on);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(on).value, isFalse);
+      expect(find.text('Off in your iPhone’s settings. Tap to change it.'), findsOneWidget);
+      expect(widgets.changes.any((c) => c.$1 == 'phone settings'), isFalse, reason: 'somebody has just said no');
+      await tap(on);
+      await tester.pumpAndSettle();
+      expect(widgets.changes.last.$1, 'phone settings');
+      // Somebody allows them there, and comes back.
+      widgets.noticed = {...widgets.noticed!, 'allowed': 'yes'};
+      for (final state in const [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(on).value, isTrue);
+      await close(tester);
+    });
+
+    testWidgets('no switch where there are none', (tester) async {
+      await open(tester, there, '/settings');
+      expect(find.text('Notifications'), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('readable, tappable, labelled, and fit everywhere', (tester) async {
+      final semantics = tester.ensureSemantics();
+      for (final (size, text) in const [
+        (Size(393, 852), 1.0),
+        (Size(740, 340), 1.0),
+        (Size(320, 568), 1.0),
+        (Size(320, 568), 2.0),
+      ]) {
+        for (final asks in [true, false]) {
+          await open(
+            tester,
+            paired(pair(name: 'Maximiliana-Alexandrine')),
+            asks ? null : '/settings',
+            widgets: asks ? iPhone() : iPhone(allowed: 'yes', on: true, detail: true),
+            size: size,
+            text: text,
+            greets: asks,
+          );
+          if (asks) {
+            await wait(tester);
+            expect(find.byKey(const ValueKey('notices-no')), findsOneWidget);
+          }
+          expect(tester.takeException(), isNull, reason: '$size, $text');
+          if (size.width == 393) {
+            await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+            await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+          }
+          await close(tester);
+        }
+      }
+      semantics.dispose();
+    });
   });
 }

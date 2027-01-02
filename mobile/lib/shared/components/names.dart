@@ -140,7 +140,7 @@ class PictureChoice extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
-                    color: selected ? context.colors.primary : context.colors.onSurface.withValues(alpha: 0.18),
+                    color: selected ? context.moly.fill : context.colors.onSurface.withValues(alpha: 0.18),
                     width: selected ? 3 : 1,
                   ),
                 ),

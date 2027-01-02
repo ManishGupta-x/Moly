@@ -6,7 +6,7 @@ import UserNotifications
 /// three ways: it goes by the id of the simulator, it refuses pushes that show nothing, and since iOS 27 it wakes an app
 /// without telling it why. So this gives the test pushes a silent place in the Notification Center, notices by itself
 /// that Moly was woken, and then does what a real push does.
-final class PracticePush: NSObject, UNUserNotificationCenterDelegate {
+final class PracticePush {
     static let address = ProcessInfo.processInfo.environment["SIMULATOR_UDID"].map { "simulator-\($0)" }
 
     private static let shared = PracticePush()
@@ -15,8 +15,10 @@ final class PracticePush: NSObject, UNUserNotificationCenterDelegate {
 
     static func start(_ application: UIApplication) {
         let center = UNUserNotificationCenter.current()
-        center.requestAuthorization(options: [.alert, .provisional]) { _, _ in } // asks nobody
-        center.delegate = shared
+        center.getNotificationSettings { settings in
+            guard settings.authorizationStatus == .notDetermined else { return } // somebody has answered for real
+            center.requestAuthorization(options: [.alert, .provisional]) { _, _ in } // asks nobody
+        }
         // An app that sleeps doesn't count. A gap in the background means that something has just woken it.
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in shared.tick(application) }
     }
@@ -29,14 +31,22 @@ final class PracticePush: NSObject, UNUserNotificationCenterDelegate {
         let task = application.beginBackgroundTask()
         Task { @MainActor in
             _ = await Push.arrived(open: false)
+            await Self.notify()
             application.endBackgroundTask(task)
         }
     }
 
-    /// Moly is open.
-    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        _ = await Push.arrived(open: true)
-        return []
+    /// `simctl push` never starts NoticeService either. So what should be seen comes silently, and the woken app shows in
+    /// its place what NoticeService would have written.
+    private static func notify() async {
+        let center = UNUserNotificationCenter.current()
+        let waiting = await center.deliveredNotifications().filter { $0.request.content.userInfo["notice"] != nil }
+        guard !waiting.isEmpty else { return }
+        center.removeDeliveredNotifications(withIdentifiers: waiting.map(\.request.identifier))
+        let content = UNMutableNotificationContent()
+        content.sound = .default
+        Notice(WidgetStore(), fresh: true).write(into: content)
+        try? await center.add(UNNotificationRequest(identifier: "news", content: content, trigger: nil))
     }
 }
 #endif

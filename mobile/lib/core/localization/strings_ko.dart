@@ -446,6 +446,37 @@ class StringsKo extends Strings {
   String get settingsPrivacy => '공유';
 
   @override
+  String get noticeNews => 'Something new for you 💗';
+
+  @override
+  String get notices => 'Notifications';
+
+  @override
+  String noticesOn(String name) {
+    return 'When $name thinks of you';
+  }
+
+  @override
+  String get noticesOnBody => 'For “I miss you”, hugs and the like';
+
+  @override
+  String get noticesBlocked => 'Off in your iPhone’s settings. Tap to change it.';
+
+  @override
+  String get noticesDetail => 'Show what it says';
+
+  @override
+  String noticesAsk(String name) {
+    return 'Know when $name thinks of you?';
+  }
+
+  @override
+  String get noticesYes => 'Turn on';
+
+  @override
+  String get noticesNo => 'Not now';
+
+  @override
   String get settingsPause => '공유 멈추기';
 
   @override

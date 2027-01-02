@@ -381,7 +381,7 @@ class PictureTile extends StatelessWidget {
                   padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(MolyTokens.radiusPanel),
-                    border: Border.all(color: selected ? context.colors.primary : Colors.transparent, width: 2.5),
+                    border: Border.all(color: selected ? context.moly.fill : Colors.transparent, width: 2.5),
                   ),
                   child: Stack(
                     alignment: Alignment.center,

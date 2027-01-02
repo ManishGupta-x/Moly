@@ -83,12 +83,12 @@ class _GuideScreenState extends ConsumerState<GuideScreen> with SingleTickerProv
     final steps = GuideStep.of(s, iPhone: iPhone);
     final pages = [
       if (widget.part == GuidePart.all) ...[
-        _GuidePage(picture: _Sharing(pair), title: s.shareMoment, body: s.guideShareBody),
+        _GuidePage(picture: _Sharing(pair.kinds), title: s.shareMoment, body: s.guideShareBody),
         _GuidePage(picture: const _Love(), title: s.guideLove, body: s.guideLoveBody),
       ],
       if (widget.part != GuidePart.steps)
         _GuidePage(
-          picture: GuidePhone(iPhone ? 'ios_home' : 'android_home'),
+          picture: iPhone ? const GuideCouple() : const GuidePhone('android_home'),
           title: s.widgetOnHome,
           body: s.widgetHint(pair.partner.nickname),
         ),
@@ -103,74 +103,111 @@ class _GuideScreenState extends ConsumerState<GuideScreen> with SingleTickerProv
       canPop: _page == 0,
       onPopInvokedWithResult: (popped, _) => popped ? null : _go(_page - 1),
       child: Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Column(
-                children: [
-                  SizedBox(
-                    height: 50,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceSm),
-                      child: Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        // The last page has its own way out.
-                        child: IgnorePointer(
-                          ignoring: last,
-                          child: ExcludeSemantics(
-                            excluding: last,
-                            child: AnimatedOpacity(
-                              opacity: last ? 0 : 1,
-                              duration: context.feedback,
-                              child: MediaQuery.withClampedTextScaling(
-                                maxScaleFactor: 1.4,
-                                child: TextButton(
-                                  key: const ValueKey('skip'),
-                                  onPressed: _leave,
-                                  child: Text(s.guideSkip),
+        body: Stack(
+          children: [
+            if (iPhone && !context.moly.palette.dark)
+              Positioned.fill(
+                child: AnimatedOpacity(
+                  key: const ValueKey('bright'),
+                  opacity: _page >= look ? 1 : 0,
+                  duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : PageFade.duration,
+                  child: const _Bright(),
+                ),
+              ),
+            SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        height: 50,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: MolyTokens.spaceSm),
+                          child: Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            // The last page has its own way out.
+                            child: IgnorePointer(
+                              ignoring: last,
+                              child: ExcludeSemantics(
+                                excluding: last,
+                                child: AnimatedOpacity(
+                                  opacity: last ? 0 : 1,
+                                  duration: context.feedback,
+                                  child: MediaQuery.withClampedTextScaling(
+                                    maxScaleFactor: 1.4,
+                                    child: TextButton(
+                                      key: const ValueKey('skip'),
+                                      onPressed: _leave,
+                                      child: Text(s.guideSkip),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                  Expanded(
-                    child: FadeTransition(
-                      opacity: _soft,
-                      child: PageView(
-                        controller: _pages,
-                        onPageChanged: (page) => setState(() => _page = page),
-                        children: pages,
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(MolyTokens.spaceLg, 14, MolyTokens.spaceLg, MolyTokens.spaceMd),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: MolyTokens.spaceMd,
-                      children: [
-                        _Dots(at: _page, of: pages.length),
-                        MolyButton(
-                          last
-                              ? (onward ? s.guideOpen : s.done)
-                              : _page == look
-                              ? s.guideHow
-                              : s.guideNext,
-                          key: const ValueKey('next'),
-                          onPressed: () async =>
-                              last ? _leave(to: onward ? '/widgets' : null) : unawaited(_go(_page + 1)),
+                      Expanded(
+                        child: FadeTransition(
+                          opacity: _soft,
+                          child: PageView(
+                            controller: _pages,
+                            onPageChanged: (page) => setState(() => _page = page),
+                            children: pages,
+                          ),
                         ),
-                      ],
-                    ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          MolyTokens.spaceLg,
+                          14,
+                          MolyTokens.spaceLg,
+                          MolyTokens.spaceMd,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: MolyTokens.spaceMd,
+                          children: [
+                            _Dots(at: _page, of: pages.length),
+                            MolyButton(
+                              last
+                                  ? (onward ? s.guideOpen : s.done)
+                                  : _page == look
+                                  ? s.guideHow
+                                  : s.guideNext,
+                              key: const ValueKey('next'),
+                              onPressed: () async =>
+                                  last ? _leave(to: onward ? '/widgets' : null) : unawaited(_go(_page + 1)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
-          ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Behind the phones. Their screens are pink, and would disappear on the strong ground of the other pages.
+class _Bright extends StatelessWidget {
+  const _Bright();
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = context.colors.surface;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color.lerp(surface, Colors.white, 0.55)!, surface],
         ),
       ),
     );
@@ -232,11 +269,16 @@ class _GuidePage extends StatelessWidget {
   );
 }
 
-/// What sharing looks like: the moments take turns, and your own character shows each one.
+/// What sharing looks like: the moments take turns, and a girl shows each one to her boyfriend. The same two as in every
+/// other picture here, whoever is looking.
 class _Sharing extends StatefulWidget {
-  const _Sharing(this.pair);
+  const _Sharing(this.kinds);
 
-  final Pair pair;
+  /// What can be shared on this server.
+  final List<StatusKind> kinds;
+
+  static final _mia = Look(const {'base': 'bun', 'skin': 'honey', 'hairColor': 'chestnut', 'outfitColor': 'pink'});
+  static final _leo = Look(const {'base': 'kit', 'skin': 'peach', 'hairColor': 'espresso', 'outfitColor': 'charcoal'});
 
   @override
   State<_Sharing> createState() => _SharingState();
@@ -251,7 +293,7 @@ class _SharingState extends State<_Sharing> {
     StatusKind.sleeping,
     StatusKind.missingYou,
     StatusKind.awake,
-  ].where(widget.pair.kinds.contains).take(4).toList();
+  ].where(widget.kinds.contains).take(4).toList();
   int _at = 0;
   Timer? _turns;
 
@@ -273,17 +315,16 @@ class _SharingState extends State<_Sharing> {
   Widget build(BuildContext context) {
     final shown = _kinds[_at];
     final now = DateTime.now();
-    final Pair(:me, :partner) = widget.pair;
     final couple = Pair(
       id: 'guide',
       revision: 0,
       serverTime: now,
       me: Person(
-        nickname: me.nickname,
-        look: me.look,
+        nickname: 'Mia',
+        look: _Sharing._mia,
         status: Status(kind: shown, createdAt: now, expiresAt: now.add(shown.usual), version: 0),
       ),
-      partner: Person(nickname: partner.nickname, look: partner.look),
+      partner: Person(nickname: 'Leo', look: _Sharing._leo),
       myStatusVersion: 0,
       paused: false,
       gesture: null,

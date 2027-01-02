@@ -43,6 +43,7 @@
 "say_none" = "Aucun moment";
 "widget_description" = "Le personnage de ta moitié et le moment partagé. Change quand ton téléphone se met à jour.";
 "widget_open" = "Ouvrir Moly";
+"notice_news" = "Something new for you 💗";
 "send_hug" = "Faire un câlin";
 "hug_sent" = "Câlin envoyé";
 "send_hi" = "Dire coucou";

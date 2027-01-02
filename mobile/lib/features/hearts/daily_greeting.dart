@@ -15,7 +15,7 @@ import 'collecting.dart';
 import 'hearts_parts.dart';
 import 'streak_screen.dart';
 
-/// Whether the streak may come up by itself. Only `main` switches it on.
+/// Whether something may come up by itself, like the streak or a question. Only `main` switches it on.
 final greetsProvider = Provider((_) => false);
 
 /// Shows the streak once a day, when somebody is on Home and today still waits to be collected. Whoever closes it, or

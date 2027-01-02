@@ -6,6 +6,7 @@ import '../../core/localization/strings.dart';
 import '../../core/model/models.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../core/theme/vivid.dart';
 import '../../shared/components/liveliness.dart';
 import '../../shared/components/moly_character.dart';
 
@@ -67,7 +68,7 @@ class TwoPlaces extends StatelessWidget {
                   height: heart,
                   padding: EdgeInsets.only(top: heart * 0.05),
                   decoration: BoxDecoration(color: context.colors.secondary, shape: BoxShape.circle),
-                  child: Icon(Icons.favorite_rounded, size: heart * 0.66, color: context.moly.fill),
+                  child: VividIcon(Icons.favorite_rounded, size: heart * 0.66, color: context.moly.fill),
                 ),
               ),
             ),

@@ -8,6 +8,7 @@ import '../../core/localization/strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/swipe_back.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../core/theme/vivid.dart';
 import 'sections.dart';
 
 /// Standard page: a quiet top bar, scrolling content and actions that stay in reach at the bottom.
@@ -158,7 +159,7 @@ class MolyWordmark extends StatelessWidget {
           padding: EdgeInsets.only(bottom: size * 0.26),
           child: Transform.rotate(
             angle: 0.17,
-            child: Icon(Icons.favorite_rounded, size: size * 0.7, color: heart ?? context.moly.heart),
+            child: VividIcon(Icons.favorite_rounded, size: size * 0.7, color: heart ?? context.moly.heart),
           ),
         ),
       ],

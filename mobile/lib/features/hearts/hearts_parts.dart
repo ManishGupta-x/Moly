@@ -12,6 +12,7 @@ import '../../core/state/hearts.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../core/theme/vivid.dart';
 import '../../shared/components/liveliness.dart';
 import '../../shared/components/moly_character.dart';
 import '../../shared/components/moly_page.dart';
@@ -210,7 +211,7 @@ class BalancePill extends ConsumerWidget {
                     end: Alignment.bottomCenter,
                     colors: [
                       context.colors.secondary,
-                      Color.alphaBlend(context.moly.heart.withValues(alpha: 0.035), context.colors.secondary),
+                      context.moly.heart.withValues(alpha: 0.035).over(context.colors.secondary),
                     ],
                   ),
                   shape: StadiumBorder(side: BorderSide(color: softRim(context), width: 1.1)),
@@ -417,9 +418,7 @@ class HeartsTag extends StatelessWidget {
     // All equally high, whatever is in them, so that what stands above them lines up.
     constraints: BoxConstraints(minHeight: 10 + MediaQuery.textScalerOf(context).scale(23)),
     decoration: ShapeDecoration(
-      color: strong
-          ? context.moly.fill
-          : Color.alphaBlend(context.moly.heart.withValues(alpha: 0.12), context.colors.secondary),
+      color: strong ? context.moly.fill : context.moly.heart.withValues(alpha: 0.12).over(context.colors.secondary),
       shape: const StadiumBorder(),
     ),
     child: Align(widthFactor: 1, heightFactor: 1, child: child),

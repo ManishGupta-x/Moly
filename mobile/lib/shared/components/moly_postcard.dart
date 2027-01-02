@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../core/theme/vivid.dart';
 
 /// The approved tilted postcard. [child] is any artwork, [signature] is the line underneath.
 class MolyPostcard extends StatelessWidget {
@@ -59,7 +60,7 @@ class MolyPostcard extends StatelessWidget {
                           // The heart from the name Moly, not the thin one a font has.
                           Transform.rotate(
                             angle: 0.17,
-                            child: Icon(Icons.favorite_rounded, size: 19, color: context.moly.heart),
+                            child: VividIcon(Icons.favorite_rounded, size: 19, color: context.moly.heart),
                           ),
                         ],
                       ),
@@ -83,7 +84,7 @@ class MolyPostcard extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(_round - 6),
-              border: Border.all(color: molyPalettes[frame]?.widget ?? const Color(0xFFE9C9CF)),
+              border: Border.all(color: molyPalettes[frame]?.widget ?? const Vivid(0xFFEABAC4)),
             ),
           ),
         ),

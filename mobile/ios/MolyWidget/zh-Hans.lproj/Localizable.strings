@@ -43,6 +43,7 @@
 "say_none" = "还没有瞬间";
 "widget_description" = "另一半的角色和分享的瞬间，会在手机刷新时更新。";
 "widget_open" = "打开 Moly";
+"notice_news" = "Something new for you 💗";
 "send_hug" = "送个抱抱";
 "hug_sent" = "抱抱已送出";
 "send_hi" = "打个招呼";

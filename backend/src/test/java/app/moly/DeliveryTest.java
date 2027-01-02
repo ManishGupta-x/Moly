@@ -16,6 +16,7 @@ import app.moly.delivery.PushSender;
 import app.moly.delivery.PushSender.Address;
 import app.moly.delivery.PushSender.Result;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -51,7 +52,7 @@ class DeliveryTest extends ApiTest {
 		register(kai, Map.of("platform", "IOS", "token", "push-token"));
 	}
 
-	private void register(Person person, Map<String, String> phone) {
+	private void register(Person person, Map<String, ?> phone) {
 		call(HttpMethod.PUT, "/v1/me/device", person.token, phone, null).ok();
 	}
 
@@ -61,7 +62,7 @@ class DeliveryTest extends ApiTest {
 	}
 
 	private void answer(Result result) {
-		when(sender.send(any(), anyString())).thenReturn(result);
+		when(sender.send(any(), anyString(), any())).thenReturn(result);
 	}
 
 	private void deliver() {
@@ -73,7 +74,7 @@ class DeliveryTest extends ApiTest {
 	}
 
 	private void told(Address address, int times) {
-		verify(sender, times(times)).send(eq(address), anyString());
+		verify(sender, times(times)).send(eq(address), anyString(), any());
 	}
 
 	private String outcome() {
@@ -92,8 +93,8 @@ class DeliveryTest extends ApiTest {
 		deliver();
 		deliver();
 		var order = inOrder(sender); // the app then sees that the widget has the news, and lets it be
-		order.verify(sender).send(Address.IPHONE_WIDGET, "widget-token");
-		order.verify(sender).send(Address.IPHONE, "push-token");
+		order.verify(sender).send(Address.IPHONE_WIDGET, "widget-token", null);
+		order.verify(sender).send(Address.IPHONE, "push-token", null);
 		told(Address.IPHONE_WIDGET, 1);
 		told(Address.IPHONE, 1);
 		assertThat(outcome()).isEqualTo("SENT");
@@ -147,7 +148,7 @@ class DeliveryTest extends ApiTest {
 		kai.post("/v1/auth/logout", null).ok();
 		share();
 		deliver();
-		verify(sender, never()).send(any(), anyString());
+		verify(sender, never()).send(any(), anyString(), any());
 		assertThat(outcome()).isEqualTo("NO_DEVICE");
 	}
 
@@ -156,7 +157,7 @@ class DeliveryTest extends ApiTest {
 		when(sender.reaches(any())).thenReturn(false);
 		share();
 		deliver();
-		verify(sender, never()).send(any(), anyString());
+		verify(sender, never()).send(any(), anyString(), any());
 		assertThat(outcome()).isEqualTo("PUSH_NOT_CONFIGURED");
 	}
 
@@ -164,7 +165,7 @@ class DeliveryTest extends ApiTest {
 	void theWidgetsAddressStaysUntilAppleSaysThatItIsGone() {
 		withWidget();
 		register(kai, Map.of("platform", "IOS", "token", "push-token")); // Moly has just started and doesn't know it yet
-		when(sender.send(eq(Address.IPHONE_WIDGET), anyString())).thenReturn(Result.INVALID_TOKEN);
+		when(sender.send(eq(Address.IPHONE_WIDGET), anyString(), any())).thenReturn(Result.INVALID_TOKEN);
 		share();
 		deliver();
 		told(Address.IPHONE_WIDGET, 1);
@@ -225,7 +226,7 @@ class DeliveryTest extends ApiTest {
 	@Test
 	void whoKnowsItAlreadyIsNotToldAgain() {
 		withWidget();
-		when(sender.send(eq(Address.IPHONE_WIDGET), anyString())).thenReturn(Result.RETRY);
+		when(sender.send(eq(Address.IPHONE_WIDGET), anyString(), any())).thenReturn(Result.RETRY);
 		share();
 		deliver();
 		answer(Result.SENT);
@@ -238,7 +239,7 @@ class DeliveryTest extends ApiTest {
 
 	@Test
 	void aSlowAppleHoldsNobodyUpAndNewsInBetweenIsNotLost() {
-		when(sender.send(any(), anyString())).thenAnswer(call -> {
+		when(sender.send(any(), anyString(), any())).thenAnswer(call -> {
 			CompletableFuture.runAsync(this::share).get(5, TimeUnit.SECONDS); // would wait for Apple if the row were locked
 			return Result.SENT;
 		}).thenReturn(Result.SENT);
@@ -252,7 +253,7 @@ class DeliveryTest extends ApiTest {
 
 	@Test
 	void aHintSurvivesAServerThatStopsInTheMiddle() {
-		when(sender.send(any(), anyString())).thenThrow(new OutOfMemoryError("the server dies")).thenReturn(Result.SENT);
+		when(sender.send(any(), anyString(), any())).thenThrow(new OutOfMemoryError("the server dies")).thenReturn(Result.SENT);
 		share();
 		try {
 			deliver();
@@ -274,7 +275,7 @@ class DeliveryTest extends ApiTest {
 		kai.share(pairId, "BUSY").ok();
 		register(mira, Map.of("platform", "IOS", "token", "mira-token"));
 		deliver();
-		verify(sender).send(Address.IPHONE, "mira-token");
+		verify(sender).send(Address.IPHONE, "mira-token", null);
 		assertThat(db.sql("select outcome from outbox where outcome in ('SENT', 'FAILED')").query(String.class).list())
 				.containsExactlyInAnyOrder("SENT", "FAILED");
 	}
@@ -294,5 +295,117 @@ class DeliveryTest extends ApiTest {
 		deliver();
 		told(Address.IPHONE, 1);
 		assertThat(outcome()).isEqualTo("SENT");
+	}
+
+	/** Kai's iPhone, with a widget of its own, and a yes to notifications. */
+	private void withNotices() {
+		register(kai, Map.of("platform", "IOS", "token", "push-token", "widgetToken", "widget-token", "alerts", true));
+	}
+
+	@Test
+	void onlyWhatIsMeantForThePartnerShowsANotification() {
+		withNotices();
+		var shown = List.of("MISSING_YOU", "NEED_HUG", "THINKING_OF_YOU", "LOVE_YOU", "FREE_FOR_CALL", "UNWELL");
+		for (var kind : List.of("MISSING_YOU", "NEED_HUG", "THINKING_OF_YOU", "LOVE_YOU", "FREE_FOR_CALL", "UNWELL", "AWAKE", "SLEEPING", "BUSY",
+				"IN_MEETING", "STUDYING", "EATING", "TRAVELLING")) {
+			clearInvocations(sender);
+			mira.share(pairId, kind).ok();
+			deliver();
+			told(Address.IPHONE_ALERT, shown.contains(kind) ? 1 : 0);
+			pass(Duration.ofMinutes(2));
+		}
+		mira.refreshed();
+		for (var kind : List.of("HUG", "KISS", "HI", "MISS_YOU_TOO", "FREE_NOW", "BUSY_NOW")) {
+			clearInvocations(sender);
+			mira.send(pairId, kind).ok();
+			deliver();
+			told(Address.IPHONE_ALERT, 1);
+			pass(Duration.ofMinutes(2));
+		}
+		clearInvocations(sender);
+		mira.saveCharacter("mira", Map.of("base", "kit"));
+		deliver();
+		told(Address.IPHONE_ALERT, 0);
+	}
+
+	@Test
+	void nobodyIsNotifiedWithoutSayingYes() {
+		withWidget();
+		mira.send(pairId, "HUG").ok();
+		deliver();
+		told(Address.IPHONE_ALERT, 0);
+		told(Address.IPHONE, 1);
+		withNotices();
+		withWidget(); // switched off again
+		mira.send(pairId, "HUG").ok();
+		deliver();
+		told(Address.IPHONE_ALERT, 0);
+		register(kai, Map.of("platform", "ANDROID", "token", "push-token", "alerts", true));
+		mira.send(pairId, "HUG").ok();
+		deliver();
+		told(Address.IPHONE_ALERT, 0);
+	}
+
+	@Test
+	void aNotificationTakesThePlaceOfTheQuietOneAndEndsWithTheMoment() {
+		withNotices();
+		mira.share(pairId, "NEED_HUG").ok(); // for an hour
+		deliver();
+		verify(sender).send(Address.IPHONE_ALERT, "push-token", TestClock.NOW.get().plus(Duration.ofHours(1)));
+		told(Address.IPHONE_WIDGET, 1);
+		told(Address.IPHONE, 0);
+		assertThat(outcome()).isEqualTo("SENT");
+	}
+
+	@Test
+	void quietNewsOnTopDoesNotNotifyAgain() {
+		withNotices();
+		when(sender.send(eq(Address.IPHONE_WIDGET), anyString(), any())).thenReturn(Result.RETRY).thenReturn(Result.SENT);
+		mira.send(pairId, "HUG").ok();
+		deliver(); // the widget has to wait, so the hint stays
+		told(Address.IPHONE_ALERT, 1);
+		share();
+		deliver();
+		told(Address.IPHONE_ALERT, 1);
+		told(Address.IPHONE_WIDGET, 2);
+		mira.send(pairId, "KISS").ok();
+		deliver();
+		told(Address.IPHONE_ALERT, 2);
+	}
+
+	@Test
+	void manyHugsInAMinuteAreNotAsManyNotifications() {
+		withNotices();
+		for (var i = 0; i < 8; i++) {
+			mira.send(pairId, "HUG").ok();
+			deliver();
+		}
+		told(Address.IPHONE_ALERT, 5);
+		pass(Duration.ofMinutes(1));
+		deliver();
+		deliver();
+		told(Address.IPHONE_ALERT, 6);
+	}
+
+	@Test
+	void whatIsOverOrTakenBackNotifiesNobody() {
+		withNotices();
+		when(sender.send(eq(Address.IPHONE_ALERT), anyString(), any())).thenReturn(Result.RETRY);
+		mira.send(pairId, "FREE_NOW").ok(); // a quarter of an hour
+		deliver();
+		pass(Duration.ofMinutes(16));
+		deliver();
+		told(Address.IPHONE_ALERT, 1);
+
+		mira.send(pairId, "HUG").ok();
+		mira.pause(pairId, true).ok();
+		deliver();
+		told(Address.IPHONE_ALERT, 1);
+		mira.pause(pairId, false).ok();
+
+		mira.send(pairId, "HUG").ok();
+		mira.delete("/v1/pair?pairId=" + pairId).ok();
+		deliver();
+		told(Address.IPHONE_ALERT, 1);
 	}
 }

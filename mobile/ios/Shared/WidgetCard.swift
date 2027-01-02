@@ -565,14 +565,14 @@ struct CardView: View {
 }
 
 private extension MolyTokens {
-    static let heart = Color(red: 0.969, green: 0.031, blue: 0.408)
-    static let paleHeart = Color(red: 1, green: 0.612, blue: 0.788)
+    static let heart = Color(.displayP3, red: 1, green: 0, blue: 0.329)
+    static let paleHeart = Color(.displayP3, red: 1, green: 0.490, blue: 0.749)
     /// Words that can be tapped, and on a dark scene the button itself with its words.
     static let rose = Color(red: 0.761, green: 0, blue: 0.188)
-    static let candy = Color(red: 1, green: 0.718, blue: 0.855)
+    static let candy = Color(.displayP3, red: 1, green: 0.624, blue: 0.827)
     static let plum = Color(red: 0.263, green: 0.114, blue: 0.243)
     /// About what shines through a panel in the moonlight.
-    static let dusk = Color(red: 0.412, green: 0.267, blue: 0.541)
+    static let dusk = Color(.displayP3, red: 0.357, green: 0.176, blue: 0.486)
 }
 
 private extension Color {
@@ -611,7 +611,7 @@ private extension Design {
     var dusk: Color? {
         switch id {
         case "moonlight": return MolyTokens.dusk
-        case "heart_locket": return Color(red: 0.455, green: 0.031, blue: 0.212)
+        case "heart_locket": return Color(.displayP3, red: 0.420, green: 0, blue: 0.161)
         default: return nil
         }
     }
@@ -770,10 +770,7 @@ private struct Place {
     /// The scene, the character, and what stands in front of the character. Never any words.
     func paint(_ design: Design, figure: UIImage?, small: Bool, tint: Palette?, plain: Color?, above end: CGFloat) -> UIImage {
         let spot = small ? design.smaller : design.figure
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = min(3, 1100 / size.width) // sharp enough, and small enough for WidgetKit
-        format.preferredRange = .standard
-        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+        return .vivid(size, scale: min(3, 1100 / size.width)) { context in // sharp enough, and small enough for WidgetKit
             let zoom = small ? design.zoom : 1, right = (1600 - left) * sx
             let scene = CGRect(x: right - 1600 * sx * zoom, y: size.height * (1 - zoom), width: 1600 * sx * zoom, height: size.height * zoom)
             if let plain {
@@ -786,23 +783,24 @@ private struct Place {
                 let side = spot.size * min(sx, sy)
                 // The feet are at 960 of 1024 in every character picture.
                 let place = CGRect(x: x(spot.centreX) - side / 2, y: spot.feetY * sy - side * 960 / 1024, width: side, height: side)
-                context.cgContext.saveGState()
+                context.saveGState()
                 context.clip(to: CGRect(x: 0, y: 0, width: size.width, height: min(plain == nil ? design.clip * sy : end, end)))
                 figure.draw(in: place)
-                context.cgContext.restoreGState()
+                context.restoreGState()
             }
             if plain == nil, design.front { layer("\(design.id)_front", tint)?.draw(in: scene) }
         }
     }
 
     /// Keeps how light every spot is, and how see-through, and gives it the hue of the palette.
-    /// Most widget colours are so pale that a painting would turn grey. This has the same hue and is a little
-    /// livelier. How light it is doesn't matter to the blend. Flutter and Android use the same numbers.
+    /// Most widget colours are so pale that a painting would turn grey. This has the same hue and is a little livelier, and
+    /// the strong ones are a little calmer. How light it is doesn't matter to the blend. Flutter and Android use the same
+    /// numbers.
     private static func lively(_ color: Color) -> UIColor {
         var (r, g, b, a) = (CGFloat(0), CGFloat(0), CGFloat(0), CGFloat(0))
         UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
         let light = 0.3 * r + 0.59 * g + 0.11 * b
-        let lively = 1 + 0.1 / max(0.05, max(r, g, b) - min(r, g, b))
+        let lively = 0.8 + 0.1 / max(0.05, max(r, g, b) - min(r, g, b))
         func stronger(_ channel: CGFloat) -> CGFloat { 0.5 + (channel - light) * lively }
         return UIColor(red: stronger(r), green: stronger(g), blue: stronger(b), alpha: 1)
     }
@@ -810,16 +808,33 @@ private struct Place {
     private func layer(_ name: String, _ tint: Palette?) -> UIImage? {
         guard let image = UIImage(named: "widget_\(name)", in: Words.bundle, with: nil) else { return nil }
         guard let tint else { return image }
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = image.scale
-        format.preferredRange = .standard
-        return UIGraphicsImageRenderer(size: image.size, format: format).image { context in
+        return .vivid(image.size, scale: image.scale) { context in
             let all = CGRect(origin: .zero, size: image.size)
             image.draw(in: all)
             Self.lively(tint.widget).setFill()
-            context.fill(all, blendMode: .color)
+            context.setBlendMode(.color)
+            context.fill(all)
+            context.setBlendMode(.normal)
             image.draw(in: all, blendMode: .destinationIn, alpha: 1)
         }
+    }
+}
+
+private extension UIImage {
+    /// Draws in the full range of the iPhone's screen (Display P3). The usual renderer would cut off the strongest pinks, or
+    /// take twice the memory, of which WidgetKit has little.
+    static func vivid(_ size: CGSize, scale: CGFloat, draw: (CGContext) -> Void) -> UIImage {
+        let wide = Int((size.width * scale).rounded()), high = Int((size.height * scale).rounded())
+        guard let range = CGColorSpace(name: CGColorSpace.displayP3),
+              let context = CGContext(data: nil, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: 0, space: range,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
+        else { return UIImage() }
+        context.translateBy(x: 0, y: CGFloat(high))
+        context.scaleBy(x: scale, y: -scale)
+        UIGraphicsPushContext(context)
+        draw(context)
+        UIGraphicsPopContext()
+        return context.makeImage().map { UIImage(cgImage: $0, scale: scale, orientation: .up) } ?? UIImage()
     }
 }
 

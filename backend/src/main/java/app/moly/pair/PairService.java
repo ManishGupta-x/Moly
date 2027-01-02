@@ -16,7 +16,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.UUID;
-import java.util.function.Consumer;
+import java.util.function.Function;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -74,6 +74,7 @@ public class PairService {
 					.params(m.coupleId(), write.userId(), kind.name(), own == null ? null : own.title().strip(),
 							own == null ? null : own.sign(), Sql.ts(now), Sql.ts(now.plus(life))).update();
 			hearts.shared(write.userId(), kind.name());
+			return StatusKind.CLOSE.contains(kind) ? now.plus(life) : null;
 		});
 	}
 
@@ -82,6 +83,7 @@ public class PairService {
 		return mutate(write, expectedVersion == null ? "clear" : "clear:" + expectedVersion, "STATUS_CLEARED", m -> {
 			requireVersion(m, write.userId(), expectedVersion);
 			clear(m, write.userId());
+			return null;
 		});
 	}
 
@@ -106,6 +108,7 @@ public class PairService {
 			}
 			db.sql("update current_status set expires_at = ?, version = version + 1 where couple_id = ? and user_id = ?")
 					.params(Sql.ts(end), m.coupleId(), write.userId()).update();
+			return null;
 		});
 	}
 
@@ -129,6 +132,7 @@ public class PairService {
 			if (kind == InteractionKind.HUG) {
 				hearts.hugged(write.userId());
 			}
+			return now.plus(kind.life);
 		});
 	}
 
@@ -141,7 +145,9 @@ public class PairService {
 			if (paused) {
 				clear(m, write.userId());
 				db.sql("delete from interactions where couple_id = ? and actor_id = ?").params(m.coupleId(), write.userId()).update();
+				pairs.forgetNotices(m);
 			}
+			return null;
 		});
 	}
 
@@ -152,8 +158,10 @@ public class PairService {
 		if (date != null && (date.getYear() < 1900 || date.isAfter(LocalDate.now(clock.withZone(ZoneOffset.ofHours(14)))))) {
 			throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_INPUT", "That day hasn't come yet, or is too long ago");
 		}
-		return mutate(write, "anniversary:" + date, "ANNIVERSARY_CHANGED", m -> db
-				.sql("update couples set together_since = ? where id = ?").params(date, m.coupleId()).update());
+		return mutate(write, "anniversary:" + date, "ANNIVERSARY_CHANGED", m -> {
+			db.sql("update couples set together_since = ? where id = ?").params(date, m.coupleId()).update();
+			return null;
+		});
 	}
 
 	/** Needs nobody's approval and is safe to repeat. Shared content is erased at once. */
@@ -179,6 +187,7 @@ public class PairService {
 
 	private void end(Membership m, UUID userId) {
 		pairs.touch(m, userId, "ENDED");
+		pairs.forgetNotices(m);
 		var now = Sql.ts(clock.instant());
 		db.sql("update couples set ended_at = ?, together_since = null where id = ?").params(now, m.coupleId()).update();
 		db.sql("update members set left_at = ? where couple_id = ?").params(now, m.coupleId()).update();
@@ -189,15 +198,18 @@ public class PairService {
 		audit.record(userId, "DISCONNECTED");
 	}
 
-	/** Runs {@code action} once per request id and always answers with the current, re-authorised view. */
-	private PairView mutate(Write write, String body, String event, Consumer<Membership> action) {
+	/**
+	 * Runs {@code action} once per request id and always answers with the current, re-authorised view.
+	 *
+	 * @param action says until when the partner may be notified of it, or null if it is only for the widget
+	 */
+	private PairView mutate(Write write, String body, String event, Function<Membership, Instant> action) {
 		var m = pairs.membership(write.userId(), true).orElseThrow(PairStore::notPaired);
 		if (!m.coupleId().equals(write.pairId())) {
 			throw new ApiException(HttpStatus.CONFLICT, "PAIR_CHANGED", "This belongs to an earlier pairing");
 		}
 		if (firstTime(write, body)) {
-			action.accept(m);
-			pairs.touch(m, write.userId(), event);
+			pairs.touch(m, write.userId(), event, action.apply(m));
 		}
 		return pairs.view(write.userId());
 	}

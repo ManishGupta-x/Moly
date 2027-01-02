@@ -1103,6 +1103,9 @@
             "type" : "string",
             "maxLength" : 4096,
             "minLength" : 1
+          },
+          "alerts" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "platform", "token" ]

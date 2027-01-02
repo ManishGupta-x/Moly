@@ -310,7 +310,7 @@ class _Choice extends StatelessWidget {
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: selected ? context.colors.primary : Colors.transparent, width: 3),
+          border: Border.all(color: selected ? context.moly.fill : Colors.transparent, width: 3),
         ),
         child: preview != null
             ? MolyAvatar(look: preview!, size: 56)

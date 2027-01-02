@@ -43,6 +43,7 @@
 "say_none" = "Henüz an yok";
 "widget_description" = "Sevgilinin karakteri ve paylaştığı an. Telefonun yenilenince değişir.";
 "widget_open" = "Moly’yi aç";
+"notice_news" = "Something new for you 💗";
 "send_hug" = "Sarıl";
 "hug_sent" = "Sarıldın";
 "send_hi" = "Selam ver";

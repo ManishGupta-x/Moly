@@ -2,6 +2,31 @@
 
 Newest first. Each entry says what was decided, why, and when to look at it again.
 
+**D60 · The iPhone's full range of colors, and an icon that stands out (2027-01-02).** Asked for by the owner: on the Mac the pink was right, on the phone everything looked faded. Goes on from D27.
+- *Why it looked faded.* The Mac's display was still set to Generic RGB, and the simulator reads the app's colors as P3. Both make them stronger than an iPhone does, which shows ordinary colors (sRGB) as they are. A button that the iPhone showed as EA376F (in P3) was FB005B on the Mac.
+- *What changed.* An iPhone's screen can show more than ordinary colors, and Flutter draws in that range (Display P3) on a real iPhone anyway. Nothing of Moly used it. Now buttons, hearts, the ground of every page and all plain widgets do (`Vivid` in `vivid.dart`). Their numbers are what the owner saw, with a little more pink, because the buttons turned red on the way. All twelve themes went along: `theme.json` stays as it was, and `generate.mjs` makes the stronger colors from it.
+- *Words* only exist in the ordinary range in Flutter, and so do the signs of an `Icon`. Hearts are painted instead (`VividIcon`). On the stronger ground of Blush the red words became a little darker, #A2003E, so that they keep a contrast of 4.5.
+- *Pictures* say themselves that they are P3. Rooms, drawings and widgets go half of the way to what the owner saw: all of it would cost a room its details. People and their clothes stay as they are, because skin would turn orange.
+- *The icon* keeps its drawing: the same heart on the same soft pink, both much stronger, and the heart 4% larger. The opening and the heart in the app go with it.
+- *The tutorial's pages with phones are bright now*, like the store pictures. The pink screens disappeared on the stronger ground.
+- *Android* shows the nearest ordinary colors, which are stronger than before too. Its icon has the same numbers as ordinary colors.
+- *A simulator can't show any of this.* Flutter leaves the full range out there. To judge a color, look at a real iPhone.
+
+**D59 · The tutorial looks like the store pictures (2027-01-02).** Asked for by the owner. Changes D45.
+- *A soft pink Home Screen* in all iPhone pictures instead of Apple's brown one, and only a few apps on it.
+- *A boy and a girl, always.* The first page used to show the two who were looking, and some couples chose the same character. Now it is the same pair as in every other picture there, Mia and Leo. Everywhere else people still see themselves.
+- *Two phones on the page about the widget.* Hers shows him, and his shows her, so that it is clear at a glance who sees whom. Android keeps its one phone.
+- *To take them again:* an iPhone 17 simulator with the store couple, the wallpaper *Colour ► pink ► Solid* from the Lock Screen's gallery, and the status bar at 9:41.
+
+**D58 · Notifications that can be seen, for who wants them (2027-01-02).** Asked for by the owner, for the iPhone first. Settles what D31 left open.
+- *Only what was meant for the partner:* "I miss you", "I need a hug", "Thinking of you", "I love you", "Free for a call?", "Not feeling well", and everything that is sent back. "I'm busy" and the other moments of a day stay quiet, and so does a goodbye. The plan's rule holds: a routine change never causes a visible alert.
+- *Two yeses.* Moly asks once, on Home, with a picture of what would come. Only after that the phone asks its own question, because it does so a single time. The settings have a switch, and lead to the phone's when that said no.
+- *"Something new for you" is all it says,* unless "Show what it says" is on. Then it names the partner, says their words and shows their face. Whoever hides the partner on this phone gets the first kind.
+- *Apple still learns nothing.* The server sends the same sentence every time. A small part of Moly on the phone asks the server what it is and writes the words. The widget gets the news on the way, which makes it far quicker too.
+- *Not a pile of them.* A new one takes the place of the last, five at once at most, then one a minute. One that isn't true any more isn't sent.
+- *A tap leads to what it was about:* a moment to the partner, a hug to Home, where it is shown.
+- *Android* has none yet. It needs Firebase, like its pushes.
+
 **D57 · The server tells iPhones about news (2027-01-02).** Asked for by the owner. The part that D31 left open, now that there is an Apple Developer account.
 - *Two addresses, the widget's first.* From iOS 26 on a widget has its own, which also works after Moly was swiped away. The app's comes second: by then the widget has fetched the news, so nothing is drawn twice. On an older iPhone there is only the app's.
 - *Not more than Apple wants.* The app is told up to three times at once, then every 20 minutes; the widget five times, then every 10. Apple names a number only for the app, "two or three an hour". What comes in between isn't lost: it waits and is told together.

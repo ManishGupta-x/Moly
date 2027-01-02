@@ -137,7 +137,10 @@ Collected on 2026-12-30 and compared with version 0.2. Ticked ones are already i
 - [ ] List of signed-in devices, with "log out everywhere"
 - [x] iPhone: quiet pushes that refresh the widget and the open app, tried between two simulators (D31)
 - [x] Server: APNs sender behind `PushSender`, a column for the widget's own address, no more than about three background pushes an hour (D57)
-- [ ] Apple push key on the server, and how long news takes to a real iPhone: Moly open, closed, swiped away
+- [x] Apple push key on the server
+- [x] Notifications on iPhones, with a question, two switches and words that the phone writes itself (D58)
+- [ ] On a real iPhone: how long news takes with Moly open, closed and swiped away, and whether the partner's picture shows in a notification
+- [ ] Android: the same notifications, with Firebase
 - [ ] Android: FCM sender behind `PushSender`, token registration in the app, stale-token cleanup
 - [ ] More hairstyles (each one is a new set of sixteen poses)
 - [ ] Android widget: instrumented tests for `WidgetStore` and drawing. So far only checked by hand

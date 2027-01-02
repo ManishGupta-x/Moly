@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../core/theme/vivid.dart';
 import 'liveliness.dart';
 
 /// One of two to four short things, side by side. The highlight slides to the chosen one, like in the tabs.
@@ -57,9 +58,7 @@ class SlidingChoice<T extends Enum> extends StatelessWidget {
     return Container(
       height: MolyTokens.minTapSize,
       decoration: ShapeDecoration(
-        color: onCard
-            ? Color.alphaBlend(context.moly.fill.withValues(alpha: 0.12), colors.secondary)
-            : colors.secondary,
+        color: onCard ? context.moly.fill.withValues(alpha: 0.12).over(colors.secondary) : colors.secondary,
         shape: const StadiumBorder(),
       ),
       child: LayoutBuilder(

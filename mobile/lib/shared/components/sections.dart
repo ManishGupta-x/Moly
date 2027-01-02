@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../core/theme/vivid.dart';
 
 /// Keeps the usual distance from the edges. What is swiped sideways goes without.
 class Inset extends StatelessWidget {
@@ -129,7 +130,7 @@ class _ShelfState extends State<Shelf> {
   }
 }
 
-/// A theme in one small picture: its gradient, and a heart in its main colour.
+/// A theme in one small picture: its gradient, and its heart.
 class ThemeSwatch extends StatelessWidget {
   const ThemeSwatch(this.palette, {super.key});
 
@@ -146,7 +147,7 @@ class ThemeSwatch extends StatelessWidget {
     ),
     child: FractionallySizedBox(
       widthFactor: 0.42,
-      child: FittedBox(child: Icon(Icons.favorite_rounded, color: molyPrimary(palette))),
+      child: FittedBox(child: VividIcon(Icons.favorite_rounded, color: molyHeart(palette))),
     ),
   );
 }

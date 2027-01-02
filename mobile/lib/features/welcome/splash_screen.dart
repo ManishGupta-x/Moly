@@ -13,6 +13,7 @@ import '../../core/state/intro.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../core/theme/vivid.dart';
 import '../../shared/components/moly_page.dart';
 import '../../shared/components/moments.dart';
 
@@ -264,10 +265,10 @@ class _Echo extends StatelessWidget {
       ? const SizedBox.shrink()
       : Transform.scale(
           scale: 0.9 + size * Curves.easeOutCubic.transform(t),
-          child: Icon(
+          child: VividIcon(
             Icons.favorite_rounded,
             size: 100,
-            color: const Color(0xFFFF6098).withValues(alpha: 0.3 * (1 - Curves.easeOut.transform(t))),
+            color: const Vivid(0xFFFF3087).withValues(alpha: 0.3 * (1 - Curves.easeOut.transform(t))),
           ),
         );
 }
@@ -282,12 +283,12 @@ class _Rising extends StatelessWidget {
   final double t;
 
   static const List<_Path> all = [
-    (x: -58, y: 150, size: 20, from: 420, color: Color(0xFFFF78A5)),
-    (x: 66, y: 175, size: 24, from: 560, color: Color(0xFFFF116E)),
-    (x: -14, y: 205, size: 15, from: 700, color: Color(0xFFFFA0BF)),
-    (x: -96, y: 120, size: 14, from: 820, color: Color(0xFFFF116E)),
-    (x: 104, y: 118, size: 16, from: 760, color: Color(0xFFFFA0BF)),
-    (x: 30, y: 228, size: 13, from: 800, color: Color(0xFFFF78A5)),
+    (x: -58, y: 150, size: 20, from: 420, color: Vivid(0xFFFF5095)),
+    (x: 66, y: 175, size: 24, from: 560, color: Vivid(0xFFFF0A62)),
+    (x: -14, y: 205, size: 15, from: 700, color: Vivid(0xFFFF83B2)),
+    (x: -96, y: 120, size: 14, from: 820, color: Vivid(0xFFFF0A62)),
+    (x: 104, y: 118, size: 16, from: 760, color: Vivid(0xFFFF83B2)),
+    (x: 30, y: 228, size: 13, from: 800, color: Vivid(0xFFFF5095)),
   ];
 
   @override
@@ -298,7 +299,7 @@ class _Rising extends StatelessWidget {
       offset: Offset(path.x * way + 7 * sin(t * 2 * pi), -path.y * way),
       child: Transform.rotate(
         angle: path.x / 260 + 0.18 * sin(t * 2 * pi),
-        child: Icon(
+        child: VividIcon(
           Icons.favorite_rounded,
           size: path.size * (0.5 + 0.5 * way),
           color: path.color.withValues(alpha: min(1, t * 6) * (1 - Curves.easeInQuad.transform(t))),

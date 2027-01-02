@@ -28,26 +28,32 @@ const contrast = (a, b) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
-// The plain colours of widgets, as strong as their paintings (D27). The same conversion as strong() in build_art.py.
-const strong = hex => {
-  const light = v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-  const clip = v => Math.min(1, Math.max(0, v));
-  const times = (rows, v) => rows.map(row => clip(row[0] * v[0] + row[1] * v[1] + row[2] * v[2]));
-  const numbers = times([[1.1929, -0.1908, -0.0023], [-0.0682, 1.1058, -0.0375], [-0.0176, -0.0771, 1.0944]],
-    [1, 3, 5].map(i => light(parseInt(hex.slice(i, i + 2), 16) / 255))).map(v => light(v ** (1 / 1.8)));
-  return '#' + times([[1.2249, -0.2251, 0], [-0.042, 1.0422, 0], [-0.0196, -0.0786, 1.098]], numbers)
-    .map(v => Math.round((v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
-};
+// The owner saw the app on a display that made its colours stronger, and wanted exactly those (D27, D60). `seen` gives the
+// numbers that display got: in P3, the range of an iPhone's screen. `plain` is the nearest to them in the ordinary range,
+// for words and for Android. The same conversions as in build_art.py.
+const light = v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+const clip = v => Math.min(1, Math.max(0, v));
+const times = (rows, hex) => rows.map(row => clip(row.reduce((sum, n, i) => sum + n * light(parseInt(hex.slice(2 * i + 1, 2 * i + 3), 16) / 255), 0)));
+const digits = numbers => '#' + numbers.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+const seen = hex => digits(times([[1.1929, -0.1908, -0.0023], [-0.0682, 1.1058, -0.0375], [-0.0176, -0.0771, 1.0944]], hex).map(v => v ** (1 / 1.8)));
+const plain = hex => digits(times([[1.2249, -0.2251, 0], [-0.042, 1.0422, 0], [-0.0196, -0.0786, 1.098]], hex)
+  .map(v => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)));
+const strong = hex => plain(seen(hex));
 const c = theme.colors;
 // Blush is the approved Soft Paws theme. The others start from four or five colours and share its rules.
 const palettes = {
-  blush: { ...c, error: c.primary, widget: strong(c.secondary), onWidget: c.onSecondary, dark: false },
+  blush: { ...c, error: c.primary, widget: c.secondary, onWidget: c.onSecondary, dark: false },
   ...Object.fromEntries(Object.entries(theme.palettes).map(([id, p]) => [id, {
     surface: p.surface, onSurface: p.ink, primary: p.accent, onPrimary: p.onAccent ?? '#FFFFFF',
     secondary: p.widget, onSecondary: p.ink, postcard: c.postcard, onPostcard: c.onPostcard,
-    error: p.dark ? '#FFB3B8' : '#9B2335', widget: strong(p.widget), onWidget: p.ink, dark: p.dark ?? false,
+    error: p.dark ? '#FFB3B8' : '#9B2335', widget: p.widget, onWidget: p.ink, dark: p.dark ?? false,
   }])),
 };
+for (const p of Object.values(palettes)) {
+  for (const r of [...roles, 'error', 'onWidget']) p[r] = strong(p[r]);
+  p.vivid = seen(strong(p.widget)); // as strong as the paintings of the other widgets
+  p.widget = plain(p.vivid);
+}
 for (const [id, p] of Object.entries(palettes)) {
   const pairs = [['onSurface', 'surface', 4.5], ['onPrimary', 'primary', 4.5], ['onSecondary', 'secondary', 4.5], ['onPostcard', 'postcard', 4.5],
     ['primary', 'surface', 4.5], ['primary', 'secondary', 4.5], ['error', 'surface', 4.5], ['onWidget', 'widget', 4.5]];
@@ -93,6 +99,8 @@ const dart = `// ${note}
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
+import 'vivid.dart';
+
 abstract final class MolyTokens {
   static const fontFamily = '${theme.typography.family}';
 ${styles.map(s => `  static const ${s} = TextStyle(
@@ -132,7 +140,7 @@ ${paint.map(r => `  final Color ${r};`).join('\n')}
 }
 
 const molyPalettes = {
-${Object.entries(palettes).map(([id, p]) => `  '${id}': MolyPalette(id: '${id}', dark: ${p.dark}, ${paint.map(r => `${r}: Color(0x${argb(p[r])})`).join(', ')}),`).join('\n')}
+${Object.entries(palettes).map(([id, p]) => `  '${id}': MolyPalette(id: '${id}', dark: ${p.dark}, ${paint.map(r => (r === 'widget' ? `widget: Vivid(0x${argb(p.vivid)})` : `${r}: Color(0x${argb(p[r])})`)).join(', ')}),`).join('\n')}
 };
 `;
 
@@ -231,6 +239,7 @@ ${catalog.widgets.map(w => `        Design("${w.id}", ${levels.indexOf(w.level)}
 `;
 
 const swiftColor = hex => [1, 3, 5].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(4));
+const vividSwift = hex => { const [R, G, B] = swiftColor(hex); return `Color(.displayP3, red: ${R}, green: ${G}, blue: ${B})`; };
 const sw = hex => { const [R, G, B] = swiftColor(hex); return `Color(red: ${R}, green: ${G}, blue: ${B})`; };
 const swift = `// ${note}
 import SwiftUI
@@ -256,7 +265,7 @@ struct Design {
 
 enum MolyTokens {
     static let palettes: [String: Palette] = [
-${Object.entries(palettes).map(([id, p]) => `        "${id}": Palette(level: ${levels.indexOf(catalog.themes[id])}, widget: ${sw(p.widget)}, onWidget: ${sw(p.onWidget)}),`).join('\n')}
+${Object.entries(palettes).map(([id, p]) => `        "${id}": Palette(level: ${levels.indexOf(catalog.themes[id])}, widget: ${vividSwift(p.vivid)}, onWidget: ${sw(p.onWidget)}),`).join('\n')}
     ]
     static let momentPalettes = [${Object.entries(catalog.momentPalettes).map(([k, v]) => `"${k}": "${v}"`).join(', ')}]
     static let designs: [Design] = [
@@ -295,7 +304,7 @@ const outputs = {
   'mobile/android/app/src/main/res/values/colors.xml': `<?xml version="1.0" encoding="utf-8"?>
 <!-- ${note} -->
 <resources>
-    <color name="moly_surface">${c.surface}</color>
+    <color name="moly_surface">${palettes.blush.surface}</color>
 </resources>
 `,
 };

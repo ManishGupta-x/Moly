@@ -3,7 +3,8 @@ import UIKit
 import WidgetKit
 
 /// Quiet pushes: the server says "there is news", and the widget fetches it. They contain nothing about anybody and show
-/// nothing, so nobody has to be asked for permission. iOS decides when they arrive, and drops some.
+/// nothing, so nobody has to be asked for permission. iOS decides when they arrive, and drops some. For the ones that
+/// can be seen there is Notices.
 enum Push {
     private static var channel: FlutterMethodChannel?
     /// Apple's addresses of this app and of its widget, as far as they are known. Apple may answer late, or not at all
@@ -29,7 +30,7 @@ enum Push {
     }
 
     /// For Dart, which passes them on to the server.
-    static func addresses() -> [String: String]? {
+    static func addresses() async -> [String: Any]? {
         // From iOS 26 on a widget has its own address and hears the news even if Moly was swiped away.
         if #available(iOS 26, *) {
             Task { @MainActor in
@@ -39,8 +40,12 @@ enum Push {
             }
         }
         guard let app else { return nil }
-        return ["platform": "IOS", "token": app].merging(widget.map { ["widgetToken": $0] } ?? [:]) { $1 }
+        let known: [String: Any] = ["platform": "IOS", "token": app, "alerts": await Notices.wanted()]
+        return known.merging(widget.map { ["widgetToken": $0] } ?? [:]) { $1 }
     }
+
+    /// The same phone, but somebody has changed what it wants to hear.
+    static func changed() { channel?.invokeMethod("addresses", arguments: nil) }
 
     /// iOS gives this about 30 seconds.
     static func arrived(open: Bool) async -> UIBackgroundFetchResult {

@@ -6,6 +6,7 @@ import '../../core/localization/strings.dart';
 import '../../core/state/hearts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../core/theme/vivid.dart';
 import '../../shared/components/moly_page.dart';
 import 'collecting.dart';
 import 'hearts_parts.dart';
@@ -311,7 +312,7 @@ class WeekTrack extends StatelessWidget {
       ),
       child: done
           ? Icon(Icons.check_rounded, size: size * 0.62, color: context.colors.onPrimary)
-          : Icon(
+          : VividIcon(
               Icons.favorite_rounded,
               size: size * (now ? 0.5 : 0.44),
               color: context.moly.heart.withValues(alpha: now ? 1 : 0.4),

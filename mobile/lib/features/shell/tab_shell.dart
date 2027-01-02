@@ -9,6 +9,7 @@ import '../../core/state/hearts.dart';
 import '../../core/state/moly_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../hearts/daily_greeting.dart';
+import '../home/notice_ask.dart';
 import 'tab_sign.dart';
 
 /// The places of a paired or curious person: three, and the shop where there are Hearts.
@@ -39,7 +40,10 @@ class TabShell extends ConsumerWidget {
       },
       child: Scaffold(
         extendBody: true, // pages pass behind the floating bar
-        body: DailyGreeting(atHome: here == 0, child: tabs),
+        body: NoticeAsk(
+          atHome: here == 0,
+          child: DailyGreeting(atHome: here == 0, child: tabs),
+        ),
         bottomNavigationBar: SlidingTabs(
           here: max(0, shown.indexWhere((tab) => tab.$1 == here)),
           onChoose: (tab) => tabs.goBranch(shown[tab].$1, initialLocation: shown[tab].$1 == here),
@@ -202,7 +206,7 @@ class _Tab extends StatelessWidget {
         tween: Tween<double>(end: chosen ? 1 : 0),
         duration: context.feedback,
         builder: (context, now, _) {
-          final color = Color.lerp(context.colors.onSurface, context.colors.primary, now)!;
+          Color turning(Color chosen) => Color.lerp(context.colors.onSurface, chosen, now)!;
           return MediaQuery.withClampedTextScaling(
             maxScaleFactor: 1.3, // the bar keeps its height
             child: Column(
@@ -211,7 +215,7 @@ class _Tab extends StatelessWidget {
                 // Grows for a moment while it changes.
                 Transform.scale(
                   scale: 1 + 0.12 * sin(pi * now),
-                  child: TabPicture(sign, chosen: now, color: color),
+                  child: TabPicture(sign, chosen: now, color: turning(context.moly.fill)),
                 ),
                 const SizedBox(height: 2),
                 Padding(
@@ -221,7 +225,7 @@ class _Tab extends StatelessWidget {
                     child: Text(
                       label,
                       style: context.text.labelSmall!.copyWith(
-                        color: color,
+                        color: turning(context.colors.primary),
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                       ),

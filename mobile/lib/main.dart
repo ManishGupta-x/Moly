@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+import 'core/platform/widget_bridge.dart';
 import 'core/routing/router.dart';
 import 'core/state/appearance.dart';
 import 'core/state/guide.dart';
@@ -21,7 +22,13 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(['Baloo 2'], await rootBundle.loadString('assets/fonts/Baloo2-OFL.txt'));
   });
   const vault = Vault();
-  final (looks, guideDue, language) = await (vault.appearances, vault.guideDue, vault.language).wait;
+  final (looks, guideDue, language, noticed) = await (
+    vault.appearances,
+    vault.guideDue,
+    vault.language,
+    const WidgetBridge().openedByNotice,
+  ).wait;
+  if (noticed != null) EarlyLink.expect(noticed);
   runApp(
     ProviderScope(
       overrides: [

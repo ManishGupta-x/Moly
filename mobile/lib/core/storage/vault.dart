@@ -66,6 +66,10 @@ class Vault {
   };
   Future<void> saveGuideDue(bool due) => _storage.write(key: 'guide', value: due ? 'due' : 'seen');
 
+  /// Moly has asked whether it may show notifications. It does so once on a phone.
+  Future<bool> get askedForNotices async => await _storage.read(key: 'asked-notices') != null;
+  Future<void> saveAskedForNotices() => _storage.write(key: 'asked-notices', value: 'yes');
+
   /// The language chosen for Moly. Null follows the phone. It belongs to the phone, not to an account.
   Future<String?> get language => _storage.read(key: 'language');
   Future<void> saveLanguage(String? language) => _storage.write(key: 'language', value: language);
